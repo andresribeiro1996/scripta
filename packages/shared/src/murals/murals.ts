@@ -186,7 +186,7 @@ export function fitHeroProfileBlocks(blocks: MuralBlock[]): MuralBlock[] {
   let changed = false;
   const fitted = blocks.map((block) => {
     if (block.type !== "profile") return block;
-    const h = heroProfileHeight(block);
+    const h = Math.min(block.layout.h, heroProfileHeight(block));
     if (h === block.layout.h) return block;
     changed = true;
     return withMuralBlockLayout(block, { ...block.layout, h });

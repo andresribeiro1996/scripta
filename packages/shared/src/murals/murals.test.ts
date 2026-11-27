@@ -341,3 +341,20 @@ test("fitHeroProfileBlocks returns the same array when no profile changes", () =
   const blocks = [text("a", 0, 3)];
   assert.equal(fitHeroProfileBlocks(blocks), blocks);
 });
+
+test("fitHeroProfileBlocks never grows a profile past the height it already has", () => {
+  const profile: MuralBlock = { id: "pr", type: "profile", bio: "Reads late", favoriteGenres: ["Fantasy", "Romance", "Horror", "Classics", "Poetry"], layout: { x: 0, y: 0, w: 12, h: 8 } };
+  const blocks = [profile, text("below", 8, 3)];
+  assert.equal(fitHeroProfileBlocks(blocks), blocks);
+});
+
+test("fitHeroProfileBlocks keeps a block beside a narrow profile in place and closes the gap below", () => {
+  const profile: MuralBlock = { id: "pr", type: "profile", bio: "", favoriteGenres: [], layout: { x: 0, y: 0, w: 6, h: 7 } };
+  const beside: MuralBlock = { id: "side", type: "text", heading: "side", layout: { x: 6, y: 0, w: 6, h: 7 } };
+  const fitted = fitHeroProfileBlocks([profile, beside, text("below", 7, 3)]);
+  assert.deepEqual(fitted.map((block) => [block.id, block.layout]), [
+    ["pr", { x: 0, y: 0, w: 6, h: 4 }],
+    ["side", { x: 6, y: 0, w: 6, h: 7 }],
+    ["below", { x: 0, y: 7, w: 12, h: 3 }],
+  ]);
+});
