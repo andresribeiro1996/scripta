@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compactMuralBlocks, createDuplicateCandidate, dropRetiredBlocks, duplicateBlock, ensureBookBlockHeights, layoutsOverlap, moveMuralBlock, muralDragScrollSpeed, muralThemeId, toggleMuralBlockExpansion, withMuralBlockLayout, withoutUnfilledImages, type MuralBlock } from "./murals.js";
+import { compactMuralBlocks, createDuplicateCandidate, dropRetiredBlocks, duplicateBlock, ensureBookBlockHeights, fitHeroProfileBlocks, layoutsOverlap, moveMuralBlock, muralDragScrollSpeed, muralThemeId, toggleMuralBlockExpansion, withMuralBlockLayout, withoutUnfilledImages, type MuralBlock } from "./murals.js";
 
 const reading = (y: number, h: number): MuralBlock => ({ id: "r", type: "currentlyReading", layout: { x: 0, y, w: 12, h } });
 const text = (id: string, y: number, h: number): MuralBlock => ({ id, type: "text", heading: id, layout: { x: 0, y, w: 12, h } });
@@ -326,4 +326,18 @@ test("withoutUnfilledImages drops image blocks with no image and closes the gap,
   const image = (id: string, y: number, imageId: string): MuralBlock => ({ id, type: "image", imageId, layout: { x: 0, y, w: 12, h: 3 } });
   const shown = withoutUnfilledImages([image("empty", 0, ""), image("filled", 3, "img-1"), text("below", 6, 3)]);
   assert.deepEqual(shown.map((block) => [block.id, block.layout.y]), [["filled", 0], ["below", 3]]);
+});
+
+test("fitHeroProfileBlocks shrinks the profile to its hero height and pulls the blocks below up", () => {
+  const profile: MuralBlock = { id: "pr", type: "profile", bio: "", favoriteGenres: [], layout: { x: 0, y: 0, w: 12, h: 8 } };
+  const stats: MuralBlock = { id: "st", type: "stats", metrics: ["totalBooks"], layout: { x: 0, y: 8, w: 12, h: 4 } };
+  const [fitted, movedStats, movedBelow] = fitHeroProfileBlocks([profile, stats, text("below", 12, 3)]);
+  assert.deepEqual(fitted.layout, { x: 0, y: 0, w: 12, h: 4 });
+  assert.deepEqual(movedStats.layout, { x: 0, y: 4, w: 12, h: 4 });
+  assert.deepEqual(movedBelow.layout, { x: 0, y: 8, w: 12, h: 3 });
+});
+
+test("fitHeroProfileBlocks returns the same array when no profile changes", () => {
+  const blocks = [text("a", 0, 3)];
+  assert.equal(fitHeroProfileBlocks(blocks), blocks);
 });

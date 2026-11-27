@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BookGenre } from "../library/bookGenres.js";
 import { bookKey } from "../library/merge.js";
-import { BLOCK_TYPES, blockBooks, blockLabel, blockReferences, createBlockCandidate, ensureBookBlockHeights, isConfigurable, minBlockHeight, muralBlockTitle, rekeyBlocks, scrubBooksFromMurals, type BlockType, type Mural, type MuralBlock } from "./murals.js";
+import { BLOCK_TYPES, blockBooks, blockLabel, blockReferences, createBlockCandidate, ensureBookBlockHeights, heroProfileHeight, isConfigurable, minBlockHeight, muralBlockTitle, rekeyBlocks, scrubBooksFromMurals, type BlockType, type Mural, type MuralBlock } from "./murals.js";
 
 const make = (type: BlockType, extra: Record<string, unknown> = {}) => ({ ...createBlockCandidate(type, []), ...extra }) as MuralBlock;
 
@@ -183,4 +183,11 @@ test("blockBooks returns the books each block draws, each once, in draw order", 
   assert.deepEqual(blockBooks(make("tierlist", { tierlistId: "t" }), books, () => undefined), []);
   assert.deepEqual(blockBooks(make("tierlist", { tierlistId: "t" }), books), []);
   for (const type of ["image", "text", "profile", "stats", "empty"] as const) assert.deepEqual(blockBooks(make(type), books), []);
+});
+
+test("a hero profile block drops the header: 4 rows when empty, growing with bio and genres", () => {
+  const profile = (bio: string, favoriteGenres: BookGenre[]) => ({ id: "p", type: "profile", bio, favoriteGenres, layout: { x: 0, y: 0, w: 12, h: 8 } }) as Extract<MuralBlock, { type: "profile" }>;
+  assert.equal(heroProfileHeight(profile("", [])), 4);
+  assert.ok(heroProfileHeight(profile("Reads late", [])) > 4);
+  assert.ok(heroProfileHeight(profile("Reads late", ["Fantasy", "Romance"])) > heroProfileHeight(profile("Reads late", [])));
 });

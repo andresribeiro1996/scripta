@@ -114,10 +114,18 @@ const PROFILE_GENRES_HEADING = 32;
 const PROFILE_GENRE_CHIP = 30;
 const PROFILE_SHELF_THEME = 96;
 
+function profileContent(block: Block<"profile">): number {
+  const genres = block.favoriteGenres.length;
+  return (block.bio ? PROFILE_BIO : 0) + (genres ? PROFILE_GENRES_HEADING + genres * PROFILE_GENRE_CHIP : 0) + PROFILE_SHELF_THEME;
+}
+
 function profileMinHeight(block: Block<"profile">): number {
   if (block.layout.w >= PROFILE_STACK_BELOW) return 8;
-  const genres = block.favoriteGenres.length;
-  return rowsFor(PROFILE_STACKED_HEADER + (block.bio ? PROFILE_BIO : 0) + (genres ? PROFILE_GENRES_HEADING + genres * PROFILE_GENRE_CHIP : 0) + PROFILE_SHELF_THEME);
+  return rowsFor(PROFILE_STACKED_HEADER + profileContent(block));
+}
+
+export function heroProfileHeight(block: Block<"profile">): number {
+  return rowsFor(profileContent(block));
 }
 
 const KINDS: { [T in BlockType]: Kind<T> } = {

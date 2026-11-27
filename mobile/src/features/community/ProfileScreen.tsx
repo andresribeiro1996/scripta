@@ -5,7 +5,7 @@ import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from "reac
 import { useAuth } from "../../core/auth";
 import { Text } from "../../ui/Text";
 import { AFTER_FOLLOW, followFailureMessage } from "@scripta/shared/community";
-import { ensureBookBlockHeights, readerCardInputOf, type Mural } from "@scripta/shared";
+import { ensureBookBlockHeights, fitHeroProfileBlocks, readerCardInputOf, type Mural } from "@scripta/shared";
 import { Button, Dialog, EmptyState, ErrorState, Icon, IconButton, Screen, Skeleton, Toast, dynamicType, radii, spacing, typography, useTheme } from "../../ui";
 import { MuralCanvas } from "../murals";
 import { useMurals } from "../murals/useMurals";
@@ -52,7 +52,7 @@ export function ProfileScreen({ username }: { username: string }) {
         id: muralData.mural.id,
         name: muralData.mural.name,
         theme: muralData.mural.theme,
-        blocks: ensureBookBlockHeights(muralData.mural.blocks),
+        blocks: fitHeroProfileBlocks(ensureBookBlockHeights(muralData.mural.blocks)),
         createdAt: "",
         updatedAt: "",
         coverImageUrl: muralData.mural.coverImageUrl ?? undefined,
