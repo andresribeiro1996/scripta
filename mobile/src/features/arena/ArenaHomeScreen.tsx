@@ -4,7 +4,7 @@ import { Stack, router } from "expo-router";
 import { booksByWork } from "@scripta/shared";
 import { FlatList, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
-import { Button, Dialog, EmptyState, ErrorState, Fab, IconButton, Screen, SearchDock, Sheet, Skeleton, SwipeableTabs, Toast, dynamicType, searchDockFabClearance, spacing, typography, useTheme, type IconName } from "../../ui";
+import { Button, ConfirmDialog, Dialog, EmptyState, ErrorState, Fab, IconButton, Screen, SearchDock, Sheet, Skeleton, SwipeableTabs, Toast, dynamicType, searchDockFabClearance, spacing, typography, useTheme, type IconName } from "../../ui";
 import { useLibrary, useWorkBooks } from "../library";
 import { DiscoverPane } from "../community/DiscoverPane";
 import { GameRow, type RowCover } from "../community/DiscoverRow";
@@ -129,7 +129,7 @@ export function ArenaHomeScreen({ pane, t: nonce }: { pane?: string; t?: string 
         />;
       }}
     />
-    <Dialog visible={deleting !== null} title={t("arena.deleteTitle", { name: deleting?.name ?? "" })} onClose={() => setDeleting(null)}><View style={styles.dialog}><Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{deleting ? t(DELETE_EFFECT[deleting.kind]) : ""}</Text><Button label={t("library.delete")} variant="destructive" loading={busy} onPress={() => void remove()} /></View></Dialog>
+    <ConfirmDialog visible={deleting !== null} title={t("arena.deleteTitle", { name: deleting?.name ?? "" })} body={deleting ? t(DELETE_EFFECT[deleting.kind]) : undefined} confirmLabel={t("library.delete")} destructive loading={busy} onConfirm={() => void remove()} onCancel={() => setDeleting(null)} />
     <Sheet visible={choosing} title={t("arena.newGame")} onClose={() => setChoosing(false)}>
       <View style={styles.dialog}>
         {NEW_GAMES.map((option) => (

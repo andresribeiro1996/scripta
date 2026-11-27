@@ -7,8 +7,8 @@ import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { apiClient, ApiError } from "../../core/api";
 import { useLibrary, useWorkBooks } from "../library";
-import { ActionSheet, type ActionItem, Button, Dialog, EditorHeading, EmptyState, ErrorState, Fab, HeaderActions, IconButton, Input, SaveStateButton, Screen, Sheet, Skeleton, SwipeableTabs, Toast, dynamicType, spacing, typography, useTheme, useUnsavedChangesGuard } from "../../ui";
-import { fetchMyBallot, fetchTierlistResults, fetchVotingBoard, openVoting, renderTierlistShareVideo, setVotingState, updateTierlist, type Tierlist } from "./api";
+import { ActionSheet, type ActionItem, Button, ConfirmDialog, Dialog, EditorHeading, EmptyState, ErrorState, Fab, HeaderActions, IconButton, Input, SaveStateButton, Screen, Sheet, Skeleton, SwipeableTabs, Toast, dynamicType, spacing, typography, useTheme, useUnsavedChangesGuard } from "../../ui";
+import { deleteTierlist, fetchMyBallot, fetchTierlistResults, fetchVotingBoard, openVoting, renderTierlistShareVideo, setVotingState, updateTierlist, type Tierlist } from "./api";
 import { moveBookTo, votingBooks } from "./tierBoardData";
 import { TierBoard, TierHead } from "./TierBoard";
 import { TierlistResults } from "./TierlistResults";
@@ -36,6 +36,9 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingVoting, setConfirmingVoting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -85,6 +88,23 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
     }
   }
 
+  async function remove() {
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteTierlist(current.id);
+      queryClient.setQueryData<Tierlist[]>(["tierlists"], (items = []) => items.filter((item) => item.id !== current.id));
+      void queryClient.invalidateQueries({ queryKey: ["community", "discover"] });
+      setConfirmingDelete(false);
+      setDeleted(true);
+    } catch (reason) {
+      setConfirmingDelete(false);
+      setError(reason instanceof Error ? reason.message : t("arena.deleteFailed"));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   async function openCommunityVoting(access: "anonymous" | "members") {
     setBusy(true);
     setError(null);
@@ -121,7 +141,9 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
   const myPlacements = myBallot.data?.placements ?? null;
   const boardData = frozen && board.data ? ballotBoard(board.data.board, myPlacements ?? []) : data;
   const dirty = !frozen && JSON.stringify(data) !== JSON.stringify(current.data);
-  const discardDialog = useUnsavedChangesGuard(dirty);
+  const discardDialog = useUnsavedChangesGuard(dirty && !deleted);
+  useEffect(() => { if (deleted) { if (router.canGoBack()) router.back(); else router.replace("/my-arena" as never); } }, [deleted]);
+  const deleteGroup: ActionItem[] = [{ label: t("library.delete"), icon: "delete", destructive: true, onPress: () => setConfirmingDelete(true) }];
   const placed = data.tiers.reduce((sum, tier) => sum + tier.workIds.length, 0);
   const changeData = setData;
   const save = () => run(() => updateTierlist(current.id, { data }));
@@ -132,6 +154,7 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
     ? [
       [{ label: t(current.votingOpen ? "tierlists.closeVoting" : "tierlists.reopenVoting"), icon: current.votingOpen ? "lock" : "vote", onPress: () => void run(() => setVotingState(current.id, { open: !current.votingOpen })) }],
       [{ label: t(current.voteAccess === "anonymous" ? "tierlists.requireMembers" : "tierlists.allowAnyone"), icon: current.voteAccess === "anonymous" ? "community" : "public", onPress: () => void run(() => setVotingState(current.id, { access: current.voteAccess === "anonymous" ? "members" : "anonymous" })) }],
+      deleteGroup,
     ]
     : [
       [{ label: t("arena.rename"), icon: "edit", onPress: () => setRenaming(true) }],
@@ -140,6 +163,7 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
         { label: t("tierlists.addTier"), icon: "tierlist", onPress: () => setData((value) => ({ ...value, tiers: [...value.tiers, createTier(t("tierlists.newTier"), "#8a8580")] })) },
       ],
       [{ label: t("tierlists.openVoting"), icon: "vote", onPress: () => setConfirmingVoting(true) }],
+      deleteGroup,
     ];
 
   return <Screen top={false} style={styles.screen}>
@@ -168,6 +192,7 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
     <Dialog visible={renaming} title={t("tierlists.renameTierlist")} onClose={() => setRenaming(false)}>
       <View style={styles.dialog}><Input label={t("tierlists.name")} value={name} onChangeText={setName} maxLength={200} /><Button label={t("arena.saveName")} loading={busy} onPress={() => void run(() => updateTierlist(current.id, { name: name.trim() || current.name })).then((okay) => { if (okay) setRenaming(false); })} /></View>
     </Dialog>
+    <ConfirmDialog visible={confirmingDelete} title={t("arena.deleteTitle", { name: current.name })} body={t("arena.deleteEffectTierlist")} confirmLabel={t("library.delete")} destructive loading={deleting} onConfirm={() => void remove()} onCancel={() => setConfirmingDelete(false)} />
     <Dialog visible={confirmingVoting} title={t("tierlists.openVoting")} onClose={() => setConfirmingVoting(false)}>
       <View style={styles.dialog}>
         <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{t(subject ? "tierlists.openVotingBodyCharacters" : "tierlists.openVotingBodyBooks", { name: current.name })}</Text>
