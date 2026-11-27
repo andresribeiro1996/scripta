@@ -77,7 +77,8 @@ export function SearchScreen({ q, t: nonceParam }: { q?: string | string[]; t?: 
     openLibrary: external.isError ? "failed" : external.isFetching ? "pending" : "idle",
   });
 
-  function submit(text: string) {
+  function submit(raw: string) {
+    const text = raw.slice(0, SEARCH_QUERY_MAX_LENGTH);
     const next = text.trim();
     if (!next) return;
     setQuery(text);
