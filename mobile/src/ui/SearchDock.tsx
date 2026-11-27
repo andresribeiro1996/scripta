@@ -15,6 +15,7 @@ export function SearchDock({
   onChangeText,
   accessibilityLabel,
   placeholder,
+  maxLength,
   cycle,
   fab,
   hidden = false,
@@ -26,6 +27,7 @@ export function SearchDock({
   onChangeText: (text: string) => void;
   accessibilityLabel: string;
   placeholder: string;
+  maxLength?: number;
   cycle?: {
     icon: IconName;
     active: boolean;
@@ -76,6 +78,7 @@ export function SearchDock({
           onSubmitEditing={onSubmitEditing}
           ref={setInput}
           placeholder={placeholder}
+          maxLength={maxLength}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
