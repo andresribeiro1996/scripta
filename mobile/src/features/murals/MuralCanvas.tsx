@@ -187,7 +187,7 @@ export function BlockContent({ block, books, images, tierlists, profile, profile
   const colors = { ...themeColors, text: blockColors.text };
   const text = blockTextStyles(style, colors.text);
   const dim = { color: blockColors.dim };
-  const eyebrow = (label: string, count?: number) => <View style={styles.eyebrowRow}><Text numberOfLines={1} style={[text.label, dim, styles.eyebrowLabel]}>{label}</Text>{count === undefined ? null : <Text style={[text.caption, dim, styles.eyebrowCount]}>{t("murals.bookCount", { count })}</Text>}</View>;
+  const eyebrow = (label: string, count?: number) => <View style={styles.eyebrowRow}><Text numberOfLines={2} style={[text.label, dim, styles.eyebrowLabel]}>{label}</Text>{count === undefined ? null : <Text style={[text.caption, dim, styles.eyebrowCount]}>{t("murals.bookCount", { count })}</Text>}</View>;
   if (block.type === "text") return <><Text numberOfLines={2} style={text.title}>{block.heading || t("murals.note")}</Text><Text style={text.body}>{block.body}</Text></>;
   if (block.type === "profile") {
     const theme = shelfThemeOverride ?? calculateShelfTheme(books);
