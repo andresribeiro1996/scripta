@@ -335,3 +335,10 @@ test("withoutEmptyBlocks drops book and quote blocks that resolve to nothing and
   const shown = withoutEmptyBlocks([shelf, quote, collection, text("below", 9, 3)], []);
   assert.deepEqual(shown.map((block) => [block.id, block.layout.y]), [["below", 0]]);
 });
+
+test("withoutEmptyBlocks keeps book and quote blocks that resolve", () => {
+  const books = [{ _key: "b1", Title: "Dune", highlights: [{ BookmarkID: "h1", Text: "Fear is the mind-killer." }] }];
+  const spotlight = { id: "spotlight", type: "spotlight", bookKey: "b1", layout: { x: 0, y: 0, w: 12, h: 3 } } as unknown as MuralBlock;
+  const quote = { id: "quote", type: "quote", bookKey: "b1", highlightId: "h1", layout: { x: 0, y: 3, w: 12, h: 3 } } as unknown as MuralBlock;
+  assert.deepEqual(withoutEmptyBlocks([spotlight, quote], books).map((block) => block.id), ["spotlight", "quote"]);
+});
