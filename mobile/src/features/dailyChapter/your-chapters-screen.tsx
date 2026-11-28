@@ -37,7 +37,7 @@ function YourChaptersBody({ data }: { data: DailyChapterHistory }) {
     </View>)}
   </View> : null;
   return <View style={{ flex: 1 }}>
-    <Stack.Screen options={{ headerRight: hasResults ? () => <IconButton framed label={t("library.share")} name="share" accessibilityLabel={t("quizzes.shareMyChapters")} onPress={() => setSharing(true)} /> : undefined }} />
+    <Stack.Screen options={{ headerRight: hasResults ? () => <IconButton name="share" accessibilityLabel={t("quizzes.shareMyChapters")} onPress={() => setSharing(true)} /> : undefined }} />
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.huge }}>
       {hasResults ? <>
         <DailyChapterTiles summary={summary} />

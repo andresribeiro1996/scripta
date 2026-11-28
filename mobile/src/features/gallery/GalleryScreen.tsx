@@ -97,7 +97,7 @@ export function GalleryScreen() {
         options={{
           headerShown: true,
           title: t("shell.youGallery"),
-          headerRight: () => <IconButton framed label={t("addBook.upload")} accessibilityLabel={t("addBook.uploadImage")} name="add" onPress={() => void pickImage()} />,
+          headerRight: () => <IconButton accessibilityLabel={t("addBook.uploadImage")} name="add" onPress={() => void pickImage()} />,
         }}
       />
       {upload.isPending ? <Text style={[typography.caption, styles.uploading, { color: colors.textDim }]}>{t("library.uploading")}</Text> : null}
