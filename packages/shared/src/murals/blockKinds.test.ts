@@ -40,6 +40,7 @@ test("a narrow profile block's minimum grows with its bio and favourite genres; 
   const three = minBlockHeight(profile(12, "Reads late", ["Fantasy", "Romance", "Horror"]));
   const four = minBlockHeight(profile(12, "Reads late", ["Fantasy", "Romance", "Horror", "Poetry"]));
   assert.ok(four > three);
+  assert.ok(minBlockHeight(profile(9, "Reads late", ["Fantasy", "Romance", "Horror"])) > three);
 });
 
 test("muralBlockTitle names a block by its content and falls back to its label", () => {

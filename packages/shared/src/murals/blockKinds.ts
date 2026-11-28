@@ -115,11 +115,10 @@ const PROFILE_GENRE_CHIP = 30;
 const PROFILE_SHELF_THEME = 96;
 const PROFILE_AVATAR = 56;
 const PROFILE_NAME = 26;
-const PROFILE_CHIPS_PER_LINE = 3;
 
 function profileGenresAndTheme(block: Block<"profile">): number {
   const genres = block.favoriteGenres.length;
-  const lines = block.layout.w >= PROFILE_STACK_BELOW ? Math.ceil(genres / PROFILE_CHIPS_PER_LINE) : genres;
+  const lines = block.layout.w >= PROFILE_STACK_BELOW ? Math.ceil(genres / (block.layout.w >= 12 ? 3 : 2)) : genres;
   return (genres ? PROFILE_GENRES_HEADING + lines * PROFILE_GENRE_CHIP : 0) + PROFILE_SHELF_THEME;
 }
 
