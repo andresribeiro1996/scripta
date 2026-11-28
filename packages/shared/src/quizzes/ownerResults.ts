@@ -2,7 +2,7 @@ import type { Locale } from "../i18n/locale.js";
 import { decimalText } from "../i18n/numbers.js";
 import { sharedT } from "../i18n/sharedT.js";
 import { quizQuestionPrompt } from "./draw.js";
-import { quizOptionLabel, quotedPrompt } from "./labels.js";
+import { isQuotedPromptType, quizOptionLabel, quotedPrompt } from "./labels.js";
 import type { QuestionStat, QuizData, QuizQuestionType } from "./types.js";
 
 export type OwnerResultsPrompt = { kind: "cover"; url: string } | { kind: "text"; text: string; quoted: boolean };
@@ -52,7 +52,7 @@ export function ownerResultsModel(
       ? null
       : question.type === "cover_title"
         ? { kind: "cover", url: raw }
-        : { kind: "text", text: quotedPrompt(question.type, raw), quoted: question.type === "quote_title" || question.type === "blurb_title" };
+        : { kind: "text", text: quotedPrompt(question.type, raw), quoted: isQuotedPromptType(question.type) };
     const choices = question.options
       .map((option, choiceIndex) => {
         const count = counts.get(choiceIndex) ?? 0;

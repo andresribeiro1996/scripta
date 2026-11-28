@@ -73,8 +73,12 @@ export function answerExpands(row: ScoreRow): boolean {
 
 const QUOTED_PROMPT_TYPES = new Set<QuizQuestionType>(["quote_title", "blurb_title"]);
 
+export function isQuotedPromptType(type: QuizQuestionType): boolean {
+  return QUOTED_PROMPT_TYPES.has(type);
+}
+
 export function quotedPrompt(type: QuizQuestionType, prompt: string): string {
-  return QUOTED_PROMPT_TYPES.has(type) ? `“${prompt}”` : prompt;
+  return isQuotedPromptType(type) ? `“${prompt}”` : prompt;
 }
 
 export function scoreRowPrompt(row: ScoreRow, type: QuizQuestionType): string | null {
