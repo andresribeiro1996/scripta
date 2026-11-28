@@ -125,7 +125,7 @@ export function SearchScreen({ q, t: nonceParam }: { q?: string | string[]; t?: 
 
   return (
     <Screen top={false}>
-      <Stack.Screen options={{ title: t("shell.tabSearch"), headerShown: true, headerLargeTitleEnabled: false, headerRight: () => <IconButton framed label={t("shell.scan")} name="scan" accessibilityLabel={t("book.scanBarcode")} onPress={() => router.push("/scan" as never)} /> }} />
+      <Stack.Screen options={{ title: t("shell.tabSearch"), headerShown: true, headerLargeTitleEnabled: false, headerRight: () => <IconButton name="scan" accessibilityLabel={t("book.scanBarcode")} onPress={() => router.push("/scan" as never)} /> }} />
       <SearchDock
         value={query}
         onChangeText={(text) => {

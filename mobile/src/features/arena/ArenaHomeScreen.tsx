@@ -97,7 +97,7 @@ export function ArenaHomeScreen({ pane, t: nonce }: { pane?: string; t?: string 
         // The bottom tab already reads "Arena"; a large title spends a third of
         // the screen repeating it above a list that has nowhere else to go.
         headerLargeTitleEnabled: false,
-        headerRight: () => <IconButton framed label={t("sharing.topShelf")} name="champion" accessibilityLabel={t("sharing.topShelf")} onPress={() => router.push("/top-shelf" as never)} />,
+        headerRight: () => <IconButton name="champion" accessibilityLabel={t("sharing.topShelf")} onPress={() => router.push("/top-shelf" as never)} />,
       }}
     />
     {error ? <Toast visible message={error} tone="error" /> : null}
