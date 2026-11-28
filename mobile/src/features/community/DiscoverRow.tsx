@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "../../ui/Text";
-import { contentTicket, itemNoun, readerGlyphLabel, spokenTicket, type QuizPreview, type TicketModel } from "@scripta/shared";
+import { contentTicket, itemNoun, readerGlyphLabel, spokenTicket, ticketDots, ticketFill, type QuizPreview, type TicketModel } from "@scripta/shared";
 import { ActionSheet, Icon, IconButton, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme, type IconName } from "../../ui";
 import { type ContentTone, type DiscoverItem, type PublishedContent } from "@scripta/shared/community";
 import { API_URL } from "../../core/config";
@@ -11,7 +11,7 @@ import { TIER_LADDER, contentTarget } from "./communityHome";
 import { AuthorAvatar, openProfile } from "./AuthorAvatar";
 import { ReaderGlyph } from "./ReaderGlyph";
 import { GameTicketArt } from "./GameTicketArt";
-import { roundDots, statIconName, stubPalette, ticketIconName } from "./ticketGlyphs";
+import { statIconName, stubPalette, ticketIconName } from "./ticketGlyphs";
 import { coverUrlForApi } from "../library/lib/coverUrl";
 import { useLocale, useT } from "../../i18n";
 
@@ -38,7 +38,7 @@ export function DiscoverRow({ item, linkAuthor, stats, onPreviewBooks, onOpen }:
       ticket={contentTicket(content, locale)}
       author={
         author.unavailable || !linkAuthor ? (
-          <View style={[styles.nameRow, styles.shrink]}>
+          <View pointerEvents="none" style={[styles.nameRow, styles.shrink]}>
             {creator}
           </View>
         ) : (
@@ -84,6 +84,7 @@ const META_HEIGHT = 24;
 const STUB_WIDTH = 56;
 const NOTCH = 12;
 const DOT = 6;
+const MIN_AUTHOR_WIDTH = 96;
 const authorHitSlop = { top: (minimumTouchTarget - META_HEIGHT) / 2, bottom: (minimumTouchTarget - META_HEIGHT) / 2, left: spacing.sm, right: spacing.sm };
 
 export function GameRow({ kind, name, author, ticket, stats, covers, ladder, preview, seeBooks, accessibilityRole = "button", onPress, onDelete }: GameRowProps) {
@@ -103,6 +104,9 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
     ...(onDelete ? [{ label: t("library.delete"), icon: "delete" as const, destructive: true, onPress: onDelete }] : []),
   ];
   const authorLeft = spacing.md + ART_WIDTH + spacing.md;
+  const roomBesideStats = bodySize ? bodySize.width - authorLeft - spacing.md - statsWidth - spacing.md : Infinity;
+  const statsBelow = Boolean(author) && statsWidth > 0 && roomBesideStats < MIN_AUTHOR_WIDTH;
+  const authorRoom = bodySize ? Math.max(0, statsBelow ? bodySize.width - authorLeft - minimumTouchTarget - spacing.lg : Math.min(bodySize.width - authorLeft - minimumTouchTarget - spacing.lg, roomBesideStats)) : 0;
   return (
     <View style={[styles.ticket, { backgroundColor: colors.surface }]}>
       <Pressable
@@ -128,8 +132,8 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
                 <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, menu.length > 0 && styles.titleClear, { color: colors.text }]}>
                   {name}
                 </Text>
-                <View style={styles.metaRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                  {author ? <View style={{ width: authorWidth }} /> : null}
+                <View style={statsBelow ? styles.metaColumn : styles.metaRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  {author ? <View style={statsBelow ? { height: META_HEIGHT } : { width: authorWidth }} /> : null}
                   <View style={styles.stats} onLayout={(event) => setStatsWidth(event.nativeEvent.layout.width)}>
                     {rowStats.map((stat) => (
                       <View key={stat.label} style={styles.stat}>
@@ -149,7 +153,7 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
       {bodySize && author ? (
         <View
           onLayout={(event) => setAuthorWidth(event.nativeEvent.layout.width)}
-          style={[styles.authorSlot, { left: authorLeft, top: bodySize.height - spacing.md - META_HEIGHT, maxWidth: Math.max(0, Math.min(bodySize.width - authorLeft - minimumTouchTarget - spacing.lg, bodySize.width - authorLeft - spacing.md - statsWidth - spacing.md)) }]}
+          style={[styles.authorSlot, { left: authorLeft, top: bodySize.height - spacing.md - META_HEIGHT * (statsBelow ? 2 : 1), maxWidth: authorRoom }]}
         >
           {author}
         </View>
@@ -195,14 +199,14 @@ function Stub({ ticket, stacked }: { ticket: TicketModel; stacked: boolean }) {
       )}
       {progress?.kind === "rounds" ? (
         <View style={styles.dots}>
-          {roundDots(progress).map((filled, index) => (
+          {ticketDots(progress).map((filled, index) => (
             <View key={index} style={[styles.dot, filled ? { backgroundColor: palette.foreground, borderColor: palette.foreground } : { borderColor: palette.foreground }]} />
           ))}
         </View>
       ) : null}
       {progress?.kind === "slots" ? (
         <View style={[styles.slots, { backgroundColor: colors.border }]}>
-          <View style={[styles.slotsFill, { backgroundColor: palette.foreground, width: `${Math.min(100, (progress.filled / Math.max(1, progress.total)) * 100)}%` }]} />
+          <View style={[styles.slotsFill, { backgroundColor: palette.foreground, width: `${ticketFill(progress) * 100}%` }]} />
         </View>
       ) : null}
     </View>
@@ -240,6 +244,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   strong: { fontWeight: "600" },
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, height: META_HEIGHT },
+  metaColumn: { alignItems: "flex-start" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: META_HEIGHT, borderRadius: radii.sm },
   metaName: { flexShrink: 1 },
   stats: { flexDirection: "row", alignItems: "center", gap: spacing.md, flexShrink: 0 },

@@ -6,12 +6,12 @@ import { recapMonthName, type TopShelfBook, type TopShelfGame, type TopShelfPeri
 import { Text } from "../../ui/Text";
 import { Button, EmptyState, ErrorState, Icon, Screen, Skeleton, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { BookCover } from "../arena/BookCover";
-import { DiscoverRow, type RowStat } from "../community/DiscoverRow";
+import { DiscoverRow } from "../community/DiscoverRow";
 import { workPath } from "../works/workPath";
 import { fetchRecapIndex, fetchTopShelf } from "./api";
 import { TopShelfBar } from "./TopShelfBar";
 import { recapEntries } from "./recapModel";
-import { boardTitle, emptySections, genreName, valueLabel, visibleBoards } from "./topShelfModel";
+import { boardTitle, emptySections, gameStats, genreName, valueLabel, visibleBoards } from "./topShelfModel";
 import { useLocale, useT } from "../../i18n";
 
 function topShelfHref(view: TopShelfView, period: TopShelfPeriod, genre: string | null) {
@@ -98,7 +98,7 @@ export function TopShelfScreen() {
         {empty.games ? null : (
           <Section title={t("sharing.hottestGames")} onMore={() => router.push(topShelfHref("games", period, genre))}>
             {data.games.map((game) => (
-              <DiscoverRow key={game.item.content.id} item={game.item} linkAuthor stats={gameStats(game, t)} />
+              <DiscoverRow key={game.item.content.id} item={game.item} linkAuthor stats={gameStats(game, locale)} />
             ))}
           </Section>
         )}
@@ -114,15 +114,6 @@ export function TopShelfScreen() {
       {body()}
     </ScrollView>
   </Screen>;
-}
-
-function gameStats(game: TopShelfGame, t: ReturnType<typeof useT>): RowStat[] {
-  const { content } = game.item;
-  const stat = (icon: RowStat["icon"], count: number, noun: string): RowStat => ({ icon, value: String(count), label: `${count} ${noun}` });
-  const people = content.kind === "tournament"
-    ? content.voterCount === undefined ? [] : [stat("community", content.voterCount, t("sharing.statVoters"))]
-    : [stat("community", game.votes, t("sharing.statVotes"))];
-  return [stat("like", game.likes, t("sharing.statLikes")), ...people, stat("comment", game.comments, t("sharing.statComments"))];
 }
 
 function Section({ title, onMore, children }: { title: string; onMore?: () => void; children: ReactNode }) {

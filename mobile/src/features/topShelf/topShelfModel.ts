@@ -1,5 +1,6 @@
 import { genreLabel, isBookGenre, tierBand, type TopShelf, type TopShelfBoard, type TopShelfGame, type TopShelfPeriod, type TopShelfView } from "@scripta/shared";
-import type { Locale } from "@scripta/shared/i18n";
+import { sharedT, type Locale } from "@scripta/shared/i18n";
+import type { RowStat } from "../community/DiscoverRow";
 import { translatorFor, type MessageKey } from "../../i18n";
 
 export const BOARD_ORDER: TopShelfBoard[] = ["crowned", "tiered", "highestTier", "quizzed", "risingStar"];
@@ -63,4 +64,17 @@ export function emptySections(data: TopShelf) {
     genres: data.genreChampions.length === 0,
     games: data.games.length === 0,
   };
+}
+
+export function gameStats(game: TopShelfGame, locale: Locale): RowStat[] {
+  const t = translatorFor(locale);
+  const { content } = game.item;
+  const people: RowStat[] = content.kind === "tournament"
+    ? content.voterCount === undefined ? [] : [{ icon: "community", value: String(content.voterCount), label: `${content.voterCount} ${sharedT(locale)("shared.helpers.voterNoun", { count: content.voterCount })}` }]
+    : [{ icon: "community", value: String(game.votes), label: t("sharing.statVotes", { count: game.votes }) }];
+  return [
+    { icon: "like", value: String(game.likes), label: t("sharing.statLikes", { count: game.likes }) },
+    ...people,
+    { icon: "comment", value: String(game.comments), label: t("sharing.statComments", { count: game.comments }) },
+  ];
 }
