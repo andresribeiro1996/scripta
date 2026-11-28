@@ -59,7 +59,6 @@ export const community = {
   "community.nothingPublishedProfileBody": "Tier lists, tournaments and quizzes show up here.",
   "community.seeNoun": "See {noun}",
   "community.seeAllIn": "See all {count} {noun} in {name}",
-  "community.openGame": "Open game",
   "community.kindQuiz": "Quiz",
   "community.labelWithName": "{label}: {name}",
   "community.longPressDelete": "Long-press to delete",

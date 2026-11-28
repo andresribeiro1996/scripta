@@ -60,7 +60,6 @@ export const community: CatalogOf<typeof en> = {
   "community.nothingPublishedProfileBody": "As tabelas de níveis, os torneios e os quizzes aparecem aqui.",
   "community.seeNoun": "Ver {noun}",
   "community.seeAllIn": "Ver {count} {noun} em {name}",
-  "community.openGame": "Abrir jogo",
   "community.kindQuiz": "Quiz",
   "community.labelWithName": "{label}: {name}",
   "community.longPressDelete": "Prima sem soltar para eliminar",

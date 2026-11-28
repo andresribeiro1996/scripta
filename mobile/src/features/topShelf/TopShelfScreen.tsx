@@ -2,11 +2,11 @@ import { useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Stack, router, useLocalSearchParams, useSegments } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { recapMonthName, type TopShelfBook, type TopShelfPeriod, type TopShelfView } from "@scripta/shared";
+import { recapMonthName, type TopShelfBook, type TopShelfGame, type TopShelfPeriod, type TopShelfView } from "@scripta/shared";
 import { Text } from "../../ui/Text";
 import { Button, EmptyState, ErrorState, Icon, Screen, Skeleton, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { BookCover } from "../arena/BookCover";
-import { DiscoverRow } from "../community/DiscoverRow";
+import { DiscoverRow, type RowStat } from "../community/DiscoverRow";
 import { workPath } from "../works/workPath";
 import { fetchRecapIndex, fetchTopShelf } from "./api";
 import { TopShelfBar } from "./TopShelfBar";
@@ -98,7 +98,7 @@ export function TopShelfScreen() {
         {empty.games ? null : (
           <Section title={t("sharing.hottestGames")} onMore={() => router.push(topShelfHref("games", period, genre))}>
             {data.games.map((game) => (
-              <DiscoverRow key={game.item.content.id} item={game.item} linkAuthor stats={[{ value: game.likes, label: t("sharing.statLikes") }, { value: game.votes, label: t("sharing.statVotes") }, { value: game.comments, label: t("sharing.statComments") }]} />
+              <DiscoverRow key={game.item.content.id} item={game.item} linkAuthor stats={gameStats(game, t)} />
             ))}
           </Section>
         )}
@@ -114,6 +114,15 @@ export function TopShelfScreen() {
       {body()}
     </ScrollView>
   </Screen>;
+}
+
+function gameStats(game: TopShelfGame, t: ReturnType<typeof useT>): RowStat[] {
+  const { content } = game.item;
+  const stat = (icon: RowStat["icon"], count: number, noun: string): RowStat => ({ icon, value: String(count), label: `${count} ${noun}` });
+  const people = content.kind === "tournament"
+    ? content.voterCount === undefined ? [] : [stat("community", content.voterCount, t("sharing.statVoters"))]
+    : [stat("community", game.votes, t("sharing.statVotes"))];
+  return [stat("like", game.likes, t("sharing.statLikes")), ...people, stat("comment", game.comments, t("sharing.statComments"))];
 }
 
 function Section({ title, onMore, children }: { title: string; onMore?: () => void; children: ReactNode }) {

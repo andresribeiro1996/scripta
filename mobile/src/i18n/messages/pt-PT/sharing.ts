@@ -90,6 +90,7 @@ export const sharing: CatalogOf<typeof en> = {
   "sharing.seeAll": "Ver tudo: {title}",
   "sharing.genreChampionsLabel": "Campeões de {genre}, {title}",
   "sharing.statLikes": "gostos",
+  "sharing.statVoters": "votantes",
   "sharing.statVotes": "votos",
   "sharing.statComments": "comentários",
   "sharing.titleCrowned": "Mais coroados",

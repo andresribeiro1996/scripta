@@ -89,6 +89,7 @@ export const sharing = {
   "sharing.seeAll": "See all {title}",
   "sharing.genreChampionsLabel": "{genre} champions, {title}",
   "sharing.statLikes": "likes",
+  "sharing.statVoters": "voters",
   "sharing.statVotes": "votes",
   "sharing.statComments": "comments",
   "sharing.titleCrowned": "Most crowned",

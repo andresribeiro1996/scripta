@@ -5,13 +5,9 @@ import { test } from "node:test";
 import { t } from "../../i18n";
 import type { Quiz } from "../quizzes/api.js";
 import type { Tierlist, VotedTierlist } from "../tierlists/api.js";
+import { spokenTicket } from "@scripta/shared";
 import type { Tournament } from "./api.js";
-import { ARENA_TABS, GAMES_TABS, NEW_GAMES, emptyCopy, gameRow, homeSections, nextOwnerFilter, ownedItems, tierlistCovers, tierlistRowCovers, tabAtIndex, tabIndex, tournamentProgress, votedTierlistDetail, type OwnedItem, type SectionedItem } from "./arenaHome.js";
-
-const itemDetail = (items: OwnedItem[]): string | undefined => {
-  const first = items[0];
-  return first?.kind === "tierlist" || first?.kind === "quiz" ? first.detail : undefined;
-};
+import { ARENA_TABS, GAMES_TABS, NEW_GAMES, emptyCopy, gameRow, homeSections, nextOwnerFilter, ownedItems, tierlistCovers, tierlistRowCovers, tabAtIndex, tabIndex, type OwnedItem, type SectionedItem } from "./arenaHome.js";
 
 const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   id: "t1",
@@ -68,29 +64,12 @@ test("tab index round-trips through the pager's numeric page", () => {
   assert.equal(tabAtIndex(9), "quizzes");
 });
 
-test("owned items summarise each kind for its card", () => {
+test("owned items name each kind for its card", () => {
   const [tourney] = ownedItems("tournaments", [tournament({ status: "active" })], [], "en");
   assert.equal(tourney?.kind, "tournament");
   assert.equal(tourney?.name, "Best of 2025");
-
-  assert.equal(itemDetail(ownedItems("tierlists", [], [tierlist()], "en")), "0 books · 1 tier");
-  assert.equal(itemDetail(ownedItems("tierlists", [], [tierlist({ voteCode: "abc", votingOpen: true })], "en")), "0 books · 1 tier");
-
-  const sorted = tierlist({ data: { tiers: [
-    { id: "s", label: "S", color: "#c9482f", workIds: ["a", "b"] },
-    { id: "a", label: "A", color: "#d98a3d", workIds: ["c"] },
-  ], pool: [] } });
-  assert.equal(itemDetail(ownedItems("tierlists", [], [sorted], "en")), "3 books · 2 tiers");
-
-  const partlySorted = tierlist({ data: { tiers: [{ id: "s", label: "S", color: "#c9482f", workIds: ["a"] }], pool: ["b", "c"] } });
-  assert.equal(itemDetail(ownedItems("tierlists", [], [partlySorted], "en")), "3 books · 1 tier");
-
-  const published = tierlist({ voteCode: "abc", votingOpen: true, data: { tiers: [{ id: "s", label: "S", color: "#c9482f", workIds: [] }, { id: "a", label: "A", color: "#d98a3d", workIds: [] }], pool: ["a", "b", "c"] } });
-  assert.equal(itemDetail(ownedItems("tierlists", [], [published], "en")), "3 books · 2 tiers");
-});
-
-test("owned quiz items summarise book count", () => {
-  assert.equal(itemDetail(ownedItems("quizzes", [], [], "en", [quiz()])), "1 book");
+  assert.equal(ownedItems("tierlists", [], [tierlist()], "en")[0]?.kind, "tierlist");
+  assert.equal(ownedItems("quizzes", [], [], "en", [quiz()])[0]?.kind, "quiz");
 });
 
 test("the quizzes tab has no voted section and its own empty copy", () => {
@@ -103,20 +82,6 @@ test("empty copy distinguishes an empty tab from an unmatched search", () => {
   assert.equal(emptyCopy("tierlists", false, "en").title, "No tier lists yet");
   assert.equal(emptyCopy("tierlists", true, "en").title, "Nothing matches");
   assert.equal(emptyCopy("tierlists", true, "en").body, "Try a different search.");
-});
-
-test("tournament progress reads differently at each stage", () => {
-  assert.equal(tournamentProgress(tournament({ status: "seeding", bracketSize: 8, filledSlots: 3 }), "en").label, "3 of 8 slots filled");
-  assert.equal(tournamentProgress(tournament({ status: "completed", bracketSize: 8 }), "en").label, "");
-
-  // 16 books is four rounds; round 2 is halfway.
-  const active = tournamentProgress(tournament({ status: "active", bracketSize: 16, currentRound: 2 }), "en");
-  assert.equal(active.label, "Round 2 of 4");
-  assert.equal(active.totalRounds, 4);
-  assert.equal(active.completedRounds, 1);
-
-  // The smallest bracket is a single duel.
-  assert.equal(tournamentProgress(tournament({ status: "active", bracketSize: 2, currentRound: 1 }), "en").label, "Round 1 of 1");
 });
 
 const votedTierlist = (over: Partial<VotedTierlist> = {}): VotedTierlist => ({
@@ -203,12 +168,6 @@ test("only an empty tab offers to create one", () => {
   assert.equal(emptyCopy("tournaments", false, "en", "voted").action, undefined);
 });
 
-test("voted tier list cards read like the public directory's", () => {
-  assert.equal(votedTierlistDetail(votedTierlist(), "en"), "6 books · 3 ballots");
-  assert.equal(votedTierlistDetail(votedTierlist({ votingOpen: false }), "en"), "6 books · 3 ballots");
-  assert.equal(votedTierlistDetail(votedTierlist({ poolSize: 12, subject: { kind: "characters", label: "Harry Potter" } }), "en"), "12 characters · 3 ballots");
-});
-
 test("Games opens on Browse, with your three lists beside it, and New offers each kind", () => {
   assert.deepEqual(GAMES_TABS.map((tab) => t(tab.labelKey)), ["Browse", "Tournaments", "Tier lists", "Quizzes"]);
   assert.equal(GAMES_TABS[0].value, "browse");
@@ -219,25 +178,29 @@ test("Games opens on Browse, with your three lists beside it, and New offers eac
   ]);
 });
 
-test("an owned tournament row shows its bracket, status badge and progress", () => {
+test("an owned tournament row is a ticket whose stub follows its stage", () => {
   const row = (over: Partial<Tournament>) => gameRow({ kind: "owned", key: "t1", item: ownedItems("tournaments", [tournament(over)], [], "en")[0]! }, "en");
   const seeding = row({ filledSlots: 3, covers: ["a", "b"] });
-  assert.deepEqual(seeding, { kind: "tournament", name: "Best of 2025", meta: "8-book bracket", badges: [{ label: "Seeding", tone: "neutral" }], caption: "3 of 8 slots filled", covers: ["a", "b"] });
-  assert.deepEqual(row({ status: "active", currentRound: 2 }).badges, [{ label: "Round 2", tone: "accent" }]);
-  assert.equal(row({ status: "active", currentRound: 2 }).caption, "Round 2 of 3");
-  assert.deepEqual(row({ status: "completed" }).badges, [{ label: "Completed", tone: "success" }]);
-  assert.equal(row({ status: "completed" }).caption, "");
+  assert.equal(seeding.kind, "tournament");
+  assert.equal(seeding.name, "Best of 2025");
+  assert.deepEqual(seeding.covers, ["a", "b"]);
+  assert.deepEqual(seeding.ticket.stub, { tone: "neutral", icon: "add", progress: { kind: "slots", filled: 3, total: 8 } });
+  assert.match(spokenTicket(seeding.ticket, seeding.ticket.stats), /^Seeding, /);
+  const active = row({ status: "active", currentRound: 2 });
+  assert.deepEqual(active.ticket.stub, { tone: "accent", icon: "open", progress: { kind: "rounds", current: 2, total: 3 } });
+  assert.match(spokenTicket(active.ticket, active.ticket.stats), /Round 2 of 3/);
+  assert.deepEqual(row({ status: "completed" }).ticket.stub, { tone: "success", icon: "champion" });
 });
 
 test("an owned tier list row uses its own tier colours and has no covers to fan", () => {
   const row = (over: Partial<Tierlist>) => gameRow({ kind: "owned", key: "l1", item: ownedItems("tierlists", [], [tierlist(over)], "en")[0]! }, "en");
   const draft = row({ data: { tiers: [{ id: "s", label: "S", color: "#c9482f", workIds: [] }, { id: "a", label: "A", color: "#d98a3d", workIds: [] }], pool: ["x"] } });
-  assert.equal(draft.meta, "1 book · 2 tiers");
-  assert.deepEqual(draft.badges, [{ label: "Draft", tone: "neutral" }]);
   assert.deepEqual(draft.ladder, ["#c9482f", "#d98a3d"]);
   assert.deepEqual(draft.covers, []);
-  assert.deepEqual(row({ voteCode: "abc", votingOpen: true }).badges, [{ label: "Voting open", tone: "accent" }]);
-  assert.deepEqual(row({ voteCode: "abc", votingOpen: false }).badges, [{ label: "Closed", tone: "neutral" }]);
+  assert.deepEqual(draft.ticket.stub, { tone: "neutral", icon: "edit" });
+  assert.match(spokenTicket(draft.ticket, draft.ticket.stats), /^Draft, 1 book/);
+  assert.deepEqual(row({ voteCode: "abc", votingOpen: true }).ticket.stub, { tone: "success", icon: "open" });
+  assert.deepEqual(row({ voteCode: "abc", votingOpen: false }).ticket.stub, { tone: "neutral", icon: "lock" });
 });
 
 test("tierlistCovers takes library books tier by tier, then the pool, skipping missing and repeated ones, capped at the fan", () => {
@@ -263,23 +226,24 @@ test("an owned quiz row carries its books and an actual question preview", () =>
   const draft = row({ data: { ...quiz().data, books: [book("a"), book(null), book("b")] } });
   assert.deepEqual(draft.covers, ["a", "b"]);
   assert.equal(draft.ladder, undefined);
-  assert.equal(draft.meta, "3 books");
-  assert.deepEqual(draft.badges, [{ label: "Draft", tone: "neutral" }]);
-  assert.deepEqual(row({ voteCode: "abc", playOpen: true }).badges, [{ label: "Open", tone: "accent" }]);
-  assert.deepEqual(row({ voteCode: "abc", playOpen: false }).badges, [{ label: "Closed", tone: "neutral" }]);
+  assert.deepEqual(draft.ticket.stub, { tone: "neutral", icon: "edit" });
+  assert.deepEqual(row({ voteCode: "abc", playOpen: true }).ticket.stub, { tone: "reference", icon: "open" });
+  assert.deepEqual(row({ voteCode: "abc", playOpen: false }).ticket.stub, { tone: "neutral", icon: "lock" });
   assert.equal(draft.preview, undefined);
   const published = row({ data: { ...quiz().data, books: [{ ...book("a"), quote: "An actual quiz quote." }], questions: [{ id: "q0", workId: "k", type: "quote_title", options: ["T"], answerIndex: 0 }] } });
   assert.deepEqual(published.preview, { type: "quote_title", prompt: "An actual quiz quote." });
 });
 
-test("voted rows carry a Voted badge beside their status", () => {
+test("voted rows are labelled Voted and punch their stub while voting is open", () => {
   const voted = gameRow({ kind: "votedTournament", key: "voted:t1", target: "/arena/t1", tournament: tournament({ status: "active", currentRound: 1, covers: ["a"] }) }, "en");
-  assert.deepEqual(voted.badges, [{ label: "Round 1", tone: "accent" }, { label: "Voted", tone: "info" }]);
+  assert.match(spokenTicket(voted.ticket, voted.ticket.stats), /Voted, Round 1 of 3/);
+  assert.deepEqual(voted.ticket.stub, { tone: "accent", icon: "tap", progress: { kind: "rounds", current: 1, total: 3 } });
   assert.deepEqual(voted.covers, ["a"]);
 
-  const list = gameRow({ kind: "votedTierlist", key: "voted:p1", target: "/vote/abc12345", tierlist: votedTierlist({ covers: ["a", "b"], votingOpen: false }) }, "en");
-  assert.equal(list.meta, "6 books · 3 ballots");
-  assert.deepEqual(list.badges, [{ label: "Closed", tone: "neutral" }, { label: "Voted", tone: "info" }]);
-  assert.deepEqual(list.covers, ["a", "b"]);
-  assert.ok(list.ladder && list.ladder.length > 0);
+  const open = gameRow({ kind: "votedTierlist", key: "voted:p1", target: "/vote/abc12345", tierlist: votedTierlist({ covers: ["a", "b"] }) }, "en");
+  assert.deepEqual(open.ticket.stub, { tone: "punched", icon: "done" });
+  assert.match(spokenTicket(open.ticket, open.ticket.stats), /Voted/);
+  assert.deepEqual(open.covers, ["a", "b"]);
+  assert.ok(open.ladder && open.ladder.length > 0);
+  assert.deepEqual(gameRow({ kind: "votedTierlist", key: "voted:p2", target: "/vote/abc12345", tierlist: votedTierlist({ votingOpen: false }) }, "en").ticket.stub, { tone: "neutral", icon: "lock" });
 });
