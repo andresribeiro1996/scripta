@@ -1,7 +1,7 @@
 import { FlatList, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Text } from "../../ui/Text";
-import { ErrorState, Icon, Skeleton, dynamicType, searchDockClearance, spacing, typography, useTheme, type SearchDockScrollProps } from "../../ui";
+import { EmptyState, ErrorState, Icon, Skeleton, dynamicType, searchDockClearance, spacing, typography, useTheme, type SearchDockScrollProps } from "../../ui";
 import { DiscoverRow } from "../community/DiscoverRow";
 import { fetchDiscover, fetchSuggestedReaderPortraits } from "../community/api";
 import type { useFollowToggle } from "../community/useFollowToggle";
@@ -33,6 +33,8 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
     retry: false,
   });
   const newGames = games.data?.pages[0]?.items.slice(0, NEW_GAMES) ?? [];
+  const readersShown = show.readers && (readers.isPending || !readers.data || readers.data.length > 0);
+  const prompt = scope === "books" ? "Books" : scope === "people" && !readersShown ? "People" : null;
 
   return (
     <ScrollView {...scrollProps} contentContainerStyle={styles.list}>
@@ -53,7 +55,10 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
           ))}
         </View>
       ) : null}
-      {show.readers && (readers.isPending || !readers.data || readers.data.length > 0) ? (
+      {prompt && recent.length === 0 ? (
+        <View style={styles.pad}><EmptyState title={t(`book.search${prompt}PromptTitle`)} body={t(`book.search${prompt}PromptBody`)} /></View>
+      ) : null}
+      {readersShown ? (
         <View>
           <SectionTitle title={t("book.readersYouMightLike")} />
           {!readers.data && readers.isError ? (

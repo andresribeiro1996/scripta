@@ -203,7 +203,7 @@ export function MyShelfScreen() {
   }
 
   function shelfBody() {
-    if (hasMural && mural.isPending) return <View style={styles.tabPad}><Skeleton height={240} /></View>;
+    if (hasMural && (mural.isPending || libraryQuery.isPending)) return <View style={styles.tabPad}><Skeleton height={240} /></View>;
     if (hasMural && mural.isError) return <ErrorState body={t("community.shelfLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void mural.refetch()} />;
     if (hasMural && muralHasBlocks) {
       return (

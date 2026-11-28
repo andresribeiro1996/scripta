@@ -21,7 +21,7 @@ import type { Locale } from "../i18n/locale.js";
 import { sharedT } from "../i18n/sharedT.js";
 import { bookKey } from "../library/merge.js";
 import { THEME_IDS, type ThemeId } from "../themes/palettes.js";
-import { blockLabel, blockSize, minBlockHeight, newBlock } from "./blockKinds.js";
+import { blockBooks, blockLabel, blockSize, minBlockHeight, newBlock } from "./blockKinds.js";
 
 export * from "./blockKinds.js";
 
@@ -222,6 +222,24 @@ export function compactMuralBlocks(allBlocks: MuralBlock[]): MuralBlock[] {
 
 export function withoutUnfilledImages(blocks: MuralBlock[]): MuralBlock[] {
   return compactMuralBlocks(blocks.filter((block) => block.type !== "image" || block.imageId !== ""));
+}
+
+export function withoutEmptyBlocks(blocks: MuralBlock[], books: Array<Record<string, unknown>>): MuralBlock[] {
+  const empty = (block: MuralBlock): boolean => {
+    switch (block.type) {
+      case "currentlyReading":
+      case "shelf":
+      case "spotlight":
+        return blockBooks(block, books).length === 0;
+      case "quote":
+        return !resolveQuote(block, books);
+      case "quoteCollection":
+        return resolveQuoteCollection(block, books).length === 0;
+      default:
+        return false;
+    }
+  };
+  return compactMuralBlocks(blocks.filter((block) => !empty(block)));
 }
 
 export function toggleMuralBlockExpansion(blocks: MuralBlock[], blockId: string, axis: "w" | "h", bottom: number, top = 0): MuralBlock[] {

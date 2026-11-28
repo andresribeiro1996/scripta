@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Stack, router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { booksByWork, createTier, DEFAULT_TIER_PRESET, filterBooks, workIdOf, type TierlistData } from "@scripta/shared";
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { useLibrary, useWorkBooks } from "../library";
-import { Button, ErrorState, Input, Screen, Segmented, Skeleton, Toast, dynamicType, radii, spacing, typography, useTheme } from "../../ui";
+import { Button, ErrorState, Input, Screen, Segmented, Skeleton, Toast, dynamicType, radii, spacing, typography, useTheme, useUnsavedChangesGuard } from "../../ui";
+import { tierlistCreateDirty } from "./tierlistCreateDraft";
 import { createTierlist, type Tierlist } from "./api";
 import { useT, type MessageKey } from "../../i18n";
 
@@ -26,6 +27,8 @@ export function TierlistCreateScreen() {
   const [access, setAccess] = useState<"anonymous" | "members">("anonymous");
   const [direction, setDirection] = useState<"best" | "worst">("best");
   const [busy, setBusy] = useState(false);
+  const [createdPath, setCreatedPath] = useState<string | null>(null);
+  const discardDialog = useUnsavedChangesGuard(createdPath === null && tierlistCreateDirty({ name, pool, tiers, visibility, access, direction }));
   const [error, setError] = useState<string | null>(null);
   const library = useLibrary();
   const workBooks = useWorkBooks(library.data);
@@ -33,13 +36,15 @@ export function TierlistCreateScreen() {
   const selected = new Set(pool);
   const filtered = filterBooks(books, search, "all");
 
+  useEffect(() => { if (createdPath) router.replace(createdPath as never); }, [createdPath]);
+
   async function create() {
     setBusy(true);
     setError(null);
     try {
       const created = await createTierlist(name.trim() || t("tierlists.untitledList"), { tiers, pool }, visibility === "public" ? access : undefined, direction === "worst");
       queryClient.setQueryData<Tierlist[]>(["tierlists"], (items = []) => [created, ...items]);
-      router.replace((created.voteCode ? `/vote/${created.voteCode}` : `/tierlist/${created.id}?rank=1`) as never);
+      setCreatedPath(created.voteCode ? `/vote/${created.voteCode}` : `/tierlist/${created.id}?rank=1`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("tierlists.createFailed"));
     } finally {
@@ -48,6 +53,7 @@ export function TierlistCreateScreen() {
   }
 
   return <Screen top={false} style={styles.screen}>
+    {discardDialog}
     <Stack.Screen options={{ headerShown: true, title: t("tierlists.create") }} />
     {error ? <Toast visible message={error} tone="error" /> : null}
     <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("tierlists.stepOf", { step: step + 1 })}</Text>

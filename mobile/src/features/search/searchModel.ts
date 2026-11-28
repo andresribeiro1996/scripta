@@ -12,6 +12,7 @@ export const SEARCH_SCOPES = [
 export type SearchScope = (typeof SEARCH_SCOPES)[number]["value"];
 export type ResultSection = "library" | "books" | "people" | "games";
 
+export const SEARCH_QUERY_MAX_LENGTH = 80;
 export const SECTION_PREVIEW = 3;
 export const RECENT_LIMIT = 8;
 export const NEW_GAMES = 5;

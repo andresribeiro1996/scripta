@@ -29,6 +29,7 @@ import {
   resolveBlockStyle,
   resolveQuote,
   resolveQuoteCollection,
+  withoutEmptyBlocks,
   withoutUnfilledImages,
   statMetricLabels,
   type BlockLayout,
@@ -186,7 +187,7 @@ export function BlockContent({ block, books, images, tierlists, profile, profile
   const colors = { ...themeColors, text: blockColors.text };
   const text = blockTextStyles(style, colors.text);
   const dim = { color: blockColors.dim };
-  const eyebrow = (label: string, count?: number) => <View style={styles.eyebrowRow}><Text numberOfLines={1} style={[text.label, dim, styles.eyebrowLabel]}>{label}</Text>{count === undefined ? null : <Text style={[text.caption, dim, styles.eyebrowCount]}>{t("murals.bookCount", { count })}</Text>}</View>;
+  const eyebrow = (label: string, count?: number) => <View style={styles.eyebrowRow}><Text numberOfLines={2} style={[text.label, dim, styles.eyebrowLabel]}>{label}</Text>{count === undefined ? null : <Text style={[text.caption, dim, styles.eyebrowCount]}>{t("murals.bookCount", { count })}</Text>}</View>;
   if (block.type === "text") return <><Text numberOfLines={2} style={text.title}>{block.heading || t("murals.note")}</Text><Text style={text.body}>{block.body}</Text></>;
   if (block.type === "profile") {
     const theme = shelfThemeOverride ?? calculateShelfTheme(books);
@@ -222,9 +223,9 @@ export function BlockContent({ block, books, images, tierlists, profile, profile
       {block.caption ? <Text style={text.caption}>{block.caption}</Text> : null}
     </View>;
   }
-  if (block.type === "quote") { const value = resolveQuote(block, books); return <><Text numberOfLines={6} style={text.body}>{quoteText(value ? String(value.highlight.Text) : undefined, t("murals.noEligiblePassage"))}</Text>{value ? <Text style={[text.caption, dim]}>{String(value.book.Title)} · {String(value.book.Attribution ?? "")}</Text> : null}</>; }
+  if (block.type === "quote") { const value = resolveQuote(block, books); return <><Text numberOfLines={6} style={text.body}>{quoteText(value ? String(value.highlight.Text) : undefined, t("murals.pickPassage"))}</Text>{value ? <Text style={[text.caption, dim]}>{String(value.book.Title)} · {String(value.book.Attribution ?? "")}</Text> : null}</>; }
   if (block.type === "quoteCollection") return <>{eyebrow(block.title || t("murals.quotes"))}{resolveQuoteCollection(block, books).map(({ highlight }, index) => <Text key={index} style={text.body}>“{String(highlight.Text ?? highlight.Annotation ?? "")}”</Text>)}</>;
-  if (block.type === "image") { const image = images.find((item) => item.id === block.imageId); return image && failedSource !== image.url ? <><Image source={{ uri: image.url }} style={styles.fill} contentFit="cover" onDisplay={() => onAssetReady?.(`image:${block.id}:${image.url}`)} onError={() => { setFailedSource(image.url); onAssetReady?.(`image:${block.id}:${image.url}`); }} />{block.caption ? <Text style={[text.caption, dim]}>{block.caption}</Text> : null}</> : <EmptyBlock message={t("murals.imageUnavailable")} style={[text.caption, dim]} />; }
+  if (block.type === "image") { const image = images.find((item) => item.id === block.imageId); return image && failedSource !== image.url ? <><Image source={{ uri: image.url }} style={styles.fill} contentFit="cover" onDisplay={() => onAssetReady?.(`image:${block.id}:${image.url}`)} onError={() => { setFailedSource(image.url); onAssetReady?.(`image:${block.id}:${image.url}`); }} />{block.caption ? <Text style={[text.caption, dim]}>{block.caption}</Text> : null}</> : <EmptyBlock message={t(block.imageId ? "murals.imageUnavailable" : "murals.pickImage")} style={[text.caption, dim]} />; }
 
   if (block.type === "stats") {
     const value = (metric: StatMetric) => statsOverride?.[metric] ?? computeStat(metric, books);
@@ -491,8 +492,10 @@ export function MuralCanvas({ mural, books, images, tierlists, profile, profileI
     onLayoutChange?.(id, { ...original.layout, x: original.layout.x + dx, y: original.layout.y + dy });
   }, [mural.blocks, onLayoutChange]);
   const onAssetReady = useCallback((key: string) => setReadyAssets((current) => current.has(key) ? current : new Set(current).add(key)), []);
-  const shownBlocks = useMemo(() => editable ? mural.blocks : withoutUnfilledImages(mural.blocks), [editable, mural.blocks]);
-  const resolvedBlocks = useMemo(() => shownBlocks.map((block) => resolveHomeBlock(block, books, groups, day, locale)), [shownBlocks, books, groups, day, locale]);
+  const resolvedBlocks = useMemo(() => {
+    const resolved = mural.blocks.map((block) => resolveHomeBlock(block, books, groups, day, locale));
+    return editable ? resolved : withoutEmptyBlocks(withoutUnfilledImages(resolved), books);
+  }, [editable, mural.blocks, books, groups, day, locale]);
   const assetKeys = resolvedBlocks.flatMap((block) => {
     if (block.type === "profile" && profile?.avatarUrl) return [`avatar:${block.id}:${profile.avatarUrl}`];
     if (block.type === "image") { const image = images.find((item) => item.id === block.imageId); return image ? [`image:${block.id}:${image.url}`] : []; }
@@ -502,7 +505,7 @@ export function MuralCanvas({ mural, books, images, tierlists, profile, profileI
   });
   const imageReady = width > 0 && assetKeys.every((key) => readyAssets.has(key));
   useEffect(() => { onImageReadyChange?.(imageReady); }, [imageReady, onImageReadyChange]);
-  const height = muralCanvasHeight(shownBlocks, ROW_HEIGHT, !editable && shownBlocks.length ? 0 : undefined) + (editable ? ROW_HEIGHT * 6 : 0);
+  const height = muralCanvasHeight(resolvedBlocks, ROW_HEIGHT, !editable && resolvedBlocks.length ? 0 : undefined) + (editable ? ROW_HEIGHT * 6 : 0);
   const canvasStyle = useAnimatedStyle(() => {
     const current = drag.get();
     const movingBottom = current && !current.drop ? (current.layout.y + current.layout.h + 6) * ROW_HEIGHT + current.dy + (dragScroll?.offset.get() ?? 0) - current.startScroll : 0;
@@ -557,9 +560,9 @@ const styles = StyleSheet.create({
   emptyBlock: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center" },
   bookColumn: { flex: 1, minWidth: 0, gap: spacing.xs },
   bookCover: { flex: 1, minHeight: 48 },
-  eyebrowRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm },
+  eyebrowRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: spacing.sm },
   eyebrowLabel: { flexShrink: 1 },
-  eyebrowCount: { fontWeight: "400" },
+  eyebrowCount: { fontWeight: "400", flexShrink: 0 },
   coverScroll: { flex: 1 },
   coverRow: { gap: spacing.sm },
   coverTile: { gap: spacing.xs },

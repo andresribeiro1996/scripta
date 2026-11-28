@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compactMuralBlocks, createDuplicateCandidate, dropRetiredBlocks, duplicateBlock, ensureBookBlockHeights, layoutsOverlap, moveMuralBlock, muralDragScrollSpeed, muralThemeId, toggleMuralBlockExpansion, withMuralBlockLayout, withoutUnfilledImages, type MuralBlock } from "./murals.js";
+import { compactMuralBlocks, createDuplicateCandidate, dropRetiredBlocks, duplicateBlock, ensureBookBlockHeights, layoutsOverlap, moveMuralBlock, muralDragScrollSpeed, muralThemeId, toggleMuralBlockExpansion, withMuralBlockLayout, withoutEmptyBlocks, withoutUnfilledImages, type MuralBlock } from "./murals.js";
 
 const reading = (y: number, h: number): MuralBlock => ({ id: "r", type: "currentlyReading", layout: { x: 0, y, w: 12, h } });
 const text = (id: string, y: number, h: number): MuralBlock => ({ id, type: "text", heading: id, layout: { x: 0, y, w: 12, h } });
@@ -326,4 +326,19 @@ test("withoutUnfilledImages drops image blocks with no image and closes the gap,
   const image = (id: string, y: number, imageId: string): MuralBlock => ({ id, type: "image", imageId, layout: { x: 0, y, w: 12, h: 3 } });
   const shown = withoutUnfilledImages([image("empty", 0, ""), image("filled", 3, "img-1"), text("below", 6, 3)]);
   assert.deepEqual(shown.map((block) => [block.id, block.layout.y]), [["filled", 0], ["below", 3]]);
+});
+
+test("withoutEmptyBlocks drops book and quote blocks that resolve to nothing and closes the gap", () => {
+  const shelf: MuralBlock = { id: "shelf", type: "shelf", title: "", bookKeys: [], layout: { x: 0, y: 0, w: 12, h: 3 } } as unknown as MuralBlock;
+  const quote: MuralBlock = { id: "quote", type: "quote", bookKey: "", highlightId: "", layout: { x: 0, y: 3, w: 12, h: 3 } } as unknown as MuralBlock;
+  const collection: MuralBlock = { id: "collection", type: "quoteCollection", quotes: [], layout: { x: 0, y: 6, w: 12, h: 3 } } as unknown as MuralBlock;
+  const shown = withoutEmptyBlocks([shelf, quote, collection, text("below", 9, 3)], []);
+  assert.deepEqual(shown.map((block) => [block.id, block.layout.y]), [["below", 0]]);
+});
+
+test("withoutEmptyBlocks keeps book and quote blocks that resolve", () => {
+  const books = [{ _key: "b1", Title: "Dune", highlights: [{ BookmarkID: "h1", Text: "Fear is the mind-killer." }] }];
+  const spotlight = { id: "spotlight", type: "spotlight", bookKey: "b1", layout: { x: 0, y: 0, w: 12, h: 3 } } as unknown as MuralBlock;
+  const quote = { id: "quote", type: "quote", bookKey: "b1", highlightId: "h1", layout: { x: 0, y: 3, w: 12, h: 3 } } as unknown as MuralBlock;
+  assert.deepEqual(withoutEmptyBlocks([spotlight, quote], books).map((block) => block.id), ["spotlight", "quote"]);
 });
