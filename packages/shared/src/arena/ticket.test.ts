@@ -245,7 +245,7 @@ test("owned rows speak the quiz book count and the tier list tier count", () => 
   assert.equal(quiz.stats.length, 2);
   assert.equal(quizTicket(ownQuiz(), "en").detail, undefined);
 
-  const list = tierlistTicket(ownTierlist(), "en");
+  const list = tierlistTicket(ownTierlist({ ballotCount: 3 }), "en");
   assert.equal(list.detail, "1 tier");
   assert.ok(spoken(list).endsWith("1 tier, Open"));
   assert.equal(list.stats.length, 2);
