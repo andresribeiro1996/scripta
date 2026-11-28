@@ -49,6 +49,9 @@ test("owner results show tiles, board and hardest-first cards", () => {
     play("p3", null, 0, 125000, { isYou: false }),
   ]);
   assert.ok(html.indexOf("testuser9823") < html.indexOf("andre"));
+  const items = html.split("<li").slice(1);
+  assert.match(items.find((item) => item.includes("andre")) ?? "", /^[^>]*bg-\(--color-accent-soft\)/);
+  assert.doesNotMatch(items.find((item) => item.includes("testuser9823")) ?? "", /^[^>]*bg-\(--color-accent-soft\)/);
   assert.match(html, />1\.7</);
   assert.ok(html.indexOf("Hardest first") < html.indexOf("Q1 · "));
   assert.match(html, /✓ Anna Karenina/);

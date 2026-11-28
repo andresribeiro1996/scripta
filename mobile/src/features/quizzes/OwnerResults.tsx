@@ -35,13 +35,15 @@ export function OwnerResults({ data, results, refreshing, onRefresh }: { data: Q
       const type = quizTypeLabel(card.type, locale);
       return <View key={card.questionId} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View accessible accessibilityLabel={[card.answerCount === 0 ? t("quizzes.ownerCardUnansweredSpoken", { number: card.number, type }) : t("quizzes.ownerCardSpoken", { number: card.number, type, correct: card.correctCount, answered: card.answerCount }), card.prompt?.kind === "text" ? card.prompt.text : null].filter(Boolean).join(", ")} style={styles.header}>
-          <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.ownerQuestionCaption", { number: card.numberLabel, type })}</Text>
           {card.prompt?.kind === "cover"
             ? <Image source={{ uri: coverUrlForApi(card.prompt.url, API_URL) }} contentFit="contain" style={styles.thumb} alt="" />
             : null}
-          {card.prompt?.kind === "text"
-            ? <Text {...dynamicType} numberOfLines={2} style={[typography.body, styles.grow, { color: colors.text }, card.prompt.quoted && styles.quoted]}>{card.prompt.text}</Text>
-            : <View style={styles.grow} />}
+          <View style={styles.headerText}>
+            <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.ownerQuestionCaption", { number: card.numberLabel, type })}</Text>
+            {card.prompt?.kind === "text"
+              ? <Text {...dynamicType} numberOfLines={2} style={[typography.body, { color: colors.text }, card.prompt.quoted && styles.quoted]}>{card.prompt.text}</Text>
+              : null}
+          </View>
           {card.answerCount > 0
             ? <View style={[styles.pill, { backgroundColor: card.low ? colors.dangerSoft : colors.accentSoft }]}>
               <Text {...dynamicType} numberOfLines={1} style={[typography.caption, styles.strong, { color: card.low ? colors.danger : colors.accent }]}>{t("quizzes.ownerRight", { correct: card.correctCount, answered: card.answerCount })}</Text>
@@ -66,15 +68,15 @@ const styles = StyleSheet.create({
   tile: { flex: 1, borderWidth: 1, borderRadius: radii.lg, padding: spacing.md, gap: spacing.xs },
   tileValue: { fontVariant: ["lining-nums", "tabular-nums"] },
   card: { borderWidth: 1, borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  headerText: { flex: 1, minWidth: 0, gap: spacing.xs },
   thumb: { width: 30, height: 44, borderRadius: radii.sm },
   quoted: { fontStyle: "italic" },
-  pill: { borderRadius: radii.full, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  pill: { flexShrink: 0, borderRadius: radii.full, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   choice: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   choiceLabel: { flex: 1 },
   track: { width: 84, height: 6, borderRadius: radii.full, overflow: "hidden" },
   fill: { height: 6, borderRadius: radii.full },
   count: { minWidth: spacing.xl, textAlign: "right" },
   strong: { fontWeight: "700" },
-  grow: { flex: 1 },
 });
