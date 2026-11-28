@@ -50,7 +50,7 @@ const prepare = (client: QueryClient) => {
 test("the tier-list tab shows a search field and a voted badge", () => {
   const html = rendered(prepare, "/dashboard/arena?tab=tierlists");
   assert.match(html, /aria-label="Search tier lists"/);
-  assert.match(html, />Voted</);
+  assert.match(html, /aria-label="Tier list: Fantasy, [^"]*Voted/);
   assert.match(html, /Day Reads/);
   assert.match(html, /Fantasy/);
 });

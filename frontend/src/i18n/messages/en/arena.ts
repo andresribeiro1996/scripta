@@ -30,9 +30,7 @@ export const arena = {
   "arena.loadingQuizzes": "Loading quizzes",
   "arena.noQuizzes": "No quizzes yet.",
   "arena.noQuizzesBody": "A quiz turns your books into trivia — guess the title from a blurred cover, or the book from a famous line.",
-  "arena.quizBooks": { one: "{count} books", other: "{count} books" },
   "arena.quizSettings": "Quiz settings",
-  "arena.created": "Created {date}",
 
   "arena.tournament": "Tournament",
   "arena.noSuchTournament": "No such tournament.",
@@ -89,8 +87,6 @@ export const arena = {
   "arena.prefixQuiz": "Quiz: ",
   "arena.prefixTierlist": "Tier list: ",
   "arena.prefixTournament": "Tournament: ",
-  "arena.openGame": "Open game",
-  "arena.ticketLink": "{action}: {name}",
 
   "arena.charactersFrom": "Characters from {label}",
   "arena.charactersLabel": "Characters · {label}",

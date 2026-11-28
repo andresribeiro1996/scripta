@@ -7,14 +7,11 @@
 
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { gameStage, gamesSections, itemNoun, quizPreview, tierlistBookCount, votedTierlistBadges } from "@scripta/shared";
-import { sharedT } from "@scripta/shared/i18n";
-import { TIER_LADDER, ownedTierlistStatus, contentDetail, contentTarget, formatDate } from "@scripta/shared/community";
+import { gamesSections, quizPreview, quizTicket, tierlistTicket, tournamentTicket, votedTierlistTicket } from "@scripta/shared";
+import { TIER_LADDER, contentTarget, formatDate } from "@scripta/shared/community";
 import type { Quiz } from "../api/quizzes";
 import type { Tierlist } from "../api/tierlists";
-import { TournamentStatusBadge } from "../components/arena/TournamentStatusBadge";
-import { QuizStatusBadge } from "../components/quizzes/QuizStatusBadge";
-import { GameTicket, StatusBadge } from "../components/games/GameTicket";
+import { GameTicket } from "../components/games/GameTicket";
 import { useConfirm } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { ArenaIcon } from "../components/NavIcons";
@@ -36,7 +33,6 @@ import { useLocale, useT } from "../i18n";
 export function ArenaListPage() {
   const locale = useLocale();
   const t = useT();
-  const shared = sharedT(locale);
   const { tournaments, isLoading, error: tournamentsError, refetch: refetchTournaments } = useMyTournaments();
   const showSkeleton = useDelayedShow(isLoading);
   const { tournaments: votedTournaments, isLoading: votedLoading, error: votedError, refetch: refetchVoted } = useVotedTournaments();
@@ -134,7 +130,7 @@ export function ArenaListPage() {
             </ToolbarRow>
           )}
 
-          {showSkeleton && <SkeletonCardGrid count={3} label={t("arena.loadingTournaments")} tileClassName="min-h-[260px]" gridClassName="game-ticket-grid" />}
+          {showSkeleton && <SkeletonCardGrid count={3} label={t("arena.loadingTournaments")} tileClassName="min-h-[88px]" gridClassName="game-ticket-grid" />}
 
           {!isLoading && !votedLoading && loadError && (
             <EmptyState
@@ -155,7 +151,7 @@ export function ArenaListPage() {
 
           <div className="game-ticket-grid">
             {sections.tournaments.created.map((tournament) => (
-              <TournamentCard key={tournament.id} tournament={tournament} />
+              <TournamentCard key={tournament.id} tournament={tournament} own />
             ))}
           </div>
 
@@ -164,7 +160,7 @@ export function ArenaListPage() {
               <h3 className="mb-3 mt-6 text-sm font-semibold">{t("arena.votingIn")}</h3>
               <div className="game-ticket-grid">
                 {sections.tournaments.voted.map((tournament) => (
-                  <TournamentCard key={tournament.id} tournament={tournament} />
+                  <TournamentCard key={tournament.id} tournament={tournament} own={false} />
                 ))}
               </div>
             </>
@@ -186,7 +182,7 @@ export function ArenaListPage() {
             </ToolbarRow>
           )}
 
-          {showTierlistSkeleton && <SkeletonCardGrid count={3} label={t("arena.loadingTierlists")} tileClassName="min-h-[260px]" gridClassName="game-ticket-grid" />}
+          {showTierlistSkeleton && <SkeletonCardGrid count={3} label={t("arena.loadingTierlists")} tileClassName="min-h-[88px]" gridClassName="game-ticket-grid" />}
 
           {!tierlistsLoading && tierlists.length === 0 && votedTierlists.length === 0 && (
             <EmptyState
@@ -222,12 +218,9 @@ export function ArenaListPage() {
                   kind="tierlist"
                   name={tl.name}
                   to={`/dashboard/arena/tierlist/${tl.id}`}
-                  meta={t("arena.updated", { date: formatDate(tl.updatedAt, locale) })}
-                  badges={<StatusBadge {...ownedTierlistStatus(tl, locale)} />}
-                  stats={[{ value: tierlistBookCount(tl.data), label: itemNoun(tl.subject, tierlistBookCount(tl.data), locale) }]}
+                  ticket={tierlistTicket(tl, locale)}
                   covers={tl.subject?.scope.coverUrl ? [tl.subject.scope.coverUrl] : []}
                   ladder={tl.data.tiers.map((tier) => tier.color)}
-                  play={tl.voteCode === null ? undefined : { to: `/vote/${tl.voteCode}`, label: t("arena.preview") }}
                   menu={
                     <OptionsMenu
                       title={t("arena.tierlistSettings")}
@@ -239,7 +232,7 @@ export function ArenaListPage() {
                             setTierlistNameDraft(tl.name);
                             setRenamingTierlistId(tl.id);
                           }
-                        }] : []),
+                        }] : [{ label: t("arena.preview"), onClick: () => navigate(`/vote/${tl.voteCode}`) }]),
                         { label: t("shell.delete"), onClick: () => void handleDeleteTierlist(tl), danger: true }
                       ]}
                     />
@@ -259,8 +252,7 @@ export function ArenaListPage() {
                     kind="tierlist"
                     name={tl.name}
                     to={contentTarget({ kind: "tierlist", ...tl })}
-                    meta={contentDetail({ kind: "tierlist", ...tl }, locale)}
-                    badges={<>{votedTierlistBadges(tl, locale).map((badge) => <StatusBadge key={badge.label} {...badge} />)}</>}
+                    ticket={votedTierlistTicket(tl, locale)}
                     covers={tl.covers}
                     ladder={TIER_LADDER}
                   />
@@ -283,7 +275,7 @@ export function ArenaListPage() {
             </ToolbarRow>
           )}
 
-          {showQuizSkeleton && <SkeletonCardGrid count={3} label={t("arena.loadingQuizzes")} tileClassName="min-h-[260px]" gridClassName="game-ticket-grid" />}
+          {showQuizSkeleton && <SkeletonCardGrid count={3} label={t("arena.loadingQuizzes")} tileClassName="min-h-[88px]" gridClassName="game-ticket-grid" />}
 
           {!quizzesLoading && quizzes.length === 0 && (
             <EmptyState
@@ -300,9 +292,7 @@ export function ArenaListPage() {
                 kind="quiz"
                 name={quiz.name}
                 to={`/dashboard/arena/quiz/${quiz.id}`}
-                meta={t("arena.quizBooks", { count: quiz.data.books.length })}
-                badges={<QuizStatusBadge status={gameStage(quiz.voteCode, quiz.playOpen)} />}
-                stats={[{ value: quiz.data.questionCount, label: shared("shared.helpers.questionNoun", { count: quiz.data.questionCount }) }]}
+                ticket={quizTicket(quiz, locale)}
                 covers={[]}
                 preview={quizPreview(quiz.data)}
                 menu={
@@ -327,17 +317,14 @@ export function ArenaListPage() {
 
 // Shared by both tournament sections — a voted tournament is never
 // seeding, but the card markup is identical either way.
-function TournamentCard({ tournament }: { tournament: Tournament }) {
+function TournamentCard({ tournament, own }: { tournament: Tournament; own: boolean }) {
   const locale = useLocale();
-  const t = useT();
   return (
     <GameTicket
       kind="tournament"
       name={tournament.name}
       to={tournament.status === "seeding" ? `/dashboard/arena/${tournament.id}/seed` : `/arena/${tournament.id}`}
-      meta={t("arena.created", { date: formatDate(tournament.createdAt, locale) })}
-      badges={<TournamentStatusBadge status={tournament.status} currentRound={tournament.currentRound} />}
-      stats={[{ value: tournament.bracketSize, label: itemNoun(tournament.subject, tournament.bracketSize, locale) }]}
+      ticket={tournamentTicket(tournament, own, locale)}
       covers={tournament.covers}
     />
   );

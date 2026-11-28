@@ -31,9 +31,7 @@ export const arena: CatalogOf<typeof en> = {
   "arena.loadingQuizzes": "A carregar quizzes",
   "arena.noQuizzes": "Ainda não tem quizzes.",
   "arena.noQuizzesBody": "Um quiz transforma os seus livros em perguntas — adivinhe o título a partir de uma capa desfocada ou o livro a partir de uma frase famosa.",
-  "arena.quizBooks": { one: "{count} livro", other: "{count} livros" },
   "arena.quizSettings": "Definições do quiz",
-  "arena.created": "Criado em {date}",
 
   "arena.tournament": "Torneio",
   "arena.noSuchTournament": "Esse torneio não existe.",
@@ -90,8 +88,6 @@ export const arena: CatalogOf<typeof en> = {
   "arena.prefixQuiz": "Quiz: ",
   "arena.prefixTierlist": "Tabela de níveis: ",
   "arena.prefixTournament": "Torneio: ",
-  "arena.openGame": "Abrir jogo",
-  "arena.ticketLink": "{action}: {name}",
 
   "arena.charactersFrom": "Personagens de {label}",
   "arena.charactersLabel": "Personagens · {label}",
