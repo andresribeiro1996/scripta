@@ -110,7 +110,6 @@ test("the add-book status pickers use the shared labels", () => {
 test("brackets are chaves in Portuguese", () => {
   setLocalePreference("pt-PT");
   try {
-    assert.equal(t("arena.bracketMetaBooks", { size: 8 }), "Chave de 8 livros");
     assert.equal(t("arena.tabBracket"), "Chave");
   } finally {
     setLocalePreference("auto");

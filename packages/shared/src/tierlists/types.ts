@@ -28,6 +28,7 @@ export interface Tierlist {
   originCreatorId: string;
   ranksWorstFirst: boolean;
   subject: CharacterSubject | null;
+  ballotCount?: number;
 }
 
 export interface VotingBoard {

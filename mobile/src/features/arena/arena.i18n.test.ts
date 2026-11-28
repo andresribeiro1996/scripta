@@ -2,10 +2,10 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bracketShape, type Duel } from "@scripta/shared";
+import { bracketShape, spokenTicket, type Duel } from "@scripta/shared";
 import { setLocalePreference, t } from "../../i18n";
 import type { Tournament } from "./api.js";
-import { emptyCopy, GAMES_TABS, gameRow, ownedItems, tournamentProgress } from "./arenaHome.js";
+import { emptyCopy, GAMES_TABS, gameRow, ownedItems } from "./arenaHome.js";
 import { arenaViewTabs, matchEmptyCopy, matchNote, roundHeadline } from "./arenaView.js";
 
 const tournament: Tournament = {
@@ -40,7 +40,6 @@ const duel = (over: Partial<Duel> = {}): Duel => ({
 test("the tournament screens stay English by default", () => {
   assert.equal(t("arena.tabBracket"), "Bracket");
   assert.equal(emptyCopy("tournaments", false, "en").title, "No tournaments yet");
-  assert.equal(tournamentProgress(tournament, "en").label, "3 of 8 slots filled");
   assert.deepEqual(arenaViewTabs("active", "en").map((option) => option.label), ["Bracket", "Vote"]);
 });
 
@@ -58,11 +57,10 @@ test("the tournament screens follow the Portuguese pick", () => {
 test("the tournament models take the locale they are given", () => {
   assert.equal(emptyCopy("tournaments", false, "pt-PT").title, "Ainda não há torneios");
   assert.equal(emptyCopy("tierlists", true, "pt-PT").body, "Experimente outra pesquisa.");
-  assert.equal(tournamentProgress(tournament, "pt-PT").label, "3 de 8 posições preenchidas");
-  assert.equal(tournamentProgress({ ...tournament, status: "active", currentRound: 2 }, "pt-PT").label, "Ronda 2 de 3");
-  const row = gameRow({ kind: "owned", key: "t1", item: ownedItems("tournaments", [tournament], [], "pt-PT")[0]! }, "pt-PT");
-  assert.equal(row.meta, "Chave de 8 livros");
-  assert.deepEqual(row.badges, [{ label: "Em preparação", tone: "neutral" }]);
+  const row = (over: Partial<Tournament>) => gameRow({ kind: "owned", key: "t1", item: ownedItems("tournaments", [{ ...tournament, ...over }], [], "pt-PT")[0]! }, "pt-PT");
+  assert.match(spokenTicket(row({}).ticket, row({}).ticket.stats), /^Em preparação/);
+  const active = row({ status: "active", currentRound: 2 });
+  assert.ok(spokenTicket(active.ticket, active.ticket.stats).includes("Ronda"));
   assert.deepEqual(arenaViewTabs("active", "pt-PT").map((option) => option.label), ["Chave", "Votar"]);
   assert.equal(matchEmptyCopy("active", true, "pt-PT").title, "Está tudo em dia");
   assert.equal(matchNote(duel({ status: "tied_pending_tiebreak" }), "pt-PT"), "Desempate necessário");

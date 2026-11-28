@@ -24,6 +24,7 @@ const { ConfirmProvider } = await import("../src/components/ConfirmDialog.tsx");
 const { ToastProvider } = await import("../src/components/Toaster.tsx");
 const { LibrarySaverContext, createWebLibrarySaver } = await import("../src/hooks/useLibrarySaver.ts");
 const { ArenaListPage } = await import("../src/pages/ArenaListPage.tsx");
+const { ownedTierlistMenuItems } = await import("../src/components/games/ownedTierlistMenuItems.ts");
 
 const rendered = (prepare: (client: QueryClient) => void, entry: string) => {
   const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
@@ -50,7 +51,7 @@ const prepare = (client: QueryClient) => {
 test("the tier-list tab shows a search field and a voted badge", () => {
   const html = rendered(prepare, "/dashboard/arena?tab=tierlists");
   assert.match(html, /aria-label="Search tier lists"/);
-  assert.match(html, />Voted</);
+  assert.match(html, /aria-label="Tier list: Fantasy, [^"]*Voted/);
   assert.match(html, /Day Reads/);
   assert.match(html, /Fantasy/);
 });
@@ -61,4 +62,11 @@ test("the quizzes tab shows a search field once there is a quiz", () => {
     client.setQueryData(["quizzes"], [{ id: "q1", name: "Quiz", voteCode: null, playOpen: false, data: { books: [{}], questionCount: 1, questions: [] } }]);
   };
   assert.match(rendered(withQuiz, "/dashboard/arena?tab=quizzes"), /aria-label="Search quizzes"/);
+});
+
+test("an owned tier list menu offers Preview once published and Rename while a draft", () => {
+  const actions = { rename: () => {}, preview: () => {}, remove: () => {} };
+  const t = ((key: string) => key) as never;
+  assert.deepEqual(ownedTierlistMenuItems({ voteCode: "abc" }, t, actions).map((item) => item.label), ["arena.preview", "shell.delete"]);
+  assert.deepEqual(ownedTierlistMenuItems({ voteCode: null }, t, actions).map((item) => item.label), ["library.groupRename", "shell.delete"]);
 });

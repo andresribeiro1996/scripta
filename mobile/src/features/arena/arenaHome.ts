@@ -1,6 +1,5 @@
 import { FAN_SIZE, TIER_LADDER } from "../community/communityHome";
-import { gamesSections, gameStage, itemNoun, quizPreview, tierlistBookCount, tournamentBadge, votedTierlistBadges, type Badge, type QuizPreview } from "@scripta/shared";
-import { contentStatusBadge, ownedTierlistStatus } from "@scripta/shared/community";
+import { gamesSections, quizPreview, quizTicket, tierlistTicket, tournamentTicket, votedTierlistTicket, type QuizPreview, type TicketModel } from "@scripta/shared";
 import type { Quiz } from "../quizzes/api";
 import type { Tierlist, VotedTierlist } from "../tierlists/api";
 import type { Tournament } from "./api";
@@ -27,8 +26,8 @@ export const NEW_GAMES = [
 
 export type OwnedItem =
   | { id: string; name: string; kind: "tournament"; source: Tournament }
-  | { id: string; name: string; detail: string; kind: "tierlist"; source: Tierlist }
-  | { id: string; name: string; detail: string; kind: "quiz"; source: Quiz };
+  | { id: string; name: string; kind: "tierlist"; source: Tierlist }
+  | { id: string; name: string; kind: "quiz"; source: Quiz };
 
 /** One FlatList row: either a plain-text section header, one of the
  *  account's own items, or content from someone else the account voted
@@ -45,8 +44,6 @@ export const DELETE_EFFECT = {
   quiz: "arena.deleteEffectQuiz",
 } as const satisfies Record<OwnedItem["kind"], MessageKey>;
 
-const QUIZ_STATUS = { draft: "draft", open: "open", closed: "closed" } as const;
-
 export function tabIndex(tab: ArenaTab): number {
   return Math.max(0, ARENA_TABS.findIndex((option) => option.value === tab));
 }
@@ -56,7 +53,6 @@ export function tabAtIndex(index: number): ArenaTab {
 }
 
 export function ownedItems(tab: ArenaTab, tournaments: Tournament[], tierlists: Tierlist[], locale: Locale, quizzes: Quiz[] = []): OwnedItem[] {
-  const t = translatorFor(locale);
   if (tab === "tournaments") {
     return tournaments.map((source) => ({
       id: source.id,
@@ -70,23 +66,12 @@ export function ownedItems(tab: ArenaTab, tournaments: Tournament[], tierlists: 
       return {
         id: source.id,
         name: source.name,
-        detail: t("library.bookCount", { count: source.data.books.length }),
         kind: "quiz",
         source,
       };
     });
   }
-  return tierlists.map((source) => {
-    const tiers = source.data.tiers.length;
-    const books = tierlistBookCount(source.data);
-    return {
-      id: source.id,
-      name: source.name,
-      detail: t("arena.tierlistDetail", { books, noun: itemNoun(source.subject, books, locale), tiers: t("arena.tierCount", { count: tiers }) }),
-      kind: "tierlist",
-      source,
-    };
-  });
+  return tierlists.map((source) => ({ id: source.id, name: source.name, kind: "tierlist", source }));
 }
 
 export const OWNER_FILTERS = [
@@ -151,24 +136,6 @@ export function emptyCopy(tab: ArenaTab, searching: boolean, locale: Locale, own
     : { title: t("arena.noTierlistsTitle"), body: t("arena.noTierlistsBody"), action: t("book.createTierlist") };
 }
 
-export function tournamentProgress(tournament: Tournament, locale: Locale): {
-  label: string;
-  totalRounds: number;
-  completedRounds: number;
-} {
-  // A bracket halves every round, so its depth is log2 of its size.
-  const totalRounds = Math.max(1, Math.round(Math.log2(tournament.bracketSize)));
-  const t = translatorFor(locale);
-  if (tournament.status === "seeding") {
-    return { label: t("arena.slotsFilled", { filled: tournament.filledSlots, size: tournament.bracketSize }), totalRounds, completedRounds: 0 };
-  }
-  if (tournament.status === "completed") {
-    return { label: "", totalRounds, completedRounds: totalRounds };
-  }
-  const round = Math.min(totalRounds, Math.max(1, tournament.currentRound));
-  return { label: t("arena.roundOf", { round, total: totalRounds }), totalRounds, completedRounds: round - 1 };
-}
-
 export function tierlistCovers(data: Tierlist["data"], byWork: Map<string, Record<string, unknown>>): Array<Record<string, unknown>> {
   const books = new Set<Record<string, unknown>>();
   for (const workId of [...data.tiers.flatMap((tier) => tier.workIds), ...data.pool]) {
@@ -184,67 +151,35 @@ export function tierlistRowCovers(tierlist: Tierlist, byWork: Map<string, Record
   return tierlistCovers(tierlist.data, byWork);
 }
 
-export function votedTierlistDetail(tierlist: VotedTierlist, locale: Locale): string {
-  const t = translatorFor(locale);
-  return t("arena.votedTierlistDetail", { pool: tierlist.poolSize, noun: itemNoun(tierlist.subject, tierlist.poolSize, locale), ballots: t("arena.ballotCount", { count: tierlist.ballotCount }) });
-}
-
 export type GameRowModel = {
   kind: OwnedItem["kind"];
   name: string;
-  meta: string;
-  badges: Badge[];
-  caption?: string;
+  ticket: TicketModel;
   covers: string[];
   ladder?: string[];
   preview?: QuizPreview;
 };
 
-function tournamentRow(tournament: Tournament, locale: Locale): GameRowModel {
-  return {
-    kind: "tournament",
-    name: tournament.name,
-    meta: translatorFor(locale)(tournament.subject ? "arena.bracketMetaCharacters" : "arena.bracketMetaBooks", { size: tournament.bracketSize }),
-    badges: [tournamentBadge(tournament, locale)],
-    caption: tournamentProgress(tournament, locale).label,
-    covers: tournament.covers,
-  };
-}
-
 export function gameRow(row: Exclude<SectionedItem, { kind: "header" }>, locale: Locale): GameRowModel {
   if (row.kind === "votedTournament") {
-    const model = tournamentRow(row.tournament, locale);
-    return { ...model, badges: [...model.badges, contentStatusBadge("voted", locale)] };
+    return { kind: "tournament", name: row.tournament.name, ticket: tournamentTicket(row.tournament, false, locale), covers: row.tournament.covers };
   }
   if (row.kind === "votedTierlist") {
     const { tierlist } = row;
-    return {
-      kind: "tierlist",
-      name: tierlist.name,
-      meta: votedTierlistDetail(tierlist, locale),
-      badges: votedTierlistBadges(tierlist, locale),
-      covers: tierlist.covers,
-      ladder: TIER_LADDER,
-    };
+    return { kind: "tierlist", name: tierlist.name, ticket: votedTierlistTicket(tierlist, locale), covers: tierlist.covers, ladder: TIER_LADDER };
   }
   const { item } = row;
-  if (item.kind === "tournament") return tournamentRow(item.source, locale);
+  if (item.kind === "tournament") {
+    return { kind: "tournament", name: item.name, ticket: tournamentTicket(item.source, true, locale), covers: item.source.covers };
+  }
   if (item.kind === "quiz") {
     return {
       kind: "quiz",
       name: item.name,
-      meta: item.detail,
-      badges: [contentStatusBadge(QUIZ_STATUS[gameStage(item.source.voteCode, item.source.playOpen)], locale)],
+      ticket: quizTicket(item.source, locale),
       covers: item.source.data.books.flatMap((book) => (book.coverUrl ? [book.coverUrl] : [])),
       preview: quizPreview(item.source.data),
     };
   }
-  return {
-    kind: "tierlist",
-    name: item.name,
-    meta: item.detail,
-    badges: [ownedTierlistStatus(item.source, locale)],
-    covers: [],
-    ladder: item.source.data.tiers.map((tier) => tier.color),
-  };
+  return { kind: "tierlist", name: item.name, ticket: tierlistTicket(item.source, locale), covers: [], ladder: item.source.data.tiers.map((tier) => tier.color) };
 }

@@ -7,7 +7,7 @@ function toCard(ref: PublishedTournamentRef): GameCard<"tournament"> {
     ownerUserId: ref.ownerUserId,
     createdAt: ref.createdAt,
     promoted: false,
-    content: { kind: "tournament", id: ref.id, name: ref.name, bracketSize: ref.bracketSize, status: ref.status, bookCount: ref.bracketSize, covers: ref.covers, ...(ref.subject ? { subject: ref.subject } : {}) }
+    content: { kind: "tournament", id: ref.id, name: ref.name, bracketSize: ref.bracketSize, status: ref.status, bookCount: ref.bracketSize, covers: ref.covers, ...(ref.currentRound !== undefined ? { currentRound: ref.currentRound } : {}), ...(ref.voterCount !== undefined ? { voterCount: ref.voterCount } : {}), ...(ref.championCover ? { championCover: ref.championCover } : {}), ...(ref.subject ? { subject: ref.subject } : {}) }
   };
 }
 

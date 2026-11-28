@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TopShelf, TopShelfBook, TopShelfGame } from "@scripta/shared";
-import { barFraction, boardTitle, gameScoreLabel, genreMenu, emptySections, valueLabel, visibleBoards } from "./topShelfModel.js";
+import { barFraction, boardTitle, gameScoreLabel, gameStats, genreMenu, emptySections, valueLabel, visibleBoards } from "./topShelfModel.js";
 
 const book = (value: number): TopShelfBook => ({ workId: "w", title: "Dune", author: "Herbert", coverUrl: null, value });
 const data = (overrides: Partial<TopShelf> = {}): TopShelf => ({ period: "month", genre: null, genres: [], boards: {}, genreChampions: [], games: [], ...overrides });
@@ -70,4 +70,24 @@ test("Top Shelf labels pluralise and name genres in Portuguese", () => {
   assert.equal(gameScoreLabel({ item: {} as TopShelfGame["item"], likes: 1, votes: 0, comments: 0 }, "pt-PT"), "1 interação");
   assert.equal(boardTitle("champions", "Fantasy", "pt-PT"), "Campeões de Fantasia");
   assert.equal(boardTitle("crowned", null, "pt-PT"), "Mais coroados");
+});
+
+const statGame = (content: Record<string, unknown>, extra: Partial<TopShelfGame> = {}): TopShelfGame => ({ item: { content } as unknown as TopShelfGame["item"], likes: 1, votes: 1, comments: 1, ...extra });
+
+test("top shelf stats say singular and plural nouns", () => {
+  assert.deepEqual(gameStats(statGame({ kind: "tournament", voterCount: 1 }), "en").map((stat) => stat.label), ["1 like", "1 voter", "1 comment"]);
+  assert.deepEqual(gameStats(statGame({ kind: "tournament", voterCount: 4 }, { likes: 2, comments: 3 }), "en").map((stat) => stat.label), ["2 likes", "4 voters", "3 comments"]);
+  assert.deepEqual(gameStats(statGame({ kind: "tournament", voterCount: 4 }, { likes: 2, comments: 3 }), "pt-PT").map((stat) => stat.label), ["2 gostos", "4 votantes", "3 comentários"]);
+});
+
+test("a tournament without voters leaves the people stat out", () => {
+  const stats = gameStats(statGame({ kind: "tournament" }), "en");
+  assert.deepEqual(stats.map((stat) => stat.icon), ["like", "comment"]);
+});
+
+test("tier lists and quizzes count votes", () => {
+  for (const kind of ["tierlist", "quiz"]) {
+    const stats = gameStats(statGame({ kind }, { votes: 5 }), "en");
+    assert.deepEqual(stats.map((stat) => [stat.icon, stat.value, stat.label]), [["like", "1", "1 like"], ["community", "5", "5 votes"], ["comment", "1", "1 comment"]]);
+  }
 });

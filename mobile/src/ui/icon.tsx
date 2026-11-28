@@ -82,6 +82,9 @@ const GLYPHS = {
   stats: { ios: "chart.bar", android: "bar_chart" },
   ebook: { ios: "ipad", android: "tablet_android" },
   audiobook: { ios: "headphones", android: "headphones" },
+  tap: { ios: "hand.tap", android: "touch_app" },
+  play: { ios: "play.fill", android: "play_arrow" },
+  question: { ios: "questionmark.circle", android: "help" },
   otherFormat: { ios: "square.on.circle", android: "category" },
 } as const satisfies Record<string, Glyph>;
 

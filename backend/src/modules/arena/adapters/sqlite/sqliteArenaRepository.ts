@@ -169,6 +169,13 @@ export function createSqliteArenaRepository(db: DatabaseSync): ArenaRepository {
     WHERE t.id IN (SELECT value FROM json_each(?)) AND t.owner_user_id != ?
       AND EXISTS (SELECT 1 FROM duels d JOIN votes v ON v.duel_id = d.id WHERE d.tournament_id = t.id AND v.voter_user_id = ?)
   `);
+  const voterCountsStmt = db.prepare(`
+    SELECT d.tournament_id AS id, COUNT(DISTINCT COALESCE(v.voter_user_id, v.voter_token)) AS voters
+    FROM duels d
+    JOIN votes v ON v.duel_id = d.id
+    WHERE d.tournament_id IN (SELECT value FROM json_each(?))
+    GROUP BY d.tournament_id
+  `);
   const participationStmt = db.prepare(`
     SELECT t.id, t.name, t.subject, COUNT(*) AS participants, MAX(p.first_at) AS latest_at
     FROM (
@@ -424,6 +431,10 @@ export function createSqliteArenaRepository(db: DatabaseSync): ArenaRepository {
     },
     votedAmong(voterUserId, ids) {
       return (votedAmongStmt.all(JSON.stringify(ids), voterUserId, voterUserId) as unknown as Array<{ id: string }>).map((row) => row.id);
+    },
+    getVoterCounts(tournamentIds) {
+      const rows = voterCountsStmt.all(JSON.stringify(tournamentIds)) as unknown as Array<{ id: string; voters: number }>;
+      return new Map(rows.map((row) => [row.id, Number(row.voters)]));
     },
     listParticipation(ownerUserId, since) {
       const rows = participationStmt.all(ownerUserId, since) as unknown as Array<{ id: string; name: string; subject: string | null; participants: number; latest_at: string }>;
