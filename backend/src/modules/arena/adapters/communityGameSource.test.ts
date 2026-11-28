@@ -182,3 +182,13 @@ test("single published card carries voters", () => {
 
   assert.equal(s.source.get(active.id)!.content.voterCount, 2);
 });
+
+test("an active bracket with a settled duel has no champion cover", () => {
+  const s = setup();
+  const active = fourBook(s, "owner", "Active");
+  const [duelA] = s.service.getTournamentView(active.id)!.duels;
+  s.service.settleEarly(active.id, "owner", duelA!.id);
+
+  assert.equal("championCover" in s.source.get(active.id)!.content, false);
+  assert.equal("championCover" in s.source.getMany([active.id])[0]!.content, false);
+});

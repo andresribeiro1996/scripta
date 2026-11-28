@@ -599,7 +599,7 @@ function toPublishedRef(summary: Tournament): PublishedTournamentRef {
     covers: summary.covers,
     ...(summary.currentRound !== undefined ? { currentRound: summary.currentRound } : {}),
     ...(summary.voterCount !== undefined ? { voterCount: summary.voterCount } : {}),
-    ...(summary.winner?.cover ? { championCover: summary.winner.cover } : {}),
+    ...(summary.status === "completed" && summary.winner?.cover ? { championCover: summary.winner.cover } : {}),
     ...(summary.subject ? { subject: { kind: "characters" as const, label: summary.subject.scope.label } } : {})
   };
 }
