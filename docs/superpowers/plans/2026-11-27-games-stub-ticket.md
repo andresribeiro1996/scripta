@@ -336,6 +336,8 @@ export type GameRowProps = {
 - Test: `frontend/scripts/test-i18n-arena.mts`
 - Test: `frontend/scripts/test-panels-and-cards.mts`
 - Test: `frontend/scripts/test-arena-list.mts`
+- Delete: `frontend/src/components/quizzes/QuizStatusBadge.tsx`
+- Test: `frontend/scripts/test-i18n-quizzes.mts`
 
 **Interfaces:**
 - Consumes: Task 3's model types, `spokenTicket` and the ticket functions.
