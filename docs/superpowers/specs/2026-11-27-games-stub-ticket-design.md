@@ -93,7 +93,7 @@ All new fields are optional, so an older client ignores them and a newer client 
 
 ## Web
 
-`GameTicket` takes the same layout and states. The quiz clue `<section>` and the dashed footer go. The owned tier list's "Preview" link (`ArenaListPage.tsx:230`) moves into its existing `OptionsMenu`. Web lacks most of the icons: `PlusIcon`, `PencilIcon`, `ChevronRightIcon`, `MoreIcon` (`components/page/Toolbar.tsx`), `ArenaIcon` (trophy) and `CommunityIcon` (people) (`NavIcons.tsx`) exist; tap, numbered list, play, check, lock, star, book and question are new inline SVGs in the house style (24 viewBox, stroke `currentColor`, round caps).
+`GameTicket` takes the same layout and states. The quiz clue `<section>` and the dashed footer go. The owned tier list's "Preview" link (`ArenaListPage.tsx:230`) moves into its existing `OptionsMenu`. Web lacks most of the icons: `PlusIcon`, `PencilIcon`, `ChevronRightIcon`, `MoreIcon` (`frontend/src/components/Toolbar.tsx`), `ArenaIcon` (trophy) and `CommunityIcon` (people) (`NavIcons.tsx`) exist; tap, numbered list, play, check, lock, star, book and question are new inline SVGs in the house style (24 viewBox, stroke `currentColor`, round caps).
 
 ## Mobile icons
 
