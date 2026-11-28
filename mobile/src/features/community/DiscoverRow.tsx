@@ -129,7 +129,7 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
                   {name}
                 </Text>
                 <View style={styles.metaRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                  {author ? <View style={{ width: authorWidth + spacing.xs }} /> : null}
+                  {author ? <View style={{ width: authorWidth }} /> : null}
                   <View style={styles.stats} onLayout={(event) => setStatsWidth(event.nativeEvent.layout.width)}>
                     {rowStats.map((stat) => (
                       <View key={stat.label} style={styles.stat}>
@@ -149,7 +149,7 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
       {bodySize && author ? (
         <View
           onLayout={(event) => setAuthorWidth(event.nativeEvent.layout.width)}
-          style={[styles.authorSlot, { left: authorLeft, top: bodySize.height - spacing.md - META_HEIGHT, maxWidth: Math.max(0, Math.min(bodySize.width - authorLeft - minimumTouchTarget - spacing.lg, bodySize.width - authorLeft - spacing.md - statsWidth - spacing.xs)) }]}
+          style={[styles.authorSlot, { left: authorLeft, top: bodySize.height - spacing.md - META_HEIGHT, maxWidth: Math.max(0, Math.min(bodySize.width - authorLeft - minimumTouchTarget - spacing.lg, bodySize.width - authorLeft - spacing.md - statsWidth - spacing.md)) }]}
         >
           {author}
         </View>
