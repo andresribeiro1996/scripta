@@ -117,7 +117,7 @@ test("listVotedByUser returns others' tournaments with a stamped vote, latest vo
   assert.deepEqual(repo.listVotedByUser("nobody"), []);
 });
 
-test("getVoterCounts counts each person once and skips the owner", () => {
+test("getVoterCounts counts each person once, the owner included", () => {
   const db = freshDb();
   seedTournament(db, "t1", "owner", "Counted");
   seedTournament(db, "t2", "owner", "Silent");
@@ -132,7 +132,7 @@ test("getVoterCounts counts each person once and skips the owner", () => {
   repo.insertVote(vote("v3", "duel-t1", "t3", null, "2026-01-01T00:00:00.000Z"));
   repo.insertVote(vote("v4", "duel-t1-b", "t4", "owner", "2026-01-01T00:00:00.000Z"));
 
-  assert.equal(repo.getVoterCounts(["t1", "t2"]).get("t1"), 2);
+  assert.equal(repo.getVoterCounts(["t1", "t2"]).get("t1"), 3);
   assert.equal(repo.getVoterCounts(["t1", "t2"]).has("t2"), false);
   assert.equal(repo.getVoterCounts([]).size, 0);
 });

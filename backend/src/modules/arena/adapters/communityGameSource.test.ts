@@ -166,7 +166,7 @@ test("Browse cards carry round, voters and champion", () => {
   const card = s.source.getMany([active.id])[0]!;
 
   assert.equal(card.content.currentRound, 1);
-  assert.equal(card.content.voterCount, 2);
+  assert.equal(card.content.voterCount, 3);
   assert.equal("championCover" in card.content, false);
 
   const done = s.started("owner", "Done");
@@ -180,7 +180,7 @@ test("single published card carries voters", () => {
   const s = setup();
   const active = fourBook(s, "owner", "Active");
 
-  assert.equal(s.source.get(active.id)!.content.voterCount, 2);
+  assert.equal(s.source.get(active.id)!.content.voterCount, 3);
 });
 
 test("an active bracket with a settled duel has no champion cover", () => {

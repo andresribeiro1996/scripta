@@ -202,10 +202,7 @@ function createInMemoryArenaRepository(): ArenaRepository {
     getVoterCounts(tournamentIds) {
       const counts = new Map<string, number>();
       for (const id of tournamentIds) {
-        const owner = tournaments.get(id)?.owner_user_id;
-        const people = new Set(
-          votes.filter((v) => duels.get(v.duel_id)?.tournament_id === id && (v.voter_user_id === null || v.voter_user_id !== owner)).map((v) => v.voter_user_id ?? v.voter_token)
-        );
+        const people = new Set(votes.filter((v) => duels.get(v.duel_id)?.tournament_id === id).map((v) => v.voter_user_id ?? v.voter_token));
         if (people.size > 0) counts.set(id, people.size);
       }
       return counts;
@@ -797,7 +794,7 @@ test("listMine reports voters", () => {
   const { tournament, duelA, duelB } = fourBookTournament(service, "owner", "Counted");
   castMixedVotes(service, "owner", tournament.id, duelA, duelB);
 
-  assert.equal(service.listMine("owner", false)[0]!.voterCount, 2);
+  assert.equal(service.listMine("owner", false)[0]!.voterCount, 3);
 });
 
 test("a tournament with no votes reports zero voters", () => {
@@ -812,7 +809,7 @@ test("getPublicSummary reports voters", () => {
   const { tournament, duelA, duelB } = fourBookTournament(service, "owner", "Counted");
   castMixedVotes(service, "owner", tournament.id, duelA, duelB);
 
-  assert.equal(service.getPublicSummary(tournament.id)!.voterCount, 2);
+  assert.equal(service.getPublicSummary(tournament.id)!.voterCount, 3);
 });
 
 function startedDuel(canonical: (ids: string[]) => Map<string, string> = identityWorks.canonicalWorkIds) {

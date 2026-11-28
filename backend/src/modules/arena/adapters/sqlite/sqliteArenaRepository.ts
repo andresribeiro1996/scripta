@@ -171,10 +171,9 @@ export function createSqliteArenaRepository(db: DatabaseSync): ArenaRepository {
   `);
   const voterCountsStmt = db.prepare(`
     SELECT d.tournament_id AS id, COUNT(DISTINCT COALESCE(v.voter_user_id, v.voter_token)) AS voters
-    FROM tournaments t
-    JOIN duels d ON d.tournament_id = t.id
+    FROM duels d
     JOIN votes v ON v.duel_id = d.id
-    WHERE t.id IN (SELECT value FROM json_each(?)) AND (v.voter_user_id IS NULL OR v.voter_user_id != t.owner_user_id)
+    WHERE d.tournament_id IN (SELECT value FROM json_each(?))
     GROUP BY d.tournament_id
   `);
   const participationStmt = db.prepare(`
