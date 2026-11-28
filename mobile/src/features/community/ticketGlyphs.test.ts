@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { statIconName, stubPalette, ticketIconName } from "./ticketGlyphs";
+import { roundDots, statIconName, stubPalette, ticketIconName } from "./ticketGlyphs";
 import type { ThemeColors } from "../../ui";
 
 test("every ticket icon maps to an icon glyph", () => {
@@ -24,4 +24,9 @@ test("stub tones map to soft theme colours, and punched is dimmed", () => {
   assert.deepEqual(stubPalette("neutral", colors), { background: "bg", foreground: "tx" });
   assert.equal(stubPalette("punched", colors).foreground, colors.textDim);
   assert.equal(stubPalette("punched", colors).background, "bg");
+});
+
+test("round dots fill up to the current round", () => {
+  assert.deepEqual(roundDots({ kind: "rounds", current: 2, total: 4 }), [true, true, false, false]);
+  assert.deepEqual(roundDots({ kind: "rounds", current: 1, total: 1 }), [true]);
 });

@@ -11,7 +11,7 @@ import { TIER_LADDER, contentTarget } from "./communityHome";
 import { AuthorAvatar, openProfile } from "./AuthorAvatar";
 import { ReaderGlyph } from "./ReaderGlyph";
 import { GameTicketArt } from "./GameTicketArt";
-import { statIconName, stubPalette, ticketIconName } from "./ticketGlyphs";
+import { roundDots, statIconName, stubPalette, ticketIconName } from "./ticketGlyphs";
 import { coverUrlForApi } from "../library/lib/coverUrl";
 import { useLocale, useT } from "../../i18n";
 
@@ -92,6 +92,7 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
   const { fontScale } = useWindowDimensions();
   const [bodySize, setBodySize] = useState<{ width: number; height: number } | null>(null);
   const [authorWidth, setAuthorWidth] = useState(0);
+  const [statsWidth, setStatsWidth] = useState(0);
   const stacked = fontScale > 1.3;
   const color = kind === "quiz" ? colors.reference : kind === "tierlist" ? colors.success : colors.accent;
   const soft = kind === "quiz" ? colors.referenceSoft : kind === "tierlist" ? colors.successSoft : colors.accentSoft;
@@ -129,12 +130,14 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
                 </Text>
                 <View style={styles.metaRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                   {author ? <View style={{ width: authorWidth + spacing.xs }} /> : null}
-                  {rowStats.map((stat) => (
-                    <View key={stat.label} style={styles.stat}>
-                      <Icon name={stat.icon} size={14} color={colors.textDim} />
-                      <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.textDim }]}>{stat.value}</Text>
-                    </View>
-                  ))}
+                  <View style={styles.stats} onLayout={(event) => setStatsWidth(event.nativeEvent.layout.width)}>
+                    {rowStats.map((stat) => (
+                      <View key={stat.label} style={styles.stat}>
+                        <Icon name={stat.icon} size={14} color={colors.textDim} />
+                        <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.textDim }]}>{stat.value}</Text>
+                      </View>
+                    ))}
+                  </View>
                 </View>
               </View>
             </View>
@@ -146,7 +149,7 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
       {bodySize && author ? (
         <View
           onLayout={(event) => setAuthorWidth(event.nativeEvent.layout.width)}
-          style={[styles.authorSlot, { left: authorLeft, top: bodySize.height - spacing.md - META_HEIGHT, maxWidth: Math.max(0, bodySize.width - authorLeft - minimumTouchTarget - spacing.lg) }]}
+          style={[styles.authorSlot, { left: authorLeft, top: bodySize.height - spacing.md - META_HEIGHT, maxWidth: Math.max(0, Math.min(bodySize.width - authorLeft - minimumTouchTarget - spacing.lg, bodySize.width - authorLeft - spacing.md - statsWidth - spacing.xs)) }]}
         >
           {author}
         </View>
@@ -192,8 +195,8 @@ function Stub({ ticket, stacked }: { ticket: TicketModel; stacked: boolean }) {
       )}
       {progress?.kind === "rounds" ? (
         <View style={styles.dots}>
-          {Array.from({ length: progress.total }, (_, index) => (
-            <View key={index} style={[styles.dot, index === progress.current - 1 ? { backgroundColor: palette.foreground, borderColor: palette.foreground } : { borderColor: palette.foreground }]} />
+          {roundDots(progress).map((filled, index) => (
+            <View key={index} style={[styles.dot, filled ? { backgroundColor: palette.foreground, borderColor: palette.foreground } : { borderColor: palette.foreground }]} />
           ))}
         </View>
       ) : null}
@@ -239,6 +242,7 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, height: META_HEIGHT },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: META_HEIGHT, borderRadius: radii.sm },
   metaName: { flexShrink: 1 },
+  stats: { flexDirection: "row", alignItems: "center", gap: spacing.md, flexShrink: 0 },
   stat: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   authorSlot: { position: "absolute", flexDirection: "row", alignItems: "flex-start" },
   menuSlot: { position: "absolute", top: 0 },

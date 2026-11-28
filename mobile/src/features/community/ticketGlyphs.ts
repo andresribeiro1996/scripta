@@ -1,4 +1,4 @@
-import type { TicketIcon, TicketStatIcon, TicketTone } from "@scripta/shared";
+import type { TicketIcon, TicketProgress, TicketStatIcon, TicketTone } from "@scripta/shared";
 import type { IconName, ThemeColors } from "../../ui";
 
 const TICKET_ICONS = {
@@ -41,4 +41,8 @@ export function stubPalette(tone: TicketTone, colors: ThemeColors): { background
     case "punched":
       return { background: colors.background, foreground: colors.textDim };
   }
+}
+
+export function roundDots(progress: Extract<TicketProgress, { kind: "rounds" }>): boolean[] {
+  return Array.from({ length: progress.total }, (_, index) => index < progress.current);
 }
