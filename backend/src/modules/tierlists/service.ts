@@ -105,7 +105,7 @@ export type TierlistWriteOutcome =
 type StoredBoard = { ok: true; data: TierlistData } | Exclude<TierlistWriteOutcome, { ok: true }>;
 
 export interface TierlistsService {
-  listTierlists(userId: string, includeCharacters: boolean): Tierlist[];
+  listTierlists(userId: string, includeCharacters: boolean): Array<Tierlist & { ballotCount: number }>;
   createTierlist(userId: string, input: { name: string; data?: TierlistData; characters?: { workId: string; characterIds: string[] }; access?: VoteAccess; ranksWorstFirst?: boolean }): TierlistWriteOutcome;
   /** undefined if no tier list with that id is owned by userId — a
    *  caller-facing 404, not a server error. Same convention as
@@ -276,7 +276,8 @@ export function createTierlistsService(repo: TierlistsRepository, works: Tierlis
 
   return {
     listTierlists(userId, includeCharacters) {
-      return repo.listByUser(userId, includeCharacters).map(toTierlist);
+      const counts = repo.ballotCountsByTierlist();
+      return repo.listByUser(userId, includeCharacters).map((row) => ({ ...toTierlist(row), ballotCount: counts.get(row.id) ?? 0 }));
     },
 
     createTierlist(userId, { name, data, characters, access, ranksWorstFirst = false }) {
