@@ -153,7 +153,8 @@ function summariesWithPreviews(repo: ArenaRepository, rows: TournamentRow[]): To
   for (const duel of repo.getFinalDuels(completedIds)) {
     if (duel.winner_side !== null) winners.set(duel.tournament_id, winnerBookFromDuel(duel));
   }
-  return rows.map((row) => toTournamentSummary(row, previews.get(row.id) ?? EMPTY_PREVIEW, winners.get(row.id) ?? null));
+  const counts = repo.getVoterCounts(rows.map((row) => row.id));
+  return rows.map((row) => ({ ...toTournamentSummary(row, previews.get(row.id) ?? EMPTY_PREVIEW, winners.get(row.id) ?? null), voterCount: counts.get(row.id) ?? 0 }));
 }
 
 function winnerBookFromDuel(d: FinalWinnerFields & { winner_side: "a" | "b" | null }): SeedBook {
@@ -419,7 +420,10 @@ export function createArenaService(
       const tournament = repo.getTournament(tournamentId);
       if (!tournament || tournament.status === "seeding") return undefined;
       const winner = winnerFromDuels(repo.getDuelsForTournament(tournament.id));
-      return toTournamentSummary(tournament, previewFromSlots(repo.getSlots(tournament.id)), winner);
+      return {
+        ...toTournamentSummary(tournament, previewFromSlots(repo.getSlots(tournament.id)), winner),
+        voterCount: repo.getVoterCounts([tournament.id]).get(tournament.id) ?? 0
+      };
     },
 
     setSlotsManual(tournamentId, ownerUserId, requested) {
@@ -559,6 +563,9 @@ export interface PublishedTournamentRef {
   status: "active" | "completed";
   covers: string[];
   subject?: { kind: "characters"; label: string };
+  currentRound?: number;
+  championCover?: string;
+  voterCount?: number;
 }
 
 export interface CompletedTournamentRef extends PublishedTournamentRef {
@@ -590,6 +597,9 @@ function toPublishedRef(summary: Tournament): PublishedTournamentRef {
     bracketSize: summary.bracketSize,
     status: summary.status === "completed" ? "completed" : "active",
     covers: summary.covers,
+    ...(summary.currentRound !== undefined ? { currentRound: summary.currentRound } : {}),
+    ...(summary.voterCount !== undefined ? { voterCount: summary.voterCount } : {}),
+    ...(summary.winner?.cover ? { championCover: summary.winner.cover } : {}),
     ...(summary.subject ? { subject: { kind: "characters" as const, label: summary.subject.scope.label } } : {})
   };
 }

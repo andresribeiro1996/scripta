@@ -117,6 +117,26 @@ test("listVotedByUser returns others' tournaments with a stamped vote, latest vo
   assert.deepEqual(repo.listVotedByUser("nobody"), []);
 });
 
+test("getVoterCounts counts each person once and skips the owner", () => {
+  const db = freshDb();
+  seedTournament(db, "t1", "owner", "Counted");
+  seedTournament(db, "t2", "owner", "Silent");
+  db.prepare(
+    `INSERT INTO duels (id, tournament_id, round_number, duel_index, book_a_work_id, book_a_title, book_a_author, book_a_cover,
+       book_b_work_id, book_b_title, book_b_author, book_b_cover, winner_side, status, opens_at, closes_at, settled_at)
+     VALUES ('duel-t1-b', 't1', 1, 1, 'w-c', 'C', 'x', NULL, 'w-d', 'D', 'y', NULL, 'a', 'settled', '2026-01-01', '2026-01-02', '2026-01-02')`
+  ).run();
+  const repo = createSqliteArenaRepository(db);
+  repo.insertVote(vote("v1", "duel-t1", "t1", "u1", "2026-01-01T00:00:00.000Z"));
+  repo.insertVote(vote("v2", "duel-t1-b", "t2", "u1", "2026-01-01T00:00:00.000Z"));
+  repo.insertVote(vote("v3", "duel-t1", "t3", null, "2026-01-01T00:00:00.000Z"));
+  repo.insertVote(vote("v4", "duel-t1-b", "t4", "owner", "2026-01-01T00:00:00.000Z"));
+
+  assert.equal(repo.getVoterCounts(["t1", "t2"]).get("t1"), 2);
+  assert.equal(repo.getVoterCounts(["t1", "t2"]).has("t2"), false);
+  assert.equal(repo.getVoterCounts([]).size, 0);
+});
+
 test("listCompletedVotedSince keeps only recent settled finals the account voted in, excluding its own", () => {
   const db = freshDb();
   seedTournament(db, "old", "u1", "Old");

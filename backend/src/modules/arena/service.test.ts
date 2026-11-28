@@ -199,6 +199,17 @@ function createInMemoryArenaRepository(): ArenaRepository {
         return tournament !== undefined && tournament.owner_user_id !== voterUserId && votes.some((v) => v.voter_user_id === voterUserId && duels.get(v.duel_id)?.tournament_id === id);
       });
     },
+    getVoterCounts(tournamentIds) {
+      const counts = new Map<string, number>();
+      for (const id of tournamentIds) {
+        const owner = tournaments.get(id)?.owner_user_id;
+        const people = new Set(
+          votes.filter((v) => duels.get(v.duel_id)?.tournament_id === id && (v.voter_user_id === null || v.voter_user_id !== owner)).map((v) => v.voter_user_id ?? v.voter_token)
+        );
+        if (people.size > 0) counts.set(id, people.size);
+      }
+      return counts;
+    },
     listPublishedByWorks() {
       return [];
     },
@@ -764,6 +775,44 @@ test("votedAmong returns only the requested tournaments the account voted in, ne
   assert.deepEqual(service.votedAmong("voter-1", [first.id, second.id, mine.id]), [first.id]);
   assert.deepEqual(service.votedAmong("voter-1", []), []);
   assert.deepEqual(service.votedAmong("nobody", [first.id]), []);
+});
+
+function fourBookTournament(service: ReturnType<typeof newService>, owner: string, name: string) {
+  const tournament = service.createTournament(owner, { name, bracketSize: 4, roundDurationMinutes: 60 });
+  service.setSlotsManual(tournament.id, owner, [1, 2, 3, 4].map((n, i) => ({ slotIndex: i, book: makeBook(n) })));
+  service.start(tournament.id, owner);
+  const [duelA, duelB] = service.getTournamentView(tournament.id)!.duels as [Duel, Duel];
+  return { tournament, duelA, duelB };
+}
+
+function castMixedVotes(service: ReturnType<typeof newService>, owner: string, id: string, duelA: Duel, duelB: Duel) {
+  service.vote(id, duelA.id, "t1", "w1", "u1");
+  service.vote(id, duelB.id, "t2", "w3", "u1");
+  service.vote(id, duelA.id, "t3", "w1");
+  service.vote(id, duelB.id, "t4", "w3", owner);
+}
+
+test("listMine reports voters", () => {
+  const service = newService(createInMemoryArenaRepository());
+  const { tournament, duelA, duelB } = fourBookTournament(service, "owner", "Counted");
+  castMixedVotes(service, "owner", tournament.id, duelA, duelB);
+
+  assert.equal(service.listMine("owner", false)[0]!.voterCount, 2);
+});
+
+test("a tournament with no votes reports zero voters", () => {
+  const service = newService(createInMemoryArenaRepository());
+  fourBookTournament(service, "owner", "Quiet");
+
+  assert.equal(service.listMine("owner", false)[0]!.voterCount, 0);
+});
+
+test("getPublicSummary reports voters", () => {
+  const service = newService(createInMemoryArenaRepository());
+  const { tournament, duelA, duelB } = fourBookTournament(service, "owner", "Counted");
+  castMixedVotes(service, "owner", tournament.id, duelA, duelB);
+
+  assert.equal(service.getPublicSummary(tournament.id)!.voterCount, 2);
 });
 
 function startedDuel(canonical: (ids: string[]) => Map<string, string> = identityWorks.canonicalWorkIds) {

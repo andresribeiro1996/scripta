@@ -36,6 +36,7 @@ export interface Tournament {
   filledSlots: number;
   winner: SeedBook | null;
   subject: CharacterSubject | null;
+  voterCount?: number;
 }
 
 export interface TournamentView extends Tournament {

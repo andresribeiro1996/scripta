@@ -24,6 +24,7 @@ export interface ArenaRepository {
   topShelfFacts(since: string | null, until: string | null): TournamentShelfFacts[];
   worksShareATournament(aIds: string[], bIds: string[]): boolean;
   votedAmong(voterUserId: string, ids: string[]): string[];
+  getVoterCounts(tournamentIds: string[]): Map<string, number>;
   updateTournamentStatus(id: string, status: TournamentRow["status"], currentRound: number): void;
   /** Renames only — nothing else about a tournament is editable after
    *  creation. `bracket_size` in particular is structural: slots and
