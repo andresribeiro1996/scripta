@@ -239,6 +239,9 @@ New strings (en / pt-PT):
 - Test: `mobile/src/features/community/ticketGlyphs.test.ts`
 - Test: `mobile/src/features/arena/arenaHome.test.ts`
 - Test: `mobile/src/features/arena/arena.i18n.test.ts`
+- Test: `mobile/src/i18n/i18n.test.ts`
+- Modify: `mobile/src/i18n/messages/en/community.ts`
+- Modify: `mobile/src/i18n/messages/pt-PT/community.ts`
 
 **Interfaces:**
 - Consumes: Task 3's model types, `spokenTicket`, `contentTicket` and the four owned/voted `*Ticket` functions.
