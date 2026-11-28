@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Stack, router } from "expo-router";
 import { Image } from "expo-image";
-import { QUIZ_QUESTION_TYPES, eligibleTypes, playerLabel, quizOptionLabel, quizQuestionLabel, type QuizData } from "@scripta/shared";
+import { QUIZ_QUESTION_TYPES, eligibleTypes, type QuizData } from "@scripta/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
@@ -11,6 +11,7 @@ import { coverUrlForApi } from "../library/lib/coverUrl";
 import { publicContentUrl } from "../sharing/links";
 import { deleteQuiz, fetchQuizResults, publishQuiz, setPlayState, updateQuiz, type Quiz } from "./api";
 import { useWorkCharacters } from "./useWorkCharacters";
+import { OwnerResults } from "./OwnerResults";
 import { quizTypeLabel } from "./quizTypeLabel";
 import { useLocale, useT } from "../../i18n";
 
@@ -165,22 +166,7 @@ export function QuizEditorScreen({ quiz, onUpdated, initialView }: { quiz: Quiz;
       </View>)}
       <Button label={t("quizzes.publishQuiz")} loading={publishing} disabled={data.books.length < 4 || busy} onPress={() => setConfirmingPublish(true)} />
       {data.books.length < 4 ? <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.needsFourBooks")}</Text> : null}
-    </FormScroll> : frozen ? results.isPending ? <Skeleton height={180} /> : <View style={styles.grow}><View style={styles.frozenHeading}><EditorHeading name={current.name} /></View><SwipeableTabs accessibilityLabel={t("quizzes.editorView")} options={PUBLISHED_VIEWS.map(({ value, label }) => ({ value, label: t(label) }))} value={view} onChange={setView} renderPage={(page) => page === "results" ? results.isError ? <ErrorState body={t("quizzes.resultsLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void results.refetch()} /> : (results.data?.plays.length ?? 0) === 0 ? <EmptyState title={t("quizzes.noPlays")} body={t("quizzes.noPlaysBody")} actionLabel={t("quizzes.shareChallengeLink")} onAction={() => void shareChallengeLink()} /> : <ScrollView contentContainerStyle={styles.screen}>
-      {(results.data?.plays ?? []).map((play, i) => <View key={`${play.playerName ?? "Guest"}-${i}`} style={[styles.leaderRow, { borderColor: colors.border }]}>
-        <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{i + 1}</Text>
-        <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, styles.grow, { color: colors.text }]}>{playerLabel(play, locale).name}</Text>
-        {playerLabel(play, locale).guest ? <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.guestLower")}</Text> : null}
-        <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{play.score}/{results.data!.questionCount}</Text>
-      </View>)}
-      {(results.data?.stats ?? []).map((stat) => { const index = (current.data.questions ?? []).findIndex((item) => item.id === stat.questionId); const asked = current.data.questions?.[index]; return <View key={stat.questionId} style={styles.stat}>
-        <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.statLine", { label: asked ? quizQuestionLabel(asked, index, current.data.books, locale) : stat.questionId, correct: stat.correctCount, total: stat.answerCount })}</Text>
-        {stat.picks.map((pick) => <View key={pick.choiceIndex} style={styles.pick}>
-          <Text numberOfLines={1} {...dynamicType} style={[typography.caption, styles.pickLabel, { color: colors.textDim }]}>{asked ? quizOptionLabel(asked.type, asked.options[pick.choiceIndex], current.data.books, locale) : `#${pick.choiceIndex + 1}`}</Text>
-          <View style={[styles.pickTrack, { backgroundColor: colors.border }]}><View style={[styles.pickFill, { backgroundColor: colors.accent, width: `${Math.round((pick.count / stat.answerCount) * 100)}%` }]} /></View>
-          <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{pick.count}</Text>
-        </View>)}
-      </View>; })}
-    </ScrollView> : <ScrollView contentContainerStyle={styles.screen}>
+    </FormScroll> : frozen ? results.isPending ? <Skeleton height={180} /> : <View style={styles.grow}><View style={styles.frozenHeading}><EditorHeading name={current.name} /></View><SwipeableTabs accessibilityLabel={t("quizzes.editorView")} options={PUBLISHED_VIEWS.map(({ value, label }) => ({ value, label: t(label) }))} value={view} onChange={setView} renderPage={(page) => page === "results" ? results.isError ? <ErrorState body={t("quizzes.resultsLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void results.refetch()} /> : (results.data?.plays.length ?? 0) === 0 ? <EmptyState title={t("quizzes.noPlays")} body={t("quizzes.noPlaysBody")} actionLabel={t("quizzes.shareChallengeLink")} onAction={() => void shareChallengeLink()} /> : <OwnerResults data={current.data} results={results.data!} refreshing={results.isRefetching} onRefresh={() => void results.refetch()} /> : <ScrollView contentContainerStyle={styles.screen}>
       {(current.data.questions ?? []).map((question, index) => <View key={question.id} style={[styles.row, { borderColor: colors.border }]}>
         <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.numberedLabel", { number: index + 1, label: quizTypeLabel(question.type, locale) })}</Text>
         {question.type === "title_cover"
@@ -208,12 +194,6 @@ const styles = StyleSheet.create({
   frozenHeading: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
   book: { borderWidth: 1, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm },
   section: { gap: spacing.sm },
-  leaderRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth },
-  stat: { gap: spacing.xs },
-  pick: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  pickLabel: { width: 120 },
-  pickTrack: { flex: 1, height: 4, borderRadius: radii.full },
-  pickFill: { height: 4, borderRadius: radii.full },
   answerThumb: { width: 44, height: 66, borderRadius: radii.sm },
   dialog: { gap: spacing.md },
   strong: { fontWeight: "700" },
