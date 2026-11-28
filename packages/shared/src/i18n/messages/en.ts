@@ -12,6 +12,7 @@ export const en = {
   "shared.helpers.kindTierlist": "Tier list",
   "shared.helpers.kindTournament": "Tournament",
   "shared.helpers.kindQuiz": "Quiz",
+  "shared.helpers.tiers": { one: "{count} tier", other: "{count} tiers" },
   "shared.helpers.books": { one: "{count} book", other: "{count} books" },
   "shared.helpers.characters": { one: "{count} character", other: "{count} characters" },
   "shared.helpers.ballots": { one: "{count} ballot", other: "{count} ballots" },

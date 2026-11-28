@@ -3,7 +3,7 @@ import test from "node:test";
 import type { QuizSummary, TierlistSummary, TournamentSummary } from "../community/types.js";
 import type { Quiz } from "../quizzes/types.js";
 import type { Tierlist, VotedTierlist } from "../tierlists/types.js";
-import { contentTicket, quizTicket, roundCount, spokenTicket, tierlistTicket, tournamentTicket, votedTierlistTicket, type TicketModel } from "./ticket.js";
+import { contentTicket, quizTicket, roundCount, spokenTicket, ticketDots, ticketFill, tierlistTicket, tournamentTicket, votedTierlistTicket, type TicketModel } from "./ticket.js";
 import type { Tournament } from "./types.js";
 
 const spoken = (model: TicketModel) => spokenTicket(model, model.stats);
@@ -236,4 +236,34 @@ test("pt-PT spoken summary", () => {
   const text = spoken(contentTicket(browse(), "pt-PT"));
   assert.ok(text.includes("Ronda 2 de 4"));
   assert.ok(text.includes("42 votantes"));
+});
+
+test("owned rows speak the quiz book count and the tier list tier count", () => {
+  const quiz = quizTicket(ownQuiz({ playCount: 5, data: { ...ownQuiz().data, books: [{}, {}, {}] as never } }), "en");
+  assert.equal(quiz.detail, "3 books");
+  assert.equal(spoken(quiz), "Open, 10 questions, 5 plays, 3 books, Open");
+  assert.equal(quiz.stats.length, 2);
+  assert.equal(quizTicket(ownQuiz(), "en").detail, undefined);
+
+  const list = tierlistTicket(ownTierlist(), "en");
+  assert.equal(list.detail, "1 tier");
+  assert.ok(spoken(list).endsWith("1 tier, Open"));
+  assert.equal(list.stats.length, 2);
+  assert.equal(tierlistTicket(ownTierlist({ data: { tiers: [{ id: "s", label: "S", color: "#000", workIds: [] }, { id: "a", label: "A", color: "#000", workIds: [] }], pool: [] } }), "pt-PT").detail, "2 níveis");
+});
+
+test("a promoted voted tier list is spoken as Reference", () => {
+  assert.equal(votedTierlistTicket(voted({ promotedAt: "x", votingOpen: false }), "en").status, "Reference, Voted");
+  assert.equal(votedTierlistTicket(voted({ votingOpen: false }), "en").status, "Closed, Voted");
+});
+
+test("round dots fill up to the current round", () => {
+  assert.deepEqual(ticketDots({ kind: "rounds", current: 2, total: 4 }), [true, true, false, false]);
+  assert.deepEqual(ticketDots({ kind: "rounds", current: 1, total: 1 }), [true]);
+});
+
+test("slots fill is a clamped fraction", () => {
+  assert.equal(ticketFill({ kind: "slots", filled: 9, total: 16 }), 9 / 16);
+  assert.equal(ticketFill({ kind: "slots", filled: 20, total: 16 }), 1);
+  assert.equal(ticketFill({ kind: "slots", filled: 0, total: 0 }), 0);
 });

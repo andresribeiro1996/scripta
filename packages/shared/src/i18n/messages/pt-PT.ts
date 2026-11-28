@@ -13,6 +13,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "shared.helpers.kindTierlist": "Tabela de níveis",
   "shared.helpers.kindTournament": "Torneio",
   "shared.helpers.kindQuiz": "Quiz",
+  "shared.helpers.tiers": { one: "{count} nível", other: "{count} níveis" },
   "shared.helpers.books": { one: "{count} livro", other: "{count} livros" },
   "shared.helpers.characters": { one: "{count} personagem", other: "{count} personagens" },
   "shared.helpers.ballots": { one: "{count} voto", other: "{count} votos" },

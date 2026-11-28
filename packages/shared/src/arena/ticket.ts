@@ -15,14 +15,22 @@ export type TicketProgress = { kind: "rounds"; current: number; total: number } 
 export type TicketStub = { tone: TicketTone; icon: TicketIcon; progress?: TicketProgress; championCover?: string };
 export type TicketStatIcon = "book" | "characters" | "people" | "question";
 export type TicketStat = { icon: TicketStatIcon; value: string; label: string };
-export type TicketModel = { stub: TicketStub; stats: TicketStat[]; reference: boolean; status: string; progress?: string; action: string };
+export type TicketModel = { stub: TicketStub; stats: TicketStat[]; reference: boolean; status: string; progress?: string; detail?: string; action: string };
 
 export function roundCount(bracketSize: number): number {
   return Math.max(1, Math.round(Math.log2(bracketSize)));
 }
 
-export function spokenTicket(ticket: Pick<TicketModel, "status" | "progress" | "action">, stats: ReadonlyArray<{ label: string }>): string {
-  return [ticket.status, ticket.progress, ...stats.map((stat) => stat.label), ticket.action].filter(Boolean).join(", ");
+export function spokenTicket(ticket: Pick<TicketModel, "status" | "progress" | "detail" | "action">, stats: ReadonlyArray<{ label: string }>): string {
+  return [ticket.status, ticket.progress, ...stats.map((stat) => stat.label), ticket.detail, ticket.action].filter(Boolean).join(", ");
+}
+
+export function ticketDots(progress: Extract<TicketProgress, { kind: "rounds" }>): boolean[] {
+  return Array.from({ length: progress.total }, (_, index) => index < progress.current);
+}
+
+export function ticketFill(progress: Extract<TicketProgress, { kind: "slots" }>): number {
+  return progress.total > 0 ? Math.min(1, Math.max(0, progress.filled / progress.total)) : 0;
 }
 
 function countStat(icon: TicketStatIcon, count: number, noun: string): TicketStat {
@@ -148,6 +156,7 @@ export function tierlistTicket(tierlist: Tierlist, locale: Locale): TicketModel 
   const stage = gameStage(tierlist.voteCode, tierlist.votingOpen);
   return {
     stub: gameStub({ tone: "success", icon: "rank", stage, promoted: Boolean(tierlist.promotedAt), punched: false, own: true }),
+    detail: t("shared.helpers.tiers", { count: tierlist.data.tiers.length }),
     stats: [
       itemStat(tierlist.subject, tierlistBookCount(tierlist.data), locale),
       ...(stage === "draft" ? [] : peopleStat(tierlist.ballotCount, "ballotNoun", locale))
@@ -171,7 +180,10 @@ export function votedTierlistTicket(tierlist: VotedTierlist, locale: Locale): Ti
     }),
     stats: [itemStat(tierlist.subject, tierlist.poolSize, locale), ...peopleStat(tierlist.ballotCount, "ballotNoun", locale)],
     reference: Boolean(tierlist.promotedAt),
-    status: votedTierlistBadges(tierlist, locale).map((badge) => badge.label).join(", "),
+    status: (tierlist.promotedAt
+      ? [contentStatusBadge("reference", locale), contentStatusBadge("voted", locale)]
+      : votedTierlistBadges(tierlist, locale)
+    ).map((badge) => badge.label).join(", "),
     action: sharedT(locale)(open ? "shared.helpers.editRanking" : "shared.helpers.viewRankings")
   };
 }
@@ -180,8 +192,10 @@ export function quizTicket(quiz: Quiz, locale: Locale): TicketModel {
   const t = sharedT(locale);
   const stage = gameStage(quiz.voteCode, quiz.playOpen);
   const count = quiz.data.questionCount;
+  const bookCount = quiz.data.books.length;
   return {
     stub: gameStub({ tone: "reference", icon: "play", stage, promoted: false, punched: false, own: true }),
+    ...(bookCount > 0 ? { detail: t("shared.helpers.books", { count: bookCount }) } : {}),
     stats: [
       countStat("question", count, t("shared.helpers.questionNoun", { count })),
       ...(stage === "draft" ? [] : peopleStat(quiz.playCount, "playNoun", locale))
