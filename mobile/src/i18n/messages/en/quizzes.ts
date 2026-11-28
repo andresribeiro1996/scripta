@@ -59,6 +59,7 @@ export const quizzes = {
   "quizzes.ownerAverageSpoken": "Average {average} out of {total}",
   "quizzes.ownerHardestSpoken": "Hardest question: question {number}",
   "quizzes.ownerCardSpoken": "Question {number}, {type}, {correct} of {answered} right",
+  "quizzes.ownerCardUnansweredSpoken": "Question {number}, {type}",
   "quizzes.ownerChoiceRightSpoken": { one: "{label}, right answer, {count} pick", other: "{label}, right answer, {count} picks" },
   "quizzes.ownerChoiceSpoken": { one: "{label}, {count} pick", other: "{label}, {count} picks" },
   "quizzes.numberedLabel": "{number}. {label}",

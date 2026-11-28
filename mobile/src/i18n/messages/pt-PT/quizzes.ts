@@ -60,6 +60,7 @@ export const quizzes: CatalogOf<typeof en> = {
   "quizzes.ownerAverageSpoken": "Média de {average} em {total}",
   "quizzes.ownerHardestSpoken": "Pergunta mais difícil: pergunta {number}",
   "quizzes.ownerCardSpoken": "Pergunta {number}, {type}, {correct} de {answered} certas",
+  "quizzes.ownerCardUnansweredSpoken": "Pergunta {number}, {type}",
   "quizzes.ownerChoiceRightSpoken": { one: "{label}, resposta certa, {count} escolha", other: "{label}, resposta certa, {count} escolhas" },
   "quizzes.ownerChoiceSpoken": { one: "{label}, {count} escolha", other: "{label}, {count} escolhas" },
   "quizzes.numberedLabel": "{number}. {label}",

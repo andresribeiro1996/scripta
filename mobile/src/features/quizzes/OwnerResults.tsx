@@ -25,7 +25,7 @@ export function OwnerResults({ data, results, refreshing, onRefresh }: { data: Q
     <View style={styles.tiles}>
       {tiles.map((tile) => <View key={tile.key} accessible accessibilityLabel={tile.spoken} style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text {...dynamicType} numberOfLines={1} style={[typography.heading, styles.tileValue, { color: colors.accent }]}>{tile.value}</Text>
-        <Text {...dynamicType} numberOfLines={1} style={[typography.caption, { color: colors.textDim }]}>{tile.caption}</Text>
+        <Text {...dynamicType} numberOfLines={2} style={[typography.caption, { color: colors.textDim }]}>{tile.caption}</Text>
       </View>)}
     </View>
     <Text {...dynamicType} accessibilityRole="header" style={[typography.title, styles.strong, { color: colors.text }]}>{t("quizzes.ownerPlayersHeading")}</Text>
@@ -34,7 +34,7 @@ export function OwnerResults({ data, results, refreshing, onRefresh }: { data: Q
     {model.cards.map((card) => {
       const type = quizTypeLabel(card.type, locale);
       return <View key={card.questionId} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View accessible accessibilityLabel={t("quizzes.ownerCardSpoken", { number: card.number, type, correct: card.correctCount, answered: card.answerCount })} style={styles.header}>
+        <View accessible accessibilityLabel={[card.answerCount === 0 ? t("quizzes.ownerCardUnansweredSpoken", { number: card.number, type }) : t("quizzes.ownerCardSpoken", { number: card.number, type, correct: card.correctCount, answered: card.answerCount }), card.prompt?.kind === "text" ? card.prompt.text : null].filter(Boolean).join(", ")} style={styles.header}>
           <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.ownerQuestionCaption", { number: card.numberLabel, type })}</Text>
           {card.prompt?.kind === "cover"
             ? <Image source={{ uri: coverUrlForApi(card.prompt.url, API_URL) }} contentFit="contain" style={styles.thumb} alt="" />
@@ -49,7 +49,7 @@ export function OwnerResults({ data, results, refreshing, onRefresh }: { data: Q
             : null}
         </View>
         {card.choices.map((choice, i) => <View key={i} accessible accessibilityLabel={t(choice.correct ? "quizzes.ownerChoiceRightSpoken" : "quizzes.ownerChoiceSpoken", { label: choice.label, count: choice.count })} style={styles.choice}>
-          <Text {...dynamicType} numberOfLines={1} style={[typography.caption, styles.choiceLabel, choice.correct ? [styles.strong, { color: colors.success }] : { color: colors.textDim }]}>{choice.correct ? "✓ " : ""}{choice.label}</Text>
+          <Text {...dynamicType} numberOfLines={2} style={[typography.caption, styles.choiceLabel, choice.correct ? [styles.strong, { color: colors.success }] : { color: colors.textDim }]}>{choice.correct ? "✓ " : ""}{choice.label}</Text>
           <View style={[styles.track, { backgroundColor: colors.border }]}>
             <View style={[styles.fill, { width: `${choice.share * 100}%`, backgroundColor: choice.correct ? colors.success : colors.textDim, opacity: choice.correct ? 1 : 0.55 }]} />
           </View>
@@ -71,8 +71,8 @@ const styles = StyleSheet.create({
   quoted: { fontStyle: "italic" },
   pill: { borderRadius: radii.full, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   choice: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  choiceLabel: { width: "38%" },
-  track: { flex: 1, height: 6, borderRadius: radii.full, overflow: "hidden" },
+  choiceLabel: { flex: 1 },
+  track: { width: 84, height: 6, borderRadius: radii.full, overflow: "hidden" },
   fill: { height: 6, borderRadius: radii.full },
   count: { minWidth: spacing.xl, textAlign: "right" },
   strong: { fontWeight: "700" },
