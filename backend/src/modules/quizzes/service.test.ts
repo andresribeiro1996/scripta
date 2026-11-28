@@ -335,6 +335,22 @@ test("results order plays score-then-speed and include per-question stats", () =
   assert.equal(results!.questionCount, 3);
 });
 
+test("owner results mark only the owner's signed-in play as theirs", () => {
+  const { service, quizId } = makeService();
+  const published = service.publishQuiz("u1", quizId);
+  assert.ok(published.ok);
+  const code = published.ok ? published.quiz.voteCode! : "";
+  const board = service.getPlayBoard(code)!;
+  const answers = board.questions.map((q) => ({ questionId: q.id, choiceIndex: 0 }));
+  const own = service.submitPlay(code, answers, 1000, null, { kind: "user", userId: "u1" });
+  service.submitPlay(code, answers, 2000, null, { kind: "user", userId: "alice-id" });
+  service.submitPlay(code, answers, 3000, "u1", { kind: "anonymous", playId: null });
+  assert.ok(own.ok);
+  const mine = service.getResults("u1", quizId)!.plays.filter((p) => p.isYou);
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0]!.playId, own.ok ? own.playId : "");
+});
+
 test("the play board looks each question's book up by its stored work", () => {
   const { service, quizId } = makeService();
   const published = service.publishQuiz("u1", quizId);

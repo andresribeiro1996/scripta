@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import type { BackendKey } from "../../i18n/index.js";
 import { generateVoteCode } from "../../voteCode.js";
 import type { GameByWork } from "../works/index.js";
-import { characterPrompt, generateQuizQuestions, gradeAnswers, quizPreview, type PlayBoard, type PublicBookData, type PublicQuizQuestion, type PublicResultPlay, type QuestionStat, type QuizBook, type QuizPreview, type QuizQuestion, type QuizQuestionType, type ReaderProfile, type ResultPlay, type SubmittedAnswer } from "@scripta/shared";
+import { generateQuizQuestions, gradeAnswers, quizPreview, quizQuestionPrompt, type PlayBoard, type PublicBookData, type PublicQuizQuestion, type PublicResultPlay, type QuestionStat, type QuizBook, type QuizPreview, type QuizQuestion, type QuizQuestionType, type ReaderProfile, type ResultPlay, type SubmittedAnswer } from "@scripta/shared";
 import type { GameParticipation } from "@scripta/shared/community";
 import type { QuizWorks, QuizzesRepository } from "./domain/ports.js";
 import { storedIds } from "./domain/quizWorks.js";
@@ -75,10 +75,10 @@ export interface QuizResults {
 
 export type ResolveProfiles = (userIds: string[]) => Map<string, ReaderProfile>;
 
-function toResultPlay(row: PlayRow, profiles: Map<string, ReaderProfile>): ResultPlay {
+function toResultPlay(row: PlayRow, profiles: Map<string, ReaderProfile>, viewerId: string | null): ResultPlay {
   const profile = row.voter_user_id === null ? undefined : profiles.get(row.voter_user_id);
   const playerName = profile?.username ?? row.player_name ?? (row.voter_user_id === null ? null : "Reader");
-  return { playId: row.id, playerName, anonymous: row.voter_user_id === null, avatarUrl: profile?.avatarUrl ?? null, score: row.score, durationMs: row.duration_ms, createdAt: row.created_at };
+  return { playId: row.id, playerName, anonymous: row.voter_user_id === null, avatarUrl: profile?.avatarUrl ?? null, score: row.score, durationMs: row.duration_ms, createdAt: row.created_at, isYou: row.voter_user_id !== null && row.voter_user_id === viewerId };
 }
 
 function answersFor(questions: QuizQuestion[], given: Map<string, number>): Record<string, { choiceIndex: number; answerIndex: number; workId: string | null }> {
@@ -92,16 +92,7 @@ function answersFor(questions: QuizQuestion[], given: Map<string, number>): Reco
 
 function toPublicQuestion(question: QuizQuestion, bookByWork: Map<string, QuizBook>): PublicQuizQuestion {
   const book = question.workId === null ? undefined : bookByWork.get(question.workId);
-  const prompt =
-    question.type === "cover_title"
-      ? book?.coverUrl ?? ""
-      : question.type === "title_cover"
-        ? book?.title ?? ""
-        : question.type === "quote_title"
-          ? book?.quote ?? ""
-          : question.type === "blurb_title"
-            ? book?.blurb ?? ""
-            : characterPrompt(book?.characters ?? []);
+  const prompt = quizQuestionPrompt(question.type, book);
   return { id: question.id, type: question.type, prompt, options: question.options };
 }
 
@@ -378,7 +369,7 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       const plays = repo.listPlays(id);
       const profiles = profilesFor(plays);
       return {
-        plays: plays.map((play) => toResultPlay(play, profiles)),
+        plays: plays.map((play) => toResultPlay(play, profiles, userId)),
         stats: repo.questionStats(id),
         questionCount: readDocument(toQuiz(row)).questionCount
       };
@@ -393,7 +384,7 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       const profiles = profilesFor(plays);
       return {
         plays: plays.map((playRow) => {
-          const { playId: _playId, ...rest } = toResultPlay(playRow, profiles);
+          const { playId: _playId, ...rest } = toResultPlay(playRow, profiles, null);
           const isYou = player.kind === "user" ? playRow.voter_user_id === player.userId : playRow.voter_user_id === null && playRow.id === player.playId;
           return { ...rest, isYou };
         }),
