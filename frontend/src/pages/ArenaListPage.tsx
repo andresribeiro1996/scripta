@@ -12,6 +12,7 @@ import { TIER_LADDER, contentTarget, formatDate } from "@scripta/shared/communit
 import type { Quiz } from "../api/quizzes";
 import type { Tierlist } from "../api/tierlists";
 import { GameTicket } from "../components/games/GameTicket";
+import { ownedTierlistMenuItems } from "../components/games/ownedTierlistMenuItems";
 import { useConfirm } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { ArenaIcon } from "../components/NavIcons";
@@ -225,16 +226,14 @@ export function ArenaListPage() {
                     <OptionsMenu
                       title={t("arena.tierlistSettings")}
                       triggerClassName={"flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-(--color-text-dim) hover:bg-(--color-surface-hover) hover:text-(--color-text)"}
-                      items={[
-                        ...(tl.voteCode === null ? [{
-                          label: t("library.groupRename"),
-                          onClick: () => {
-                            setTierlistNameDraft(tl.name);
-                            setRenamingTierlistId(tl.id);
-                          }
-                        }] : [{ label: t("arena.preview"), onClick: () => navigate(`/vote/${tl.voteCode}`) }]),
-                        { label: t("shell.delete"), onClick: () => void handleDeleteTierlist(tl), danger: true }
-                      ]}
+                      items={ownedTierlistMenuItems(tl, t, {
+                        rename: () => {
+                          setTierlistNameDraft(tl.name);
+                          setRenamingTierlistId(tl.id);
+                        },
+                        preview: () => navigate(`/vote/${tl.voteCode}`),
+                        remove: () => void handleDeleteTierlist(tl)
+                      })}
                     />
                   }
                 />

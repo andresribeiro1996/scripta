@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { contentTicket, quizTicket, spokenTicket, type QuizPreview, type TicketModel } from "@scripta/shared";
 import type { PublishedContent } from "@scripta/shared/community";
 import { GameTicket } from "../src/components/games/GameTicket";
+import { TicketGlyph } from "../src/components/games/TicketGlyph";
 
 const tournament = (patch: Record<string, unknown> = {}) =>
   ({ kind: "tournament", id: "t1", name: "Best fantasy", covers: [], status: "active", currentRound: 2, bracketSize: 16, subject: null, viewerVoted: false, bookCount: 16, voterCount: 42, ...patch }) as PublishedContent;
@@ -70,6 +71,18 @@ test("quiz art has no words", () => {
 });
 
 test("a cover_title preview blurs the cover", () => {
-  const html = render({ kind: "quiz", ticket: quizTicket({ voteCode: "x", playOpen: true, data: { questionCount: 3 } } as never, "en"), preview: { type: "cover_title", prompt: "https://img.test/c.jpg" } });
+  const html = render({ kind: "quiz", ticket: quizTicket({ voteCode: "x", playOpen: true, data: { questionCount: 3, books: [] } } as never, "en"), preview: { type: "cover_title", prompt: "https://img.test/c.jpg" } });
   assert.match(html, /<img src="https:\/\/img\.test\/c\.jpg"[^>]*filter:blur\(6px\)/);
+});
+
+test("the perforation and the stub let clicks through to the row link", () => {
+  const html = render({ kind: "tournament", ticket: contentTicket(tournament({ status: "completed", championCover: "https://img.test/champ.jpg" }), "en") });
+  assert.match(html, /aria-hidden="true" class="pointer-events-none relative w-3/);
+  assert.match(html, /data-stub="true" aria-hidden="true" class="pointer-events-none /);
+});
+
+test("add and edit glyphs honour the requested size", () => {
+  for (const name of ["add", "edit"] as const) {
+    assert.match(renderToString(createElement(TicketGlyph, { name, size: 22 })), /<svg width="22" height="22"/);
+  }
 });

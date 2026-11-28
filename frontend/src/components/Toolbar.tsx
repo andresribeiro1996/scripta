@@ -149,15 +149,6 @@ export function PlusIcon() {
   );
 }
 
-/** Pencil — edit. */
-export function PencilIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20Z" />
-    </svg>
-  );
-}
-
 /** A cross — dismiss or delete. Replaces the literal "×" character
  *  these buttons used to print: a multiplication sign is not a close
  *  glyph, it sits at a different weight and baseline from the SVGs

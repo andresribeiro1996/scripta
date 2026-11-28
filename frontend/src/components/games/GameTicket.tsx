@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { spokenTicket, type QuizPreview, type TicketModel, type TicketTone } from "@scripta/shared";
+import { spokenTicket, ticketDots, ticketFill, type QuizPreview, type TicketModel, type TicketTone } from "@scripta/shared";
 import type { ContentTone, PublishedContent } from "@scripta/shared/community";
 import { GameTicketArt } from "./GameTicketArt";
 import { TicketGlyph } from "./TicketGlyph";
@@ -102,12 +102,12 @@ export function GameTicket({
           </div>
         </div>
       </div>
-      <div aria-hidden="true" className="relative w-3 shrink-0">
+      <div aria-hidden="true" className="pointer-events-none relative w-3 shrink-0">
         <span className="absolute inset-y-0 left-1/2 -translate-x-1/2 border-l-2 border-dashed border-(--color-border)" />
         <span className="absolute -top-1.5 left-0 h-3 w-3 rounded-full bg-(--color-bg)" />
         <span className="absolute -bottom-1.5 left-0 h-3 w-3 rounded-full bg-(--color-bg)" />
       </div>
-      <div data-stub aria-hidden="true" className={`flex w-14 shrink-0 flex-col items-center justify-center gap-1 px-1 ${STUB_TONES[stub.tone]}`}>
+      <div data-stub aria-hidden="true" className={`pointer-events-none flex w-14 shrink-0 flex-col items-center justify-center gap-1 px-1 ${STUB_TONES[stub.tone]}`}>
         {stub.championCover ? (
           <span className="relative block h-11 w-8">
             <img src={stub.championCover} alt="" loading="lazy" className="h-full w-full rounded-[3px] border border-(--color-border) bg-(--color-surface) object-cover" />
@@ -124,19 +124,19 @@ export function GameTicket({
         )}
         {progress?.kind === "rounds" && (
           <span className="flex flex-wrap justify-center gap-0.5">
-            {Array.from({ length: progress.total }, (_, index) => (
+            {ticketDots(progress).map((filled, index) => (
               <span
                 key={index}
                 data-round-dot
-                {...(index < progress.current ? { "data-filled": "" } : {})}
-                className={`h-1.5 w-1.5 rounded-full border border-current ${index < progress.current ? "bg-current" : ""}`}
+                {...(filled ? { "data-filled": "" } : {})}
+                className={`h-1.5 w-1.5 rounded-full border border-current ${filled ? "bg-current" : ""}`}
               />
             ))}
           </span>
         )}
         {progress?.kind === "slots" && (
           <span className="block h-1 w-9 overflow-hidden rounded-full bg-(--color-border)">
-            <span className="block h-full bg-current" style={{ width: `${Math.min(100, (progress.filled / Math.max(1, progress.total)) * 100)}%` }} />
+            <span className="block h-full bg-current" style={{ width: `${ticketFill(progress) * 100}%` }} />
           </span>
         )}
       </div>
