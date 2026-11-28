@@ -73,9 +73,12 @@ export function answerExpands(row: ScoreRow): boolean {
 
 const QUOTED_PROMPT_TYPES = new Set<QuizQuestionType>(["quote_title", "blurb_title"]);
 
+export function quotedPrompt(type: QuizQuestionType, prompt: string): string {
+  return QUOTED_PROMPT_TYPES.has(type) ? `“${prompt}”` : prompt;
+}
+
 export function scoreRowPrompt(row: ScoreRow, type: QuizQuestionType): string | null {
-  if (!row.prompt) return null;
-  return QUOTED_PROMPT_TYPES.has(type) ? `“${row.prompt}”` : row.prompt;
+  return row.prompt ? quotedPrompt(type, row.prompt) : null;
 }
 
 export function isLoneViewer(plays: Array<{ isYou: boolean }>): boolean {
