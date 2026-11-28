@@ -113,14 +113,22 @@ const PROFILE_BIO = 64;
 const PROFILE_GENRES_HEADING = 32;
 const PROFILE_GENRE_CHIP = 30;
 const PROFILE_SHELF_THEME = 96;
+const PROFILE_AVATAR = 56;
+const PROFILE_NAME = 26;
+const PROFILE_CHIPS_PER_LINE = 3;
+
+function profileGenresAndTheme(block: Block<"profile">): number {
+  const genres = block.favoriteGenres.length;
+  const lines = block.layout.w >= PROFILE_STACK_BELOW ? Math.ceil(genres / PROFILE_CHIPS_PER_LINE) : genres;
+  return (genres ? PROFILE_GENRES_HEADING + lines * PROFILE_GENRE_CHIP : 0) + PROFILE_SHELF_THEME;
+}
 
 function profileContent(block: Block<"profile">): number {
-  const genres = block.favoriteGenres.length;
-  return (block.bio ? PROFILE_BIO : 0) + (genres ? PROFILE_GENRES_HEADING + genres * PROFILE_GENRE_CHIP : 0) + PROFILE_SHELF_THEME;
+  return (block.bio ? PROFILE_BIO : 0) + profileGenresAndTheme(block);
 }
 
 function profileMinHeight(block: Block<"profile">): number {
-  if (block.layout.w >= PROFILE_STACK_BELOW) return 8;
+  if (block.layout.w >= PROFILE_STACK_BELOW) return rowsFor(Math.max(PROFILE_AVATAR, PROFILE_NAME + (block.bio ? PROFILE_BIO : 0)) + profileGenresAndTheme(block));
   return rowsFor(PROFILE_STACKED_HEADER + profileContent(block));
 }
 
