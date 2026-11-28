@@ -73,7 +73,7 @@ test("the My shelf preset stacks profile, stats, reading, finished, then passage
   assert.deepEqual(stats.type === "stats" ? stats.metrics : [], ["totalBooks", "booksFinished", "booksInProgress"]);
   assert.equal(stats.layout.h, 6);
   const profile = blocks.find((block) => block.type === "profile")!;
-  assert.equal(profile.layout.h, 8);
+  assert.equal(profile.layout.h, 6);
   const reading = blocks.find((block) => block.type === "currentlyReading")!;
   assert.equal(reading.layout.h, 6);
   assert.equal(finished.layout.y, reading.layout.y + 6);

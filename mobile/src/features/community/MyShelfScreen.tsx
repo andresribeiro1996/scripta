@@ -4,7 +4,7 @@ import { Stack, router } from "expo-router";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "../../ui/Text";
 import { AFTER_SHELF_PUBLISH_FAILED, afterShelfPublish } from "@scripta/shared/community";
-import { buildMuralPreset, ensureBookBlockHeights, orderLibraryBooks, ownProfileCard, readerCardInputOf, shelfPresetSummary, type Mural } from "@scripta/shared";
+import { buildMuralPreset, ensureBookBlockHeights, fitHeroProfileBlocks, orderLibraryBooks, ownProfileCard, readerCardInputOf, shelfPresetSummary, type Mural } from "@scripta/shared";
 import { useAuth } from "../../core/auth";
 import { API_URL } from "../../core/config";
 import { ActionSheet, Button, Dialog, dynamicType, EmptyState, ErrorState, HeaderActions, IconButton, Screen, Skeleton, spacing, Toast, typography, useTheme, type ActionItem } from "../../ui";
@@ -93,7 +93,7 @@ export function MyShelfScreen() {
   const ordered = useMemo(() => orderLibraryBooks(books, groups), [books, groups]);
   const preview = useMemo(() => buildMuralPreset("shelf", ordered, locale, groups), [ordered, locale, groups]);
   const previewMural = useMemo<Mural>(() => ({ id: "shelf-preview", name: preview.name, theme, blocks: preview.blocks, createdAt: "", updatedAt: "", shareToken: null, shareUrl: null, folderId: null }), [preview, theme]);
-  const shelfMural = useMemo(() => (mural.data ? { ...mural.data, blocks: ensureBookBlockHeights(mural.data.blocks) } : null), [mural.data]);
+  const shelfMural = useMemo(() => (mural.data ? { ...mural.data, blocks: fitHeroProfileBlocks(ensureBookBlockHeights(mural.data.blocks)) } : null), [mural.data]);
   const pendingShelf = useRef<string | null>(null);
   const working = useRef(false);
 

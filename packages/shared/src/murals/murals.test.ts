@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compactMuralBlocks, createDuplicateCandidate, dropRetiredBlocks, duplicateBlock, ensureBookBlockHeights, layoutsOverlap, moveMuralBlock, muralDragScrollSpeed, muralThemeId, toggleMuralBlockExpansion, withMuralBlockLayout, withoutEmptyBlocks, withoutUnfilledImages, type MuralBlock } from "./murals.js";
+import { compactMuralBlocks, createDuplicateCandidate, dropRetiredBlocks, duplicateBlock, ensureBookBlockHeights, fitHeroProfileBlocks, layoutsOverlap, moveMuralBlock, muralDragScrollSpeed, muralThemeId, toggleMuralBlockExpansion, withMuralBlockLayout, withoutEmptyBlocks, withoutUnfilledImages, type MuralBlock } from "./murals.js";
 
 const reading = (y: number, h: number): MuralBlock => ({ id: "r", type: "currentlyReading", layout: { x: 0, y, w: 12, h } });
 const text = (id: string, y: number, h: number): MuralBlock => ({ id, type: "text", heading: id, layout: { x: 0, y, w: 12, h } });
@@ -21,14 +21,14 @@ test("a shelf keeps its 4 row minimum and a tierlist its 8", () => {
   assert.deepEqual(grownTierlist.layout, { x: 0, y: 4, w: 12, h: 8 });
 });
 
-test("a stats block shorter than 6 rows and a profile shorter than 8 grow and push the blocks below them down", () => {
+test("a stats block shorter than 6 rows and a profile shorter than 6 grow and push the blocks below them down", () => {
   const stats: MuralBlock = { id: "st", type: "stats", metrics: ["totalBooks", "booksFinished", "booksInProgress"], layout: { x: 0, y: 3, w: 12, h: 4 } };
   const profile: MuralBlock = { id: "pr", type: "profile", bio: "", favoriteGenres: [], layout: { x: 0, y: 0, w: 12, h: 3 } };
   const below = text("below", 7, 3);
   const [grownProfile, grownStats, shifted] = ensureBookBlockHeights([profile, stats, below]);
-  assert.equal(grownProfile.layout.h, 8);
-  assert.deepEqual(grownStats.layout, { x: 0, y: 8, w: 12, h: 6 });
-  assert.deepEqual(shifted.layout, { x: 0, y: 14, w: 12, h: 3 });
+  assert.equal(grownProfile.layout.h, 6);
+  assert.deepEqual(grownStats.layout, { x: 0, y: 6, w: 12, h: 6 });
+  assert.deepEqual(shifted.layout, { x: 0, y: 12, w: 12, h: 3 });
 });
 
 test("growing a block leaves no gap in the column beside it", () => {
@@ -326,6 +326,37 @@ test("withoutUnfilledImages drops image blocks with no image and closes the gap,
   const image = (id: string, y: number, imageId: string): MuralBlock => ({ id, type: "image", imageId, layout: { x: 0, y, w: 12, h: 3 } });
   const shown = withoutUnfilledImages([image("empty", 0, ""), image("filled", 3, "img-1"), text("below", 6, 3)]);
   assert.deepEqual(shown.map((block) => [block.id, block.layout.y]), [["filled", 0], ["below", 3]]);
+});
+
+test("fitHeroProfileBlocks shrinks the profile to its hero height and pulls the blocks below up", () => {
+  const profile: MuralBlock = { id: "pr", type: "profile", bio: "", favoriteGenres: [], layout: { x: 0, y: 0, w: 12, h: 8 } };
+  const stats: MuralBlock = { id: "st", type: "stats", metrics: ["totalBooks"], layout: { x: 0, y: 8, w: 12, h: 4 } };
+  const [fitted, movedStats, movedBelow] = fitHeroProfileBlocks([profile, stats, text("below", 12, 3)]);
+  assert.deepEqual(fitted.layout, { x: 0, y: 0, w: 12, h: 4 });
+  assert.deepEqual(movedStats.layout, { x: 0, y: 4, w: 12, h: 4 });
+  assert.deepEqual(movedBelow.layout, { x: 0, y: 8, w: 12, h: 3 });
+});
+
+test("fitHeroProfileBlocks returns the same array when no profile changes", () => {
+  const blocks = [text("a", 0, 3)];
+  assert.equal(fitHeroProfileBlocks(blocks), blocks);
+});
+
+test("fitHeroProfileBlocks never grows a profile past the height it already has", () => {
+  const profile: MuralBlock = { id: "pr", type: "profile", bio: "Reads late", favoriteGenres: ["Fantasy", "Romance", "Horror", "Classics", "Poetry"], layout: { x: 0, y: 0, w: 12, h: 8 } };
+  const blocks = [profile, text("below", 8, 3)];
+  assert.equal(fitHeroProfileBlocks(blocks), blocks);
+});
+
+test("fitHeroProfileBlocks keeps a block beside a narrow profile in place and closes the gap below", () => {
+  const profile: MuralBlock = { id: "pr", type: "profile", bio: "", favoriteGenres: [], layout: { x: 0, y: 0, w: 6, h: 7 } };
+  const beside: MuralBlock = { id: "side", type: "text", heading: "side", layout: { x: 6, y: 0, w: 6, h: 7 } };
+  const fitted = fitHeroProfileBlocks([profile, beside, text("below", 7, 3)]);
+  assert.deepEqual(fitted.map((block) => [block.id, block.layout]), [
+    ["pr", { x: 0, y: 0, w: 6, h: 4 }],
+    ["side", { x: 6, y: 0, w: 6, h: 7 }],
+    ["below", { x: 0, y: 7, w: 12, h: 3 }],
+  ]);
 });
 
 test("withoutEmptyBlocks drops book and quote blocks that resolve to nothing and closes the gap", () => {

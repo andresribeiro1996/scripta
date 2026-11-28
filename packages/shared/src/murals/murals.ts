@@ -21,7 +21,7 @@ import type { Locale } from "../i18n/locale.js";
 import { sharedT } from "../i18n/sharedT.js";
 import { bookKey } from "../library/merge.js";
 import { THEME_IDS, type ThemeId } from "../themes/palettes.js";
-import { blockBooks, blockLabel, blockSize, minBlockHeight, newBlock } from "./blockKinds.js";
+import { blockBooks, blockLabel, blockSize, heroProfileHeight, minBlockHeight, newBlock } from "./blockKinds.js";
 
 export * from "./blockKinds.js";
 
@@ -180,6 +180,18 @@ export function ensureBookBlockHeights(allBlocks: MuralBlock[]): MuralBlock[] {
     const shift = [...boundaries].reduce((total, [boundary, amount]) => total + (block.layout.y >= boundary ? amount : 0), 0);
     return withMuralBlockLayout(block, { ...block.layout, y: block.layout.y + shift, h: Math.max(block.layout.h, minimum) });
   }));
+}
+
+export function fitHeroProfileBlocks(blocks: MuralBlock[]): MuralBlock[] {
+  let changed = false;
+  const fitted = blocks.map((block) => {
+    if (block.type !== "profile") return block;
+    const h = Math.min(block.layout.h, heroProfileHeight(block));
+    if (h === block.layout.h) return block;
+    changed = true;
+    return withMuralBlockLayout(block, { ...block.layout, h });
+  });
+  return changed ? compactMuralBlocks(fitted) : blocks;
 }
 
 export function layoutsOverlap(a: BlockLayout, b: BlockLayout): boolean {

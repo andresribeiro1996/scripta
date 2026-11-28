@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BookGenre } from "../library/bookGenres.js";
 import { bookKey } from "../library/merge.js";
-import { BLOCK_TYPES, blockBooks, blockLabel, blockReferences, createBlockCandidate, ensureBookBlockHeights, isConfigurable, minBlockHeight, muralBlockTitle, rekeyBlocks, scrubBooksFromMurals, type BlockType, type Mural, type MuralBlock } from "./murals.js";
+import { BLOCK_TYPES, blockBooks, blockLabel, blockReferences, createBlockCandidate, ensureBookBlockHeights, heroProfileHeight, isConfigurable, minBlockHeight, muralBlockTitle, rekeyBlocks, scrubBooksFromMurals, type BlockType, type Mural, type MuralBlock } from "./murals.js";
 
 const make = (type: BlockType, extra: Record<string, unknown> = {}) => ({ ...createBlockCandidate(type, []), ...extra }) as MuralBlock;
 
@@ -31,11 +31,16 @@ test("a new stats or profile block already meets its minimum height", () => {
   assert.equal(ensureBookBlockHeights(blocks), blocks);
 });
 
-test("a narrow profile block's minimum grows with its bio and favourite genres; a wide one stays at 8", () => {
+test("a narrow profile block's minimum grows with its bio and favourite genres; a wide one puts the bio beside the avatar and wraps chips", () => {
   const profile = (w: number, bio: string, favoriteGenres: BookGenre[]): MuralBlock => ({ id: "p", type: "profile", bio, favoriteGenres, layout: { x: 0, y: 0, w, h: 1 } });
   assert.equal(minBlockHeight(profile(6, "", [])), 7);
   assert.equal(minBlockHeight(profile(6, "Reads late at night with tea", ["Fantasy", "Romance"])), 11);
-  assert.equal(minBlockHeight(profile(12, "Reads late at night with tea", ["Fantasy", "Romance"])), 8);
+  assert.equal(minBlockHeight(profile(12, "", [])), 6);
+  assert.equal(minBlockHeight(profile(12, "Reads late at night with tea", [])), 7);
+  const three = minBlockHeight(profile(12, "Reads late", ["Fantasy", "Romance", "Horror"]));
+  const four = minBlockHeight(profile(12, "Reads late", ["Fantasy", "Romance", "Horror", "Poetry"]));
+  assert.ok(four > three);
+  assert.ok(minBlockHeight(profile(9, "Reads late", ["Fantasy", "Romance", "Horror"])) > three);
 });
 
 test("muralBlockTitle names a block by its content and falls back to its label", () => {
@@ -183,4 +188,13 @@ test("blockBooks returns the books each block draws, each once, in draw order", 
   assert.deepEqual(blockBooks(make("tierlist", { tierlistId: "t" }), books, () => undefined), []);
   assert.deepEqual(blockBooks(make("tierlist", { tierlistId: "t" }), books), []);
   for (const type of ["image", "text", "profile", "stats", "empty"] as const) assert.deepEqual(blockBooks(make(type), books), []);
+});
+
+test("a hero profile block drops the header: 4 rows when empty, growing with bio and genres", () => {
+  const profile = (bio: string, favoriteGenres: BookGenre[]) => ({ id: "p", type: "profile", bio, favoriteGenres, layout: { x: 0, y: 0, w: 12, h: 8 } }) as Extract<MuralBlock, { type: "profile" }>;
+  assert.equal(heroProfileHeight(profile("", [])), 4);
+  assert.ok(heroProfileHeight(profile("Reads late", [])) > 4);
+  assert.ok(heroProfileHeight(profile("Reads late", ["Fantasy", "Romance"])) > heroProfileHeight(profile("Reads late", [])));
+  const wide = (w: number, genres: BookGenre[]) => heroProfileHeight({ ...profile("", genres), layout: { x: 0, y: 0, w, h: 8 } });
+  assert.ok(wide(12, ["Fantasy", "Romance", "Horror"]) < wide(6, ["Fantasy", "Romance", "Horror"]));
 });
