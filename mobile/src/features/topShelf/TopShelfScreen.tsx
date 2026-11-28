@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Stack, router, useLocalSearchParams, useSegments } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { recapMonthName, type TopShelfBook, type TopShelfPeriod, type TopShelfView } from "@scripta/shared";
+import { recapMonthName, type TopShelfBook, type TopShelfGame, type TopShelfPeriod, type TopShelfView } from "@scripta/shared";
 import { Text } from "../../ui/Text";
 import { Button, EmptyState, ErrorState, Icon, Screen, Skeleton, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { BookCover } from "../arena/BookCover";
@@ -11,7 +11,7 @@ import { workPath } from "../works/workPath";
 import { fetchRecapIndex, fetchTopShelf } from "./api";
 import { TopShelfBar } from "./TopShelfBar";
 import { recapEntries } from "./recapModel";
-import { boardTitle, emptySections, genreName, valueLabel, visibleBoards } from "./topShelfModel";
+import { boardTitle, emptySections, gameStats, genreName, valueLabel, visibleBoards } from "./topShelfModel";
 import { useLocale, useT } from "../../i18n";
 
 function topShelfHref(view: TopShelfView, period: TopShelfPeriod, genre: string | null) {
@@ -98,7 +98,7 @@ export function TopShelfScreen() {
         {empty.games ? null : (
           <Section title={t("sharing.hottestGames")} onMore={() => router.push(topShelfHref("games", period, genre))}>
             {data.games.map((game) => (
-              <DiscoverRow key={game.item.content.id} item={game.item} linkAuthor stats={[{ value: game.likes, label: t("sharing.statLikes") }, { value: game.votes, label: t("sharing.statVotes") }, { value: game.comments, label: t("sharing.statComments") }]} />
+              <DiscoverRow key={game.item.content.id} item={game.item} linkAuthor stats={gameStats(game, locale)} />
             ))}
           </Section>
         )}

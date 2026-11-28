@@ -99,6 +99,7 @@ export interface Quiz {
   playOpen: boolean;
   createdAt: string;
   updatedAt: string;
+  playCount?: number;
 }
 
 export interface PlayBoard {

@@ -156,7 +156,7 @@ export type EmitPublished = (quizId: string, ownerUserId: string) => void;
 export type EmitPlayed = (playerUserId: string, quizId: string, quizName: string) => void;
 
 export interface QuizzesService {
-  listQuizzes(userId: string): Quiz[];
+  listQuizzes(userId: string): Array<Quiz & { playCount: number }>;
   createQuiz(userId: string, name: string, data: QuizInput): QuizWriteOutcome;
   getQuiz(userId: string, id: string): Quiz | undefined;
   updateQuiz(userId: string, id: string, patch: { name?: string; data?: QuizInput }): QuizWriteOutcome;
@@ -194,7 +194,9 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
   const profilesFor = (rows: PlayRow[]) => resolveProfiles?.([...new Set(rows.flatMap((row) => (row.voter_user_id === null ? [] : [row.voter_user_id])))]) ?? new Map<string, ReaderProfile>();
   return {
     listQuizzes(userId) {
-      return repo.listByUser(userId).map(toQuiz);
+      const rows = repo.listByUser(userId);
+      const counts = repo.playCountsFor(rows.map((row) => row.id));
+      return rows.map((row) => ({ ...toQuiz(row), playCount: counts.get(row.id) ?? 0 }));
     },
 
     createQuiz(userId, name, data) {

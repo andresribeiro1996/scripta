@@ -13,9 +13,16 @@ import { useDebouncedValue } from "../library/lib/debounce";
 import { receiveScans } from "./scanBridge";
 import { SearchIdle } from "./SearchIdle";
 import { SearchResultRow, type ResultActions } from "./SearchResultRow";
-import { SEARCH_SCOPES, isNetworkQuery, mergeBookResults, searchQueryFromParam, searchRows, type ResultSection, type SearchScope } from "./searchModel";
+import { SEARCH_QUERY_MAX_LENGTH, SEARCH_SCOPES, isNetworkQuery, mergeBookResults, searchQueryFromParam, searchRows, type ResultSection, type SearchScope } from "./searchModel";
 import { useRecentSearches } from "./useRecentSearches";
-import { useT } from "../../i18n";
+import { useT, type MessageKey } from "../../i18n";
+
+const PLACEHOLDERS: Record<SearchScope, MessageKey> = {
+  all: "book.searchPlaceholder",
+  books: "book.searchBooksPlaceholder",
+  people: "book.searchPeoplePlaceholder",
+  games: "book.searchPlaceholder",
+};
 
 type TabsNavigation = { addListener: (type: "tabPress", listener: () => void) => () => void };
 
@@ -70,7 +77,8 @@ export function SearchScreen({ q, t: nonceParam }: { q?: string | string[]; t?: 
     openLibrary: external.isError ? "failed" : external.isFetching ? "pending" : "idle",
   });
 
-  function submit(text: string) {
+  function submit(raw: string) {
+    const text = raw.slice(0, SEARCH_QUERY_MAX_LENGTH);
     const next = text.trim();
     if (!next) return;
     setQuery(text);
@@ -127,7 +135,8 @@ export function SearchScreen({ q, t: nonceParam }: { q?: string | string[]; t?: 
         onSubmitEditing={() => submit(query)}
         inputRef={inputRef}
         accessibilityLabel={t("book.searchLabel")}
-        placeholder={t(scope === "people" ? "book.searchPeoplePlaceholder" : "book.searchPlaceholder")}
+        placeholder={t(PLACEHOLDERS[scope])}
+        maxLength={SEARCH_QUERY_MAX_LENGTH}
       >
         {(scrollProps) => (
           <SwipeableTabs

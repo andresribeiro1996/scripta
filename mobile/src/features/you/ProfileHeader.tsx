@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isValidUsername } from "@scripta/shared";
+import { isValidUsername, usernameHint } from "@scripta/shared";
 import { Pressable, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useQuery } from "@tanstack/react-query";
@@ -9,12 +9,13 @@ import { API_URL } from "../../core/config";
 import { ActionSheet, Button, Icon, IconButton, Input, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { AuthorAvatar } from "../community/AuthorAvatar";
 import { fetchOwnProfile } from "../community/api";
-import { useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 
 const BADGE = 28;
 
 export function ProfileHeader() {
   const t = useT();
+  const locale = useLocale();
   const { colors } = useTheme();
   const { user, setUsername, uploadAvatar, removeAvatar } = useAuth();
   const own = useQuery({ queryKey: ["community", "own-profile"], queryFn: fetchOwnProfile });
@@ -80,7 +81,7 @@ export function ProfileHeader() {
       </View>
       {editing ? (
         <View style={styles.edit}>
-          <Input label={t("shell.username")} value={draft} onChangeText={setDraft} autoCapitalize="none" autoCorrect={false} />
+          <Input label={t("shell.username")} value={draft} onChangeText={setDraft} autoCapitalize="none" autoCorrect={false} error={isValidUsername(draft) ? undefined : usernameHint(locale)} />
           <View style={styles.actions}>
             <Button label={t("shell.cancel")} variant="secondary" onPress={cancelEdit} />
             <Button label={t("shell.save")} loading={busy} disabled={!isValidUsername(draft)} onPress={() => void run(() => setUsername(draft.trim())).then((saved) => { if (saved) setEditing(false); })} />

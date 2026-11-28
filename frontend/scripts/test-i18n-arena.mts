@@ -30,6 +30,7 @@ const { hasTournamentName, UNTITLED_TOURNAMENT } = await import("../src/lib/aren
 const { TournamentStatusBadge } = await import("../src/components/arena/TournamentStatusBadge.tsx");
 const { BracketMap } = await import("../src/components/arena/BracketMap.tsx");
 const { CharacterHeader } = await import("../src/components/CharacterHeader.tsx");
+const { contentTicket } = await import("@scripta/shared");
 const { DiscoverTicket } = await import("../src/components/games/DiscoverTicket.tsx");
 const { GameTicket } = await import("../src/components/games/GameTicket.tsx");
 const { SeedSlotGrid } = await import("../src/components/arena/SeedSlotGrid.tsx");
@@ -109,16 +110,17 @@ test("the bracket map labels each match in Portuguese", () => {
   assert.match(html, />Meias-finais</);
 });
 
+const votedTierlist = { kind: "tierlist", id: "x", name: "Night Reads", poolSize: 3, votingOpen: true, promotedAt: null, viewerVoted: true, subject: null };
+
 test("game tickets translate their prefix, action and the Voted badge", () => {
-  const ticket = () => createElement(MemoryRouter, null, createElement(GameTicket, { kind: "tierlist", name: "Night Reads", to: "/arena/x", meta: "meta", badges: null, covers: [], play: { to: "/vote/x", label: "Votar" } }));
-  assert.match(renderToString(ticket()), /aria-label="Open game: Night Reads"/);
+  const ticket = () => createElement(MemoryRouter, null, createElement(GameTicket, { kind: "tierlist", name: "Night Reads", to: "/arena/x", covers: [], ticket: contentTicket(votedTierlist as never, "en") }));
+  assert.match(renderToString(ticket()), /aria-label="Tier list: Night Reads, /);
   const html = inPortuguese(() => renderToString(ticket()));
-  assert.match(html, /<span class="sr-only">Tabela de níveis: <\/span>Night Reads/);
-  assert.match(html, /aria-label="Abrir jogo: Night Reads"/);
-  assert.match(html, /aria-label="Votar: Night Reads"/);
+  assert.match(html, /aria-label="Tabela de níveis: Night Reads, /);
   const item = { content: { kind: "tournament", id: "x", name: "Cup", covers: [], status: "active", currentRound: 1, bracketSize: 4, subject: null, viewerVoted: true, bookCount: 4 }, author: { username: "ana", unavailable: false, avatarUrl: null, readerGlyph: null } };
   const discover = inPortuguese(() => renderToString(createElement(MemoryRouter, null, createElement(DiscoverTicket, { item: item as never }))));
-  assert.match(discover, />Votado</);
+  assert.match(discover, /aria-label="Torneio: Cup, [^"]*Votado/);
+  assert.match(discover, /Ronda 1 de/);
 });
 
 test("the games list speaks Portuguese on every tab", () => {
@@ -143,9 +145,7 @@ test("the games list speaks Portuguese on every tab", () => {
     client.setQueryData(["arenas", "mine"], [tournament({ id: "t9", name: "Cup", status: "active", currentRound: 2 })]);
   };
   const withTournament = inPortuguese(() => rendered(page, created, "/dashboard/arena"));
-  assert.match(withTournament, /Criado em 3 out 2026/);
-  assert.match(withTournament, />Ronda 2</);
-  assert.match(withTournament, /aria-label="Abrir jogo: Cup"/);
+  assert.match(withTournament, /aria-label="Torneio: Cup, [^"]*Ronda 2 de/);
 });
 
 test("the seed page and its slot grid speak Portuguese", () => {
@@ -216,6 +216,6 @@ test("count-1 plurals: English keeps its old wording, Portuguese reads correctly
     client.setQueryData(["tierlists", "voted"], []);
     client.setQueryData(["quizzes"], [{ id: "q1", name: "Quiz", voteCode: null, data: { books: [{}], questionCount: 1, questions: [] } }]);
   };
-  assert.match(rendered(listPage, quiz, "/dashboard/arena?tab=quizzes"), /1 books/);
-  assert.match(inPortuguese(() => rendered(listPage, quiz, "/dashboard/arena?tab=quizzes")), /1 livro</);
+  assert.match(rendered(listPage, quiz, "/dashboard/arena?tab=quizzes"), /aria-label="Quiz: Quiz, [^"]*1 question/);
+  assert.match(inPortuguese(() => rendered(listPage, quiz, "/dashboard/arena?tab=quizzes")), /aria-label="Quiz: Quiz, [^"]*1 pergunta/);
 });

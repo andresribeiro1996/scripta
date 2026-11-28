@@ -708,3 +708,18 @@ test("a Portuguese create naming two editions of one work answers in Portuguese"
   assert.equal(unknown.json().error, "Esse livro não está no catálogo.");
   await app.close();
 });
+
+test("GET /tierlists reports each list's ballots", async () => {
+  const { service, copy, code, topTierId } = openPoll();
+  const draft = created(service.createTierlist("u1", { name: "Draft" }));
+  service.submitBallot(code, [{ workId: b2, tierId: topTierId }], { kind: "user", userId: "u2" });
+  const app = Fastify();
+  app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
+  await app.register(buildTierlistRoutes(service));
+  const res = await app.inject({ method: "GET", url: "/tierlists", headers: headers("u1") });
+  await app.close();
+  const listed = res.json().tierlists as Array<{ id: string; ballotCount?: number }>;
+  assert.equal(listed.find((list) => list.id === copy.id)!.ballotCount, service.getVotingBoard(code)!.ballotCount);
+  assert.ok(listed.find((list) => list.id === copy.id)!.ballotCount! >= 2);
+  assert.equal(listed.find((list) => list.id === draft.id)!.ballotCount, 0);
+});

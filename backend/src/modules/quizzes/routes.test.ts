@@ -585,3 +585,18 @@ test("quiz errors answer in Portuguese for a pt-PT request", async () => {
   assert.equal((await pt("GET", "/quizzes/voting/nope")).json().error, "Não existe nenhum quiz nessa ligação.");
   await app.close();
 });
+
+test("GET /quizzes reports each quiz's plays", async () => {
+  const { service, code, answerKey } = publishedQuiz();
+  const draft = created(service.createQuiz("u1", "Draft", quizInput({ books: Array.from({ length: 6 }, (_, i) => book(named(`Draft ${i}`), `Draft ${i}`)) })));
+  const answers = answerKey.map((q) => ({ questionId: q.id, choiceIndex: q.answerIndex }));
+  await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1 } }, "u9");
+  const app = Fastify();
+  app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
+  await app.register(buildQuizRoutes(service));
+  const res = await app.inject({ method: "GET", url: "/quizzes", headers: { authorization: "Bearer u1" } });
+  await app.close();
+  const listed = res.json().quizzes as Array<{ id: string; voteCode: string | null; playCount?: number }>;
+  assert.equal(listed.find((quiz) => quiz.voteCode === code)!.playCount, 1);
+  assert.equal(listed.find((quiz) => quiz.id === draft.id)!.playCount, 0);
+});

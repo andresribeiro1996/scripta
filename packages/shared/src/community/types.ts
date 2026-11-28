@@ -41,6 +41,9 @@ export interface TournamentSummary {
   covers: string[];
   viewerVoted?: boolean;
   subject?: { kind: "characters"; label: string };
+  currentRound?: number;
+  championCover?: string;
+  voterCount?: number;
 }
 
 export interface QuizSummary {

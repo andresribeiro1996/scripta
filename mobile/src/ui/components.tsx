@@ -279,7 +279,7 @@ export function HeaderActions({ children }: { children: ReactNode }) {
 
 export function SaveStateButton({ busy, unsaved, onPress }: { busy: boolean; unsaved: boolean; onPress: () => void }) {
   const t = useT();
-  return <IconButton framed disabled={busy || !unsaved} tone={unsaved ? "accent" : "default"} label={busy ? t("shell.saving") : unsaved ? t("shell.save") : t("shell.saved")} accessibilityLabel={busy ? t("shell.savingChanges") : unsaved ? t("shell.saveChanges") : t("shell.allChangesSaved")} name={!busy && !unsaved ? "confirm" : "save"} onPress={onPress} />;
+  return <IconButton disabled={busy || !unsaved} tone={unsaved ? "accent" : "default"} accessibilityLabel={busy ? t("shell.savingChanges") : unsaved ? t("shell.saveChanges") : t("shell.allChangesSaved")} name={!busy && !unsaved ? "confirm" : "save"} onPress={onPress} />;
 }
 
 export function Input({

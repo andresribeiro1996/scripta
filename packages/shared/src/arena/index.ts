@@ -5,3 +5,4 @@ export * from "./arenaSeed.js";
 export * from "./arenaVoter.js";
 export * from "./countdown.js";
 export * from "./gamesList.js";
+export * from "./ticket.js";

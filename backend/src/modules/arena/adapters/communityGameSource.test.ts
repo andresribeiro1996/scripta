@@ -148,3 +148,47 @@ test("a character tournament card carries its subject label and the scope cover"
   assert.equal(source.listByOwner("u1").length, 1);
   assert.deepEqual(source.shelfFacts(null, null), []);
 });
+
+function fourBook(setup_: ReturnType<typeof setup>, owner: string, name: string) {
+  const tournament = setup_.seeded(owner, name, 4);
+  setup_.service.start(tournament.id, owner);
+  const [duelA, duelB] = setup_.service.getTournamentView(tournament.id)!.duels;
+  setup_.service.vote(tournament.id, duelA!.id, "t1", "w1", "u1");
+  setup_.service.vote(tournament.id, duelB!.id, "t2", "w3", "u1");
+  setup_.service.vote(tournament.id, duelA!.id, "t3", "w1");
+  setup_.service.vote(tournament.id, duelB!.id, "t4", "w3", owner);
+  return tournament;
+}
+
+test("Browse cards carry round, voters and champion", () => {
+  const s = setup();
+  const active = fourBook(s, "owner", "Active");
+  const card = s.source.getMany([active.id])[0]!;
+
+  assert.equal(card.content.currentRound, 1);
+  assert.equal(card.content.voterCount, 3);
+  assert.equal("championCover" in card.content, false);
+
+  const done = s.started("owner", "Done");
+  const duel = s.service.getTournamentView(done.id)!.duels[0]!;
+  s.service.vote(done.id, duel.id, "t9", "w1", "u9");
+  s.service.settleEarly(done.id, "owner", duel.id);
+  assert.equal(s.source.getMany([done.id])[0]!.content.championCover, "https://covers.test/1.jpg");
+});
+
+test("single published card carries voters", () => {
+  const s = setup();
+  const active = fourBook(s, "owner", "Active");
+
+  assert.equal(s.source.get(active.id)!.content.voterCount, 3);
+});
+
+test("an active bracket with a settled duel has no champion cover", () => {
+  const s = setup();
+  const active = fourBook(s, "owner", "Active");
+  const [duelA] = s.service.getTournamentView(active.id)!.duels;
+  s.service.settleEarly(active.id, "owner", duelA!.id);
+
+  assert.equal("championCover" in s.source.get(active.id)!.content, false);
+  assert.equal("championCover" in s.source.getMany([active.id])[0]!.content, false);
+});
