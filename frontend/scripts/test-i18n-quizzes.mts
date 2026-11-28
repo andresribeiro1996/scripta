@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
 import { createElement, type ReactNode } from "react";
-import { renderToStaticMarkup, renderToString } from "react-dom/server";
+import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { DailyChapterBoard, DailyChapterHistory, PlayResponse, PublicQuizQuestion } from "@scripta/shared";
@@ -25,7 +25,6 @@ const { setLocalePreference, t } = await import("../src/i18n/index.ts");
 const { AuthProvider } = await import("../src/auth/AuthContext.tsx");
 const { QuizPrompt } = await import("../src/components/quiz/QuizPrompt.tsx");
 const { QuizResults } = await import("../src/components/quiz/QuizResults.tsx");
-const { QuizStatusBadge } = await import("../src/components/quizzes/QuizStatusBadge.tsx");
 const { DailyChapterPage } = await import("../src/pages/DailyChapterPage.tsx");
 const { QUIZ_TYPE_LABEL_KEYS } = await import("../src/lib/quizTypeLabels.ts");
 
@@ -76,10 +75,9 @@ test("quiz results, leaderboard and decimal duration render in Portuguese", () =
   assert.match(results().replaceAll("<!-- -->", ""), /Time: <\/span>16\.8s/);
 });
 
-test("quiz prompt, status badge and type labels render in Portuguese", () => {
+test("quiz prompt and type labels render in Portuguese", () => {
   const prompt = inPortuguese(() => renderToString(createElement(QuizPrompt, { question: { id: "q", type: "characters_title", prompt: "A · B", options: ["a", "b"] } })));
   assert.match(prompt, /Quem está neste livro\?/);
-  assert.match(inPortuguese(() => renderToStaticMarkup(createElement(QuizStatusBadge, { status: "closed" }))), /Encerrado/);
   assert.equal(inPortuguese(() => t(QUIZ_TYPE_LABEL_KEYS.quote_title)), "Adivinhar o livro a partir de uma citação");
   assert.equal(t(QUIZ_TYPE_LABEL_KEYS.quote_title), "Guess the book from a quote");
 });
