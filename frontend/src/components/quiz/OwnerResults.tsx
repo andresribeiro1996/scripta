@@ -41,7 +41,7 @@ export function OwnerResults({ data, results }: { data: QuizData; results: Resul
                 {card.prompt?.kind === "text" && <p className={`mt-1 line-clamp-2 text-sm ${card.prompt.quoted ? "italic" : ""}`}>{card.prompt.text}</p>}
               </div>
               {card.answerCount > 0 && (
-                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold tabular-nums ${card.low ? "bg-(--color-danger-soft) text-(--color-danger)" : "bg-(--color-accent-soft) text-(--color-accent)"}`}>
+                <span aria-hidden="true" className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold tabular-nums ${card.low ? "bg-(--color-danger-soft) text-(--color-danger)" : "bg-(--color-accent-soft) text-(--color-accent)"}`}>
                   {t("quizzes.ownerRight", { correct: card.correctCount, answered: card.answerCount })}
                 </span>
               )}
