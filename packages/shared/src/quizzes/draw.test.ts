@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eligibleTypes, generateQuizQuestions, hashSeed, mulberry32 } from "./draw.js";
+import { eligibleTypes, generateQuizQuestions, hashSeed, mulberry32, quizQuestionPrompt } from "./draw.js";
 import type { QuizBook, QuizConfig } from "./types.js";
 
 const book = (key: string, extra: Partial<QuizBook> = {}): QuizBook => ({
@@ -131,4 +131,16 @@ test("a book whose characters_title draw falls short keeps its other types", () 
   for (let i = 0; i < 200; i++) {
     assert.equal(generateQuizQuestions([...lotr, hobbit], all, `seed${i}`).length, 4);
   }
+});
+
+test("quizQuestionPrompt returns the raw prompt for each type and \"\" without a book", () => {
+  const rich = book("p", { quote: "  a quote ", blurb: "a blurb", characters: ["A", "B", "C", "D"] });
+  assert.equal(quizQuestionPrompt("cover_title", rich), "https://covers.test/p.jpg");
+  assert.equal(quizQuestionPrompt("title_cover", rich), "Title p");
+  assert.equal(quizQuestionPrompt("quote_title", rich), "  a quote ");
+  assert.equal(quizQuestionPrompt("blurb_title", rich), "a blurb");
+  assert.equal(quizQuestionPrompt("characters_title", rich), "A · B · C");
+  assert.equal(quizQuestionPrompt("quote_title", book("q")), "");
+  assert.equal(quizQuestionPrompt("characters_title", book("q")), "");
+  assert.equal(quizQuestionPrompt("quote_title", undefined), "");
 });

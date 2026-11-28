@@ -36,6 +36,12 @@ export function characterPrompt(characters: readonly string[]): string {
   return characters.slice(0, QUIZ_PROMPT_CHARACTERS).join(" · ");
 }
 
+export function quizQuestionPrompt(type: QuizQuestionType, book: QuizBookContent | undefined): string {
+  if (!book) return "";
+  const prompt = type === "cover_title" ? book.coverUrl : type === "title_cover" ? book.title : type === "quote_title" ? book.quote : type === "blurb_title" ? book.blurb : characterPrompt(book.characters ?? []);
+  return prompt ?? "";
+}
+
 const characterKey = (name: string): string => name.trim().toLowerCase();
 
 /** What a book can actually support — cover questions need a cover (and

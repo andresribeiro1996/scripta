@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { answerExpands, buildSubmission, createPlayClock, isComplete, nextIndex, playStage, isLoneViewer, leaderboardPosition, missesFirst, playDurationLabel, playerLabel, resultCovers, scoreRowPrompt, scoreRows, type PlayClock, type PublicQuizQuestion, type ScoreRow } from "@scripta/shared";
+import { answerExpands, buildSubmission, createPlayClock, isComplete, nextIndex, playStage, isLoneViewer, leaderboardPosition, missesFirst, resultCovers, scoreRowPrompt, scoreRows, type PlayClock, type PublicQuizQuestion, type ScoreRow } from "@scripta/shared";
 import { useQuery } from "@tanstack/react-query";
 import { router, Stack, useSegments } from "expo-router";
 import { isPermanentError } from "../../core/apiClient";
@@ -11,13 +11,13 @@ import { useAuth } from "../../core/auth";
 import { ApiError } from "../../core/api";
 import { API_URL } from "../../core/config";
 import { Button, ErrorState, FormScroll, Icon, Input, Screen, Skeleton, SwipeableTabs, Toast, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme, useUnsavedChangesGuard } from "../../ui";
-import { AuthorAvatar } from "../community/AuthorAvatar";
 import { publicContentUrl } from "../sharing/links";
 import { coverUrlForApi } from "../library/lib/coverUrl";
 import { workPath } from "../works/workPath";
 import { fetchPlay, fetchPlayBoard, fetchPublicResults, submitPlay, type PlayBoard, type PlayResponse } from "./api";
+import { LeaderboardRows } from "./LeaderboardRows";
 import { playStorageKey } from "./quizPlay";
-import { useLocale, useT } from "../../i18n";
+import { useT } from "../../i18n";
 
 const uriFor = (url: string): string => coverUrlForApi(url, API_URL);
 
@@ -293,7 +293,6 @@ function usePublicResults(code: string, playId: string | null) {
 
 function Leaderboard({ code, playId }: { code: string; playId: string | null }) {
   const t = useT();
-  const locale = useLocale();
   const { colors } = useTheme();
   const leaderboard = usePublicResults(code, playId);
   const data = leaderboard.data;
@@ -302,25 +301,7 @@ function Leaderboard({ code, playId }: { code: string; playId: string | null }) 
     : <View style={styles.section}><Skeleton height={180} /></View>;
   if (data.plays.length === 0) return <View style={styles.section}><Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{t("quizzes.noPlays")}</Text></View>;
   return <ScrollView contentContainerStyle={styles.boardContent} refreshControl={<RefreshControl refreshing={leaderboard.isRefetching} onRefresh={() => void leaderboard.refetch()} />}>
-    {data.plays.map((play, i) => {
-      const { name, guest } = playerLabel(play, locale);
-      const time = playDurationLabel(play.durationMs, locale);
-      const label = [play.isYou ? t("quizzes.you") : null, name, guest ? t("quizzes.guest") : null, t("quizzes.scoreLabel", { score: play.score, total: data.questionCount }), time].filter(Boolean).join(", ");
-      return <View key={`${play.playerName ?? "Guest"}-${i}`} accessible accessibilityLabel={label} style={[styles.leaderRow, { borderColor: colors.border }, play.isYou && [styles.ownRow, { backgroundColor: colors.accentSoft }]]}>
-        <Text {...dynamicType} style={[typography.body, styles.rank, i === 0 ? [styles.strong, { color: colors.accent }] : { color: colors.textDim }]}>{i + 1}</Text>
-        <View style={[styles.avatarRing, { borderColor: play.isYou ? colors.accent : "transparent" }]}>
-          <AuthorAvatar username={name} avatarUrl={play.avatarUrl} size={28} />
-        </View>
-        <View style={styles.grow}>
-          <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{name}</Text>
-          {guest ? <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.guest")}</Text> : null}
-        </View>
-        <View style={styles.leaderScore}>
-          <Text {...dynamicType} numberOfLines={1} style={[typography.body, styles.strong, { color: colors.text }]}>{play.score}/{data.questionCount}</Text>
-          <Text {...dynamicType} numberOfLines={1} style={[typography.caption, { color: colors.textDim }]}>{time}</Text>
-        </View>
-      </View>;
-    })}
+    <LeaderboardRows plays={data.plays} questionCount={data.questionCount} />
     {isLoneViewer(data.plays) ? <Text {...dynamicType} style={[typography.caption, styles.justYou, { color: colors.textDim }]}>{t("quizzes.justYou")}</Text> : null}
   </ScrollView>;
 }
@@ -343,13 +324,8 @@ const styles = StyleSheet.create({
   option: { minHeight: 52, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: spacing.md, justifyContent: "center" },
   complete: { gap: spacing.sm, paddingBottom: spacing.xl },
   section: { paddingTop: spacing.sm },
-  leaderRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: minimumTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   boardContent: { paddingTop: spacing.sm },
-  ownRow: { borderRadius: radii.md },
-  avatarRing: { borderWidth: 1, borderRadius: radii.full },
   justYou: { paddingTop: spacing.md, paddingHorizontal: spacing.sm },
-  rank: { minWidth: spacing.xl },
-  leaderScore: { alignItems: "flex-end" },
   end: { flex: 1, gap: spacing.md },
   hero: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroText: { flex: 1 },

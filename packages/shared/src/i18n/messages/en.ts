@@ -179,7 +179,6 @@ export const en = {
   "shared.dailyThemes.hidden-histories": "Hidden histories",
 
   "shared.labels.questionNumber": "Q{number}",
-  "shared.labels.questionWithBook": "Q{number} · {title}",
   "shared.labels.unknownBook": "Unknown book",
   "shared.labels.guest": "Guest",
   "shared.labels.seconds": "{value}s",

@@ -89,6 +89,7 @@ export interface ResultPlay {
   score: number;
   durationMs: number;
   createdAt: string;
+  isYou?: boolean;
 }
 
 export interface Quiz {
