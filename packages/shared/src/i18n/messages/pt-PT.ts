@@ -180,7 +180,6 @@ export const ptPT: CatalogOf<typeof en> = {
   "shared.dailyThemes.hidden-histories": "Histórias escondidas",
 
   "shared.labels.questionNumber": "P{number}",
-  "shared.labels.questionWithBook": "P{number} · {title}",
   "shared.labels.unknownBook": "Livro desconhecido",
   "shared.labels.guest": "Convidado",
   "shared.labels.seconds": "{value} s",

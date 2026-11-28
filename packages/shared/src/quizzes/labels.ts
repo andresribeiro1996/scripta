@@ -1,7 +1,7 @@
 import type { Locale } from "../i18n/locale.js";
 import { decimalText } from "../i18n/numbers.js";
 import { sharedT } from "../i18n/sharedT.js";
-import type { PlayResponse, PublicQuizQuestion, QuizBook, QuizQuestion, QuizQuestionType } from "./types.js";
+import type { PlayResponse, PublicQuizQuestion, QuizQuestionType } from "./types.js";
 
 type ScoreValue = { kind: "text" | "cover"; value: string };
 
@@ -13,12 +13,6 @@ export interface ScoreRow {
   pick?: ScoreValue;
   prompt?: string;
   workId?: string;
-}
-
-export function quizQuestionLabel(question: QuizQuestion, index: number, books: QuizBook[], locale: Locale): string {
-  const t = sharedT(locale);
-  const title = books.find((book) => book.workId === question.workId)?.title;
-  return title ? t("shared.labels.questionWithBook", { number: index + 1, title }) : t("shared.labels.questionNumber", { number: index + 1 });
 }
 
 export function quizOptionLabel(type: QuizQuestionType, option: string, books: Array<{ title: string; coverUrl?: string | null }>, locale: Locale): string {

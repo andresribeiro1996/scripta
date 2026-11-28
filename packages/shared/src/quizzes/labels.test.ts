@@ -1,16 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answerExpands, isLoneViewer, leaderboardPosition, missesFirst, playDurationLabel, playerLabel, quizClueHeading, quizOptionLabel, quizQuestionLabel, resultCovers, scoreRowPrompt, scoreRows } from "./labels.js";
-import type { PublicQuizQuestion, QuizBook, QuizQuestion } from "./types.js";
+import { answerExpands, isLoneViewer, leaderboardPosition, missesFirst, playDurationLabel, playerLabel, quizClueHeading, quizOptionLabel, resultCovers, scoreRowPrompt, scoreRows } from "./labels.js";
+import type { PublicQuizQuestion, QuizBook } from "./types.js";
 
 const books: QuizBook[] = [{ workId: "w1", title: "Dune", author: "Frank Herbert", coverUrl: "/c/dune.jpg", quote: null, blurb: null }];
-const question = (workId: string | null): QuizQuestion => ({ id: "q0", type: "quote_title", workId, options: ["a", "b"], answerIndex: 0 });
-
-test("a question label names the book it is about", () => {
-  assert.equal(quizQuestionLabel(question("w1"), 0, books, "en"), "Q1 · Dune");
-  assert.equal(quizQuestionLabel(question("missing"), 2, books, "en"), "Q3");
-  assert.equal(quizQuestionLabel(question(null), 2, books, "en"), "Q3");
-});
 
 test("a title_cover option is shown as its book's title", () => {
   assert.equal(quizOptionLabel("title_cover", "/c/dune.jpg", books, "en"), "Dune");

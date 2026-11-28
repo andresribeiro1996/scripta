@@ -6,9 +6,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { QUIZ_QUESTION_TYPES, eligibleTypes, playDurationLabel, playerLabel, quizOptionLabel, quizQuestionLabel, type QuizData } from "@scripta/shared";
+import { QUIZ_QUESTION_TYPES, eligibleTypes, type QuizData } from "@scripta/shared";
 import { Page } from "../components/page/Page";
 import { BUTTON_DANGER_OUTLINE, BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "../components/page/buttonClasses";
+import { OwnerResults } from "../components/quiz/OwnerResults";
 import { ShareLinkRow } from "../components/ShareLinkRow";
 import { backTo } from "../lib/areas";
 import { QUIZ_TYPE_LABEL_KEYS } from "../lib/quizTypeLabels";
@@ -17,7 +18,7 @@ import { deleteQuizApi, fetchQuizResultsApi, publishQuizApi, setPlayStateApi, up
 import { useQuizzes } from "../hooks/useQuizzes";
 import { CHECKBOX_CLASS } from "../components/Toolbar";
 import { useWorkCharacters } from "../hooks/useWorkCharacters";
-import { useLocale, useT } from "../i18n";
+import { useT } from "../i18n";
 
 export function QuizEditorPage() {
   const t = useT();
@@ -234,7 +235,6 @@ export function QuizEditorPage() {
 
 function PublishedSection({ quiz, shareLink, copied, setCopied }: { quiz: Quiz; shareLink: string; copied: boolean; setCopied: (value: boolean) => void }) {
   const t = useT();
-  const locale = useLocale();
   const queryClient = useQueryClient();
   const results = useQuery({ queryKey: ["quizResults", quiz.id], queryFn: () => fetchQuizResultsApi(quiz.id) });
   const ownerQuestions = quiz.data.questions ?? [];
@@ -279,60 +279,7 @@ function PublishedSection({ quiz, shareLink, copied, setCopied }: { quiz: Quiz; 
 
       <h2 className="text-lg font-bold">{t("quizzes.results")}</h2>
       {results.data && results.data.plays.length === 0 && <p className="text-sm text-(--color-text-dim)">{t("quizzes.noOnePlayed")}</p>}
-      {results.data && results.data.plays.length > 0 && (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-(--color-text-dim)">
-              <th className="py-1 pr-3 font-medium">#</th>
-              <th className="py-1 pr-3 font-medium">{t("quizzes.player")}</th>
-              <th className="py-1 pr-3 font-medium">{t("quizzes.score")}</th>
-              <th className="py-1 font-medium">{t("quizzes.time")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {results.data.plays.map((play, index) => (
-              <tr key={play.playId} className="border-t border-(--color-border)">
-                <td className="py-1.5 pr-3">{index + 1}</td>
-                <td className="py-1.5 pr-3">
-                  {playerLabel(play, locale).name}
-                  {playerLabel(play, locale).guest && <span className="ml-2 text-xs text-(--color-text-dim)">{t("quizzes.guestLower")}</span>}
-                </td>
-                <td className="py-1.5 pr-3">{play.score}/{results.data!.questionCount}</td>
-                <td className="py-1.5">{playDurationLabel(play.durationMs, locale)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      {results.data && results.data.stats.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">{t("quizzes.perQuestionStats")}</h2>
-          {results.data.stats.map((stat) => {
-            const index = ownerQuestions.findIndex((item) => item.id === stat.questionId);
-            const asked = ownerQuestions[index];
-            return (
-            <div key={stat.questionId} className="rounded-xl border border-(--color-border) bg-(--color-surface) p-3">
-              <p className="text-sm font-semibold">
-                {t("quizzes.questionCorrect", { label: asked ? quizQuestionLabel(asked, index, quiz.data.books, locale) : stat.questionId, correct: stat.correctCount, answered: stat.answerCount })}
-              </p>
-              <div className="mt-2 flex flex-col gap-1">
-                {stat.picks.map((pick) => (
-                  <div key={pick.choiceIndex} className="flex items-center gap-2 text-xs text-(--color-text-dim)">
-                    <span className="w-40 truncate">{asked ? quizOptionLabel(asked.type, asked.options[pick.choiceIndex], quiz.data.books, locale) : `#${pick.choiceIndex + 1}`}</span>
-                    {/* Same tally-bar treatment as DuelCard: accent fill on a border track. */}
-                    <span className="h-2 flex-1 rounded bg-(--color-border)">
-                      <span className="block h-2 rounded bg-(--color-accent)" style={{ width: `${Math.round((pick.count / stat.answerCount) * 100)}%` }} />
-                    </span>
-                    <span>{pick.count}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            );
-          })}
-        </div>
-      )}
+      {results.data && results.data.plays.length > 0 && <OwnerResults data={quiz.data} results={results.data} />}
     </section>
   );
 }
