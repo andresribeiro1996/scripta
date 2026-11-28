@@ -156,7 +156,7 @@ export function tierlistTicket(tierlist: Tierlist, locale: Locale): TicketModel 
   const stage = gameStage(tierlist.voteCode, tierlist.votingOpen);
   return {
     stub: gameStub({ tone: "success", icon: "rank", stage, promoted: Boolean(tierlist.promotedAt), punched: false, own: true }),
-    detail: t("shared.helpers.tiers", { count: tierlist.data.tiers.length }),
+    ...(tierlist.data.tiers.length > 0 ? { detail: t("shared.helpers.tiers", { count: tierlist.data.tiers.length }) } : {}),
     stats: [
       itemStat(tierlist.subject, tierlistBookCount(tierlist.data), locale),
       ...(stage === "draft" ? [] : peopleStat(tierlist.ballotCount, "ballotNoun", locale))

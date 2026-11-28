@@ -249,6 +249,7 @@ test("owned rows speak the quiz book count and the tier list tier count", () => 
   assert.equal(list.detail, "1 tier");
   assert.ok(spoken(list).endsWith("1 tier, Open"));
   assert.equal(list.stats.length, 2);
+  assert.equal(tierlistTicket(ownTierlist({ data: { tiers: [], pool: [] } }), "en").detail, undefined);
   assert.equal(tierlistTicket(ownTierlist({ data: { tiers: [{ id: "s", label: "S", color: "#000", workIds: [] }, { id: "a", label: "A", color: "#000", workIds: [] }], pool: [] } }), "pt-PT").detail, "2 níveis");
 });
 
