@@ -21,8 +21,8 @@ This is the first half of an observability project. The second half is PostHog p
   - The volume is more than 80% full
   - p95 latency is over 1 s for 10 minutes
   - The 5xx share of requests is over 5% for 10 minutes
-  - A job has gone three of its own intervals without a success. This replaces the "one hour" first discussed, because jobs run anywhere from every 10 minutes to every 24 hours.
-  - ISBNdb calls today are above 4,500 (quota 5,000)
+  - A job has gone three of its own intervals (at least 5 minutes each) without a success. This replaces the "one hour" first discussed, because jobs run anywhere from every 30 seconds to every 24 hours.
+  - Background ISBNdb calls today are above 90% of their 4,800 budget. Searches aren't counted; they have their own 200-call reserve within the 5,000 quota.
 - Everything stays inside Grafana Cloud's free plan: 10k active series and 14-day retention.
 
 ## Non-goals
@@ -72,15 +72,19 @@ Also ruled out:
   - Add the var to `.railway/railway.ts` as `preserve()` and to `.env.example`.
 - **HTTP metric:**
   - One histogram, `http_request_duration_seconds`, observed in an `onResponse` hook.
+  - `HEAD` and `OPTIONS` requests are not observed. Fastify adds a `HEAD` route for every `GET`, and CORS adds an `OPTIONS *` route.
   - Labels are `method`, `route` (Fastify's route pattern, `request.routeOptions.url`) and `status_class` (`2xx`, `3xx`, `4xx`, `5xx`).
   - Requests with no matched route, such as bot scans and 404s, are labelled `route="unmatched"`. This keeps the label bounded no matter what URLs arrive.
-  - The builder counts the real route set, then confirms the total of HTTP series plus default metrics in the plan. It should stay under about 3k, well below the 10k free limit.
+  - Series budget: about 175 routes (77 GET, 63 POST, 20 PUT, 12 DELETE, 3 PATCH) × 9 series per label set (6 buckets, `+Inf`, `_sum`, `_count`).
+    - About 3.2k when each route sees two status classes.
+    - About 6.3k in the worst case, where every route sees all four.
+    - Both stay under the 10k free limit, with about 100 default metrics on top.
   - Before writing the hook, check the global hooks in `app.ts`, including CORS, rate limiting and the stall wrapper. A request without the header must reach the token check and get the 401.
-  - Use about 8 buckets, for example 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5 and 10 s, to keep series well under 10k.
+  - Buckets: 0.1, 0.25, 0.5, 1, 2.5 and 10 s.
   - `/metrics` itself is excluded.
 - **Volume:**
   - Gauges `volume_size_bytes` and `volume_free_bytes`, read with `fs.statfs` at scrape time.
-  - The path is `RAILWAY_VOLUME_MOUNT_PATH` when set, otherwise the directory of `AUTH_DB_PATH`.
+  - The path is the directory of `AUTH_DB_PATH`. On Railway that is `/data`, and `statfs` reports the filesystem holding it, which is the volume.
 - **Databases:**
   - Gauge `sqlite_file_bytes{db, file}`, where `file` is `main` or `wal`.
   - Read with `fs.stat` at scrape time for each `*_DB_PATH`, from an explicit list built from the parsed `env`. `db` is the short name (`auth`, `library`, `covers`, …).
@@ -89,26 +93,29 @@ Also ruled out:
 - **Jobs:**
   - In `createJobs().every` (`backend/src/jobs.ts`), wrap `run` to update three metrics:
     - Counter `job_runs_total{job, result}`, where `result` is `success` or `failure`.
-    - Gauge `job_last_success_timestamp_seconds{job}`.
+    - Gauge `job_last_ok_timestamp_seconds{job}`.
     - Gauge `job_interval_seconds{job}`.
   - A resolved `run` is a success and a rejected one is a failure, whatever it returns. A rejection after the job's abort signal has fired (shutdown) isn't counted.
-  - When a job is registered, `job_last_success_timestamp_seconds` is set to the current time. A job that has never run since the last deploy therefore isn't stale until three intervals have passed.
-  - The stale alert is `time() - job_last_success_timestamp_seconds > 3 * job_interval_seconds`.
+  - When a job is registered, `job_last_ok_timestamp_seconds` is set to the current time. A job that has never run since the last deploy therefore isn't stale until three intervals have passed.
+  - A run that resolves with a retry time (the job pauses itself, for example because the ISBNdb budget is spent) sets last-ok to the later of now and that time. A paused job therefore doesn't look stale.
+  - The stale alert is `time() - job_last_ok_timestamp_seconds > 3 * clamp_min(job_interval_seconds, 300)`, held for 5 minutes. The floor and the hold stop the 30-second arena sweep from alerting on one late scrape.
   - The `job` label is the existing job name string, unchanged. Renaming a job breaks its history, which is accepted.
   - Jobs added with `own()` are not covered.
 - **ISBNdb:**
-  - Gauge `isbndb_requests_today`, read at scrape time from the books repository's `typesafeUsage(utcDay(now), "isbndb")`.
-  - Also export the gauge `isbndb_daily_quota`, taken from the existing `ISBNDB_DAILY_QUOTA` constant (`isbndbBudget.ts`, currently 5,000), so alerts don't hard-code it.
+  - Gauge `isbndb_budget_used_today`, read at scrape time from the books repository's `typesafeUsage(utcDay(now), "isbndb")`. This row counts every ISBNdb call except user searches.
+  - Also export the gauge `isbndb_budget_daily`, taken from a new `ISBNDB_DAILY_BUDGET` constant (`ISBNDB_DAILY_QUOTA - ISBNDB_SEARCH_RESERVE`, currently 4,800), so alerts don't hard-code it.
   - Both gauges are exported even when ISBNdb isn't configured; usage then reads 0.
 - **Grafana setup is done by the owner**, following a runbook committed at `docs/grafana.md`. It covers:
-  - Rollout order: generate a token (for example `openssl rand -hex 32`), set `METRICS_TOKEN` in Railway, then merge. The route stays off (404) until the variable is set, so merging first is harmless.
+  - Rollout order: generate a token (for example `openssl rand -hex 32`), set `METRICS_TOKEN` on the Railway `scripta` service, then merge. The route stays off (404) until the variable is set, so merging first is harmless.
   - Creating the free stack.
   - A Metrics Endpoint scrape job for `https://api.atmyshelf.com/metrics` every 60 s, with bearer auth.
   - A Synthetic Monitoring HTTP check on `/health` from at least two probes.
   - An email contact point.
   - The six alert rules above, written as PromQL.
   - Where to start the dashboard. It's built in the UI, and the Node.js prom-client dashboard is fine to import.
-- **Docs:** add Grafana Cloud to `docs/services.md` and update its "Not present" line.
+- **Docs:**
+  - Add Grafana Cloud to `docs/services.md`. Keep its "Not present" line, which stays true, and note there that metrics and uptime checks now exist.
+  - Document `GET /metrics` and `METRICS_TOKEN` in `backend/README.md`.
 
 ## Left to the builder
 
@@ -120,4 +127,5 @@ Also ruled out:
   - 401 without a header and with a wrong token
   - 200 with the right token, with the expected metric names present
   - Route labels use patterns, not raw URLs
+  - Through the real `buildApp()` with a token set, a header-less scrape still reaches the 401 past the global hooks
   - Job success and failure counting
