@@ -86,7 +86,6 @@ Delivery is in two PRs, decided by the user's pick:
   - leaderboards and Daily Chapter
   - home feed and activity rows
   - readers on a book page
-  - game owners
   - profile headers
 
   Accessibility label: "Supports Atmyshelf".
@@ -96,12 +95,12 @@ Delivery is in two PRs, decided by the user's pick:
   - their profile is published
   - they turned on a new "Show my supporter mark" setting, which is off by default
 
-  A private reader's gift is never visible. Logged-out visitors on public mural share links see the mark only under the same rule.
+  A private reader's gift is never visible. Public mural share links show no mark (decided 2026-11-29, after the plan review).
 - **Data:** follow the reader-glyph path, not the auth profile resolver.
   - Add a `supporterMark` field to `FeedSettings` (`@scripta/shared/community`), stored as a `show_supporter_mark` column next to `show_reader_glyph`. Accept it in the feed-settings route schema (`backend/src/modules/community/routes.ts:34`).
   - Add a visibility rule beside `showsGlyph` (`backend/src/modules/community/domain/visibility.ts:19`): published, the setting on, and supporter right now.
   - Supporter status comes from a batched "which of these user ids are supporters" lookup that the supporters module exports and `app.ts` passes in.
-  - Carry an optional `supporter: true` wherever `readerGlyph` already rides: `withGlyph` and the other community build sites, `works/service.ts`, and the murals public payload. Also carry it to the places the glyph doesn't reach yet but the mark should: quiz and Daily Chapter rows, comment authors (`community/engagement.ts:35-39`), and `BookScreenReaderRow` (`packages/shared/src/works/bookScreen.ts:17`, rebuilt on the clients). Each extra site goes through the same visibility rule.
+  - Carry an optional `supporter: true` wherever `readerGlyph` already rides: `withGlyph` and the other community build sites, and `works/service.ts`. Also carry it to the places the glyph doesn't reach yet but the mark should: quiz and Daily Chapter rows, comment authors (`community/engagement.ts:35-39`), and `BookScreenReaderRow` (`packages/shared/src/works/bookScreen.ts:17`, rebuilt on the clients). Each extra site goes through the same visibility rule. Game owners and public mural payloads are out: the owner is plain text in a detail line, and the mural payload carries no visibility data (decided 2026-11-29).
   - Don't put the flag in `toReaderProfile`. It has no visibility check.
   - The lookup is batched per list of user ids. Never one query per user.
 - **The setting's UI:** a switch on the support page, shown once you're a supporter, right under the "supporter until" line. It also sits with the existing reader-glyph setting on each client (mobile `ReaderGlyphSetting`, and the web equivalent). If the profile isn't published, the switch's caption says the mark appears once it is. *(Placement: my call.)*
