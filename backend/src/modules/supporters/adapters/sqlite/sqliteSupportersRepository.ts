@@ -17,7 +17,7 @@ export function createSqliteSupportersRepository(db: DatabaseSync): SupportersRe
   return {
     insertGift: (g) => Number(insert.run(g.id, g.userId, g.source, g.externalId, g.amountCents, g.currency, g.createdAt, g.source, g.externalId).changes) > 0,
     revoke: (source, externalId, at) => {
-      db.exec("BEGIN");
+      db.exec("BEGIN IMMEDIATE");
       try {
         recordRevocation.run(source, externalId, at);
         revoke.run(at, source, externalId);
@@ -30,7 +30,7 @@ export function createSqliteSupportersRepository(db: DatabaseSync): SupportersRe
     latestLiveGiftAt: (userId) => (latest.get(userId) as { at: string | null }).at,
     latestGiftAtPerUser: (since) => (live.all(since) as Array<{ user_id: string; at: string }>).map((r) => ({ userId: r.user_id, at: r.at })),
     deleteUserData: (userId) => {
-      db.exec("BEGIN");
+      db.exec("BEGIN IMMEDIATE");
       try {
         eraseRevocations.run(userId);
         erase.run(userId);

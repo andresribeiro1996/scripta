@@ -46,3 +46,10 @@ test("deleteUserData removes that user's revocations", () => {
   repo.deleteUserData("u1");
   assert.deepEqual((db.prepare("SELECT external_id FROM revocations").all() as Array<{ external_id: string }>).map((r) => r.external_id), ["pi_other"]);
 });
+
+test("revoking an existing gift removes it from the live gifts", () => {
+  const { repo } = setup();
+  repo.insertGift(gift);
+  repo.revoke("stripe", "pi_1", "2026-05-02T00:00:00Z");
+  assert.equal(repo.latestLiveGiftAt("u1"), null);
+});
