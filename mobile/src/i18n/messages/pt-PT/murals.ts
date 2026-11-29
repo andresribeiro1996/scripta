@@ -72,7 +72,7 @@ export const murals: CatalogOf<typeof en> = {
   "murals.editCard": "Editar cartão",
   "murals.effects": "Efeitos",
   "murals.emptyBody": "Crie um mural livre ou comece a partir de uma predefinição.",
-  "murals.expandSize": "Expandir {label}",
+  "murals.expandSize": "Preencher {label}",
   "murals.fadeColor": "Cor do esbatimento",
   "murals.fadeNote": "Transparente esbate-se no mural. Uma cor cobre o bloco ao nível de esbatimento selecionado.",
   "murals.fill": "Preencher",

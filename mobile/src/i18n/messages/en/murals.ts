@@ -71,7 +71,7 @@ export const murals = {
   "murals.editCard": "Edit card",
   "murals.effects": "Effects",
   "murals.emptyBody": "Create a freeform mural or start from a preset.",
-  "murals.expandSize": "Expand {label}",
+  "murals.expandSize": "Fill {label}",
   "murals.fadeColor": "Fade color",
   "murals.fadeNote": "Transparent fades into the mural. A color washes over the block at the selected fade level.",
   "murals.fill": "Fill",

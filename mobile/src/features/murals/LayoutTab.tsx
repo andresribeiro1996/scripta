@@ -63,7 +63,7 @@ export function LayoutTab({ block, blocks, disabled = false, onToggleExpansion, 
                 <View style={[styles.track, { backgroundColor: colors.border }]}>
                   <View style={[styles.fill, { width: (TRACK_WIDTH * p.w) / GRID_COLUMNS, backgroundColor: colors.accent }]} />
                 </View>
-                <Text style={[typography.body, { color: colors.text }]}>{p.key === "full" ? t("murals.widthFullShort") : WIDTH_GLYPHS[p.key]}</Text>
+                <Text numberOfLines={1} style={[typography.body, { color: colors.text }]}>{p.key === "full" ? t("murals.widthFullShort") : WIDTH_GLYPHS[p.key]}</Text>
               </Pressable>
             );
           })}
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   segment: { flex: 1, minHeight: minimumTouchTarget, alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingVertical: spacing.sm },
   track: { width: TRACK_WIDTH, height: 6, borderRadius: radii.full, overflow: "hidden" },
   fill: { height: 6 },
-  heightRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  heightRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.md },
   heightHeading: { flex: 1, gap: spacing.xs },
   textButton: { minHeight: minimumTouchTarget, justifyContent: "center" },
   textButtonLabel: { borderBottomWidth: 1 },
