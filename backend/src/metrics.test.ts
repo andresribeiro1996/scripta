@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import Fastify from "fastify";
+import { registerMetrics } from "./metrics.js";
+
+const TOKEN = "t".repeat(32);
+const auth = { authorization: `Bearer ${TOKEN}` };
+
+function scraped(app: ReturnType<typeof Fastify>) {
+  return app.inject({ url: "/metrics", headers: auth });
+}
+
+test("a blank token leaves /metrics unregistered", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerMetrics(app, { token: "" });
+  assert.equal((await app.inject({ url: "/metrics" })).statusCode, 404);
+});
+
+test("a token-protected scrape without a header is 401", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerMetrics(app, { token: TOKEN });
+  assert.equal((await app.inject({ url: "/metrics" })).statusCode, 401);
+});
+
+test("a wrong bearer token is 401, including one of a different length", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerMetrics(app, { token: TOKEN });
+  const same = await app.inject({ url: "/metrics", headers: { authorization: `Bearer ${"x".repeat(32)}` } });
+  assert.equal(same.statusCode, 401);
+  const short = await app.inject({ url: "/metrics", headers: { authorization: "Bearer short" } });
+  assert.equal(short.statusCode, 401);
+});
+
+test("the right bearer token returns Prometheus text with default Node metrics", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerMetrics(app, { token: TOKEN });
+  const res = await scraped(app);
+  assert.equal(res.statusCode, 200);
+  assert.match(String(res.headers["content-type"]), /^text\/plain/);
+  assert.match(res.body, /process_resident_memory_bytes/);
+  assert.match(res.body, /nodejs_eventloop_lag_p99_seconds/);
+});
+
+test("requests are labelled by route pattern and status class, never the raw URL", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerMetrics(app, { token: TOKEN });
+  app.get("/things/:id", async () => ({}));
+  await app.inject({ url: "/things/42" });
+  const res = await scraped(app);
+  assert.match(res.body, /http_request_duration_seconds_count\{method="GET",route="\/things\/:id",status_class="2xx"\} 1/);
+  assert.doesNotMatch(res.body, /things\/42/);
+});
+
+test("unmatched requests share one route label", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerMetrics(app, { token: TOKEN });
+  await app.inject({ url: "/nope-1" });
+  await app.inject({ url: "/nope-2" });
+  const res = await scraped(app);
+  assert.match(res.body, /route="unmatched",status_class="4xx"\} 2/);
+  assert.doesNotMatch(res.body, /nope-1/);
+});
+
+test("scrapes of /metrics are not themselves counted", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerMetrics(app, { token: TOKEN });
+  await scraped(app);
+  const res = await scraped(app);
+  assert.doesNotMatch(res.body, /route="\/metrics"/);
+});
+
+test("HEAD and OPTIONS requests are not observed", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerMetrics(app, { token: TOKEN });
+  app.get("/heady", async () => ({}));
+  app.options("/heady", async () => ({}));
+  await app.inject({ method: "HEAD", url: "/heady" });
+  await app.inject({ method: "OPTIONS", url: "/heady" });
+  const res = await scraped(app);
+  assert.doesNotMatch(res.body, /method="HEAD"/);
+  assert.doesNotMatch(res.body, /method="OPTIONS"/);
+});

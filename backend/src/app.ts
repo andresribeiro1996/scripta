@@ -24,6 +24,7 @@ import { IMMUTABLE_CACHE_CONTROL } from "./storage/r2ObjectStore.js";
 import { runStartupMigrations } from "./migrations/runStartupMigrations.js";
 import { createJobs, type Jobs } from "./jobs.js";
 import { registerStallLog, timeSync } from "./stallLog.js";
+import { registerMetrics } from "./metrics.js";
 import { registerTrace } from "./trace.js";
 import {
   emailEnabled,
@@ -89,6 +90,7 @@ export function buildApp() {
 
   registerStallLog(app);
   registerTrace(app);
+  registerMetrics(app, { token: env.METRICS_TOKEN });
 
   // Genuinely app-wide (unlike each module's own rate limiter) — the
   // frontend is a separate origin from this API in dev (Vite on 5173,

@@ -134,6 +134,11 @@ const envSchema = z.object({
   TYPESAFE_API_KEY: z.string().optional().default(""),
   ALERT_EMAIL: z.string().optional().default(""),
   ADMIN_USER_ID: z.string().optional().default(""),
+  METRICS_TOKEN: z
+    .string()
+    .optional()
+    .default("")
+    .refine((v) => v === "" || v.length >= 32, "must be blank, or at least 32 characters — generate with openssl rand -hex 32"),
 
   // modules/socials — one client id/secret/callback triple per platform,
   // same "optional, quietly skipped if blank" shape as Google above.
