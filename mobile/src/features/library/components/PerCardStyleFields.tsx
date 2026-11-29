@@ -105,10 +105,10 @@ export function PerCardStyleFields({ draft, canvasColor, onApply, onSaveNow }: {
             {resolveBorderStyle(draft.cardBorderStyle) !== draft.cardBorderStyle ? <Caption>{t("library.borderSavedForWeb", { style: cardBorderStyleOptions(locale).find((option) => option.value === draft.cardBorderStyle)?.label ?? draft.cardBorderStyle, shown: cardBorderStyleOptions(locale).find((option) => option.value === resolveBorderStyle(draft.cardBorderStyle))?.label.toLowerCase() ?? resolveBorderStyle(draft.cardBorderStyle) })}</Caption> : null}
             <PresetRow label={t("library.strength")} presets={presetOptions(BORDER_STRENGTH_PRESETS, locale)} value={draft.cardBorderOpacity} onChange={(cardBorderOpacity) => onSaveNow({ cardBorderOpacity })} />
             <Text style={[typography.body, styles.label, { color: colors.text }]}>{t("library.sides")}</Text>
-            <View style={styles.tileRow}>
+            <View style={styles.wrap}>
               {presetOptions(BORDER_SIDE_PRESETS, locale).map(({ key, label, value }) => {
                 const edge = (on: boolean) => on ? colors.text : colors.border;
-                return <Tile key={key} label={label} width="19%" tileWidth={48} height={40} selected={matchSides(draft.cardBorderSides) === key} onPress={() => onSaveNow({ cardBorderSides: value })}><View style={[styles.sides, { borderTopColor: edge(value.top), borderRightColor: edge(value.right), borderBottomColor: edge(value.bottom), borderLeftColor: edge(value.left) }]} /></Tile>;
+                return <Tile key={key} label={label} width="31%" selected={matchSides(draft.cardBorderSides) === key} onPress={() => onSaveNow({ cardBorderSides: value })}><View style={[styles.sides, { borderTopColor: edge(value.top), borderRightColor: edge(value.right), borderBottomColor: edge(value.bottom), borderLeftColor: edge(value.left) }]} /></Tile>;
               })}
             </View>
             <ColorSwatchRow label={t("library.borderColor")} value={draft.cardBorderColor} defaultColor={colors.border} onChange={(cardBorderColor) => onSaveNow({ cardBorderColor })} />

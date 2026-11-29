@@ -19,7 +19,7 @@ const WIDTH_GLYPHS = { quarter: "¼", third: "⅓", half: "½", twoThirds: "⅔"
 
 const TRACK_WIDTH = 32;
 
-export function LayoutTab({ block, blocks, disabled = false, onToggleExpansion, onChange }: { block: MuralBlock; blocks: MuralBlock[]; disabled?: boolean; onToggleExpansion: (axis: "h") => void; onChange: (patch: Partial<BlockLayout>) => void }) {
+export function LayoutTab({ block, blocks, disabled = false, fillBlocked, onToggleExpansion, onChange }: { block: MuralBlock; blocks: MuralBlock[]; disabled?: boolean; fillBlocked: boolean; onToggleExpansion: (axis: "h") => void; onChange: (patch: Partial<BlockLayout>) => void }) {
   const t = useT();
   const { colors } = useTheme();
   const height = t("murals.height");
@@ -79,12 +79,13 @@ export function LayoutTab({ block, blocks, disabled = false, onToggleExpansion, 
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t(expanded ? "murals.restoreSize" : "murals.expandSize", { label: height.toLowerCase() })}
-            accessibilityState={{ disabled }}
-            disabled={disabled}
+            accessibilityHint={fillBlocked ? t("murals.noRoomToExpand") : undefined}
+            accessibilityState={{ disabled: disabled || fillBlocked }}
+            disabled={disabled || fillBlocked}
             onPress={() => onToggleExpansion("h")}
-            style={[styles.textButton, { opacity: disabled ? 0.55 : 1 }]}
+            style={[styles.textButton, { opacity: disabled || fillBlocked ? 0.4 : 1 }]}
           >
-            <Text style={[typography.body, styles.textButtonLabel, { color: colors.accent, borderBottomColor: colors.accent }]}>{t(expanded ? "murals.restore" : "murals.fill")}</Text>
+            <Text style={[typography.body, styles.textButtonLabel, { color: fillBlocked ? colors.textDim : colors.accent, borderBottomColor: fillBlocked ? colors.textDim : colors.accent }]}>{t(expanded ? "murals.restore" : "murals.fill")}</Text>
           </Pressable>
           <View style={[styles.stepper, { borderColor: colors.border, backgroundColor: colors.background }]}>
             {stepButton(-1, decrease, "−", "library.decrease")}

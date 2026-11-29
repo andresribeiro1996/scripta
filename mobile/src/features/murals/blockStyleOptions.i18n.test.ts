@@ -14,7 +14,7 @@ test("style presets keep their English labels", () => {
 });
 
 test("style presets follow the locale", () => {
-  assert.deepEqual(presetOptions(CORNER_PRESETS, "pt-PT").map((preset) => preset.label), ["Quadrado", "Ligeiro", "Arredondado", "Redondo"]);
+  assert.deepEqual(presetOptions(CORNER_PRESETS, "pt-PT").map((preset) => preset.label), ["Reto", "Ligeiro", "Suave", "Redondo"]);
   assert.deepEqual(borderStyleChoices("pt-PT").map((choice) => choice.value), ["solid", "dashed", "dotted"]);
   setLocalePreference("pt-PT");
   try {
