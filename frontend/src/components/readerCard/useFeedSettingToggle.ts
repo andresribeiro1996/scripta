@@ -12,7 +12,16 @@ export function useFeedSettingToggle(key: "readerGlyph" | "supporterMark", usern
   const client = useQueryClient();
   const toast = useToast();
   const { data: profile } = useQuery({ queryKey: OWN_PROFILE_KEY, queryFn: fetchOwnProfile });
-  const save = useMutation({ mutationKey: FEED_SETTINGS_MUTATION_KEY, mutationFn: updateFeedSettings });
+  const save = useMutation({
+    mutationKey: FEED_SETTINGS_MUTATION_KEY,
+    mutationFn: async (settings: OwnProfile["feedSettings"]) => {
+      try {
+        await updateFeedSettings(settings);
+      } finally {
+        await client.invalidateQueries({ queryKey: OWN_PROFILE_KEY });
+      }
+    }
+  });
   const busy = useIsMutating({ mutationKey: FEED_SETTINGS_MUTATION_KEY }) > 0;
   const on = (profile?.feedSettings ?? DEFAULT_FEED_SETTINGS)[key] ?? false;
 
@@ -25,6 +34,7 @@ export function useFeedSettingToggle(key: "readerGlyph" | "supporterMark", usern
     const current = client.getQueryData<OwnProfile>(OWN_PROFILE_KEY);
     if (!current) return;
     const previous = current.feedSettings[key] ?? false;
+    await client.cancelQueries({ queryKey: OWN_PROFILE_KEY });
     setKey(next);
     try {
       await save.mutateAsync({ ...client.getQueryData<OwnProfile>(OWN_PROFILE_KEY)!.feedSettings, [key]: next });
@@ -32,7 +42,6 @@ export function useFeedSettingToggle(key: "readerGlyph" | "supporterMark", usern
       setKey(previous);
       toast({ message: saveFailureMessage(error, failureMessage, getLocale()), kind: "error" });
     } finally {
-      void client.invalidateQueries({ queryKey: OWN_PROFILE_KEY });
       void client.invalidateQueries({ queryKey: ["community", "profile", username] });
     }
   };

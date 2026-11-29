@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "../../ui/Text";
 import { Button, Icon, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { AuthorAvatar } from "../community/AuthorAvatar";
+import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { activityRowModel, activitySentence, relativeTime, type PersonalItem } from "@scripta/shared/community";
 import { useLocale, useT } from "../../i18n";
 
@@ -12,12 +13,13 @@ export function ActivityRow({ item, isNew, following, onOpen, onFollowBack }: { 
   const stacked = useWindowDimensions().fontScale > 1;
   const row = activityRowModel(item, locale);
   const avatar = item.kind === "follow" ? item.actor : item.kind === "participation" ? item.actors[0] : undefined;
+  const supporter = item.kind === "follow" && item.actor.supporter;
   const time = relativeTime(item.createdAt, locale);
   return <View style={[styles.row, stacked ? styles.rowStacked : null, { borderBottomColor: colors.border }]}>
-    <Pressable accessibilityRole="link" accessibilityLabel={`${activitySentence(row)}, ${time}`} onPress={onOpen} style={({ pressed }) => [styles.main, stacked ? styles.mainStacked : null, { opacity: pressed ? 0.6 : 1 }]}>
+    <Pressable accessibilityRole="link" accessibilityLabel={[activitySentence(row), time, supporter ? t("supporters.label") : null].filter(Boolean).join(", ")} onPress={onOpen} style={({ pressed }) => [styles.main, stacked ? styles.mainStacked : null, { opacity: pressed ? 0.6 : 1 }]}>
       {avatar ? <AuthorAvatar username={avatar.username} avatarUrl={avatar.avatarUrl} /> : <View style={[styles.tile, { backgroundColor: colors.accentSoft }]}><Icon name={item.kind === "completion" ? "champion" : "community"} size={16} color={colors.accent} /></View>}
       <View style={styles.copy}>
-        <Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{row.lead ? <Text style={styles.strong}>{row.lead} </Text> : null}{row.verb}{row.target ? <Text style={styles.strong}> {row.target}</Text> : null}</Text>
+        <Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{row.lead ? <Text style={styles.strong}>{row.lead} </Text> : null}{supporter ? <SupporterGlyph /> : null}{supporter ? " " : null}{row.verb}{row.target ? <Text style={styles.strong}> {row.target}</Text> : null}</Text>
         <View style={styles.stamp}>{isNew ? <View style={[styles.newDot, { backgroundColor: colors.accent }]} /> : null}<Text {...dynamicType} numberOfLines={1} style={[typography.caption, { color: colors.textDim }]}>{time}</Text></View>
       </View>
     </Pressable>

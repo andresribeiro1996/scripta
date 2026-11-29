@@ -7,6 +7,7 @@ import { followUser, markDashboardSeen } from "../../api/community";
 import { invalidateAfterFollow } from "../../hooks/useCommunity";
 import { useActivityFeed } from "../../hooks/useDashboard";
 import { AuthorAvatar } from "../CommunityAuthorAvatar";
+import { SupporterGlyph } from "../SupporterGlyph";
 import { ArenaIcon, CommunityIcon } from "../NavIcons";
 import { BUTTON_SECONDARY } from "../page/buttonClasses";
 import { LIST_ROW, LIST_ROW_LINK, PANEL, PANEL_HEADER, PANEL_HEADING } from "../page/surfaceClasses";
@@ -27,6 +28,7 @@ function Row({ item, isNew, children }: { item: PersonalItem; isNew: boolean; ch
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="break-words">
           {row.lead ? <span className="font-bold">{row.lead} </span> : null}
+          {item.kind === "follow" && item.actor.supporter ? <><SupporterGlyph />{" "}</> : null}
           {row.verb}
           {row.target ? <span className="font-bold"> {row.target}</span> : null}
         </span>
