@@ -276,5 +276,9 @@ export const ptPT: CatalogOf<typeof en> = {
   "quizzes.dailyAnswerAll": "Responda a cada uma das cinco perguntas exatamente uma vez.",
   "supporters.invalidAmount": "Escolha um dos valores indicados.",
   "supporters.badSignature": "Assinatura do webhook inválida.",
-  "supporters.checkoutUnavailable": "O pagamento não está disponível neste momento. Tente novamente mais tarde."
+  "supporters.checkoutUnavailable": "O pagamento não está disponível neste momento. Tente novamente mais tarde.",
+  "supporters.invalidProduct": "Produto desconhecido.",
+  "supporters.playNotCompleted": "Esta compra não está concluída.",
+  "supporters.playAccountMismatch": "Esta compra pertence a outra conta.",
+  "supporters.playUnavailable": "O Google Play não está disponível neste momento. Tente novamente mais tarde."
 };

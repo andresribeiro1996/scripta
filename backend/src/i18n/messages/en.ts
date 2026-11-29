@@ -275,5 +275,9 @@ export const en = {
   "quizzes.dailyAnswerAll": "Answer each of the five questions exactly once.",
   "supporters.invalidAmount": "Choose one of the listed amounts.",
   "supporters.badSignature": "Invalid webhook signature.",
-  "supporters.checkoutUnavailable": "Checkout is unavailable right now. Try again later."
+  "supporters.checkoutUnavailable": "Checkout is unavailable right now. Try again later.",
+  "supporters.invalidProduct": "Unknown product.",
+  "supporters.playNotCompleted": "This purchase is not completed.",
+  "supporters.playAccountMismatch": "This purchase belongs to a different account.",
+  "supporters.playUnavailable": "Google Play is unavailable right now. Try again later."
 } satisfies Messages;

@@ -171,6 +171,9 @@ const envSchema = z.object({
   STRIPE_SECRET_KEY: z.string().optional().default(""),
   STRIPE_WEBHOOK_SECRET: z.string().optional().default(""),
 
+  GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: z.string().optional().default(""),
+  GOOGLE_PLAY_PACKAGE_NAME: z.string().default("com.atmyshelf.app"),
+
   // Symmetric key (AES-256-GCM) used to encrypt every social platform's
   // access/refresh token at rest — see modules/socials/crypto.ts. Blank
   // by default like the other optional integrations above, but unlike
@@ -238,3 +241,5 @@ export const tiktokOAuthConfigured =
 export const socialsEncryptionConfigured = env.SOCIALS_ENCRYPTION_KEY !== "";
 
 export const stripeConfigured = env.STRIPE_SECRET_KEY !== "" && env.STRIPE_WEBHOOK_SECRET !== "";
+
+export const playConfigured = env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON !== "";
