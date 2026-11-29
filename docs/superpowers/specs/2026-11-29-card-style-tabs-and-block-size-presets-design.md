@@ -45,7 +45,7 @@ The user picked B tabs and width presets.
   - Look: backdrop % and fade %
   - Text: text size
   - Frame: corners, border width, border strength, and the four side chips
-- **Header** (`PerCardStyleForm` only): the large preview becomes a compact row with a cover thumbnail, the title and author, and the live style. The Inherited/Custom segmented control stays above the tabs.
+- **Header** (`PerCardStyleForm` only): stays the existing single-book preview row (96-wide card, title, author). A narrower card would drop below `CARD_OVERLAY_TEXT_MIN_WIDTH` (88) and stop previewing text styles. The Inherited/Custom segmented control stays above the tabs.
 
 The same `PerCardStyleFields` also renders in the group sheet (`GroupDetail`) and in the library-wide Style screen's Cards tab (`LibraryStyleView`), so those surfaces get the tabs too. Saving behaviour (debounced `onApply`, immediate `onSaveNow`) is unchanged.
 
