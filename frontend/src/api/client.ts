@@ -88,8 +88,7 @@ function refreshSession(): Promise<boolean> {
   return refreshPromise;
 }
 
-/** For requests that need a signed-in user. */
-export async function apiFetch(path: string, init?: RequestInit): Promise<unknown> {
+async function authedResponse(path: string, init?: RequestInit): Promise<Response> {
   const session = getSession();
   let res = await rawFetch(path, init, session?.accessToken);
 
@@ -100,7 +99,18 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<unknow
     }
   }
 
-  return parseOrThrow(res);
+  return res;
+}
+
+/** For requests that need a signed-in user. */
+export async function apiFetch(path: string, init?: RequestInit): Promise<unknown> {
+  return parseOrThrow(await authedResponse(path, init));
+}
+
+export async function apiFetchBlob(path: string): Promise<Blob> {
+  const res = await authedResponse(path);
+  if (!res.ok) await parseOrThrow(res);
+  return res.blob();
 }
 
 /** For requests with no session yet — signup/login. */

@@ -100,5 +100,15 @@ export const settings: CatalogOf<typeof en> = {
   "settings.alignment": "Alinhamento",
   "settings.codeStyle": "Estilo de código",
   "settings.codeStyleHint": "Mostra em monoespaçado, como código em linha — substitui a escolha de tipo de letra acima, seja qual for.",
-  "settings.blockTextNote": "Aplica-se ao texto principal do bloco — legendas, etiquetas e atribuições de citações mantêm a sua própria cor suave."
+  "settings.blockTextNote": "Aplica-se ao texto principal do bloco — legendas, etiquetas e atribuições de citações mantêm a sua própria cor suave.",
+  "settings.helpGroup": "Ajuda",
+  "settings.reportBug": "Comunicar um erro",
+  "settings.reportBugHint": "Algo não funciona? Diga-nos.",
+  "settings.reportBugButton": "Comunicar",
+  "settings.reportBugIntro": "Diga-nos o que correu mal e o que estava a fazer. Uma captura de ecrã ajuda.",
+  "settings.reportBugAddScreenshot": "Adicionar captura de ecrã",
+  "settings.reportBugRemoveScreenshot": "Remover",
+  "settings.reportBugAlsoSent": "Também enviamos: o tipo de navegador e de dispositivo, e a versão do site.",
+  "settings.reportBugSend": "Enviar",
+  "settings.reportBugSent": "Obrigado — a sua comunicação foi enviada."
 };

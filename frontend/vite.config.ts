@@ -47,6 +47,7 @@ export default defineConfig(({ mode }) => {
   // rather than sliding to the next free one.
   const port = env.VITE_PORT ? Number(env.VITE_PORT) : undefined
   return {
+    define: { __WEB_COMMIT__: JSON.stringify(process.env.CF_PAGES_COMMIT_SHA ?? '') },
     server: { https, strictPort: true, port },
     plugins: [
       react(),
