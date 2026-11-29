@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { saveFailureMessage } from "@scripta/shared";
-import { DEFAULT_SUPPORT_AMOUNT, formatEuros, SUPPORT_AMOUNTS, type SupportAmount } from "@scripta/shared/supporters";
+import { DEFAULT_SUPPORT_AMOUNT, formatEuros, SUPPORT_AMOUNTS, type SupportAmount, type SupporterStatus } from "@scripta/shared/supporters";
+import { ApiError } from "../api/client";
 import { BEFORE_KEY, fetchSupporterStatus, startSupporterCheckout, SUPPORTER_STATUS_KEY } from "../api/supporters";
 import { Page } from "../components/page/Page";
 import { BUTTON_PRIMARY } from "../components/page/buttonClasses";
@@ -12,7 +12,7 @@ import { SupporterMarkSetting } from "../components/readerCard/SupporterMarkSett
 import { useToast } from "../components/Toaster";
 import { useAuth } from "../auth/AuthContext";
 import { area } from "../lib/areas";
-import { getLocale, useLocale, useT } from "../i18n";
+import { useLocale, useT } from "../i18n";
 import { intlLocale } from "@scripta/shared/i18n";
 
 const WAIT_MS = 30_000;
@@ -27,12 +27,17 @@ function storedBefore(): string | null {
   }
 }
 
+function unchanged(before: string | null, status: SupporterStatus | undefined): boolean {
+  return before !== null && status !== undefined && before === (status.supporterUntil ?? "none");
+}
+
 export function SupportPage() {
   const t = useT();
   const locale = useLocale();
   const toast = useToast();
   const { session } = useAuth();
   const [params] = useSearchParams();
+  const username = session?.user.username;
   const paid = params.get("paid") === "1";
   const [amount, setAmount] = useState<SupportAmount>(DEFAULT_SUPPORT_AMOUNT);
   const [busy, setBusy] = useState(false);
@@ -41,7 +46,7 @@ export function SupportPage() {
   const { data: status } = useQuery({
     queryKey: SUPPORTER_STATUS_KEY,
     queryFn: fetchSupporterStatus,
-    refetchInterval: (query) => (paid && !expired && before !== null && before === (query.state.data?.supporterUntil ?? "none") ? POLL_MS : false)
+    refetchInterval: (query) => (paid && !expired && unchanged(before, query.state.data) ? POLL_MS : false)
   });
 
   useEffect(() => {
@@ -50,14 +55,14 @@ export function SupportPage() {
     return () => clearTimeout(timer);
   }, [paid]);
 
-  const waiting = paid && !expired && status !== undefined && before !== null && before === (status.supporterUntil ?? "none");
+  const waiting = paid && !expired && unchanged(before, status);
 
   const give = async () => {
     setBusy(true);
     try {
       await startSupporterCheckout(amount, status?.supporterUntil ?? null);
     } catch (error) {
-      toast({ message: saveFailureMessage(error, t("supporters.checkoutFailed"), getLocale()), kind: "error" });
+      toast({ message: error instanceof ApiError ? error.message : t("supporters.checkoutFailed"), kind: "error" });
       setBusy(false);
     }
   };
@@ -78,7 +83,7 @@ export function SupportPage() {
             {t("supporters.until", { date: until })}
           </p>
         ) : null}
-        {status?.supporterUntil ? <SupporterMarkSetting username={session?.user.username ?? "reader"} /> : null}
+        {status?.supporterUntil && username ? <SupporterMarkSetting username={username} /> : null}
         {status?.stripe ? (
           <div className="space-y-3">
             <div role="radiogroup" aria-label={t("supporters.amounts")} className="grid grid-cols-3 gap-2">
