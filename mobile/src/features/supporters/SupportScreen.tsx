@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_SUPPORT_AMOUNT, type SupportAmount } from "@scripta/shared/supporters";
@@ -12,7 +12,7 @@ import { fetchSupporterStatus, submitPlayPurchase, SUPPORTER_STATUS_KEY } from "
 import { loadBilling } from "./billing";
 import { SupporterGlyph } from "./SupporterGlyph";
 import { SupporterMarkSetting } from "./SupporterMarkSetting";
-import { shouldRetry, supportButtons } from "./supportModel";
+import { recheckUntilRecorded, shouldRetry, supportButtons } from "./supportModel";
 
 export function SupportScreen() {
   const t = useT();
@@ -20,6 +20,10 @@ export function SupportScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const mounted = useRef(true);
+  useEffect(() => () => {
+    mounted.current = false;
+  }, []);
   const [amount, setAmount] = useState<SupportAmount>(DEFAULT_SUPPORT_AMOUNT);
   const [busy, setBusy] = useState(false);
   const [received, setReceived] = useState(false);
@@ -55,6 +59,10 @@ export function SupportScreen() {
       } catch (reason) {
         if (!shouldRetry(reason)) throw reason;
         setReceived(true);
+        if (await recheckUntilRecorded(() => submitPlayPurchase(purchase), () => !mounted.current)) {
+          setReceived(false);
+          await queryClient.invalidateQueries({ queryKey: SUPPORTER_STATUS_KEY });
+        }
       }
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : t("supporters.purchaseFailed"));

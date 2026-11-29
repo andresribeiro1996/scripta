@@ -30,17 +30,28 @@ async function createBilling(): Promise<Billing> {
     },
     async buy(productId, accountId) {
       await connect();
-      try {
-        const result = await iap.requestPurchase({ request: { google: { skus: [productId], obfuscatedAccountId: accountId } }, type: "in-app" });
-        const purchases = Array.isArray(result) ? result : result ? [result] : [];
-        for (const purchase of purchases) {
-          if (purchase.productId === productId && purchase.purchaseToken) return { productId, purchaseToken: purchase.purchaseToken };
-        }
-        return null;
-      } catch (error) {
-        if (iap.isUserCancelledError(error)) return null;
-        throw error;
-      }
+      return new Promise<PlayPurchase | null>((resolve, reject) => {
+        const subscriptions: Array<{ remove(): void }> = [];
+        const settle = (finish: () => void) => {
+          subscriptions.forEach((subscription) => subscription.remove());
+          finish();
+        };
+        const accept = (purchase: { productId: string; purchaseToken?: string | null; purchaseState: string }) => {
+          if (purchase.productId !== productId) return false;
+          settle(() => resolve(purchase.purchaseState === "purchased" && purchase.purchaseToken ? { productId, purchaseToken: purchase.purchaseToken } : null));
+          return true;
+        };
+        subscriptions.push(
+          iap.purchaseUpdatedListener((purchase) => void accept(purchase)),
+          iap.purchaseErrorListener((error) => settle(() => (iap.isUserCancelledError(error) ? resolve(null) : reject(error)))),
+        );
+        iap.requestPurchase({ request: { google: { skus: [productId], obfuscatedAccountId: accountId } }, type: "in-app" }).then(
+          (result) => {
+            for (const purchase of Array.isArray(result) ? result : result ? [result] : []) if (accept(purchase)) return;
+          },
+          (error: unknown) => settle(() => (iap.isUserCancelledError(error) ? resolve(null) : reject(error))),
+        );
+      });
     },
     async unfinished(accountId) {
       await connect();
