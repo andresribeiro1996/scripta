@@ -51,6 +51,14 @@ export function PrivacyPage() {
               </p>
             </Section>
 
+            <Section title="Gifts">
+              <p>
+                If you give to support Atmyshelf, the payment is handled by Stripe on the website or by Google Play on
+                Android. We never see or store your card details. We keep only that a gift happened, its amount and its
+                date, and we use that to show your supporter mark.
+              </p>
+            </Section>
+
             <Section title="Retention and deletion">
               <p>
                 We keep your data while your account exists. Deleting your account in Settings removes it and its linked

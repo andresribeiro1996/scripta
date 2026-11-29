@@ -12,6 +12,7 @@ export const shell: CatalogOf<typeof en> = {
   "shell.accountMenu": "Menu da conta",
   "shell.logIn": "Iniciar sessão",
   "shell.logOut": "Terminar sessão",
+  "shell.support": "Apoiar o Atmyshelf",
   "shell.openMyLibrary": "Abrir a minha biblioteca",
   "shell.areaHome": "Início",
   "shell.areaLibrary": "Biblioteca",
