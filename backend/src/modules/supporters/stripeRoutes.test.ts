@@ -176,6 +176,16 @@ test("a refund revokes the gift", async () => {
   assert.equal(service.status("viewer").supporterUntil, null);
 });
 
+test("a refund delivered before its checkout leaves no supporter", async () => {
+  const { app, service } = await setup();
+  const refund = signed({ id: "evt_2", object: "event", type: "charge.refunded", data: { object: { id: "ch_1", object: "charge", payment_intent: "pi_1" } } });
+  await app.inject({ method: "POST", url: "/supporters/stripe/webhook", headers: refund.headers, payload: refund.payload });
+  const gift = signed(completed());
+  const res = await app.inject({ method: "POST", url: "/supporters/stripe/webhook", headers: gift.headers, payload: gift.payload });
+  assert.equal(res.statusCode, 200);
+  assert.equal(service.status("viewer").supporterUntil, null);
+});
+
 test("a dispute revokes the gift", async () => {
   const { app, service } = await setup();
   const gift = signed(completed({ payment_intent: "pi_2" }));

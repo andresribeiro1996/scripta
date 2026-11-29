@@ -41,7 +41,7 @@ const voidedSchema = z.object({
 
 export function createPlayClient(credentialsJson: string, packageName: string): PlayClient {
   const credentials = credentialsSchema.parse(JSON.parse(credentialsJson));
-  const auth = new JWT({ email: credentials.client_email, key: credentials.private_key, scopes: [SCOPE], transporterOptions: { timeout: TIMEOUT_MS } });
+  const auth = new JWT({ email: credentials.client_email, key: credentials.private_key, scopes: [SCOPE], transporterOptions: { timeout: TIMEOUT_MS, retryConfig: { retry: 0 } } });
   const app = `${BASE}/${encodeURIComponent(packageName)}`;
 
   async function call(url: string, method: "GET" | "POST"): Promise<unknown> {
