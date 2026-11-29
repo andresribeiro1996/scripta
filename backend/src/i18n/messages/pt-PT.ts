@@ -275,5 +275,6 @@ export const ptPT: CatalogOf<typeof en> = {
   "quizzes.dailyClosed": "Esta edição diária já fechou. Volte para o capítulo de hoje.",
   "quizzes.dailyAnswerAll": "Responda a cada uma das cinco perguntas exatamente uma vez.",
   "supporters.invalidAmount": "Escolha um dos valores indicados.",
-  "supporters.badSignature": "Assinatura do webhook inválida."
+  "supporters.badSignature": "Assinatura do webhook inválida.",
+  "supporters.checkoutUnavailable": "O pagamento não está disponível neste momento. Tente novamente mais tarde."
 };

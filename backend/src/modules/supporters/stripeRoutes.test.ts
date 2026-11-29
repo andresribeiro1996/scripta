@@ -22,7 +22,7 @@ const { buildStripeRoutes } = await import("./stripeRoutes.js");
 const secret = "whsec_test";
 const real = new Stripe("sk_test_x");
 
-async function setup() {
+async function setup(createFails = false) {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8"));
   const service = createSupportersService(createSqliteSupportersRepository(db));
@@ -32,6 +32,7 @@ async function setup() {
     checkout: {
       sessions: {
         create: async (params: Record<string, unknown>) => {
+          if (createFails) throw new Stripe.errors.StripeAuthenticationError({ message: "Invalid API Key provided: sk_test_x", type: "invalid_request_error" });
           created.push(params);
           return { url: "https://checkout.stripe.test/s" };
         }
@@ -86,6 +87,13 @@ test("checkout creates a session for a listed amount", async () => {
   assert.equal(params.line_items[0]?.price_data.unit_amount, 500);
   assert.deepEqual(params.payment_method_types, ["card", "mb_way"]);
   assert.equal(params.client_reference_id, "viewer");
+});
+
+test("a Stripe failure on checkout is a generic 502", async () => {
+  const { app } = await setup(true);
+  const res = await app.inject({ method: "POST", url: "/supporters/checkout", headers: { authorization: "Bearer x" }, payload: { amount: 500 } });
+  assert.equal(res.statusCode, 502);
+  assert.doesNotMatch(res.body, /API Key|sk_test|Stripe/i);
 });
 
 test("checkout rejects an unlisted amount", async () => {

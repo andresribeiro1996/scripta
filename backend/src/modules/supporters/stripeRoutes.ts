@@ -35,21 +35,30 @@ export function buildStripeRoutes({ service, stripe, webhookSecret, returnUrl }:
         if (!body.success) return reply.code(400).send({ error: t(localeOf(request), "supporters.invalidAmount") });
         const userId = request.user.id;
         const amount = body.data.amount;
-        const session = await stripe.checkout.sessions.create({
-          mode: "payment",
-          payment_method_types: ["card", "mb_way"],
-          client_reference_id: userId,
-          metadata: { userId, amountCents: String(amount) },
-          payment_intent_data: { metadata: { userId } },
-          line_items: [
-            {
-              quantity: 1,
-              price_data: { currency: SUPPORT_CURRENCY, unit_amount: amount, product_data: { name: "Support Atmyshelf" } }
-            }
-          ],
-          success_url: `${returnUrl}?paid=1`,
-          cancel_url: returnUrl
-        });
+        let session: Stripe.Checkout.Session;
+        try {
+          session = await stripe.checkout.sessions.create({
+            mode: "payment",
+            payment_method_types: ["card", "mb_way"],
+            client_reference_id: userId,
+            metadata: { userId, amountCents: String(amount) },
+            payment_intent_data: { metadata: { userId } },
+            line_items: [
+              {
+                quantity: 1,
+                price_data: { currency: SUPPORT_CURRENCY, unit_amount: amount, product_data: { name: "Support Atmyshelf" } }
+              }
+            ],
+            success_url: `${returnUrl}?paid=1`,
+            cancel_url: returnUrl
+          });
+        } catch (error) {
+          if (error instanceof Stripe.errors.StripeError) {
+            request.log.error({ type: error.type, code: error.code, statusCode: error.statusCode }, "[supporters] Stripe checkout session failed");
+            return reply.code(502).send({ error: t(localeOf(request), "supporters.checkoutUnavailable") });
+          }
+          throw error;
+        }
         return { url: session.url };
       }
     );
