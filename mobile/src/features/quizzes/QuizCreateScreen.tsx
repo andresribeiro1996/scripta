@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Stack, router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { QUIZ_POOL, QUIZ_QUESTION_TYPES, bookKey, booksByWork, booksInGroup, eligibleTypes, normalizeImageId, normalizeIsbn, workIdOf, type QuizBookInput, type QuizDataInput, type QuizQuestionType } from "@scripta/shared";
+import { QUIZ_POOL, QUIZ_QUESTION_TYPES, bookKey, booksByWork, booksInGroup, eligibleTypes, normalizeImageId, normalizeIsbn, workIdOf, type QuizBookInput, type QuizDataInput } from "@scripta/shared";
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { useLibrary, useWorkBooks } from "../library";
@@ -40,7 +40,7 @@ export function QuizCreateScreen() {
   const [collectionId, setCollectionId] = useState("");
   const [poolIds, setPoolIds] = useState<string[]>([]);
   const [questionCount, setQuestionCount] = useState(INITIAL_QUESTION_COUNT);
-  const [allowedTypes, setAllowedTypes] = useState<QuizQuestionType[]>([...QUIZ_QUESTION_TYPES]);
+  const [allowedTypes, setAllowedTypes] = useState<Array<(typeof QUIZ_QUESTION_TYPES)[number]>>([...QUIZ_QUESTION_TYPES]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);

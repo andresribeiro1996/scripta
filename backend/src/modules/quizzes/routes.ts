@@ -6,7 +6,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { MAX_PLAY_DURATION_MS, QUIZ_QUESTION_TYPES, type PlayResponse } from "@scripta/shared";
+import { MAX_PLAY_DURATION_MS, QUIZ_STORED_QUESTION_TYPES, type PlayResponse } from "@scripta/shared";
 import { localeOf, t, validationMessage } from "../../i18n/index.js";
 import { authGuard, getOptionalAuthenticatedUser } from "../auth/index.js";
 import { duplicateWorkMessage } from "../library/index.js";
@@ -30,7 +30,7 @@ const quizBookSchema = z.object({
 const quizDataSchema = z.object({
   sourceLabel: z.string().trim().max(200).default(""),
   questionCount: z.number().int().min(1).max(20).default(10),
-  allowedTypes: z.array(z.enum(QUIZ_QUESTION_TYPES)).min(1).default(["cover_title", "title_cover", "quote_title", "blurb_title"]),
+  allowedTypes: z.array(z.enum(QUIZ_STORED_QUESTION_TYPES)).min(1).default(["cover_title", "title_cover", "quote_title", "blurb_title"]),
   books: z.array(quizBookSchema).max(500).default([])
 });
 

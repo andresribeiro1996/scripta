@@ -31,17 +31,14 @@ test("every question has 4 distinct options whose answer slot holds the answer v
   for (const q of generateQuizQuestions(books, config, "seed")) {
     assert.equal(q.options.length, 4);
     assert.equal(new Set(q.options).size, 4);
-    const answerValue = q.type === "title_cover" ? `https://covers.test/${q.book.workId}.jpg` : `Title ${q.book.workId}`;
-    assert.equal(q.options[q.answerIndex], answerValue);
+    assert.equal(q.options[q.answerIndex], `Title ${q.book.workId}`);
   }
 });
 
-test("title_cover options are all cover URLs", () => {
-  const questions = generateQuizQuestions(books, config, "seed");
-  assert.ok(questions.some((q) => q.type === "title_cover"));
-  for (const q of questions) {
-    if (q.type !== "title_cover") continue;
-    for (const option of q.options) assert.ok(option.startsWith("https://covers.test/"));
+test("title_cover is never drawn", () => {
+  assert.equal(generateQuizQuestions(books, { questionCount: 5, allowedTypes: ["title_cover"] }, "seed").length, 0);
+  for (let i = 0; i < 20; i++) {
+    for (const q of generateQuizQuestions(books, config, `seed${i}`)) assert.notEqual(q.type, "title_cover");
   }
 });
 
@@ -56,8 +53,8 @@ test("stops short when too few books can supply a question", () => {
 
 test("eligibility follows the data each type needs", () => {
   assert.deepEqual(eligibleTypes(book("x", { coverUrl: null })), []);
-  assert.deepEqual(eligibleTypes(book("x")), ["cover_title", "title_cover"]);
-  assert.deepEqual(eligibleTypes(book("x", { quote: "q", blurb: "b" })), ["cover_title", "title_cover", "quote_title", "blurb_title"]);
+  assert.deepEqual(eligibleTypes(book("x")), ["cover_title"]);
+  assert.deepEqual(eligibleTypes(book("x", { quote: "q", blurb: "b" })), ["cover_title", "quote_title", "blurb_title"]);
 });
 
 test("mulberry32 is deterministic and hashSeed is stable", () => {
@@ -68,7 +65,7 @@ test("mulberry32 is deterministic and hashSeed is stable", () => {
 
 test("options stay distinct when several books share a title", () => {
   const dupes = [book("a"), book("b"), book("b2", { title: "Title b" }), book("b3", { title: "Title b" }), book("c"), book("d")];
-  const questions = generateQuizQuestions(dupes, { questionCount: 6, allowedTypes: ["cover_title", "title_cover"] }, "s");
+  const questions = generateQuizQuestions(dupes, { questionCount: 6, allowedTypes: ["cover_title"] }, "s");
   for (const q of questions) {
     assert.equal(q.options.length, 4);
     assert.equal(new Set(q.options).size, 4, `options should be distinct: ${q.options.join(", ")}`);
@@ -82,7 +79,7 @@ test("a pool whose titles cannot fill 4 distinct options draws nothing rather th
 
 test("a distractor is any other book object, so two books sharing a title still draw", () => {
   const books = [book("a"), book("b"), book("c"), book("d"), book("e")];
-  const questions = generateQuizQuestions(books, { questionCount: 5, allowedTypes: ["title_cover"] }, "seed");
+  const questions = generateQuizQuestions(books, { questionCount: 5, allowedTypes: ["cover_title"] }, "seed");
   for (const question of questions) assert.ok(books.includes(question.book));
 });
 

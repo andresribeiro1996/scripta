@@ -35,7 +35,7 @@ function setup() {
   const service = createQuizzesService(createSqliteQuizzesRepository(db), works);
   const source = createQuizGameSource(createQuizzesPublicApi(service));
   const draft = (owner: string, name: string) => {
-    const outcome = service.createQuiz(owner, name, { sourceLabel: "", questionCount: 3, allowedTypes: ["title_cover"], books });
+    const outcome = service.createQuiz(owner, name, { sourceLabel: "", questionCount: 3, allowedTypes: ["cover_title"], books });
     assert.ok(outcome.ok);
     return outcome.ok ? outcome.quiz : (undefined as never);
   };

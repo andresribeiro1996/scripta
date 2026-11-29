@@ -44,12 +44,11 @@ export function quizQuestionPrompt(type: QuizQuestionType, book: QuizBookContent
 
 const characterKey = (name: string): string => name.trim().toLowerCase();
 
-/** What a book can actually support — cover questions need a cover (and
- *  title_cover's OPTIONS are covers, so it needs one too), quote/blurb
- *  need their text. */
+/** What a book can actually support — cover questions need a cover,
+ *  quote/blurb need their text. */
 export function eligibleTypes(book: QuizBookContent): QuizQuestionType[] {
   const types: QuizQuestionType[] = [];
-  if (book.coverUrl) types.push("cover_title", "title_cover");
+  if (book.coverUrl) types.push("cover_title");
   if (book.quote) types.push("quote_title");
   if (book.blurb) types.push("blurb_title");
   if ((book.characters?.length ?? 0) >= QUIZ_MIN_CHARACTERS) types.push("characters_title");
@@ -67,27 +66,23 @@ export function generateQuizQuestions<B extends QuizBookContent>(
   seed: string
 ): Array<{ id: string; type: QuizQuestionType; book: B; options: string[]; answerIndex: number }> {
   const rand = mulberry32(hashSeed(seed));
-  const withCover = books.filter((b) => b.coverUrl);
   const questions: Array<{ id: string; type: QuizQuestionType; book: B; options: string[]; answerIndex: number }> = [];
   for (const book of shuffle(books, rand)) {
     if (questions.length >= config.questionCount) break;
     let available = eligibleTypes(book).filter((t) => config.allowedTypes.includes(t));
     while (available.length > 0) {
       const type = available[Math.floor(rand() * available.length)]!;
-      const coverOptions = type === "title_cover";
-      const valueOf = (b: B): string => (coverOptions ? b.coverUrl ?? "" : b.title);
-      const distractorPool = coverOptions ? withCover : books;
-      const answerValue = valueOf(book);
+      const answerValue = book.title;
       // Dedupe by displayed value, not just by book: two books may share a
-      // title or cover URL, and options A,B,B,B make the answer index pick
+      // title, and options A,B,B,B make the answer index pick
       // an arbitrary one of the duplicates.
       const seenValues = new Set<string>([answerValue]);
       const promptNames = type === "characters_title" ? new Set((book.characters ?? []).slice(0, QUIZ_PROMPT_CHARACTERS).map(characterKey)) : null;
       const distractors: B[] = [];
-      for (const candidate of shuffle(distractorPool.filter((b) => b !== book), rand)) {
+      for (const candidate of shuffle(books.filter((b) => b !== book), rand)) {
         if (distractors.length === 3) break;
         if (promptNames && (candidate.characters ?? []).some((name) => promptNames.has(characterKey(name)))) continue;
-        const value = valueOf(candidate);
+        const value = candidate.title;
         if (seenValues.has(value)) continue;
         seenValues.add(value);
         distractors.push(candidate);
@@ -99,7 +94,7 @@ export function generateQuizQuestions<B extends QuizBookContent>(
         }
         break;
       }
-      const ordered = shuffle([...distractors.map(valueOf), answerValue], rand);
+      const ordered = shuffle([...distractors.map((b) => b.title), answerValue], rand);
       questions.push({ id: `q${questions.length}`, type, book, options: ordered, answerIndex: ordered.indexOf(answerValue) });
       break;
     }

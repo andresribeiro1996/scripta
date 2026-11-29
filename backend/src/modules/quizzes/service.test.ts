@@ -435,7 +435,7 @@ function publishedFixture() {
   const repo = createInMemoryRepo();
   const service = createQuizzesService(repo, fakeWorks());
   const make = (owner: string, name: string, books: QuizBook[], questionCount = 3) => {
-    const made = created(service.createQuiz(owner, name, { sourceLabel: "", questionCount, allowedTypes: ["title_cover"], books }));
+    const made = created(service.createQuiz(owner, name, { sourceLabel: "", questionCount, allowedTypes: ["cover_title"], books }));
     const outcome = service.publishQuiz(owner, made.id);
     assert.ok(outcome.ok);
     return made.id;
@@ -463,7 +463,7 @@ test("published refs carry counts, play state and the first three non-empty cove
     playCount: 2,
     playOpen: false,
     covers: ["https://covers.test/c1.jpg", "https://covers.test/c3.jpg", "https://covers.test/c4.jpg"],
-    preview: { type: "title_cover", prompt: service.getPlayBoard(code)!.questions[0]!.prompt }
+    preview: { type: "cover_title", prompt: service.getPlayBoard(code)!.questions[0]!.prompt }
   });
 });
 
@@ -473,7 +473,7 @@ test("the public reads return only published quizzes", () => {
   const first = make("u1", "First", six);
   const second = make("u1", "Second", six);
   const other = make("u2", "Other", six);
-  const draft = created(service.createQuiz("u1", "Draft", { sourceLabel: "", questionCount: 3, allowedTypes: ["title_cover"], books: six }));
+  const draft = created(service.createQuiz("u1", "Draft", { sourceLabel: "", questionCount: 3, allowedTypes: ["cover_title"], books: six }));
   const api = createQuizzesPublicApi(service);
 
   assert.equal(api.getPublished(draft.id), undefined);
