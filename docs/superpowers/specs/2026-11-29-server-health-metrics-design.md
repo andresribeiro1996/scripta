@@ -4,7 +4,7 @@
 
 There's no outside view of production health today. The Fastify API writes JSON logs that are only readable in Railway's viewer. Nothing calls `/health` from outside Railway, and there are no metrics or history. The 2026-10-04 outage (volume full, SQLite disk-full crash loop, 502s) and the event-loop stalls were found by hand. The owner wants a dashboard and email alerts for server health, volume space and similar metrics.
 
-This is the first half of an observability project. The second half is PostHog product analytics (screen views, registrations, shares) on web, mobile and backend. That half gets its own design, and business numbers like sign-ups belong there, not here.
+Feature engagement (sign-ups, shares, use of each area) is read from the same per-route request counts in Grafana. PostHog product analytics is dropped.
 
 ## Goals
 
@@ -23,13 +23,13 @@ This is the first half of an observability project. The second half is PostHog p
   - The 5xx share of requests is over 5% for 10 minutes
   - A job has gone three of its own intervals (at least 5 minutes each) without a success. This replaces the "one hour" first discussed, because jobs run anywhere from every 30 seconds to every 24 hours.
   - Background ISBNdb calls today are above 90% of their 4,800 budget. Searches aren't counted; they have their own 200-call reserve within the 5,000 quota.
+- Feature engagement read from per-route request counts in Grafana, with no new metric and no user ids. Counts are enough; distinct users are not needed.
 - Everything stays inside Grafana Cloud's free plan: 10k active series and 14-day retention.
 
 ## Non-goals
 
 - Log shipping (Loki). Railway keeps the logs.
 - Litestream replication lag, and backup health generally.
-- Business or product metrics: user counts, sign-ups, shares.
 - Tracing (OpenTelemetry).
 - Dashboards or alert rules kept as code in the repo.
 - Self-hosting Grafana or Prometheus.
@@ -113,6 +113,7 @@ Also ruled out:
   - An email contact point.
   - The six alert rules above, written as PromQL.
   - Where to start the dashboard. It's built in the UI, and the Node.js prom-client dashboard is fine to import.
+- **Feature usage:** panels built from `http_request_duration_seconds_count` per route, listed in the runbook's Feature usage section in `docs/grafana.md`. They count requests, not people.
 - **Docs:**
   - Add Grafana Cloud to `docs/services.md`. Keep its "Not present" line, which stays true, and note there that metrics and uptime checks now exist.
   - Document `GET /metrics` and `METRICS_TOKEN` in `backend/README.md`.
