@@ -9,6 +9,7 @@ export interface VisibilityRow {
   show_votes: number;
   show_follows: number;
   show_reader_glyph: number;
+  show_supporter_mark: number;
 }
 
 export interface CommentRow { id: string; event_id: string; user_id: string; text: string; created_at: string }

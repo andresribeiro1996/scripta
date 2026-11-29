@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { DEFAULT_FEED_SETTINGS, type FeedSettings } from "@scripta/shared/community";
 import type { CommunityRepository, VisibilityRow } from "./ports.js";
 import type { ProfileRow } from "./types.js";
-import { canFollow, canNameAsParticipant, canViewContent, createVisibility, isPrivate, readerListing, showsGlyph, type Standing } from "./visibility.js";
+import { canFollow, canNameAsParticipant, canViewContent, createVisibility, isPrivate, readerListing, showsGlyph, showsSupporterMark, type Standing } from "./visibility.js";
 
 const standing = (over: Partial<Standing> = {}): Standing => ({ published: false, isViewer: false, followedByViewer: false, settings: DEFAULT_FEED_SETTINGS, ...over });
 const on = (over: Partial<FeedSettings>): FeedSettings => ({ ...DEFAULT_FEED_SETTINGS, ...over });
@@ -37,12 +37,19 @@ test("an unpublished reader can be followed only by someone they follow", () => 
 });
 
 test("reader listings follow publication, follows and reading sharing", () => {
-  assert.deepEqual(readerListing(standing({ published: true })), { followed: false, published: true, showGlyph: false });
-  assert.deepEqual(readerListing(standing({ published: true, followedByViewer: true })), { followed: true, published: true, showGlyph: false });
-  assert.deepEqual(readerListing(standing({ followedByViewer: true, settings: on({ reading: true }) })), { followed: true, published: false, showGlyph: false });
+  assert.deepEqual(readerListing(standing({ published: true })), { followed: false, published: true, showGlyph: false, showSupporterMark: false });
+  assert.deepEqual(readerListing(standing({ published: true, followedByViewer: true })), { followed: true, published: true, showGlyph: false, showSupporterMark: false });
+  assert.deepEqual(readerListing(standing({ followedByViewer: true, settings: on({ reading: true }) })), { followed: true, published: false, showGlyph: false, showSupporterMark: false });
   assert.equal(readerListing(standing({ followedByViewer: true })), undefined);
   assert.equal(readerListing(standing({ settings: on({ reading: true }) })), undefined);
-  assert.deepEqual(readerListing(standing({ published: true, settings: on({ readerGlyph: true }) })), { followed: false, published: true, showGlyph: true });
+  assert.deepEqual(readerListing(standing({ published: true, settings: on({ readerGlyph: true }) })), { followed: false, published: true, showGlyph: true, showSupporterMark: false });
+});
+
+test("the supporter mark needs a published profile that switched it on", () => {
+  assert.equal(showsSupporterMark(standing({ published: true, settings: on({ supporterMark: true }) })), true);
+  assert.equal(showsSupporterMark(standing({ published: true })), false);
+  assert.equal(showsSupporterMark(standing({ settings: on({ supporterMark: true }) })), false);
+  assert.equal(readerListing(standing({ published: true, settings: on({ supporterMark: true }) }))?.showSupporterMark, true);
 });
 
 test("isViewer only affects content", () => {
@@ -66,7 +73,7 @@ function fakeRepo(profiles: Record<string, { published: number; settings?: FeedS
       calls.visibilityRows++;
       return ids.filter((id) => profiles[id]).map((id) => {
         const s = profiles[id]!.settings ?? DEFAULT_FEED_SETTINGS;
-        return { user_id: id, published: profiles[id]!.published, show_publications: Number(s.publications), show_reading: Number(s.reading), show_votes: Number(s.votes), show_follows: Number(s.follows), show_reader_glyph: Number(s.readerGlyph ?? false) };
+        return { user_id: id, published: profiles[id]!.published, show_publications: Number(s.publications), show_reading: Number(s.reading), show_votes: Number(s.votes), show_follows: Number(s.follows), show_reader_glyph: Number(s.readerGlyph ?? false), show_supporter_mark: Number(s.supporterMark ?? false) };
       });
     }
   } as unknown as CommunityRepository;

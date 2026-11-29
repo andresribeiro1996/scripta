@@ -27,7 +27,7 @@ function setup(now = "2026-10-21T10:00:00Z", daily: DailyFacts = null) {
   };
   const shelf = { dailyChapterMonth: () => daily, getWorkPage: (id: string) => (id === "gone" || id === "w-old" ? undefined : { id, title: `Title ${id}`, author: "A", editions: [{ coverUrl: `https://cdn.test/${id}.jpg` }] }) } as unknown as TopShelfDeps;
   const community = {
-    repo: { getProfileRow: () => undefined, getFeedSettings: () => undefined, visibilityRows: (ids: string[]) => ids.map((id) => ({ user_id: id, published: id.startsWith("pub") ? 1 : 0, show_publications: 1, show_reading: 1, show_votes: 1, show_follows: 1, show_reader_glyph: 0 })) },
+    repo: { getProfileRow: () => undefined, getFeedSettings: () => undefined, visibilityRows: (ids: string[]) => ids.map((id) => ({ user_id: id, published: id.startsWith("pub") ? 1 : 0, show_publications: 1, show_reading: 1, show_votes: 1, show_follows: 1, show_reader_glyph: 0, show_supporter_mark: 0 })) },
     games: { tierlist: { getMany: (ids: string[]) => ids.map((id) => ({ id, ownerUserId: "u1", createdAt: "2026-10-05T00:00:00.000Z", promoted: false, content: { kind: "tierlist", id, voteCode: `c-${id}`, name: `List ${id}`, poolSize: 4, ballotCount: 5, promotedAt: null, votingOpen: true, covers: [] } })) }, tournament: { getMany: () => [] }, quiz: { getMany: () => [] } },
     resolveProfiles: (ids: string[]) => new Map(ids.filter((id) => id !== "pub-nameless").map((id) => [id, { username: `user-${id}`, avatarUrl: null }])),
     readerGlyphFor: () => null,

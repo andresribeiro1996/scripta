@@ -48,7 +48,7 @@ import { communityRatings, copyOfWork, deleteLibraryUserData, heldWorks, holders
 import { deleteMuralsUserData, getMuralsPublicApi, registerMuralsModule, rekeyMuralsBooks, sweepMuralsWorks } from "./modules/murals/index.js";
 import { deleteQuizzesUserData, getDailyChapterPublicApi, getQuizGameSource, getQuizzesPublicApi, registerQuizzesModule } from "./modules/quizzes/index.js";
 import { deleteSocialsUserData, registerSocialsModule } from "./modules/socials/index.js";
-import { deleteSupportersUserData, registerSupportersModule } from "./modules/supporters/index.js";
+import { currentSupporterIds, deleteSupportersUserData, registerSupportersModule } from "./modules/supporters/index.js";
 import { deleteTierlistsUserData, getTierlistGameSource, registerTierlistsModule, getTierlistsPublicApi } from "./modules/tierlists/index.js";
 import { registerWaitlistModule } from "./modules/waitlist/index.js";
 import { registerWorksModule } from "./modules/works/index.js";
@@ -199,6 +199,7 @@ export function buildApp() {
     resolveProfiles: resolvePublicReaderProfiles,
     resolveLibrary: resolvePublicLibrary,
     readerGlyphFor,
+    supporterIds: currentSupporterIds,
     readerCardFor: resolveProfileReaderCard,
     sharedBookCounts,
     sharedBooks,

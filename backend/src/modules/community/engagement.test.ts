@@ -39,6 +39,7 @@ test("authenticated reactions, comments and saved content persist and enforce ow
   const service = createEngagementService({ repo, now: () => clock++, resolveProfiles: ids => new Map(ids.flatMap(id => profiles.has(id) ? [[id, profiles.get(id)!]] : [])), community: {
     resolveEvent: () => { if (!visible) throw new ProfileNotFoundError(); return item; },
     visibleEventIds: (_viewer, events) => new Set(visible ? events.map(event => event.id) : []),
+    authorBadges: ids => new Map(ids.flatMap((id): Array<[string, { supporter?: true }]> => id === "other" ? [[id, { supporter: true }]] : [[id, {}]])),
     resolveSavedContent: (_viewer, ref, at) => { if (!contentExists) throw new ProfileNotFoundError(); return { ...item, id: `saved:${ref.kind}:${ref.id}`, createdAt: at }; }
   } });
   communityRepo.insertEvent({ id: item.id, user_id: "author", type: "quiz_published", ref_type: "quiz", ref_id: "quiz", payload: null, created_at: createdAt });
@@ -63,6 +64,8 @@ test("authenticated reactions, comments and saved content persist and enforce ow
     const second = service.getComments("reader", "event", first.nextCursor!, 1);
     assert.equal(second.items[0]?.text, "Great quiz");
     assert.equal(second.items[0]?.own, true);
+    assert.equal(first.items[0]?.author.supporter, true);
+    assert.equal("supporter" in second.items[0]!.author, false);
     assert.equal(second.nextCursor, null);
     assert.equal((await send("DELETE", `/community/activity/comments/${first.items[0]!.id}`)).statusCode, 404);
     assert.equal((await send("DELETE", `/community/activity/comments/${second.items[0]!.id}`)).statusCode, 204);
