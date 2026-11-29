@@ -94,6 +94,13 @@ export function MuralEditorScreen({ id }: { id: string }) {
   useAnimatedReaction(() => scrollActive.get(), (active, previous) => {
     if (active !== previous) scheduleOnRN(setScrolling, active);
   });
+  const [visibleRows, setVisibleRows] = useState({ top: 0, bottom: 0 });
+  useAnimatedReaction(() => {
+    const offset = scrollOffset.get();
+    return { top: Math.max(0, Math.ceil((offset - canvasTop) / MURAL_ROW_HEIGHT)), bottom: Math.floor((offset + viewportHeight - dockHeight - spacing.sm - canvasTop) / MURAL_ROW_HEIGHT) };
+  }, (rows, previous) => {
+    if (rows.top !== previous?.top || rows.bottom !== previous?.bottom) scheduleOnRN(setVisibleRows, rows);
+  }, [canvasTop, viewportHeight, dockHeight]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheetTab, setSheetTab] = useState<SheetTab | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -160,11 +167,8 @@ export function MuralEditorScreen({ id }: { id: string }) {
 
   function toggleExpansion(axis: "w" | "h") {
     if (!selected || busy) return;
-    const bottom = Math.floor((scrollOffset.get() + viewportHeight - dockHeight - spacing.sm - canvasTop) / MURAL_ROW_HEIGHT);
-    const top = Math.max(0, Math.ceil((scrollOffset.get() - canvasTop) / MURAL_ROW_HEIGHT));
-    const next = toggleMuralBlockExpansion(currentBlocks, selected.id, axis, bottom, top);
-    if (next === currentBlocks) AccessibilityInfo.announceForAccessibility(t("murals.noRoomToExpand"));
-    else changeBlocks(next);
+    const next = toggleMuralBlockExpansion(currentBlocks, selected.id, axis, visibleRows.bottom, visibleRows.top);
+    if (next !== currentBlocks) changeBlocks(next);
   }
 
   function add(type: BlockType) {
@@ -322,7 +326,7 @@ export function MuralEditorScreen({ id }: { id: string }) {
           onPaste={() => { if (copiedStyle) updateSelected((block) => ({ ...block, style: copiedStyle })); }}
           canPaste={copiedStyle !== null}
         /> : null}
-        layout={selected ? <LayoutTab block={selected} blocks={currentBlocks} disabled={busy} onToggleExpansion={toggleExpansion} onChange={(patch) => changeBlocks(changeBlockLayout(currentBlocks, selected.id, patch))} /> : null}
+        layout={selected ? <LayoutTab block={selected} blocks={currentBlocks} disabled={busy} fillBlocked={toggleMuralBlockExpansion(currentBlocks, selected.id, "h", visibleRows.bottom, visibleRows.top) === currentBlocks} onToggleExpansion={toggleExpansion} onChange={(patch) => changeBlocks(changeBlockLayout(currentBlocks, selected.id, patch))} /> : null}
       />
       <Sheet visible={picking !== null} title={quoteBook ? t("murals.choosePassage") : picking === "book" ? t("murals.chooseBook") : picking === "image" ? t("murals.chooseImage") : picking === "tierlist" ? t("murals.chooseTierlist") : t("murals.chooseContent")} onClose={closePicker} onDismiss={picker.onDismiss}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheet}>
