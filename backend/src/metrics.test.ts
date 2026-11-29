@@ -143,3 +143,10 @@ test("ISBNdb budget use and daily budget are exported", async (t) => {
   assert.match(res.body, /isbndb_budget_used_today 1234/);
   assert.match(res.body, /isbndb_budget_daily 4800/);
 });
+
+test("a stat error other than a missing file fails the scrape", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerMetrics(app, { ...sources, dbFiles: { broken: join(dir, "a.sqlite", "x") }, token: TOKEN });
+  assert.equal((await scraped(app)).statusCode, 500);
+});

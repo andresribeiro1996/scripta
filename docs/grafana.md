@@ -14,10 +14,10 @@ Without the variable `/metrics` is not registered and returns 404, so merging fi
 
 ```
 curl -s -o /dev/null -w '%{http_code}' https://api.atmyshelf.com/metrics
-curl -s -H "Authorization: Bearer $METRICS_TOKEN" https://api.atmyshelf.com/metrics | head
+curl -s -H "Authorization: Bearer <token>" https://api.atmyshelf.com/metrics | head
 ```
 
-The first prints `401`, the second prints metric lines.
+The first prints `401`, the second prints metric lines. A `404` means the variable isn't set on the service yet (or the deploy hasn't finished).
 
 ## Stack
 
@@ -46,41 +46,45 @@ Alerting → Contact points → add an email contact point with the owner's addr
 
 Alerting → Alert rules → new rule, data source the stack's Prometheus, notify the contact point above.
 
-API down: for 2m, summary "API unreachable"
+Each rule's query returns the raw value, with no comparison. The threshold goes in the rule's Threshold condition, next to the `for` duration. A healthy system then has data, so leave "If no data" at No Data: a dead scrape (for example a rotated `METRICS_TOKEN` that Grafana doesn't have) emails a DatasourceNoData alert, and that is what such an email means.
+
+API down: threshold IS BELOW 1, for 2m, summary "API unreachable". The max makes it fire only when every probe fails.
 
 ```promql
-probe_success{instance="https://api.atmyshelf.com/health"} == 0
+max(probe_success{instance="https://api.atmyshelf.com/health"})
 ```
 
-Volume over 80%: for 5m, summary "`/data` volume more than 80% full"
+Volume over 80%: threshold IS ABOVE 0.8, for 5m, summary "`/data` volume more than 80% full"
 
 ```promql
-1 - volume_free_bytes / volume_size_bytes > 0.8
+1 - volume_free_bytes / volume_size_bytes
 ```
 
-Slow: for 10m, summary "p95 latency over 1 s"
+Slow: threshold IS ABOVE 1, for 10m, summary "p95 latency over 1 s"
 
 ```promql
-histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))
 ```
 
-Errors: for 10m, summary "5xx share over 5%"
+Errors: threshold IS ABOVE 0.05, for 10m, summary "5xx share over 5%"
 
 ```promql
-sum(rate(http_request_duration_seconds_count{status_class="5xx"}[5m])) / sum(rate(http_request_duration_seconds_count[5m])) > 0.05
+sum(rate(http_request_duration_seconds_count{status_class="5xx"}[5m])) / sum(rate(http_request_duration_seconds_count[5m]))
 ```
 
-Job stale: for 5m, summary "Background job `{{ $labels.job }}` has not succeeded in three intervals"
+Job stale: threshold IS ABOVE 0, for 5m, summary "Background job `{{ or $labels.exported_job $labels.job }}` has not succeeded in three intervals". The query is the seconds past three intervals.
 
 ```promql
-time() - job_last_ok_timestamp_seconds > 3 * clamp_min(job_interval_seconds, 300)
+time() - job_last_ok_timestamp_seconds - 3 * clamp_min(job_interval_seconds, 300)
 ```
 
-ISBNdb budget: for 0m, summary "ISBNdb background calls over 90% of today's budget"
+ISBNdb budget: threshold IS ABOVE 0.9, for 0m, summary "ISBNdb background calls over 90% of today's budget"
 
 ```promql
-isbndb_budget_used_today > 0.9 * isbndb_budget_daily
+isbndb_budget_used_today / isbndb_budget_daily
 ```
+
+Prometheus scrapes attach their own `job` label to every series, so our `job` label arrives as `exported_job` unless the scrape job sets honor_labels. `{{ or $labels.exported_job $labels.job }}` works either way; use the same pair in any per-job legend or grouping.
 
 `job_last_ok_timestamp_seconds` is set when a job is registered, and moved forward when a run asks to pause, so a fresh deploy or a paused job doesn't alert. The 300 s floor and the 5 m hold keep the 30 s arena sweep from alerting on one late scrape.
 
@@ -88,10 +92,14 @@ isbndb_budget_used_today > 0.9 * isbndb_budget_daily
 
 Dashboards → New → Import, the community "NodeJS Application Dashboard" for the `prom-client` defaults (CPU, memory, heap, GC, event-loop lag). Then add panels:
 
+- API up/down: `probe_success`
 - Volume used: `1 - volume_free_bytes / volume_size_bytes`
 - `sqlite_file_bytes`, legend `{{db}} {{file}}`
 - p95 latency by route: `histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))`
 - 5xx rate: `sum(rate(http_request_duration_seconds_count{status_class="5xx"}[5m]))`
+- Request rate per route: `sum by (route) (rate(http_request_duration_seconds_count[5m]))`
+- Errors per route: `sum by (route) (rate(http_request_duration_seconds_count{status_class="5xx"}[5m]))`
+- Job success and failure: `sum by (exported_job, result) (increase(job_runs_total[1h]))`; the job label arrives as `exported_job` (see the alert rules), so group by it, or by `job` if honor_labels is on
 - Job last-ok age: `time() - job_last_ok_timestamp_seconds`
 - ISBNdb budget use: `isbndb_budget_used_today / isbndb_budget_daily`
 
@@ -99,7 +107,7 @@ Dashboards → New → Import, the community "NodeJS Application Dashboard" for 
 
 Engagement comes from per-route request counts, with no extra metric and no user ids. The `route` label is Fastify's route pattern, so it is the registered path (routes are registered with their full path, no plugin prefix) with `:params` kept as written; unmatched requests are `route="unmatched"`.
 
-One panel per feature, from the weekly count of successful requests (use `rate()` instead of `increase()` for a per-day series):
+One panel per feature, from the weekly count of successful requests (use `increase(...[1d])` for daily totals):
 
 Library:
 
