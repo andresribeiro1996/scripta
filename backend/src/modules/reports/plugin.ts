@@ -22,8 +22,12 @@ export async function reportsPlugin(app: FastifyInstance, options: ReportsPlugin
   await app.register(fastifyMultipart, { limits: { fileSize: MAX_SCREENSHOT_UPLOAD_BYTES, files: 1 } });
   await app.register(
     buildReportsRoutes(service, (report) => {
-      const { subject, text } = reportAlert(report, env.FRONTEND_URL);
-      options.alert?.(subject, text).catch((error) => app.log.error({ err: error }, "bug report alert failed"));
+      Promise.resolve()
+        .then(() => {
+          const { subject, text } = reportAlert(report, env.FRONTEND_URL);
+          return options.alert?.(subject, text);
+        })
+        .catch((error) => app.log.error({ err: error }, "bug report alert failed"));
     })
   );
 }

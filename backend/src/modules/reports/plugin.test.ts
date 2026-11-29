@@ -28,8 +28,8 @@ const users: Record<string, { id: string; email: string; username: string | null
   spammer: { id: "spammer", email: "s@x.test", username: "spammer", avatarId: null }
 };
 
-async function reportsApp(alert?: (subject: string, text: string) => Promise<void>) {
-  const app = Fastify();
+async function reportsApp(alert?: (subject: string, text: string) => Promise<void>, logs: string[] = []) {
+  const app = Fastify({ logger: { level: "error", stream: { write: (line: string) => void logs.push(line) } } });
   app.decorate("authenticateAccessToken", (token: string) => users[token] ?? null);
   await app.register(reportsPlugin, { alert });
   return app;
@@ -217,6 +217,20 @@ test("a failing alert still returns 201", async () => {
   assert.equal(res.statusCode, 201);
   const list = (await app.inject({ method: "GET", url: "/reports", ...as("admin") })).json();
   assert.ok(list.some((report: { id: string }) => report.id === res.json().id));
+  await app.close();
+});
+
+test("an alert that throws synchronously still returns 201 and is logged", async () => {
+  const logs: string[] = [];
+  const app = await reportsApp(() => {
+    throw new Error("render failed");
+  }, logs);
+  const res = await send(app, "tester", fieldParts());
+  assert.equal(res.statusCode, 201);
+  await new Promise((resolve) => setImmediate(resolve));
+  const list = (await app.inject({ method: "GET", url: "/reports", ...as("admin") })).json();
+  assert.ok(list.some((report: { id: string }) => report.id === res.json().id));
+  assert.ok(logs.some((line) => line.includes("bug report alert failed") && line.includes("render failed")));
   await app.close();
 });
 
