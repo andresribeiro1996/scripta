@@ -28,3 +28,13 @@ export type WorkPage = {
   readers: { followed: WorkReader[]; others: WorkReader[]; counts: { readers: number; finished: number } };
   games: { tierlists: WorkGameRef[]; arenas: WorkGameRef[]; quizzes: WorkGameRef[] };
 };
+
+export type ReadNextBook = { workId: string; title: string; author: string; coverUrl: string | null; coverColor: string | null };
+export type ReadNextSeriesBook = ReadNextBook & { series: string; position: number };
+export type ReadNextPrizeBook = ReadNextBook & { prize: string; year: number };
+export type ReadNextSection =
+  | { kind: "series"; books: ReadNextSeriesBook[] }
+  | { kind: "authors"; books: ReadNextBook[] }
+  | { kind: "prizes"; books: ReadNextPrizeBook[] }
+  | { kind: "genre"; genre: string; books: ReadNextBook[] };
+export type ReadNext = { sections: ReadNextSection[] };

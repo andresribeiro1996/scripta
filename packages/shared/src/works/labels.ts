@@ -2,7 +2,8 @@ import type { Locale } from "../i18n/locale.js";
 import { sharedT } from "../i18n/sharedT.js";
 import { statusLabel } from "../library/covers.js";
 import type { ReaderProfile } from "../murals/murals.js";
-import type { WorkEdition, WorkReadStatus } from "./types.js";
+import { isPrizeKey, prizeLabel } from "./awards.js";
+import type { ReadNextBook, ReadNextPrizeBook, ReadNextSeriesBook, WorkEdition, WorkReadStatus } from "./types.js";
 
 export function readerStatusLabel(status: WorkReadStatus, locale: Locale): string {
   if (status === 0) return sharedT(locale)("shared.works.readerWants");
@@ -29,4 +30,10 @@ const SUMMARY_PREVIEW_LENGTH = 320;
 
 export function summaryPreview(summary: string): string | null {
   return summary.length > SUMMARY_PREVIEW_LENGTH ? `${summary.slice(0, SUMMARY_PREVIEW_LENGTH).replace(/\s+\S*$/, "")}…` : null;
+}
+
+export function readNextCaption(book: ReadNextBook | ReadNextSeriesBook | ReadNextPrizeBook, locale: Locale): string | null {
+  if ("series" in book) return sharedT(locale)("shared.works.seriesBook", { position: book.position, series: book.series });
+  if ("prize" in book && isPrizeKey(book.prize)) return `${prizeLabel(book.prize, locale)} ${book.year}`;
+  return null;
 }

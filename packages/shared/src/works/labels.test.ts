@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { editionLabel, gameOwnerLabel, readerCountsLabel, readerStatusLabel, summaryPreview } from "./labels.js";
+import { editionLabel, readNextCaption, gameOwnerLabel, readerCountsLabel, readerStatusLabel, summaryPreview } from "./labels.js";
 
 test("reader status reads as words", () => {
   assert.equal(readerStatusLabel(0, "en"), "Wants to read");
@@ -37,4 +37,14 @@ test("reader counts pluralise in Portuguese", () => {
   assert.deepEqual([0, 1, 2, 1000].map((readers) => readerCountsLabel({ readers, finished: 0 }, "pt-PT")), ["Ainda sem leitores", "1 leitor", "2 leitores", "1000 leitores"]);
   assert.equal(readerCountsLabel({ readers: 12, finished: 8 }, "pt-PT"), "12 leitores · 8 lidos");
   assert.equal(readerStatusLabel(0, "pt-PT"), "Quer ler");
+});
+
+test("readNextCaption labels series and prize books", () => {
+  const base = { workId: "w", title: "T", author: "A", coverUrl: null, coverColor: null };
+  assert.equal(readNextCaption({ ...base, series: "The Expanse", position: 3 }, "en"), "Book 3 · The Expanse");
+  assert.equal(readNextCaption({ ...base, series: "The Expanse", position: 3 }, "pt-PT"), "Livro 3 · The Expanse");
+  assert.equal(readNextCaption({ ...base, prize: "booker", year: 2023 }, "en"), "Booker Prize 2023");
+  assert.equal(readNextCaption({ ...base, prize: "booker", year: 2023 }, "pt-PT"), "Prémio Booker 2023");
+  assert.equal(readNextCaption({ ...base, prize: "nope", year: 2023 }, "en"), null);
+  assert.equal(readNextCaption(base, "en"), null);
 });
