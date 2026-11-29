@@ -120,7 +120,7 @@ export function PerCardStyleFields({ draft, canvasColor, onApply, onSaveNow }: {
           <View style={{ transform: [{ rotate: exact ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={20} color={colors.textDim} /></View>
         </Pressable>
         {exact && tab === "look" ? <>
-          <StepperRow label={t("library.textBackdrop")} value={draft.overlayIntensity} range={OVERLAY_INTENSITY_RANGE} unit="%" onChange={(overlayIntensity) => onApply({ overlayIntensity })} />
+          {draft.showTitleAuthor ? <StepperRow label={t("library.textBackdrop")} value={draft.overlayIntensity} range={OVERLAY_INTENSITY_RANGE} unit="%" onChange={(overlayIntensity) => onApply({ overlayIntensity })} /> : null}
           <StepperRow label={t("library.cardOpacity")} value={draft.cardOpacity} range={CARD_OPACITY_RANGE} unit="%" onChange={(cardOpacity) => onApply({ cardOpacity })} />
         </> : null}
         {exact && tab === "text" ? <StepperRow label={t("library.textSize")} value={draft.cardFontSize} range={CARD_FONT_SIZE_RANGE} onChange={(cardFontSize) => onApply({ cardFontSize })} /> : null}

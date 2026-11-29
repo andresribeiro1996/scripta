@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   fill: { height: 6 },
   heightRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.md },
   heightHeading: { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: spacing.xs },
-  textButton: { minHeight: minimumTouchTarget, justifyContent: "center" },
+  textButton: { minWidth: minimumTouchTarget, minHeight: minimumTouchTarget, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
   textButtonLabel: { borderBottomWidth: 1 },
   stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: radii.full, overflow: "hidden" },
   step: { width: minimumTouchTarget, height: minimumTouchTarget, alignItems: "center", justifyContent: "center", flexShrink: 0 },
