@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   details: { alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm },
   avatar: { marginTop: -spacing.xxl, marginBottom: spacing.xs, borderWidth: 2, borderRadius: radii.full, boxShadow: "0 2px 6px rgba(0, 0, 0, 0.12)" },
   badge: { position: "absolute", right: 0, bottom: 0, borderWidth: 1, borderRadius: radii.full },
-  nameRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
+  nameRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs },
   name: { fontWeight: "700", textAlign: "center", flexShrink: 1 },
   caption: { textAlign: "center" },
   action: { padding: spacing.sm },
