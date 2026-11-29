@@ -48,37 +48,37 @@ Alerting → Alert rules → new rule, data source the stack's Prometheus, notif
 
 API down: for 2m, summary "API unreachable"
 
-```
+```promql
 probe_success{instance="https://api.atmyshelf.com/health"} == 0
 ```
 
 Volume over 80%: for 5m, summary "`/data` volume more than 80% full"
 
-```
+```promql
 1 - volume_free_bytes / volume_size_bytes > 0.8
 ```
 
 Slow: for 10m, summary "p95 latency over 1 s"
 
-```
+```promql
 histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
 ```
 
 Errors: for 10m, summary "5xx share over 5%"
 
-```
+```promql
 sum(rate(http_request_duration_seconds_count{status_class="5xx"}[5m])) / sum(rate(http_request_duration_seconds_count[5m])) > 0.05
 ```
 
 Job stale: for 5m, summary "Background job `{{ $labels.job }}` has not succeeded in three intervals"
 
-```
+```promql
 time() - job_last_ok_timestamp_seconds > 3 * clamp_min(job_interval_seconds, 300)
 ```
 
 ISBNdb budget: for 0m, summary "ISBNdb background calls over 90% of today's budget"
 
-```
+```promql
 isbndb_budget_used_today > 0.9 * isbndb_budget_daily
 ```
 
@@ -99,35 +99,73 @@ Dashboards → New → Import, the community "NodeJS Application Dashboard" for 
 
 Engagement comes from per-route request counts, with no extra metric and no user ids. The `route` label is Fastify's route pattern, so it is the registered path (routes are registered with their full path, no plugin prefix) with `:params` kept as written; unmatched requests are `route="unmatched"`.
 
-Build each panel from the weekly count, or `rate()` for a per-day series:
+One panel per feature, from the weekly count of successful requests (use `rate()` instead of `increase()` for a per-day series):
 
+Library:
+
+```promql
+sum(increase(http_request_duration_seconds_count{route=~"/library.*", status_class="2xx"}[7d]))
 ```
+
+Murals:
+
+```promql
 sum(increase(http_request_duration_seconds_count{route=~"/murals.*", status_class="2xx"}[7d]))
 ```
 
-Features and their `route` regex, one panel each:
+Tier lists:
 
-- Library: `route=~"/library.*"`
-- Murals: `route=~"/murals.*"`
-- Tier lists: `route=~"/tierlists.*"`
-- Tournaments: `route=~"/arenas.*"`
-- Quizzes: `route=~"/quizzes.*"`
-- Daily Chapter: `route=~"/daily-chapter.*"`
-- Community: `route=~"/community.*|/top-shelf.*"`
-- Work pages: `route=~"/works.*"`
-- Books and search: `route=~"/books.*|/covers.*"`
+```promql
+sum(increase(http_request_duration_seconds_count{route=~"/tierlists.*", status_class="2xx"}[7d]))
+```
+
+Tournaments:
+
+```promql
+sum(increase(http_request_duration_seconds_count{route=~"/arenas.*", status_class="2xx"}[7d]))
+```
+
+Quizzes:
+
+```promql
+sum(increase(http_request_duration_seconds_count{route=~"/quizzes.*", status_class="2xx"}[7d]))
+```
+
+Daily Chapter:
+
+```promql
+sum(increase(http_request_duration_seconds_count{route=~"/daily-chapter.*", status_class="2xx"}[7d]))
+```
+
+Community:
+
+```promql
+sum(increase(http_request_duration_seconds_count{route=~"/community.*|/top-shelf.*", status_class="2xx"}[7d]))
+```
+
+Work pages:
+
+```promql
+sum(increase(http_request_duration_seconds_count{route=~"/works.*", status_class="2xx"}[7d]))
+```
+
+Books and search:
+
+```promql
+sum(increase(http_request_duration_seconds_count{route=~"/books.*|/covers.*", status_class="2xx"}[7d]))
+```
 
 Sign-ups: `method="POST", route="/auth/signup"`.
 
 Share links turned on, a sum over the POST routes:
 
-```
+```promql
 sum(increase(http_request_duration_seconds_count{method="POST", route=~"/library/share|/murals/:id/share|/community/card/share|/tierlists/:id/open-voting|/quizzes/:id/publish", status_class="2xx"}[7d]))
 ```
 
 Share links opened, a sum over the public GET routes:
 
-```
+```promql
 sum(increase(http_request_duration_seconds_count{method="GET", route=~"/library/shared/:token|/murals/shared/:token|/community/cards/shared/:token|/tierlists/voting/:code|/quizzes/voting/:code", status_class="2xx"}[7d]))
 ```
 
