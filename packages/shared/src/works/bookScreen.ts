@@ -14,7 +14,7 @@ import type { WorkEdition, WorkGameRef, WorkPage, WorkReader } from "./types.js"
 type Book = Record<string, unknown>;
 export type BookScreenTabKey = "about" | "highlights" | "community";
 export type BookScreenMenuKey = "style" | "cover" | "rejectCover" | "replaceCover";
-export type BookScreenReaderRow = { username: string; avatarUrl: string | null; readerGlyph?: IdentityKey; status: string; linksToProfile: boolean };
+export type BookScreenReaderRow = { username: string; avatarUrl: string | null; readerGlyph?: IdentityKey; supporter?: true; status: string; linksToProfile: boolean };
 
 export type BookScreenModel = {
   title: string;
@@ -56,7 +56,7 @@ export function bookMetaLine(work: Pick<WorkPage["work"], "year" | "pages">, loc
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-const readerRow = (reader: WorkReader, locale: Locale): BookScreenReaderRow => ({ username: reader.username, avatarUrl: reader.avatarUrl, readerGlyph: reader.readerGlyph, status: readerStatusLabel(reader.readStatus, locale), linksToProfile: reader.published });
+const readerRow = (reader: WorkReader, locale: Locale): BookScreenReaderRow => ({ username: reader.username, avatarUrl: reader.avatarUrl, readerGlyph: reader.readerGlyph, supporter: reader.supporter, status: readerStatusLabel(reader.readStatus, locale), linksToProfile: reader.published });
 
 function readerGroups({ followed, others }: WorkPage["readers"], locale: Locale) {
   const t = sharedT(locale);

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { activityDay, formatDate, ownedTierlistStatus, parseRankingPreview, relativeTime } from "./helpers.js";
+import { DEFAULT_FEED_SETTINGS, activityDay, formatDate, normalizeFeedSettings, ownedTierlistStatus, parseRankingPreview, relativeTime } from "./helpers.js";
 import { test } from "node:test";
 import { DEFAULT_TIER_PRESET } from "../tierlists/tierlist.js";
 
@@ -193,4 +193,9 @@ test("Portuguese names activity events and content", () => {
   assert.equal(contentDetail(quiz({ questionCount: 1, playCount: 3, playOpen: false }), "pt-PT"), "1 pergunta · 3 partidas · encerrado");
   assert.equal(gameActionLabel(quiz(), "pt-PT"), "Jogar quiz");
   assert.equal(personCaption({ sharedCount: 2 } as SuggestedReader, "pt-PT"), "Partilha 2 livros consigo");
+});
+
+test("supporterMark defaults off and survives normalisation", () => {
+  assert.equal(DEFAULT_FEED_SETTINGS.supporterMark, false);
+  assert.equal(normalizeFeedSettings({ ...DEFAULT_FEED_SETTINGS, supporterMark: true })!.supporterMark, true);
 });
