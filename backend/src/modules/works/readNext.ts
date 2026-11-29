@@ -148,6 +148,7 @@ export function createStaleCache<T>(
           value = build();
           builtAt = opts.now();
         } catch (error) {
+          builtAt = opts.now();
           opts.onError(error);
         } finally {
           pending = false;

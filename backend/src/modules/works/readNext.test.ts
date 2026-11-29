@@ -244,6 +244,12 @@ test("a failed rebuild keeps the stale value and reports through onError", () =>
   queue[0]!();
   assert.equal(errors.length, 1);
   assert.equal(get(), "v1");
+  assert.equal(queue.length, 1);
+  clock = 199;
+  get();
+  assert.equal(queue.length, 1);
+  clock = 200;
+  get();
   assert.equal(queue.length, 2);
 });
 
