@@ -9,6 +9,8 @@ export { booksPlugin as registerBooksModule, enqueueBookCovers } from "./plugin.
 // calls a cover source directly; only the worker that later picks up a
 // queued lookup does that.
 export { peekCachedCoverUrl, peekCachedCoverUrls } from "./publicCoverLookup.js";
+export { isbndbBudgetUsedToday } from "./publicCoverLookup.js";
+export { ISBNDB_DAILY_BUDGET } from "./adapters/isbndb/isbndbBudget.js";
 export type { PeekCachedCoverParams } from "./publicCoverLookup.js";
 export { canonicalWorks, catalogGenres, getRecentAwards, getWorkCast, getWorkCharacters, getWorkPage, matchWorks, resolveWorks } from "./works.js";
 export type { CatalogWorkPage, WorkLookup } from "./works.js";

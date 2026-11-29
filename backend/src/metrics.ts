@@ -1,12 +1,84 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { stat, statfs } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
-import { collectDefaultMetrics, Histogram, Registry } from "prom-client";
+import { collectDefaultMetrics, Gauge, Histogram, Registry } from "prom-client";
 
 export const registry = new Registry();
 
 export interface MetricsOptions {
   token: string;
+  dataDir: string;
+  dbFiles: Record<string, string>;
+  isbndbBudgetUsedToday: () => number;
+  isbndbDailyBudget: number;
 }
+
+let sources: MetricsOptions;
+
+const isMissing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";
+
+async function sizeOf(path: string): Promise<number | null> {
+  try {
+    return (await stat(path)).size;
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
+  }
+}
+
+new Gauge({
+  name: "volume_size_bytes",
+  help: "Size of the filesystem holding the data directory",
+  registers: [registry],
+  async collect() {
+    const fs = await statfs(sources.dataDir);
+    this.set(fs.bsize * fs.blocks);
+  }
+});
+
+new Gauge({
+  name: "volume_free_bytes",
+  help: "Free space on the filesystem holding the data directory",
+  registers: [registry],
+  async collect() {
+    const fs = await statfs(sources.dataDir);
+    this.set(fs.bsize * fs.bavail);
+  }
+});
+
+new Gauge({
+  name: "sqlite_file_bytes",
+  help: "Size of each SQLite database file and its WAL",
+  labelNames: ["db", "file"],
+  registers: [registry],
+  async collect() {
+    this.reset();
+    for (const [db, path] of Object.entries(sources.dbFiles)) {
+      const main = await sizeOf(path);
+      if (main === null) continue;
+      this.set({ db, file: "main" }, main);
+      this.set({ db, file: "wal" }, (await sizeOf(`${path}-wal`)) ?? 0);
+    }
+  }
+});
+
+new Gauge({
+  name: "isbndb_budget_used_today",
+  help: "ISBNdb non-search calls spent today (UTC)",
+  registers: [registry],
+  collect() {
+    this.set(sources.isbndbBudgetUsedToday());
+  }
+});
+
+new Gauge({
+  name: "isbndb_budget_daily",
+  help: "ISBNdb daily budget of non-search calls",
+  registers: [registry],
+  collect() {
+    this.set(sources.isbndbDailyBudget);
+  }
+});
 
 const requestDuration = new Histogram({
   name: "http_request_duration_seconds",
@@ -22,6 +94,7 @@ const sha256 = (value: string) => createHash("sha256").update(value).digest();
 
 export function registerMetrics(app: FastifyInstance, options: MetricsOptions) {
   if (options.token === "") return;
+  sources = options;
   if (!defaultsStarted) {
     defaultsStarted = true;
     collectDefaultMetrics({ register: registry });
