@@ -59,6 +59,21 @@ export const WORK_CARDS_SQL = `
   LEFT JOIN cover_images ci ON ci.id = b.cover_image_id
   WHERE w.id IN (SELECT value FROM json_each(?))
 `;
+export const AWARD_WINNERS_SQL = `
+  SELECT COALESCE(w.merged_into, a.work_id) AS work_id, a.prize, a.year
+  FROM work_awards a LEFT JOIN works w ON w.id = a.work_id
+  WHERE a.won = 1
+  ORDER BY a.year DESC, a.prize
+`;
+export const RATED_WORKS_SQL = `
+  SELECT work_id, rating, rating_count FROM (
+    SELECT COALESCE(w.merged_into, b.work_id) AS work_id, b.rating, b.rating_count,
+      ROW_NUMBER() OVER (PARTITION BY COALESCE(w.merged_into, b.work_id) ORDER BY b.rating_count DESC, b.created_at, b.rowid) AS rn
+    FROM books b JOIN works w ON w.id = b.work_id
+    WHERE b.rating_count >= ? AND b.rating IS NOT NULL
+  ) WHERE rn = 1
+  ORDER BY work_id
+`;
 export const WORK_LOOKUP_SQL = `
   SELECT id FROM books
   WHERE ol_work_key IS NULL AND isbn IS NOT NULL AND details_status IS NOT NULL
@@ -551,6 +566,8 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
   const seriesWorkIdsStmt = db.prepare(SERIES_WORK_IDS_SQL);
   const authorWorksStmt = db.prepare(AUTHOR_WORKS_SQL);
   const workCardsStmt = db.prepare(WORK_CARDS_SQL);
+  const awardWinnersStmt = db.prepare(AWARD_WINNERS_SQL);
+  const ratedWorksStmt = db.prepare(RATED_WORKS_SQL);
   const seriesMembersStmt = db.prepare(`SELECT work_id, name_key, position, source FROM work_series WHERE name_key IN (SELECT value FROM json_each(?)) ORDER BY rowid`);
   const searchCollectionsStmt = db.prepare(`
     SELECT hits.book_id AS book_id, hits.name AS name, (
@@ -1367,6 +1384,14 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
 
     workCards(workIds) {
       return workIds.length === 0 ? [] : (workCardsStmt.all(JSON.stringify(workIds)) as ReturnType<BooksRepository["workCards"]>);
+    },
+
+    awardWinners() {
+      return awardWinnersStmt.all() as ReturnType<BooksRepository["awardWinners"]>;
+    },
+
+    ratedWorks(minCount) {
+      return ratedWorksStmt.all(minCount) as ReturnType<BooksRepository["ratedWorks"]>;
     },
 
     castRows(id) {

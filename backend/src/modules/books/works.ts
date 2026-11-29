@@ -1,4 +1,4 @@
-import { PRIZES, isPrizeKey, knownAwards, normalizeBookGenres, workGenres, type AwardAnnouncement, type AwardWinner, type ReadNextBook, type WorkAward, type WorkCast, type WorkGenres } from "@scripta/shared";
+import { PRIZES, isPrizeKey, knownAwards, normalizeBookGenres, validBookRating, workGenres, type AwardAnnouncement, type AwardWinner, type PrizeKey, type ReadNextBook, type WorkAward, type WorkCast, type WorkGenres } from "@scripta/shared";
 import { findOrCreateBook } from "./domain/findOrCreate.js";
 import { searchTokens, WORK_SCAN_LIMIT, type BookLookup } from "./domain/normalize.js";
 import type { SeriesEntry } from "./domain/series.js";
@@ -136,6 +136,32 @@ export function readNextCardsWith(books: BooksRepository, coverUrl: (imageId: st
 
 export function readNextCards(workIds: string[]): Map<string, ReadNextBook> {
   return readNextCardsWith(booksRepository(), (imageId) => coverUrlFor(imageId, "file"), workIds);
+}
+
+export function awardWinnersWith(books: BooksRepository): Array<{ workId: string; prize: PrizeKey; year: number }> {
+  const seen = new Set<string>();
+  return books.awardWinners().flatMap((row) => {
+    if (!isPrizeKey(row.prize) || PRIZES[row.prize].honours !== "work" || seen.has(row.work_id)) return [];
+    seen.add(row.work_id);
+    return [{ workId: row.work_id, prize: row.prize, year: row.year }];
+  });
+}
+
+export function awardWinners(): Array<{ workId: string; prize: PrizeKey; year: number }> {
+  return awardWinnersWith(booksRepository());
+}
+
+export function ratedGenreWorksWith(books: BooksRepository): Array<{ workId: string; genres: string[]; ratingCount: number }> {
+  const rated = books.ratedWorks(50).filter((row) => (validBookRating(row.rating) ?? 0) >= 3.8);
+  const genres = catalogGenresWith(books, rated.map((row) => row.work_id));
+  return rated.flatMap((row) => {
+    const own = genres.get(row.work_id)?.genres ?? [];
+    return own.length === 0 ? [] : [{ workId: row.work_id, genres: own, ratingCount: row.rating_count }];
+  });
+}
+
+export function ratedGenreWorks(): Array<{ workId: string; genres: string[]; ratingCount: number }> {
+  return ratedGenreWorksWith(booksRepository());
 }
 
 export function getWorkCast(id: string): WorkCast | undefined {

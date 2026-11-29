@@ -16,7 +16,7 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { applyBooksMigrations } = await import("./adapters/sqlite/connection.js");
 const { createSqliteBooksRepository } = await import("./adapters/sqlite/sqliteBooksRepository.js");
-const { resolveWorksWith, canonicalWorksWith, getWorkPageWith, getRecentAwardsWith, ANNOUNCE_DAYS, matchWorksWith, catalogGenresWith, seriesOfWorksWith } = await import("./works.js");
+const { resolveWorksWith, canonicalWorksWith, getWorkPageWith, getRecentAwardsWith, ANNOUNCE_DAYS, matchWorksWith, catalogGenresWith, seriesOfWorksWith, awardWinnersWith, ratedGenreWorksWith } = await import("./works.js");
 const { summaryHashOf } = await import("./domain/synopsis.js");
 
 function freshRepo() {
@@ -339,4 +339,35 @@ test("seriesOfWorks keeps whole-number positions on canonical members", () => {
     { workId: a, name: "Saga", members: [{ workId: a, position: 1 }, { workId: b, position: 2 }] },
     { workId: b, name: "Saga", members: [{ workId: a, position: 1 }, { workId: b, position: 2 }] }
   ]);
+});
+
+test("awardWinners drops author prizes and unknown keys", () => {
+  const { repo } = freshRepo();
+  const work = repo.createBook({ title: "Winner", author: "A Writer", isbn: "9780000000161" }, ["isbn:9780000000161"], "2026-10-01T00:00:00.000Z").work_id!;
+  for (const prize of ["nobel-literature", "camoes", "booker", "made-up"]) repo.addWorkAward(awardOf(work, prize, 2020, true), "2026-10-01T00:00:00.000Z");
+  assert.deepEqual(awardWinnersWith(repo), [{ workId: work, prize: "booker", year: 2020 }]);
+});
+
+test("awardWinners keeps the newest win per work", () => {
+  const { repo } = freshRepo();
+  const work = repo.createBook({ title: "Winner", author: "A Writer", isbn: "9780000000162" }, ["isbn:9780000000162"], "2026-10-01T00:00:00.000Z").work_id!;
+  repo.addWorkAward(awardOf(work, "booker", 2018, true), "2026-10-01T00:00:00.000Z");
+  repo.addWorkAward(awardOf(work, "hugo-novel", 2020, true), "2026-10-01T00:00:00.000Z");
+  assert.deepEqual(awardWinnersWith(repo), [{ workId: work, prize: "hugo-novel", year: 2020 }]);
+});
+
+test("ratedGenreWorks keeps works whose most-rated edition clears 3.8 and 50", () => {
+  const { db, repo } = freshRepo();
+  const edition = (title: string, isbn: string, rating: number, count: number, genres: string[], possible = false) => {
+    const book = repo.createBook({ title, author: "A Writer", isbn }, [`isbn:${isbn}`], "2026-10-01T00:00:00.000Z");
+    db.prepare("UPDATE books SET rating = ?, rating_count = ?, genres = ?, genres_source = ?, genres_confidence = ? WHERE id = ?").run(rating, count, JSON.stringify(genres), possible ? "jev" : null, possible ? 0.5 : null, book.id);
+    return book;
+  };
+  const a = edition("A", "9780000000171", 4.2, 60, ["Science Fiction"]);
+  const second = edition("A", "9780000000172", 3, 5, ["Science Fiction"]);
+  db.prepare("UPDATE books SET work_id = ? WHERE id = ?").run(a.work_id, second.id);
+  edition("B", "9780000000173", 4.9, 10, ["Science Fiction"]);
+  edition("C", "9780000000174", 3.5, 400, ["Science Fiction"]);
+  edition("D", "9780000000175", 4, 80, ["Biography & Memoir"], true);
+  assert.deepEqual(ratedGenreWorksWith(repo), [{ workId: a.work_id, genres: ["Science Fiction"], ratingCount: 60 }]);
 });

@@ -15,7 +15,7 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { applyBooksMigrations, openBooksDb, UNKEYED_ORIGINALS_SQL } = await import("./connection.js");
 const { findOrCreateBook } = await import("../../domain/findOrCreate.js");
-const { createSqliteBooksRepository, ORIGINAL_CLAIMS_SQL, ORIGINAL_KEYS_OF_WHOLE_SQL, UNCHECKED_COVERS_SQL, UPGRADE_WANTED_SQL, UNCHECKED_DETAILS_SQL, HELD_BNP_DETAILS_SQL, WORK_LOOKUP_SQL, EDITION_YEAR_SQL, AUTHOR_WORKS_SQL, WORK_CARDS_SQL, SERIES_WORK_IDS_SQL } = await import("./sqliteBooksRepository.js");
+const { createSqliteBooksRepository, ORIGINAL_CLAIMS_SQL, ORIGINAL_KEYS_OF_WHOLE_SQL, UNCHECKED_COVERS_SQL, UPGRADE_WANTED_SQL, UNCHECKED_DETAILS_SQL, HELD_BNP_DETAILS_SQL, WORK_LOOKUP_SQL, EDITION_YEAR_SQL, AUTHOR_WORKS_SQL, WORK_CARDS_SQL, SERIES_WORK_IDS_SQL, AWARD_WINNERS_SQL, RATED_WORKS_SQL } = await import("./sqliteBooksRepository.js");
 const { WorkMergeError } = await import("../../domain/errors.js");
 const { summaryHashOf } = await import("../../domain/synopsis.js");
 const { authorPattern, originalKey, originalWholeKey, seriesLikeOriginals } = await import("../../domain/translation.js");
@@ -3423,4 +3423,46 @@ test("seriesMembers takes each member's best series and position", () => {
   assert.deepEqual(repo.seriesMembers("the expanse"), [{ workId: x.work_id, position: "3" }]);
   assert.deepEqual(repo.seriesMembers("nothing"), []);
   assert.deepEqual(repo.seriesOf([x.work_id!, y.work_id!]).get(x.work_id!), { name: "The Expanse", nameKey: "the expanse", position: "3" });
+});
+
+test("awardWinners lists canonical winners newest first", () => {
+  const { repo } = freshRepo();
+  const make = (title: string, isbn: string) => repo.createBook({ title, author: "A Writer", isbn }, [`isbn:${isbn}`], NOW).work_id!;
+  const [nominee, alias, target, other] = [make("Nominee", "9780000000141"), make("Alias", "9780000000142"), make("Target", "9780000000143"), make("Other", "9780000000144")];
+  repo.addWorkAward(award(nominee, "booker", 2020, false), NOW);
+  repo.addWorkAward(award(alias, "booker", 2019, true), NOW);
+  repo.addWorkAward(award(other, "hugo-novel", 2021, true), NOW);
+  repo.addWorkAward(award(other, "booker", 2021, true), NOW);
+  repo.mergeWorks(alias, target);
+  assert.deepEqual(repo.awardWinners().map((row) => ({ ...row })), [
+    { work_id: other, prize: "booker", year: 2021 },
+    { work_id: other, prize: "hugo-novel", year: 2021 },
+    { work_id: target, prize: "booker", year: 2019 }
+  ]);
+});
+
+test("ratedWorks returns each canonical work's most-rated edition at or above the count", () => {
+  const { db, repo } = freshRepo();
+  const rated = (work: { id: string }, rating: number, count: number) => db.prepare("UPDATE books SET rating = ?, rating_count = ? WHERE id = ?").run(rating, count, work.id);
+  const first = repo.createBook({ title: "A", author: "X Y", isbn: "9780000000151" }, ["isbn:9780000000151"], NOW);
+  const second = repo.createBook({ title: "A", author: "X Y", isbn: "9780000000152" }, ["isbn:9780000000152"], NOW);
+  db.prepare("UPDATE books SET work_id = ? WHERE id = ?").run(first.work_id, second.id);
+  const small = repo.createBook({ title: "B", author: "X Y", isbn: "9780000000153" }, ["isbn:9780000000153"], NOW);
+  const alias = repo.createBook({ title: "C", author: "X Y", isbn: "9780000000154" }, ["isbn:9780000000154"], NOW);
+  rated(first, 3, 5);
+  rated(second, 4.2, 60);
+  rated(small, 4.9, 10);
+  rated(alias, 4, 80);
+  repo.mergeWorks(alias.work_id!, first.work_id!);
+  assert.deepEqual(repo.ratedWorks(50).map((row) => ({ ...row })), [{ work_id: first.work_id, rating: 4, rating_count: 80 }]);
+  assert.deepEqual(repo.ratedWorks(10).map((row) => ({ ...row })).sort((a, b) => a.rating_count - b.rating_count), [
+    { work_id: small.work_id, rating: 4.9, rating_count: 10 },
+    { work_id: first.work_id, rating: 4, rating_count: 80 }
+  ]);
+});
+
+test("winner and rated-work statements keep their planned shape", () => {
+  const { db } = freshRepo();
+  assert.equal(planOf(db, AWARD_WINNERS_SQL), "SCAN a USING INDEX idx_work_awards_recent | SEARCH w USING INDEX sqlite_autoindex_works_1 (id=?) LEFT-JOIN | USE TEMP B-TREE FOR LAST TERM OF ORDER BY");
+  assert.equal(planOf(db, RATED_WORKS_SQL, 50), "CO-ROUTINE (subquery-1) | CO-ROUTINE (subquery-3) | SCAN b | SEARCH w USING INDEX sqlite_autoindex_works_1 (id=?) | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-3) | SCAN (subquery-1) | USE TEMP B-TREE FOR ORDER BY");
 });
