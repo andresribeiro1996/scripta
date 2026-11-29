@@ -2,8 +2,8 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { MuralBlock } from "@scripta/shared";
-import { changeBlockLayout, layoutStepBlocked, muralCanvasHeight, muralDragCell, muralDragPosition, muralPreviewScale } from "./layout.js";
+import { GRID_COLUMNS, type MuralBlock } from "@scripta/shared";
+import { changeBlockLayout, layoutStepBlocked, muralCanvasHeight, muralDragCell, muralDragPosition, muralPreviewScale, WIDTH_PRESETS, widthPresetPatch } from "./layout.js";
 
 const blocks: MuralBlock[] = [
   { id: "a", type: "text", heading: "A", body: "", layout: { x: 0, y: 0, w: 4, h: 2 } },
@@ -100,4 +100,27 @@ test("height can shrink and grow again after compaction moves the next blocks up
   assert.equal(layoutStepBlocked(shrunk, "a", { h: 4 }), null);
   assert.deepEqual(changeBlockLayout(shrunk, "a", { h: 4 }), original);
   assert.deepEqual(original, before);
+});
+
+test("a width preset keeps x when it fits", () => {
+  assert.deepEqual(widthPresetPatch({ x: 2, y: 0, w: 4, h: 3 }, 6), { x: 2, w: 6 });
+});
+
+test("a width preset slides left at the edge", () => {
+  assert.deepEqual(widthPresetPatch({ x: 8, y: 0, w: 4, h: 3 }, 6), { x: 6, w: 6 });
+  assert.deepEqual(widthPresetPatch({ x: 6, y: 0, w: 6, h: 3 }, GRID_COLUMNS), { x: 0, w: GRID_COLUMNS });
+});
+
+test("a full-width preset pushes a same-row neighbour below", () => {
+  const row: MuralBlock[] = [
+    { id: "a", type: "text", heading: "A", body: "", layout: { x: 0, y: 0, w: 6, h: 3 } },
+    { id: "b", type: "text", heading: "B", body: "", layout: { x: 6, y: 0, w: 6, h: 3 } },
+  ];
+  const result = changeBlockLayout(row, "a", widthPresetPatch(row[0]!.layout, GRID_COLUMNS));
+  assert.deepEqual(result.find((block) => block.id === "a")!.layout, { x: 0, y: 0, w: GRID_COLUMNS, h: 3 });
+  assert.ok(result.find((block) => block.id === "b")!.layout.y >= 3);
+});
+
+test("width presets are quarter, third, half, two thirds and full", () => {
+  assert.deepEqual(WIDTH_PRESETS.map((preset) => preset.w), [3, 4, 6, 8, GRID_COLUMNS]);
 });

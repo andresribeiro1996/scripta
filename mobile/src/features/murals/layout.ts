@@ -23,6 +23,18 @@ export function muralPreviewScale(width: number, canvasWidth: number): number {
   return width > 0 && canvasWidth > 0 ? width / canvasWidth : 0;
 }
 
+export const WIDTH_PRESETS: readonly { key: "quarter" | "third" | "half" | "twoThirds" | "full"; w: number }[] = [
+  { key: "quarter", w: 3 },
+  { key: "third", w: 4 },
+  { key: "half", w: 6 },
+  { key: "twoThirds", w: 8 },
+  { key: "full", w: GRID_COLUMNS },
+];
+
+export function widthPresetPatch(layout: BlockLayout, w: number): Pick<BlockLayout, "x" | "w"> {
+  return { x: Math.min(layout.x, GRID_COLUMNS - w), w };
+}
+
 export function changeBlockLayout(blocks: MuralBlock[], blockId: string, patch: Partial<BlockLayout>): MuralBlock[] {
   const block = blocks.find((item) => item.id === blockId);
   if (!block) return blocks;
