@@ -54,7 +54,7 @@ Signed-in only (both entry points sit behind auth). One report row:
 | `user_id`, `username`, `email` | server, from `request.user` at submit | a snapshot — the inbox never joins across modules. `username` may be null; the inbox and email then show the email |
 | `message` | tester | trimmed, 1–4000 characters, required |
 | `platform` | client | `"android" \| "ios" \| "web"`, validated |
-| `os` | client | mobile: `${Platform.OS} ${Platform.Version}`; web: `navigator.userAgent` |
+| `os` | client | mobile: `Android <Platform.constants.Release>` or `iOS <Platform.Version>`; web: `navigator.userAgent` |
 | `runtime_version` | client | mobile: `Updates.runtimeVersion` (the fingerprint, which names the native build); web: null |
 | `update_id` | client | mobile: `Updates.updateId`, but null when `Updates.isEmbeddedLaunch` or in Expo Go / dev — null means "the bundle built into the app"; web: null |
 | `web_commit` | client | web: the commit baked into the bundle at build time (below); mobile: null. Taken from the bundle, not the server, because an open tab keeps running old code across a deploy |
@@ -134,7 +134,7 @@ Routes (all `preHandler: authGuard`):
 ### Web
 
 - **Entry:** in `frontend/src/pages/SettingsPage.tsx`, a new `SettingGroup` placed just before `DeleteAccountSection` (the danger zone stays last), with one `SettingRow` "Report a bug" / "Something broken? Tell us." and a `BUTTON_SECONDARY` "Report" that opens a `Sheet` (`components/Sheet.tsx`).
-- **Sheet:** the same form as mobile — a `textarea` with `FIELD_CLASS` (`components/page/buttonClasses.ts:9`), a hidden `<input type="file" accept="image/*">` behind an "Add screenshot" button (the avatar row's pattern, `SettingsPage.tsx:84-96`), a preview with Remove, an "Also sent: your browser and device type, and the site version" line, and Send. Platform `web`, `os` = `navigator.userAgent`, `webCommit` = the baked-in commit. Posts `FormData` through `apiFetch`. Same success/failure rules as mobile: close only on 201, keep the draft on failure.
+- **Sheet:** the same form as mobile — a `textarea` with `FIELD_CLASS` (`components/page/buttonClasses.ts:9`), a hidden `<input type="file" accept="image/jpeg,image/png,image/webp">` (this repo's sharp build can't decode HEIC) behind an "Add screenshot" button (the avatar row's pattern, `SettingsPage.tsx:84-96`), a preview with Remove, an "Also sent: your browser and device type, and the site version" line, and Send. Platform `web`, `os` = `navigator.userAgent`, `webCommit` = the baked-in commit. Posts `FormData` through `apiFetch`. Same success/failure rules as mobile: close only on 201, keep the draft on failure.
 - **Build commit:** `frontend/vite.config.ts` gains a `define` that bakes `process.env.CF_PAGES_COMMIT_SHA` (set by Cloudflare Pages during its build) into the bundle; it is empty in local builds and the report sends null.
 - **Strings:** en and pt-PT in `frontend/src/i18n/messages/*/settings.ts`.
 - **Admin page:** `/admin/reports`, "Bug reports" tab appended to the admin area in `frontend/src/lib/areas.ts:53-59`, route beside the others in `App.tsx:102-105`. Shaped like `AdminTranslationsPage.tsx`: the `["books-admin"]` `fetchIsAdmin` guard (`NotFoundPage` for non-admins), `<Page width="wide" title="Admin" tabs={area("admin").tabs}>`, `EmptyState` when there are none, English-only like the other admin pages.
@@ -150,10 +150,10 @@ Add a "Bug reports" section to `PrivacyPage.tsx` and bump its date: when you sen
 ### Deploy
 
 1. Create an R2 bucket for reports (e.g. `atmyshelf-reports`) with public access off and no custom domain. Check that the R2 API token behind `R2_ACCESS_KEY_ID` can read and write it (if the token is scoped to named buckets, add this one).
-2. Set `R2_REPORTS_BUCKET` on Railway **before** the deploy — startup validation will refuse to boot without it. Add `R2_REPORTS_BUCKET: preserve()` to `.railway/railway.ts`.
+2. Set `R2_REPORTS_BUCKET` on Railway **before the branch merges** — any later Deploy run ships it, and startup validation refuses to boot without it (or when it names the images or backups bucket). Add `R2_REPORTS_BUCKET: preserve()` to `.railway/railway.ts`.
 3. Add a `/data/reports.sqlite` block to `backend/litestream.yml`.
 4. `backend/.env.example` and `backend/README.md` document `R2_REPORTS_BUCKET` and `REPORTS_DB_PATH`.
-5. After the first web deploy, send a test report from the site and confirm the inbox shows a web commit. If it is empty, `CF_PAGES_COMMIT_SHA` isn't reaching the Pages build — check the Pages build settings.
+5. After the first web deploy, send a test report with a screenshot from the site, open it in the inbox (proves the bucket and the token's access), and confirm it shows a web commit. If it is empty, `CF_PAGES_COMMIT_SHA` isn't reaching the Pages build — check the Pages build settings.
 6. Mobile ships by OTA after the backend is live. Confirm the fingerprint is unchanged before publishing. Old app builds simply don't show the row.
 
 ### Testing
