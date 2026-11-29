@@ -24,3 +24,10 @@ test("the voided job revokes every token Play returns, looking back 30 days", as
 test("PlayApiError carries the status", () => {
   assert.equal(new PlayApiError(503).status, 503);
 });
+
+test("a failed token fetch becomes a 503 PlayApiError keeping the cause", async () => {
+  const cause = new Error("invalid_grant");
+  const { createPlayClient } = await import("./play.js");
+  const client = createPlayClient("{}", "com.example", { getAccessToken: async () => { throw cause; } });
+  await assert.rejects(client.getPurchase("support_eur_5", "tok"), (error: unknown) => error instanceof PlayApiError && error.status === 503 && error.cause === cause);
+});

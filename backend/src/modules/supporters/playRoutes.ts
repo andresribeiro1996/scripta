@@ -8,9 +8,11 @@ import type { SupportersService } from "./service.js";
 
 const bodySchema = z.object({ productId: z.string().min(1).max(128), purchaseToken: z.string().min(1).max(4096) });
 
+const REJECTED_STATUSES: ReadonlySet<number> = new Set([400, 404, 410]);
+
 function isTransient(error: unknown): boolean {
   return (
-    (error instanceof PlayApiError && error.status >= 500) ||
+    error instanceof PlayApiError ||
     error instanceof TypeError ||
     (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError"))
   );
@@ -38,7 +40,7 @@ export function buildPlayRoutes({ service, play }: PlayRoutesDeps) {
         try {
           purchase = await play.getPurchase(productId, purchaseToken);
         } catch (error) {
-          if (error instanceof PlayApiError && error.status < 500) return reply.code(409).send({ error: t(locale, "supporters.playNotCompleted") });
+          if (error instanceof PlayApiError && REJECTED_STATUSES.has(error.status)) return reply.code(409).send({ error: t(locale, "supporters.playNotCompleted") });
           if (isTransient(error)) {
             request.log.error({ err: error }, "[supporters] Play purchase lookup failed");
             return reply.code(502).send({ error: t(locale, "supporters.playUnavailable") });
@@ -53,7 +55,7 @@ export function buildPlayRoutes({ service, play }: PlayRoutesDeps) {
           try {
             await play.consume(productId, purchaseToken);
           } catch (error) {
-            if (!isTransient(error) && !(error instanceof PlayApiError)) throw error;
+            if (!isTransient(error)) throw error;
             request.log.error({ err: error }, "[supporters] Play consume failed");
             return reply.code(502).send({ error: t(locale, "supporters.playUnavailable") });
           }

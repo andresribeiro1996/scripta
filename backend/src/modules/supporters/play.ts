@@ -8,8 +8,8 @@ const TIMEOUT_MS = 10_000;
 export const VOIDED_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
 
 export class PlayApiError extends Error {
-  constructor(readonly status: number) {
-    super(`Google Play API answered ${status}`);
+  constructor(readonly status: number, options?: ErrorOptions) {
+    super(`Google Play API answered ${status}`, options);
   }
 }
 
@@ -37,13 +37,25 @@ const voidedSchema = z.object({
   voidedPurchases: z.array(z.object({ purchaseToken: z.string() })).optional()
 });
 
-export function createPlayClient(credentialsJson: string, packageName: string): PlayClient {
+function jwtFor(credentialsJson: string): JWT {
   const credentials = credentialsSchema.parse(JSON.parse(credentialsJson));
-  const auth = new JWT({ email: credentials.client_email, key: credentials.private_key, scopes: [SCOPE] });
+  return new JWT({ email: credentials.client_email, key: credentials.private_key, scopes: [SCOPE] });
+}
+
+export function createPlayClient(
+  credentialsJson: string,
+  packageName: string,
+  auth: Pick<JWT, "getAccessToken"> = jwtFor(credentialsJson)
+): PlayClient {
   const app = `${BASE}/${encodeURIComponent(packageName)}`;
 
   async function call(url: string, method: "GET" | "POST"): Promise<unknown> {
-    const { token } = await auth.getAccessToken();
+    let token: string | null | undefined;
+    try {
+      ({ token } = await auth.getAccessToken());
+    } catch (error) {
+      throw new PlayApiError(503, { cause: error });
+    }
     const response = await fetch(url, {
       method,
       headers: { authorization: `Bearer ${token}` },

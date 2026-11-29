@@ -101,6 +101,19 @@ test("a 4xx from Play is a 409", async () => {
   assert.equal(giftCount(), 0);
 });
 
+test("a 404 from Play is a 409", async () => {
+  const { post } = await setup({ getFails: new PlayApiError(404) });
+  assert.equal((await post()).statusCode, 409);
+});
+
+test("auth and quota failures from Play are 502, never a final refusal", async () => {
+  for (const status of [401, 403, 429]) {
+    const { post, giftCount } = await setup({ getFails: new PlayApiError(status) });
+    assert.equal((await post()).statusCode, 502);
+    assert.equal(giftCount(), 0);
+  }
+});
+
 test("a 5xx or network failure from Play is a 502", async () => {
   for (const getFails of [new PlayApiError(503), new TypeError("fetch failed"), new DOMException("timed out", "TimeoutError")]) {
     const { post, giftCount } = await setup({ getFails });
