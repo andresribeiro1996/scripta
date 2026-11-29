@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   track: { width: TRACK_WIDTH, height: 6, borderRadius: radii.full, overflow: "hidden" },
   fill: { height: 6 },
   heightRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.md },
-  heightHeading: { flex: 1, gap: spacing.xs },
+  heightHeading: { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: spacing.xs },
   textButton: { minHeight: minimumTouchTarget, justifyContent: "center" },
   textButtonLabel: { borderBottomWidth: 1 },
   stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: radii.full, overflow: "hidden" },

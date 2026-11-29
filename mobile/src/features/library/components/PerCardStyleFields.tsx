@@ -56,7 +56,7 @@ export function PerCardStyleFields({ draft, canvasColor, onApply, onSaveNow }: {
   return (
     <View style={styles.body}>
       <Segmented
-        accessibilityLabel={t("library.style")}
+        accessibilityLabel={t("shell.cardStyle")}
         options={[{ value: "look", label: t("library.tabLook") }, { value: "text", label: t("library.sectionText") }, { value: "frame", label: t("library.sectionFrame") }]}
         value={tab}
         onChange={chooseTab}
