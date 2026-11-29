@@ -245,10 +245,11 @@
 - Modify: `frontend/src/App.tsx`
 - Test: `frontend/scripts/test-admin-reports.mts`
 - Modify: `frontend/scripts/test-areas.mts`
+- Modify: `frontend/scripts/test-page-frame.mts`
 
 **Interfaces:**
 - Consumes: Task 5 `fetchReports`, `setReportDone`, `fetchReportScreenshot`; Task 1 `BugReport`, `reportBuildLine`, `reportSender`; `fetchIsAdmin` (`api/books.ts:13`).
-- Produces: `BugReportList({ reports, onSetDone, loadScreenshot }: { reports: BugReport[]; onSetDone: (id: string, done: boolean) => Promise<void>; loadScreenshot: (id: string) => Promise<Blob> })`; `replaceReport(reports: BugReport[], updated: BugReport): BugReport[]` (exported from `BugReportList.tsx`, used by the page's `setQueryData`); route `/admin/reports`; admin tab `{ label: "Bug reports", to: "/admin/reports" }` appended last in `areas.ts:57-59`.
+- Produces: `BugReportList({ reports, onSetDone, loadScreenshot }: { reports: BugReport[]; onSetDone: (id: string, done: boolean) => Promise<void>; loadScreenshot: (id: string) => Promise<Blob> })`; `replaceReport(reports: BugReport[], updated: BugReport): BugReport[]` (exported from `BugReportList.tsx`, used by the page's `setQueryData`); route `/admin/reports`; admin tab `{ label: "Bugs", to: "/admin/reports" }` appended last (short label: the Admin row must fit 328px, as `test-page-frame.mts` enforces) in `areas.ts:57-59`.
 
 - [ ] **Step 1: Write the failing tests** in `test-admin-reports.mts` (pattern of `test-admin-translations.mts`):
   - With one open and one done report: html contains `Open (1)` and `Done (1)`, the open one listed first; each row shows `@username`, the email as a `mailto:` link with `subject=Your%20Atmyshelf%20bug%20report`, the `reportBuildLine`, and the message; one `>Mark done<` and one `>Reopen<`.
