@@ -1,4 +1,4 @@
-import { amountForPlayProduct } from "@scripta/shared/supporters";
+import { amountForPlayProduct, PLAY_PRODUCTS } from "@scripta/shared/supporters";
 import { isExpoGo } from "../../core/expoGo";
 import type { PlayProduct } from "./supportModel";
 
@@ -10,10 +10,10 @@ export interface PlayPurchase {
 export interface Billing {
   products(): Promise<PlayProduct[]>;
   buy(productId: string, accountId: string): Promise<PlayPurchase | null>;
-  unfinished(): Promise<PlayPurchase[]>;
+  unfinished(accountId: string): Promise<PlayPurchase[]>;
 }
 
-const PRODUCT_IDS = ["support_eur_3", "support_eur_5", "support_eur_10"];
+const PRODUCT_IDS = Object.values(PLAY_PRODUCTS);
 
 async function createBilling(): Promise<Billing> {
   const iap = await import("expo-iap");
@@ -42,11 +42,11 @@ async function createBilling(): Promise<Billing> {
         throw error;
       }
     },
-    async unfinished() {
+    async unfinished(accountId) {
       await connect();
       const purchases = await iap.getAvailablePurchases();
       return purchases.flatMap((purchase) =>
-        purchase.purchaseState === "purchased" && amountForPlayProduct(purchase.productId) !== null && purchase.purchaseToken
+        purchase.purchaseState === "purchased" && "obfuscatedAccountIdAndroid" in purchase && purchase.obfuscatedAccountIdAndroid === accountId && amountForPlayProduct(purchase.productId) !== null && purchase.purchaseToken
           ? [{ productId: purchase.productId, purchaseToken: purchase.purchaseToken }]
           : [],
       );

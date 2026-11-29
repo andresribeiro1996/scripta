@@ -16,3 +16,16 @@ export function supportButtons(products: PlayProduct[]): Array<{ amount: Support
 export function shouldRetry(error: unknown): boolean {
   return error instanceof TypeError || (error instanceof ApiError && error.status === 502);
 }
+
+export async function submitUnfinished<T>(purchases: T[], submit: (purchase: T) => Promise<unknown>, cancelled: () => boolean): Promise<void> {
+  let final: { error: unknown } | null = null;
+  for (const purchase of purchases) {
+    if (cancelled()) return;
+    try {
+      await submit(purchase);
+    } catch (error) {
+      if (!shouldRetry(error)) final ??= { error };
+    }
+  }
+  if (final) throw final.error;
+}
