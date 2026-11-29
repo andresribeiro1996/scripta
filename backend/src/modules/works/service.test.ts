@@ -316,3 +316,29 @@ test("merged library work ids still exclude their canonical work", () => {
   const [section] = service.readNext("u").sections;
   assert.deepEqual(section!.books.map((book) => book.workId), ["p2"]);
 });
+
+test("cached winners that were merged since are canonicalized, and dropped when the reader owns the canonical work", () => {
+  const aliases = new Map([["stale-owned", "own"], ["stale-free", "free"]]);
+  const service = createWorksService(deps({
+    readerRows: () => [{ workId: "own", author: "A", readStatus: 0, rating: null }],
+    canonicalWorks: (ids) => new Map(ids.map((id) => [id, aliases.get(id) ?? id])),
+    readNextGlobals: () => ({
+      winners: [{ workId: "stale-owned", prize: "booker", year: 2020 }, { workId: "stale-free", prize: "booker", year: 2019 }],
+      genreRanking: new Map()
+    }),
+    readNextCards: (ids) => new Map(ids.map((id) => [id, card(id)]))
+  }));
+  const [section] = service.readNext("u").sections;
+  assert.deepEqual(section!.books.map((book) => book.workId), ["free"]);
+});
+
+test("a genre pick whose canonical id repeats an earlier row is dropped", () => {
+  const aliases = new Map([["g-stale", "p1"]]);
+  const service = createWorksService(deps({
+    canonicalWorks: (ids) => new Map(ids.map((id) => [id, aliases.get(id) ?? id])),
+    readNextGlobals: () => ({ winners: [{ workId: "p1", prize: "booker", year: 2020 }], genreRanking: new Map([["Fantasy", ["g-stale", "g2"]]]) }),
+    readNextCards: (ids) => new Map(ids.map((id) => [id, card(id)]))
+  }));
+  const sections = service.readNext("u").sections;
+  assert.deepEqual(sections.map((section) => [section.kind, section.books.map((book) => book.workId)]), [["prizes", ["p1"]], ["genre", ["g2"]]]);
+});

@@ -1,7 +1,7 @@
 import { cleanSummary, firstAuthor, QUIZ_MIN_CHARACTERS, QUIZ_PROMPT_CHARACTERS, validBookRating, workGenres, type AwardAnnouncement, type IdentityKey, type ReadNext, type ReadNextBook, type ReadNextSection, type ReaderProfile, type RecentAwards, type WorkCast, type WorkGameRef, type WorkPage, type WorkReader } from "@scripta/shared";
 import { summaryMatchesLanguage, type CatalogWorkPage } from "../books/index.js";
 import type { ViewerCopy } from "../library/index.js";
-import { BOOKS_PER_AUTHOR, buildReadNext, lovedAuthors, type ReadNextGlobals } from "./readNext.js";
+import { BOOKS_PER_AUTHOR, buildReadNext, lovedAuthors, type ReadNextGlobals, type ReadNextPicks } from "./readNext.js";
 
 export type GameByWork = { id: string; name: string; path: string; ownerUserId: string | null };
 type Visibility = { followed: boolean; published: boolean; showGlyph: boolean };
@@ -98,13 +98,28 @@ export function createWorksService(deps: WorksDeps) {
     const authorWorks = new Map(lovedAuthors(reader).map((key) => [key, deps.worksByAuthor(key, BOOKS_PER_AUTHOR + (ownedByAuthor.get(key) ?? 0))]));
     const readerGenres = new Map([...deps.catalogGenres(startedIds)].map(([workId, entry]) => [workId, [...new Set(entry.genres)]]));
     const globals = deps.readNextGlobals();
-    const picks = buildReadNext({
+    const rawPicks = buildReadNext({
       reader,
       series: startedIds.length ? deps.seriesOfWorks(startedIds) : [],
       authorWorks,
       winners: globals.winners,
       genreRanking: globals.genreRanking,
       readerGenres
+    });
+    const pickedIds = [...new Set(rawPicks.flatMap((pick) => (pick.kind === "series" || pick.kind === "prizes" ? pick.books.map((book) => book.workId) : pick.workIds)))];
+    const pickCanon = deps.canonicalWorks(pickedIds);
+    const seen = new Set(reader.flatMap((row) => (row.workId ? [row.workId] : [])));
+    const fresh = (id: string) => {
+      const canonical = pickCanon.get(id) ?? id;
+      if (seen.has(canonical)) return undefined;
+      seen.add(canonical);
+      return canonical;
+    };
+    const picks = rawPicks.map((pick): ReadNextPicks[number] => {
+      if (pick.kind === "series" || pick.kind === "prizes") {
+        return { ...pick, books: pick.books.flatMap((book) => { const workId = fresh(book.workId); return workId ? [{ ...book, workId }] : []; }) } as typeof pick;
+      }
+      return { ...pick, workIds: pick.workIds.flatMap((id) => fresh(id) ?? []) };
     });
     const cards = deps.readNextCards([...new Set(picks.flatMap((pick) => (pick.kind === "series" || pick.kind === "prizes" ? pick.books.map((book) => book.workId) : pick.workIds)))]);
     const hydrate = (ids: string[]) => ids.flatMap((id) => cards.get(id) ?? []);
