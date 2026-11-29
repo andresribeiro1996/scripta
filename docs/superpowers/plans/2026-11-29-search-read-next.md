@@ -16,7 +16,9 @@
 - Each row holds up to 10 books (`READ_NEXT_ROW = 10`) and hides when empty.
 - Server rows, in this order: `series`, `authors`, `prizes`, `genre`. Mobile row order: series, authors, tier lists, prizes, genre.
 - Series: only whole-number positions (`/^\d+$/`), with one book per series (the lowest unowned position). Series come from works with status 1 (reading) or 2 (finished).
+- "Library order" means newest rows first: `library_books ORDER BY position DESC`. The stored books array keeps import order, and the app appends new books at the end (`backend/src/modules/library/service.ts:489`).
 - Loved author: one finished book rated 4 or 5, or two or more finished books. Key = `firstAuthor(author)` from `@scripta/shared`; a blank key never matches. Up to 3 books per author, interleaved; consider at most 10 loved authors (`LOVED_AUTHORS = 10`), in library order.
+- Every row, tier row included, is filtered by the client's `owned` set too. That keeps a book the reader just added out of the rows before `["readNext"]` refetches.
 - Prizes: `won = 1`, newest year first, only `PRIZES[key].honours === "work"`, only `isPrizeKey` keys.
 - Genre ranking: a work qualifies when its best edition (most ratings) has rating ≥ 3.8 and rating_count ≥ 50, ordered by rating_count descending. Only confident genres count (`WorkGenres.genres`, not `possibleGenres`).
 - Cache: global lists last 1 hour (`READ_NEXT_CACHE_MS = 3_600_000`). The first build is synchronous; after that a request never waits for a rebuild (it gets the stale copy while a rebuild is scheduled).
@@ -24,8 +26,8 @@
 - Additive API only. No existing route or field changes.
 - No comments in code. New backend `*.test.ts` files must be appended to the `test` script in `backend/package.json`.
 - Mobile copy (en / pt-PT):
-  - "Continue your series" / "Continua as tuas séries"
-  - "More from authors you love" / "Mais dos autores de que gostas"
+  - "Continue your series" / "Continue as suas séries"
+  - "More from authors you love" / "Mais dos autores de que gosta"
   - "Top of tier lists" / "No topo das tabelas de níveis"
   - "Prize winners" / "Livros premiados"
   - "Popular in {genre}" / "Populares em {genre}"
@@ -39,6 +41,7 @@
 3. **A work picked by two rows (e.g. a prize winner by a loved author).** Expect it to appear only in the first row that picks it. Task 5 pins it with `test("a work appears in only the first server row that picks it")`.
 4. **An empty library (new reader).** Expect only the prizes and fallback-genre rows from the server, plus the tier row. Task 5 pins it with `test("empty library gets prizes and the catalog's biggest genre")`.
 5. **An expired cache under load.** Expect a stale copy and a single rebuild, not one rebuild per request. Task 6 pins it with `test("expired cache serves stale and rebuilds once")`.
+6. **Opening the Search tab on another page.** `SwipeableTabs` mounts every page (`mobile/src/ui/components.tsx:613,709`). Expect `/read-next` not to fire until the Books page has been active once. Task 8 gates on `active`.
 
 ---
 
@@ -101,15 +104,17 @@
 **Interfaces:**
 - Produces: `readerRows(userId: string): ReaderRow[]`, exported from `library/index.ts`, with
   `export type ReaderRow = { workId: string | null; author: string; readStatus: 0 | 1 | 2; rating: number | null }`.
-  - Rows come back in `position` order.
+  - Rows come back newest first (`position` descending).
   - `readStatus` goes through the existing `statusOf`.
   - `author` defaults to `""` when NULL.
-- Pattern: a new statement in `createWorkHolders(db)`, `SELECT work_id, author, read_status, rating FROM library_books WHERE user_id = ? ORDER BY position`, plus a lazy module-level wrapper like the existing ones.
+- Pattern: a new statement in `createWorkHolders(db)`, exported as `READER_ROWS_SQL` = `SELECT work_id, author, read_status, rating FROM library_books WHERE user_id = ? ORDER BY position DESC`, plus a lazy module-level wrapper like the existing ones.
 
-- [ ] **Step 1: Write the failing test.** `test("readerRows lists a user's rows in position order with status and rating")`.
-  - Seed two users' `library_books` rows the way the file's existing tests do.
-  - Assert the target user gets `[{ workId: "w2", author: "Ann Leckie", readStatus: 2, rating: 5 }, { workId: null, author: "", readStatus: 0, rating: null }]`, in that order.
-  - Assert no rows leak from the other user.
+- [ ] **Step 1: Write the failing tests.**
+  - `test("readerRows lists a user's rows newest first with status and rating")`.
+    - Seed two users' `library_books` rows the way the file's existing tests do: position 0 is `{ work_id: null, author: null, read_status: 0 }` and position 1 is `{ work_id: "w2", author: "Ann Leckie", read_status: 2, rating: 5 }`.
+    - Assert the target user gets `[{ workId: "w2", author: "Ann Leckie", readStatus: 2, rating: 5 }, { workId: null, author: "", readStatus: 0, rating: null }]`, in that order.
+    - Assert no rows leak from the other user.
+  - `test("readerRows seeks the primary key")`: `EXPLAIN QUERY PLAN ${READER_ROWS_SQL}` matches `/SEARCH library_books USING (INDEX sqlite_autoindex_library_books_1|PRIMARY KEY)/`.
 - [ ] **Step 2: Run it and confirm it fails.** Run `cd backend && npx tsx --test src/modules/library/workHolders.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement it and export it.**
 - [ ] **Step 4: Run the test and the typecheck.** Run the same command, then `npm run typecheck --workspace backend`. Expected: PASS.
@@ -127,15 +132,20 @@
 
 **Interfaces:**
 - Produces (repository, `BooksRepository`):
-  - `seriesMembers(nameKeys: string[]): Array<{ nameKey: string; workId: string; position: string | null }>` reuses the existing `seriesMembersStmt`.
+  - `seriesOf(workIds: string[]): Map<string, { name: string; nameKey: string; position: string | null }>` exposes the existing `bestSeriesWithKey`.
+  - `seriesMembers(nameKey: string): Array<{ workId: string; position: string | null }>` mirrors `castRows` (`sqliteBooksRepository.ts:1333-1357`):
+    1. Get the candidate ids from `seriesWorkIdsStmt` (exported SQL `SERIES_WORK_IDS_SQL`).
+    2. Map them to canonical roots.
+    3. Run `bestSeriesWithKey` over those roots.
+    4. Keep the roots whose best series `nameKey` equals the argument, with that best position. A work whose best series is another series, or another source's numbering, never comes in.
   - `authorWorks(authorKey: string, limit: number): string[]` uses the exported SQL constant `AUTHOR_WORKS_SQL`.
     - It matches `substr(title_key, instr(title_key, '|') + 1) GLOB ?`, with the parameter `` `${authorKey}|*` ``.
     - It returns canonical ids `COALESCE(w.merged_into, w.id)`, grouped, ordered by `MAX(b.rating_count) DESC`, then id.
-  - `workCards(workIds: string[]): Array<{ id: string; title: string; author: string; cover_image_id: string | null; cover_color: string | null }>` picks, per work, the edition with the highest rating_count that has a cover, else nulls.
+  - `workCards(workIds: string[]): Array<{ id: string; title: string; author: string; cover_image_id: string | null; cover_color: string | null }>` uses the exported SQL `WORK_CARDS_SQL`. Per work, it picks the edition with the highest rating_count that has a cover, else nulls.
 - Produces (books/works.ts, exported from books/index.ts):
   - `seriesOfWorks(workIds: string[]): Array<{ workId: string; name: string; members: Array<{ workId: string; position: number }> }>`.
-    - Built from `bestSeriesOf` + `seriesNameKey` + `seriesMembers`.
-    - Member ids are canonical (`canonicalWorksWith`), keeping only `/^\d+$/` positions, deduped per canonical id (lowest position kept), sorted by position.
+    - It is built from `seriesOf` and then `seriesMembers(nameKey)`, using the stored `nameKey`, with each name key fetched once.
+    - It keeps only `/^\d+$/` positions and sorts by position.
   - `worksByAuthor(authorKey: string, limit: number): string[]`
   - `readNextCards(workIds: string[]): Map<string, ReadNextBook>`, with the cover URL from `coverUrlFor(imageId, "file")`, as `getWorkPage` does.
   - Each comes with a `…With(books, …)` variant for tests, following `getWorkPageWith`.
@@ -143,7 +153,11 @@
 - [ ] **Step 1: Write the failing repository tests.**
   - `test("authorWorks orders an author's canonical works by rating count and seeks the author index")`. Seed three editions across two works plus a merged work; assert the order. Assert `EXPLAIN QUERY PLAN ${AUTHOR_WORKS_SQL}` matches `/USING INDEX idx_books_author_key/`.
   - `test("workCards takes the cover of the most-rated edition that has one")`.
-  - `test("seriesMembers seeks the name_key index")`: the plan of `seriesMembersStmt`'s SQL matches `/idx_work_series_name_key/`. Export its SQL as `SERIES_MEMBERS_SQL` for this.
+  - `test("series name lookup seeks the name_key index")`: the plan of `SERIES_WORK_IDS_SQL` matches `/idx_work_series_name_key/`.
+  - `test("work cards seek editions by work")`: the plan of `WORK_CARDS_SQL` matches `/SEARCH books USING (COVERING )?INDEX idx_books_work_years/`.
+  - `test("seriesMembers takes each member's best series and position")`:
+    - Work X is "The Expanse" #3 from wikidata and #1 from ol-subject. Expect position "3", as its work page shows.
+    - Work Y has its best series as a different series, plus a lower-ranked "The Expanse" row. Expect it to be excluded.
 - [ ] **Step 2: Write the failing works test.** `test("seriesOfWorks keeps whole-number positions on canonical members")`.
   - Positions "1", "2", "2.5" and null, plus a member merged into another work.
   - Expect members `[{workId:"a",position:1},{workId:"b",position:2}]`, with `b` canonical.
@@ -164,8 +178,8 @@
 
 **Interfaces:**
 - Produces (repository):
-  - `awardWinners(): Array<{ work_id: string; prize: string; year: number }>`: `won = 1`, canonical via `COALESCE(works.merged_into, work_awards.work_id)`, `ORDER BY year DESC, prize`.
-  - `ratedWorks(minCount: number): Array<{ work_id: string; rating: number; rating_count: number }>`: for each canonical work, the rating and count of its edition with the most ratings, among works where that count ≥ `minCount`.
+  - `awardWinners(): Array<{ work_id: string; prize: string; year: number }>` uses the exported SQL `AWARD_WINNERS_SQL`: `won = 1`, canonical via `COALESCE(works.merged_into, work_awards.work_id)`, `ORDER BY year DESC, prize`.
+  - `ratedWorks(minCount: number): Array<{ work_id: string; rating: number; rating_count: number }>` uses the exported SQL `RATED_WORKS_SQL`. For each canonical work, it returns the rating and count of its edition with the most ratings, among works where that count ≥ `minCount`.
 - Produces (books/works.ts, exported):
   - `awardWinners(): Array<{ workId: string; prize: PrizeKey; year: number }>` keeps only `isPrizeKey(prize) && PRIZES[prize].honours === "work"`, one entry per work (newest kept).
   - `ratedGenreWorks(): Array<{ workId: string; genres: string[]; ratingCount: number }>`. It uses `ratedWorks(50)`, keeps works with `validBookRating(rating) >= 3.8`, takes genres from `catalogGenresWith(books, ids)` `.genres`, and drops works with none.
@@ -179,6 +193,7 @@
     - Work B has (4.9, 10); it is dropped.
     - Work C has (3.5, 400); it is dropped.
     - Work D has (4.0, 80) but only possible genres; it is dropped.
+  - `test("winner and rated-work statements keep their planned shape")`: snapshot the `EXPLAIN QUERY PLAN` detail lines of `AWARD_WINNERS_SQL` and `RATED_WORKS_SQL` (an expected `SCAN`, with any `USING INDEX` steps), so a later change to either plan fails this test.
 - [ ] **Step 2: Run the tests and confirm they fail.** Use the Task 3 command. Expected: FAIL.
 - [ ] **Step 3: Implement it.**
 - [ ] **Step 4: Run the tests and the typecheck.** Expected: PASS.
@@ -215,6 +230,7 @@
   export function buildReadNext(input: ReadNextInput): ReadNextPicks;
   ```
 - `reader` work ids are already canonical (Task 6 does that). The owned set is every non-null `reader.workId`.
+- `buildReadNext` checks reader status itself. It uses only `series` entries whose `workId` is a reader work with status 1 or 2, and `readerGenres` only from status 1 or 2 works, even if the input carries more.
 - `lovedAuthors` returns `firstAuthor` keys in first-appearance order, capped at `LOVED_AUTHORS`.
 - `series` follows `reader` order of their `workId`. One pick per series name: the lowest-position unowned member.
 - Authors: up to 3 per author, interleaved round-robin across authors.
@@ -271,13 +287,14 @@
 - Produces (readNext.ts):
   ```ts
   export const READ_NEXT_CACHE_MS = 3_600_000;
-  export function createStaleCache<T>(build: () => T, ttlMs: number, now: () => number, defer: (run: () => void) => void): () => T;
+  export type ReadNextGlobals = { winners: Array<{ workId: string; prize: string; year: number }>; genreRanking: Map<string, string[]> };
+  export function buildReadNextGlobals(winners: ReadNextGlobals["winners"], rated: Array<{ workId: string; genres: string[]; ratingCount: number }>): ReadNextGlobals;
+  export function createStaleCache<T>(build: () => T, opts: { ttlMs: number; now: () => number; defer: (run: () => void) => void; onError: (error: unknown) => void }): () => T;
   ```
-  - The first call builds synchronously.
-  - After `ttlMs`, a call returns the stale value and schedules exactly one rebuild through `defer`.
-  - While that rebuild is pending, further calls schedule nothing.
-  - A failed rebuild keeps the stale value and leaves the next call free to try again.
-  - `plugin.ts` passes `Date.now` and `setImmediate`.
+  - `buildReadNextGlobals` builds `genreRanking` from `rated` sorted by `ratingCount` descending, then by work id.
+  - The cache's first call builds synchronously, and an error there propagates to the caller.
+  - After `ttlMs`, a call returns the stale value and schedules exactly one rebuild through `defer`. While that rebuild is pending, further calls schedule nothing.
+  - A deferred rebuild that throws reports through `onError`. The stale value stays, and the next call is free to try again. No error escapes the deferred callback.
 - Produces (`WorksDeps` additions):
   ```ts
   readerRows(userId: string): Array<{ workId: string | null; author: string; readStatus: 0 | 1 | 2; rating: number | null }>;
@@ -285,29 +302,32 @@
   seriesOfWorks(workIds: string[]): Array<{ workId: string; name: string; members: Array<{ workId: string; position: number }> }>;
   worksByAuthor(authorKey: string, limit: number): string[];
   catalogGenres(workIds: string[]): Map<string, { genres: string[] }>;
-  awardWinners(): Array<{ workId: string; prize: string; year: number }>;
-  ratedGenreWorks(): Array<{ workId: string; genres: string[]; ratingCount: number }>;
+  readNextGlobals(): ReadNextGlobals;
   readNextCards(workIds: string[]): Map<string, ReadNextBook>;
   ```
+- `plugin.ts` builds `readNextGlobals` from `createStaleCache`:
+  - The build is `() => timeSync(app.log, "read-next:globals", () => buildReadNextGlobals(deps.awardWinners(), deps.ratedGenreWorks()))`, using `timeSync` from `backend/src/stallLog.ts`, the same as `app.ts:260`.
+  - Options: `{ ttlMs: READ_NEXT_CACHE_MS, now: Date.now, defer: setImmediate, onError: (error) => app.log.error({ err: error }, "read-next globals rebuild failed") }`.
+  - The plugin's own deps type adds `awardWinners()` and `ratedGenreWorks()`; `WorksDeps` sees only `readNextGlobals`.
 - Produces: `WorksService.readNext(userId: string): ReadNext`.
   - It canonicalizes reader work ids.
   - It calls `seriesOfWorks` only for status 1 or 2 works, and `worksByAuthor(key, BOOKS_PER_AUTHOR + owned count by that author)` for each loved author.
-  - `genreRanking` is built inside the cached global, from `ratedGenreWorks` sorted by `ratingCount` descending.
   - `readerGenres` comes from `catalogGenres` of the reader's status 1 or 2 works.
-  - Picks are hydrated with `readNextCards`, dropping ids without a card.
+  - Picks are hydrated with `readNextCards`, dropping ids without a card. A section left empty after hydration is dropped.
 - Route: `app.get("/read-next", { preHandler: authGuard }, …)` sends `service.readNext(request.user.id)` with `Cache-Control: no-store`.
-- `plugin.ts` wraps the new deps in the same `WorkResolutionError` try/catch as the others.
+- `plugin.ts` wraps only the books-module deps (`canonicalWorks`, `seriesOfWorks`, `worksByAuthor`, `catalogGenres`, `awardWinners`, `ratedGenreWorks`, `readNextCards`) in the `WorkResolutionError` try/catch. `readerRows` reads the library DB and stays unwrapped, like `holdersOfWorks`.
 - `app.ts` passes the new deps from `./modules/books/index.js` and `./modules/library/index.js`.
 
 - [ ] **Step 1: Write the failing tests.**
   - `readNext.test.ts`:
     - `test("cache builds once, then serves until the ttl")`
     - `test("expired cache serves stale and rebuilds once")`: use a fake clock and a `defer` that collects callbacks; three calls after expiry give one deferred rebuild.
-    - `test("a failed rebuild keeps the stale value")`
+    - `test("a failed rebuild keeps the stale value and reports through onError")`
+    - `test("buildReadNextGlobals ranks each genre by rating count")`
   - `service.test.ts`:
     - `test("readNext hydrates picks into cards and drops ids without one")`
+    - `test("a section emptied by hydration is omitted")`
     - `test("merged library work ids still exclude their canonical work")`
-    - `test("readNext builds the global lists once per cache window")`: count calls to `ratedGenreWorks` across two `readNext` calls.
   - `routes.test.ts`:
     - `test("GET /read-next needs a signed-in reader")`: expect 401 without auth.
     - `test("GET /read-next returns the service's sections without caching")`: expect 200, the body equals the stub's `{ sections }`, and `cache-control` is `no-store`. Follow the file's existing auth setup for signed-in requests.
@@ -335,11 +355,12 @@
     board?: "highestTier" | "tiered";
     books: Array<{ workId: string; title: string; coverUrl: string | null; caption: string | null }>;
   };
-  export function readNextRows(readNext: ReadNext | undefined, topShelf: TopShelf | undefined, owned: ReadonlySet<string>, locale: Locale): ReadNextRow[];
+  export function readNextRows(readNext: ReadNext | undefined, tierBoards: { highestTier?: TopShelfBook[]; tiered?: TopShelfBook[] }, owned: ReadonlySet<string>, locale: Locale): ReadNextRow[];
+  export function needsTieredBoard(highestTier: TopShelfBook[] | undefined, owned: ReadonlySet<string>): boolean;
   ```
   - The order is series, authors, tierLists, prizes, genre.
-  - The tier row uses `boards.highestTier` when it has any unowned book, else `boards.tiered`, filtered by `owned`, capped at 10, with a null caption.
-  - The server rows map through `readNextCaption`.
+  - The tier row uses `highestTier` when it has any unowned book, else `tiered`. It is filtered by `owned`, capped at 10, and has a null caption. `needsTieredBoard` is true once `highestTier` has loaded and has no unowned book; Task 8 uses it to enable the second query.
+  - The server rows map through `readNextCaption` and are filtered by `owned`.
   - Empty rows are dropped.
 - `idleSections` returns `{ readers, newGames, readNext }`, where `readNext = scope === "books"`.
 - `mobile/src/features/works/api.ts` also exports `fetchReadNext`.
@@ -348,6 +369,8 @@
   - `test("rows follow series, authors, tier lists, prizes, genre")`
   - `test("tier row falls back to the tiered board when highest tier is all owned or empty")`
   - `test("tier row drops owned books and caps at ten")`
+  - `test("server rows drop books the reader has since added")`
+  - `test("needsTieredBoard only once highest tier loaded with nothing unowned")`
   - `test("empty rows are dropped")`
   - `test("prize captions are localized")` (`"pt-PT"` → `"Prémio Booker 2023"`)
   - In `searchModel.test.ts`: assert `idleSections("books").readNext === true` and that it is false for `all`, `people` and `games`.
@@ -382,11 +405,14 @@
   - `book.readNextGenre` (with `{genre}`, filled with the localized genre name the Top Shelf screen already uses)
   - `book.readNextLoadFailed`
 - `SearchScreen` passes `owned: ReadonlySet<string>`, computed as `new Set(withWorkIds(books, library.data?.works).flatMap((b) => workIdOf(b) ?? []))`, to `SearchIdle`.
-- `SearchIdle`, when `show.readNext`:
-  - It runs `useQuery({ queryKey: ["readNext"], queryFn: fetchReadNext, enabled: show.readNext, retry: false })` and `useQuery({ queryKey: ["topShelf", "all", null], queryFn: () => fetchTopShelf({ period: "all", genre: null }), enabled: show.readNext, retry: false })`.
+- `SearchScreen` passes the `active` flag from `SwipeableTabs`' `renderPage(pageScope, active)` (`mobile/src/ui/components.tsx:613,709`) into `SearchIdle`. `SearchIdle` latches it with `const [seen, setSeen] = useState(active)` plus an effect that sets `seen` once `active` turns true, and gates on `const wanted = show.readNext && seen`. This matters because every page mounts, so without the gate the Books queries would fire on every Search tab open.
+- `SearchIdle`, when `wanted`:
+  - `["readNext"]`: `useQuery({ queryKey: ["readNext"], queryFn: fetchReadNext, enabled: wanted, retry: false })`.
+  - `["topShelf", "all", null, "highestTier"]`: `fetchTopShelf({ period: "all", genre: null, view: "highestTier" })`, `enabled: wanted`. This is the same key shape as `LeaderboardScreen.tsx:34`. Without `view`, the server cuts every board to 1 book (`BOARD_PREVIEW`, `backend/src/modules/community/topShelfService.ts:26`).
+  - `["topShelf", "all", null, "tiered"]`: the same call with `view: "tiered"`, `enabled: wanted && needsTieredBoard(highest.data?.boards.highestTier, owned)`.
   - The rows render below the recent searches. The Books empty prompt is no longer shown.
-  - While loading, it shows a `Skeleton` of height 200. If `readNext` failed and there is no data, it shows `ErrorState` with `book.readNextLoadFailed` and Retry.
-  - A failed Top Shelf fetch just leaves out the tier row.
+  - While `readNext` loads, it shows a `Skeleton` of height 200. If `readNext` failed and there is no data, it shows `ErrorState` with `book.readNextLoadFailed` and Retry, in the server rows' place.
+  - If a tier query failed and there is no data, it shows the same `ErrorState`, with Retry refetching that query, in the tier row's place.
   - The tier row's See all runs `router.push(topShelfHref(row.board!, "all", null))`.
   - A card tap runs `router.push(workPath(workId, segments) as never)`.
 
@@ -401,3 +427,8 @@
   - pt-PT copy fits
   - dark mode works
 - [ ] **Step 4: Commit.** Message: `Show read-next rows on Search → Books`.
+
+## Before merge
+
+- Run the `security-review` skill: this adds an `authGuard` route that returns data derived from the caller's library.
+- After deploy, time a cold `read-next:globals` build on production data (the `timeSync` log line), then check the OTA fingerprint before the mobile update.
