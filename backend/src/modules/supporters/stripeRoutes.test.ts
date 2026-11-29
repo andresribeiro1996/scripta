@@ -22,7 +22,7 @@ const { buildStripeRoutes } = await import("./stripeRoutes.js");
 const secret = "whsec_test";
 const real = new Stripe("sk_test_x");
 
-async function setup(createFails = false) {
+async function setup(createFails = false, existingUsers: string[] = ["viewer"]) {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8"));
   const service = createSupportersService(createSqliteSupportersRepository(db));
@@ -44,9 +44,9 @@ async function setup(createFails = false) {
     token === "x" ? { id: "viewer", email: "v@example.test", username: "v", avatarId: null } : null
   );
   await app.register(buildSupportersRoutes(service, { stripe: true, play: false }));
-  await app.register(buildStripeRoutes({ service, stripe, webhookSecret: secret, returnUrl: "https://app.test/dashboard/support" }));
+  await app.register(buildStripeRoutes({ service, userExists: (id) => existingUsers.includes(id), stripe, webhookSecret: secret, returnUrl: "https://app.test/dashboard/support" }));
   const giftCount = () => (db.prepare("SELECT COUNT(*) AS n FROM gifts").get() as { n: number }).n;
-  return { app, service, created, giftCount };
+  return { app, service, created, giftCount, db };
 }
 
 function signed(event: unknown) {
@@ -58,6 +58,7 @@ function signed(event: unknown) {
 const completed = (overrides: Record<string, unknown> = {}) => ({
   id: "evt_1",
   object: "event",
+  created: Math.floor(Date.now() / 1000),
   type: "checkout.session.completed",
   data: {
     object: {
@@ -190,4 +191,22 @@ test("GET /supporters/me reports stripe as configured", async () => {
   const { app } = await setup();
   const res = await app.inject({ method: "GET", url: "/supporters/me", headers: { authorization: "Bearer x" } });
   assert.deepEqual(res.json(), { supporterUntil: null, stripe: true, play: false });
+});
+
+test("a late checkout.session.async_payment_succeeded records the gift dated at the event", async () => {
+  const { app, db } = await setup();
+  const event = { ...completed(), type: "checkout.session.async_payment_succeeded", created: Date.UTC(2026, 0, 5) / 1000 };
+  const { payload, headers } = signed(event);
+  const res = await app.inject({ method: "POST", url: "/supporters/stripe/webhook", headers, payload });
+  assert.equal(res.statusCode, 200);
+  const row = db.prepare("SELECT created_at FROM gifts").get() as { created_at: string };
+  assert.equal(row.created_at, "2026-01-05T00:00:00.000Z");
+});
+
+test("a paid session for a deleted account records no gift", async () => {
+  const { app, giftCount } = await setup(false, []);
+  const { payload, headers } = signed(completed());
+  const res = await app.inject({ method: "POST", url: "/supporters/stripe/webhook", headers, payload });
+  assert.equal(res.statusCode, 200);
+  assert.equal(giftCount(), 0);
 });

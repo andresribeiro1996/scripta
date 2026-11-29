@@ -37,6 +37,7 @@ import {
   searchUsernameOwners,
   sendAccountEmail,
   setDashboardSeenAt,
+  userExists,
   userHasUsername
 } from "./modules/auth/index.js";
 import { deleteArenaUserData, getArenaPublicApi, getCompletedTournaments, getTournamentGameSource, registerArenaModule } from "./modules/arena/index.js";
@@ -188,7 +189,7 @@ export function buildApp() {
       : undefined
   });
   app.register(registerSocialsModule);
-  app.register(registerSupportersModule);
+  app.register(registerSupportersModule, { userExists });
   app.register(registerWaitlistModule, { sendEmail: emailEnabled ? sendAccountEmail : undefined });
   app.register(registerMuralsModule, {
     resolveOwnerTheme: getUserTheme,

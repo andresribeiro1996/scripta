@@ -20,12 +20,13 @@ function paymentIntentId(value: string | { id: string } | null): string | null {
 
 interface StripeRoutesDeps {
   service: SupportersService;
+  userExists: (userId: string) => boolean;
   stripe: Pick<Stripe, "checkout" | "webhooks">;
   webhookSecret: string;
   returnUrl: string;
 }
 
-export function buildStripeRoutes({ service, stripe, webhookSecret, returnUrl }: StripeRoutesDeps) {
+export function buildStripeRoutes({ service, userExists, stripe, webhookSecret, returnUrl }: StripeRoutesDeps) {
   return async function stripeRoutes(app: FastifyInstance) {
     app.post(
       "/supporters/checkout",
@@ -80,20 +81,23 @@ export function buildStripeRoutes({ service, stripe, webhookSecret, returnUrl }:
           throw error;
         }
 
-        if (event.type === "checkout.session.completed") {
+        if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
           const session = event.data.object;
           const externalId = paymentIntentId(session.payment_intent);
           if (session.payment_status === "paid" && session.client_reference_id && externalId) {
             const amountCents = supportAmount(session.amount_total);
             if (amountCents === undefined) {
               request.log.warn({ amountTotal: session.amount_total, externalId }, "[supporters] ignoring a paid session with an unlisted amount");
+            } else if (!userExists(session.client_reference_id)) {
+              request.log.warn({ externalId }, "[supporters] ignoring a paid session for a deleted account");
             } else {
               service.recordGift({
                 userId: session.client_reference_id,
                 source: "stripe",
                 externalId,
                 amountCents,
-                currency: session.currency ?? SUPPORT_CURRENCY
+                currency: session.currency ?? SUPPORT_CURRENCY,
+                createdAt: new Date(event.created * 1000).toISOString()
               });
             }
           }

@@ -66,3 +66,17 @@ test("currentSupporterIds includes live gifts only", () => {
   service.revokeGift("stripe", "pi_rev");
   assert.deepEqual([...service.currentSupporterIds()], ["in"]);
 });
+
+test("currentSupporterIds agrees with supporterUntil on a leap day", () => {
+  const { service, gift } = setup("2028-02-29T12:00:00Z");
+  gift("live", "pi_live", "2027-03-01T00:00:00Z");
+  gift("dead", "pi_dead", "2027-02-28T23:00:00Z");
+  assert.notEqual(service.status("live").supporterUntil, null);
+  assert.deepEqual([...service.currentSupporterIds()], ["live"]);
+});
+
+test("recordGift keeps an explicit createdAt", () => {
+  const { service } = setup();
+  service.recordGift({ userId: "u1", source: "stripe", externalId: "pi_late", amountCents: 500, currency: "eur", createdAt: "2026-06-01T00:00:00.000Z" });
+  assert.equal(service.status("u1").supporterUntil, "2027-06-01T00:00:00.000Z");
+});

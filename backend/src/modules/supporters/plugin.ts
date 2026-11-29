@@ -11,7 +11,11 @@ import { buildStripeRoutes } from "./stripeRoutes.js";
 
 const playConfigured = false;
 
-export async function supportersPlugin(app: FastifyInstance) {
+export interface SupportersPluginOptions {
+  userExists: (userId: string) => boolean;
+}
+
+export async function supportersPlugin(app: FastifyInstance, opts: SupportersPluginOptions) {
   const service = createSupportersService(repository());
 
   await app.register(fastifyRateLimit, { max: 30, timeWindow: "1 minute", keyGenerator: rateLimitKey });
@@ -21,6 +25,7 @@ export async function supportersPlugin(app: FastifyInstance) {
     await app.register(
       buildStripeRoutes({
         service,
+        userExists: opts.userExists,
         stripe: new Stripe(env.STRIPE_SECRET_KEY),
         webhookSecret: env.STRIPE_WEBHOOK_SECRET,
         returnUrl: `${env.FRONTEND_URL}/dashboard/support`

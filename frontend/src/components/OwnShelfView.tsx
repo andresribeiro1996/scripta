@@ -189,7 +189,7 @@ export function OwnShelfView({ username }: { username: string }) {
         {session?.user && <Avatar user={session.user} size={72} />}
         <div className="min-w-0 flex-1 basis-48">
           <h1 className="font-display break-words text-3xl font-bold lg:text-[2.5rem] lg:leading-[3rem]">@{username}</h1>
-          {supporter.data?.supporterUntil ? <div className="mt-2"><SupporterChip /></div> : null}
+          {supporter.data?.supporterUntil ? <div className="mt-2"><SupporterChip to="/dashboard/support" /></div> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span

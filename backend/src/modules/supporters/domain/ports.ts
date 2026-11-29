@@ -14,6 +14,6 @@ export interface SupportersRepository {
   insertGift(gift: Gift): boolean;
   revoke(source: GiftSource, externalId: string, at: string): void;
   latestLiveGiftAt(userId: string): string | null;
-  liveSupporterIds(since: string): string[];
+  latestGiftAtPerUser(since: string): Array<{ userId: string; at: string }>;
   deleteUserData(userId: string): void;
 }

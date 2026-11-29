@@ -9,12 +9,13 @@ export interface RecordGiftInput {
   externalId: string;
   amountCents: SupportAmount;
   currency: string;
+  createdAt?: string;
 }
 
 export function createSupportersService(repo: SupportersRepository, now: () => Date = () => new Date()) {
   return {
     recordGift(input: RecordGiftInput): boolean {
-      return repo.insertGift({ id: randomUUID(), ...input, createdAt: now().toISOString() });
+      return repo.insertGift({ id: randomUUID(), ...input, createdAt: input.createdAt ?? now().toISOString() });
     },
     revokeGift(source: GiftSource, externalId: string): void {
       repo.revoke(source, externalId, now().toISOString());
@@ -23,7 +24,8 @@ export function createSupportersService(repo: SupportersRepository, now: () => D
       return { supporterUntil: supporterUntil(repo.latestLiveGiftAt(userId), now()) };
     },
     currentSupporterIds(): ReadonlySet<string> {
-      return new Set(repo.liveSupporterIds(liveSince(now())));
+      const current = now();
+      return new Set(repo.latestGiftAtPerUser(liveSince(current)).filter(({ at }) => supporterUntil(at, current) !== null).map(({ userId }) => userId));
     }
   };
 }

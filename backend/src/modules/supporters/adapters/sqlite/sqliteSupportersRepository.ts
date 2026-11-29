@@ -7,7 +7,7 @@ export function createSqliteSupportersRepository(db: DatabaseSync): SupportersRe
   );
   const revoke = db.prepare("UPDATE gifts SET revoked_at = ? WHERE source = ? AND external_id = ? AND revoked_at IS NULL");
   const latest = db.prepare("SELECT MAX(created_at) AS at FROM gifts WHERE user_id = ? AND revoked_at IS NULL");
-  const live = db.prepare("SELECT DISTINCT user_id FROM gifts WHERE revoked_at IS NULL AND created_at > ?");
+  const live = db.prepare("SELECT user_id, MAX(created_at) AS at FROM gifts WHERE revoked_at IS NULL AND created_at >= ? GROUP BY user_id");
   const erase = db.prepare("DELETE FROM gifts WHERE user_id = ?");
 
   return {
@@ -16,7 +16,7 @@ export function createSqliteSupportersRepository(db: DatabaseSync): SupportersRe
       revoke.run(at, source, externalId);
     },
     latestLiveGiftAt: (userId) => (latest.get(userId) as { at: string | null }).at,
-    liveSupporterIds: (since) => (live.all(since) as Array<{ user_id: string }>).map((r) => r.user_id),
+    latestGiftAtPerUser: (since) => (live.all(since) as Array<{ user_id: string; at: string }>).map((r) => ({ userId: r.user_id, at: r.at })),
     deleteUserData: (userId) => {
       erase.run(userId);
     }
