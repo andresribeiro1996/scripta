@@ -42,7 +42,7 @@ export function CardStylePreview({ books, style, layout = false }: { books: Arra
     const book = books[0];
     return (
       <View style={[styles.bookPreview, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={{ width: 96, borderRadius: radii.md, backgroundColor: style.backgroundColor ?? colors.background }}>
+        <View style={{ width: 64, borderRadius: radii.md, backgroundColor: style.backgroundColor ?? colors.background }}>
           <BookCard book={book} style={style} onPress={() => {}} />
         </View>
         <View style={{ flex: 1, gap: spacing.xs }}>
