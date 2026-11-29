@@ -56,14 +56,14 @@ test("recheckUntilRecorded resubmits until one succeeds", async () => {
   assert.deepEqual(waits, [3000, 3000, 3000]);
 });
 
-test("recheckUntilRecorded gives up after 30 seconds of retryable failures", async () => {
+test("recheckUntilRecorded gives up after 27 seconds of retryable failures", async () => {
   let calls = 0;
   const recorded = await recheckUntilRecorded(async () => {
     calls++;
     throw new TypeError("Network request failed");
   }, () => false, async () => {});
   assert.equal(recorded, false);
-  assert.equal(calls, 10);
+  assert.equal(calls, 9);
 });
 
 test("recheckUntilRecorded rethrows a permanent error and stops when cancelled", async () => {

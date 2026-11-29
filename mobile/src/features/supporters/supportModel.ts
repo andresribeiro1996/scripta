@@ -31,7 +31,7 @@ export async function submitUnfinished<T>(purchases: T[], submit: (purchase: T) 
 }
 
 const RECHECK_INTERVAL_MS = 3000;
-const RECHECKS = 10;
+const RECHECKS = 9;
 
 export async function recheckUntilRecorded(
   submit: () => Promise<unknown>,

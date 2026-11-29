@@ -21,8 +21,11 @@ export function SupportScreen() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const mounted = useRef(true);
-  useEffect(() => () => {
-    mounted.current = false;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   const [amount, setAmount] = useState<SupportAmount>(DEFAULT_SUPPORT_AMOUNT);
   const [busy, setBusy] = useState(false);
@@ -59,7 +62,14 @@ export function SupportScreen() {
       } catch (reason) {
         if (!shouldRetry(reason)) throw reason;
         setReceived(true);
-        if (await recheckUntilRecorded(() => submitPlayPurchase(purchase), () => !mounted.current)) {
+        let recorded = false;
+        try {
+          recorded = await recheckUntilRecorded(() => submitPlayPurchase(purchase), () => !mounted.current);
+        } catch (recheckFailure) {
+          setReceived(false);
+          throw recheckFailure;
+        }
+        if (recorded) {
           setReceived(false);
           await queryClient.invalidateQueries({ queryKey: SUPPORTER_STATUS_KEY });
         }
