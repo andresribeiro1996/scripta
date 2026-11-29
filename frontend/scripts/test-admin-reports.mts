@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
-import { renderToString } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import type { BugReport } from "@scripta/shared";
+import { AuthProvider } from "../src/auth/AuthContext";
+import { AdminReportsPage } from "../src/pages/AdminReportsPage";
 import { BugReportList, replaceReport } from "../src/components/BugReportList";
 
 const report = (id: string, over: Partial<BugReport> = {}): BugReport => ({
@@ -34,4 +38,21 @@ test("replaceReport swaps the matching id and keeps order", () => {
   const list = [report("a"), report("b"), report("c")];
   const updated = report("b", { doneAt: "2026-11-29T11:00:00.000Z" });
   assert.deepEqual(replaceReport(list, updated), [list[0], updated, list[2]]);
+});
+
+const renderPage = (isAdmin: boolean) => {
+  const client = new QueryClient();
+  client.setQueryData(["books-admin"], isAdmin);
+  client.setQueryData(["bug-reports"], []);
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, null, createElement(AuthProvider, null, createElement(AdminReportsPage)))));
+};
+
+test("the page shows the empty state to an admin with no reports", () => {
+  assert.ok(renderPage(true).includes("No bug reports yet."));
+});
+
+test("a non-admin gets the not-found page, not the inbox", () => {
+  const html = renderPage(false);
+  assert.ok(!html.includes("No bug reports yet."));
+  assert.ok(!html.includes("Admin"));
 });
