@@ -601,7 +601,7 @@
       "day": 4,
       "themeId": "historical-fiction",
       "title": "In another age",
-      "intro": "Swords, scandals and revolutions. Five novels that look back to earlier times.",
+      "intro": "Swords, revolutions and a winter on the prairie. Five novels that look back to earlier times.",
       "questions": [
         {
           "id": "se-c1f7c192db8fa3f42776827ab817dc8e",
@@ -680,42 +680,6 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-a1ee66e87a07f4d0e3a97cdcd8d9068d",
-          "type": "quote_title",
-          "prompt": "“People say,” said another, “that the Reverend Master Dimmesdale, her godly pastor, takes it very grievously to heart that such a scandal should have come upon his congregation.”",
-          "book": {
-            "title": "The Scarlet Letter",
-            "author": "Nathaniel Hawthorne",
-            "sourceUrl": "https://github.com/standardebooks/nathaniel-hawthorne_the-scarlet-letter/blob/5dd74b7da6590a648ea45488fc370ac809d2ee70/src/epub/text/chapter-2.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: The Scarlet Letter; en-US; chapter-2, paragraph 5; revision 5dd74b7da6590a648ea45488fc370ac809d2ee70",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 b7ed4bcdc40223e1ddb1743bd8c04b632142e3d4bb46950ba651e31d0ca888b1; whitespace-normalized text SHA-256 4e31f6adf01cd8cd904091cba6dc51c216aec48145f53973715a0caa35cb6272."
-          },
-          "explanation": "Townspeople gossip about the Reverend Arthur Dimmesdale as they wait for Hester Prynne in Puritan Boston.",
-          "quoteProof": {
-            "questionId": "se-a1ee66e87a07f4d0e3a97cdcd8d9068d",
-            "path": "src/epub/text/chapter-2.xhtml",
-            "paragraph": 5,
-            "section": "chapter-2",
-            "fileSha256": "b7ed4bcdc40223e1ddb1743bd8c04b632142e3d4bb46950ba651e31d0ca888b1",
-            "textSha256": "4e31f6adf01cd8cd904091cba6dc51c216aec48145f53973715a0caa35cb6272",
-            "repository": "nathaniel-hawthorne_the-scarlet-letter",
-            "revision": "5dd74b7da6590a648ea45488fc370ac809d2ee70",
-            "translators": []
-          },
-          "options": [
-            "The Blithedale Romance",
-            "The Last of the Mohicans",
-            "The House of the Seven Gables",
-            "The Scarlet Letter"
-          ],
-          "answerIndex": 3,
-          "difficulty": "medium",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
           "id": "se-e430663482d199e115a9fb1a43345dc5",
           "type": "quote_title",
           "prompt": "In 1815, M. Charles-François-Bienvenu Myriel was Bishop of Digne. He was an old man of about seventy-five years of age; he had occupied the see of Digne since 1806.",
@@ -748,6 +712,42 @@
             "The Red and the Black",
             "Germinal",
             "Les Misérables"
+          ],
+          "answerIndex": 3,
+          "difficulty": "medium",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-dd00e40fdf746d0a89976e6418c32625",
+          "type": "quote_title",
+          "prompt": "“If they’re nice people, I hate to think of them spending the winter in that cave of Krajiek’s,” said grandmother. “It’s no better than a badger hole; no proper dugout at all. And I hear he’s made them pay twenty dollars for his old cookstove that ain’t worth ten.”",
+          "book": {
+            "title": "My Ántonia",
+            "author": "Willa Cather",
+            "sourceUrl": "https://github.com/standardebooks/willa-cather_my-antonia/blob/9e7c26a2f2954ed707528ce427172f970a77e6c9/src/epub/text/chapter-1-3.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: My Ántonia; en-US; chapter-1-3, paragraph 4; revision 9e7c26a2f2954ed707528ce427172f970a77e6c9",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 9af8ba91d320371e70c1a47958794d39235a232d03209f4c2ea91e06d0d546ff; whitespace-normalized text SHA-256 2266e4d07c053ead1805dd5786c82edb4553644ae549be82e67a1e0989619dd7."
+          },
+          "explanation": "Jim Burden’s grandmother worries about the Shimerdas, newly arrived immigrants wintering in Krajiek’s dugout on the Nebraska prairie.",
+          "quoteProof": {
+            "questionId": "se-dd00e40fdf746d0a89976e6418c32625",
+            "path": "src/epub/text/chapter-1-3.xhtml",
+            "paragraph": 4,
+            "section": "chapter-1-3",
+            "fileSha256": "9af8ba91d320371e70c1a47958794d39235a232d03209f4c2ea91e06d0d546ff",
+            "textSha256": "2266e4d07c053ead1805dd5786c82edb4553644ae549be82e67a1e0989619dd7",
+            "repository": "willa-cather_my-antonia",
+            "revision": "9e7c26a2f2954ed707528ce427172f970a77e6c9",
+            "translators": []
+          },
+          "options": [
+            "O Pioneers!",
+            "Giants in the Earth",
+            "The Grapes of Wrath",
+            "My Ántonia"
           ],
           "answerIndex": 3,
           "difficulty": "medium",
@@ -1378,7 +1378,7 @@
       "day": 8,
       "themeId": "gothic-stories",
       "title": "After dark",
-      "intro": "Moorland storms, a count’s castle and ghost stories by the fire. Five tales for candlelight.",
+      "intro": "Moorland storms, an Arctic voyage and ghost stories by the fire. Five tales for candlelight.",
       "questions": [
         {
           "id": "se-18521d86039ae4319b38c084e083d52c",
@@ -1453,42 +1453,6 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-b936c9ed2f5150192a51c076c0daed05",
-          "type": "quote_title",
-          "prompt": "The light and warmth and the Count’s courteous welcome seemed to have dissipated all my doubts and fears. Having then reached my normal state, I discovered that I was half famished with hunger; so making a hasty toilet, I went into the other room.",
-          "book": {
-            "title": "Dracula",
-            "author": "Bram Stoker",
-            "sourceUrl": "https://github.com/standardebooks/bram-stoker_dracula/blob/e9e81aadf8b235fb6498728bce54b0967e224612/src/epub/text/chapter-2.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: Dracula; en-GB; chapter-2, paragraph 14; revision e9e81aadf8b235fb6498728bce54b0967e224612",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 b633e317993385bbe136dc2e3f5376c10c009f5aa66ef6300e15a8e5a45d9bd8; whitespace-normalized text SHA-256 f5afd712fa843be7ee178cf05e4f424fc8c344d0b816af2431362b6b73afa592."
-          },
-          "explanation": "Jonathan Harker, newly arrived at the Count’s castle in Transylvania, records his relief at the warm welcome.",
-          "quoteProof": {
-            "questionId": "se-b936c9ed2f5150192a51c076c0daed05",
-            "path": "src/epub/text/chapter-2.xhtml",
-            "paragraph": 14,
-            "section": "chapter-2",
-            "fileSha256": "b633e317993385bbe136dc2e3f5376c10c009f5aa66ef6300e15a8e5a45d9bd8",
-            "textSha256": "f5afd712fa843be7ee178cf05e4f424fc8c344d0b816af2431362b6b73afa592",
-            "repository": "bram-stoker_dracula",
-            "revision": "e9e81aadf8b235fb6498728bce54b0967e224612",
-            "translators": []
-          },
-          "options": [
-            "Carmilla",
-            "The Vampyre",
-            "Frankenstein",
-            "Dracula"
-          ],
-          "answerIndex": 3,
-          "difficulty": "medium",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
           "id": "se-786575d40928b8243b0b119844ddb104",
           "type": "quote_title",
           "prompt": "“I have in my pocket a manuscript,” said Dr. James Mortimer.",
@@ -1525,36 +1489,72 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-190086329189ab1930c00807b7961ed9",
+          "id": "se-ff4ece426c4f4b031f972659e23a82fb",
           "type": "quote_title",
-          "prompt": "The studio was filled with the rich odour of roses, and when the light summer wind stirred amidst the trees of the garden, there came through the open door the heavy scent of the lilac, or the more delicate perfume of the pink-flowering thorn.",
+          "prompt": "When Lord Henry entered the room, he found his uncle sitting in a rough shooting-coat, smoking a cheroot and grumbling over The Times. “Well, Harry,” said the old gentleman, “what brings you out so early? I thought you dandies never got up till two, and were not visible till five.”",
           "book": {
             "title": "The Picture of Dorian Gray",
             "author": "Oscar Wilde",
-            "sourceUrl": "https://github.com/standardebooks/oscar-wilde_the-picture-of-dorian-gray/blob/c6b6877688d7652e74c3db4e21322adcb27cadcd/src/epub/text/chapter-1.xhtml"
+            "sourceUrl": "https://github.com/standardebooks/oscar-wilde_the-picture-of-dorian-gray/blob/c6b6877688d7652e74c3db4e21322adcb27cadcd/src/epub/text/chapter-3.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: The Picture of Dorian Gray; en-GB; chapter-1, paragraph 1; revision c6b6877688d7652e74c3db4e21322adcb27cadcd",
+          "sourceEdition": "Standard Ebooks: The Picture of Dorian Gray; en-GB; chapter-3, paragraph 2; revision c6b6877688d7652e74c3db4e21322adcb27cadcd",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 0403ca9228d49638fb53439ceb63c4c93d4263438885342b9cb4a1275a1ee829; whitespace-normalized text SHA-256 7a90eed487786332cafefc0b559e790fcf2893d8a1008e8af7268e0ed22ae1ea."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 284668f568d2cf642b496d97e6d1d42886437122ffb49b22f4dc6f1ce2d022c1; whitespace-normalized text SHA-256 0c3cfb6ff1d75cb1efb996f498e7a8346f728727cc2148eec7b198e6f5580b35."
           },
-          "explanation": "Oscar Wilde’s novel opens in Basil Hallward’s studio, heavy with the scent of the garden.",
+          "explanation": "Lord Henry Wotton visits his uncle, Lord Fermor, to learn about Dorian’s family.",
           "quoteProof": {
-            "questionId": "se-190086329189ab1930c00807b7961ed9",
-            "path": "src/epub/text/chapter-1.xhtml",
-            "paragraph": 1,
-            "section": "chapter-1",
-            "fileSha256": "0403ca9228d49638fb53439ceb63c4c93d4263438885342b9cb4a1275a1ee829",
-            "textSha256": "7a90eed487786332cafefc0b559e790fcf2893d8a1008e8af7268e0ed22ae1ea",
+            "questionId": "se-ff4ece426c4f4b031f972659e23a82fb",
+            "path": "src/epub/text/chapter-3.xhtml",
+            "paragraph": 2,
+            "section": "chapter-3",
+            "fileSha256": "284668f568d2cf642b496d97e6d1d42886437122ffb49b22f4dc6f1ce2d022c1",
+            "textSha256": "0c3cfb6ff1d75cb1efb996f498e7a8346f728727cc2148eec7b198e6f5580b35",
             "repository": "oscar-wilde_the-picture-of-dorian-gray",
             "revision": "c6b6877688d7652e74c3db4e21322adcb27cadcd",
             "translators": []
           },
           "options": [
-            "The Portrait of a Lady",
-            "The Picture of Dorian Gray",
-            "A Room with a View",
-            "Howards End"
+            "The Importance of Being Earnest",
+            "The Way We Live Now",
+            "Vanity Fair",
+            "The Picture of Dorian Gray"
+          ],
+          "answerIndex": 3,
+          "difficulty": "medium",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-2cd36baeea66b8613a06fa21fb4e67d0",
+          "type": "quote_title",
+          "prompt": "How slowly the time passes here, encompassed as I am by frost and snow; yet a second step is taken towards my enterprise. I have hired a vessel, and am occupied in collecting my sailors; those whom I have already engaged, appear to be men on whom I can depend, and are certainly possessed of dauntless courage.",
+          "book": {
+            "title": "Frankenstein",
+            "author": "Mary Shelley",
+            "sourceUrl": "https://github.com/standardebooks/mary-shelley_frankenstein/blob/3909a2b9d956377e797e235562cd237d3667fa9b/src/epub/text/letter-2.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: Frankenstein; en-GB; letter-2, paragraph 3; revision 3909a2b9d956377e797e235562cd237d3667fa9b",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 4ce5793bae36d12ada8cf52b3063f1c33eedd50e99c76403b490cc25c9225156; whitespace-normalized text SHA-256 3b6c67fee2a55fc5737e116cb08ace1c5f8082cb2fa83b8e11b8411a1490115a."
+          },
+          "explanation": "Robert Walton writes to his sister from Archangel as he hires a ship for his Arctic expedition.",
+          "quoteProof": {
+            "questionId": "se-2cd36baeea66b8613a06fa21fb4e67d0",
+            "path": "src/epub/text/letter-2.xhtml",
+            "paragraph": 3,
+            "section": "letter-2",
+            "fileSha256": "4ce5793bae36d12ada8cf52b3063f1c33eedd50e99c76403b490cc25c9225156",
+            "textSha256": "3b6c67fee2a55fc5737e116cb08ace1c5f8082cb2fa83b8e11b8411a1490115a",
+            "repository": "mary-shelley_frankenstein",
+            "revision": "3909a2b9d956377e797e235562cd237d3667fa9b",
+            "translators": []
+          },
+          "options": [
+            "The Narrative of Arthur Gordon Pym",
+            "Frankenstein",
+            "The Rime of the Ancient Mariner",
+            "The Last Man"
           ],
           "answerIndex": 1,
           "difficulty": "stretch",
@@ -2514,6 +2514,197 @@
     {
       "id": "classics-v1-14",
       "day": 14,
+      "themeId": "historical-fiction",
+      "title": "History’s pages",
+      "intro": "A medieval festival, a New York ball and soldiers waiting for orders. Five novels set in the past.",
+      "questions": [
+        {
+          "id": "se-efe68f24b41a48a616cdd125686e937c",
+          "type": "quote_title",
+          "prompt": "What put the “whole population of Paris in commotion,” as Jehan de Troyes expresses it, on the sixth of January, was the double solemnity, united from time immemorial, of the Epiphany and the Feast of Fools.",
+          "book": {
+            "title": "Notre-Dame de Paris",
+            "author": "Victor Hugo",
+            "sourceUrl": "https://github.com/standardebooks/victor-hugo_notre-dame-de-paris_isabel-f-hapgood/blob/1223389ad0fd36bf809a945d822785d00889be79/src/epub/text/chapter-1-1.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: Notre-Dame de Paris; translation by Isabel F. Hapgood; en-GB; chapter-1-1, paragraph 4; revision 1223389ad0fd36bf809a945d822785d00889be79",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 1b66b79d8604993f66fba3847451957243fc7880fcd9ab69ed8be684246bc48f; whitespace-normalized text SHA-256 34d0a156f000d1d6849a351b8b85b5532b48d9f8a4b6ee767670cac2e3e5dfca."
+          },
+          "explanation": "Paris celebrates Epiphany and the Feast of Fools on 6 January 1482 in the opening chapter of Victor Hugo’s novel. This quotation uses Isabel F. Hapgood’s translation.",
+          "quoteProof": {
+            "questionId": "se-efe68f24b41a48a616cdd125686e937c",
+            "path": "src/epub/text/chapter-1-1.xhtml",
+            "paragraph": 4,
+            "section": "chapter-1-1",
+            "fileSha256": "1b66b79d8604993f66fba3847451957243fc7880fcd9ab69ed8be684246bc48f",
+            "textSha256": "34d0a156f000d1d6849a351b8b85b5532b48d9f8a4b6ee767670cac2e3e5dfca",
+            "repository": "victor-hugo_notre-dame-de-paris_isabel-f-hapgood",
+            "revision": "1223389ad0fd36bf809a945d822785d00889be79",
+            "translators": [
+              "Isabel F. Hapgood"
+            ]
+          },
+          "options": [
+            "Quentin Durward",
+            "Ivanhoe",
+            "Notre-Dame de Paris",
+            "Les Misérables"
+          ],
+          "answerIndex": 2,
+          "difficulty": "easy",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-63a181c9a445a4c0b053a3fd416d6e51",
+          "type": "quote_title",
+          "prompt": "Dorothea was altogether captivated by the wide embrace of this conception. Here was something beyond the shallows of ladies’ school literature: here was a living Bossuet, whose work would reconcile complete knowledge with devoted piety; here was a modern Augustine who united the glories of doctor and saint.",
+          "book": {
+            "title": "Middlemarch",
+            "author": "George Eliot",
+            "sourceUrl": "https://github.com/standardebooks/george-eliot_middlemarch/blob/f3614eb51d2643db32c4e237761e36f0f2c82e79/src/epub/text/chapter-3.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: Middlemarch; en-US; chapter-3, paragraph 5; revision f3614eb51d2643db32c4e237761e36f0f2c82e79",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 a2dab61774f44fb3ddb2ac80fb84513b1aeaf28c280cd332b4fea2cde85f47c8; whitespace-normalized text SHA-256 57b2909c33777b8ae5d336471ea481075ed9be5dc9d217be3b03fe3568a5ce61."
+          },
+          "explanation": "Dorothea Brooke is captivated by the scholarly ambitions of Mr. Casaubon, the clergyman she admires.",
+          "quoteProof": {
+            "questionId": "se-63a181c9a445a4c0b053a3fd416d6e51",
+            "path": "src/epub/text/chapter-3.xhtml",
+            "paragraph": 5,
+            "section": "chapter-3",
+            "fileSha256": "a2dab61774f44fb3ddb2ac80fb84513b1aeaf28c280cd332b4fea2cde85f47c8",
+            "textSha256": "57b2909c33777b8ae5d336471ea481075ed9be5dc9d217be3b03fe3568a5ce61",
+            "repository": "george-eliot_middlemarch",
+            "revision": "f3614eb51d2643db32c4e237761e36f0f2c82e79",
+            "translators": []
+          },
+          "options": [
+            "North and South",
+            "Adam Bede",
+            "Wives and Daughters",
+            "Middlemarch"
+          ],
+          "answerIndex": 3,
+          "difficulty": "easy",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-2b807b9050a260781c2bdf71a20974fa",
+          "type": "quote_title",
+          "prompt": "Mrs. Julius Beaufort, on the night of her annual ball, never failed to appear at the Opera; indeed, she always gave her ball on an Opera night in order to emphasise her complete superiority to household cares, and her possession of a staff of servants competent to organise every detail of the entertainment in her absence.",
+          "book": {
+            "title": "The Age of Innocence",
+            "author": "Edith Wharton",
+            "sourceUrl": "https://github.com/standardebooks/edith-wharton_the-age-of-innocence/blob/c8acc54bcdaf3a266cf37695c79a9927ccde26ee/src/epub/text/chapter-3.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: The Age of Innocence; en-GB; chapter-3, paragraph 2; revision c8acc54bcdaf3a266cf37695c79a9927ccde26ee",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 0159b7643666bd883f899d88a5eebe0b6c70b0ec5d21919932b21e8abe8f4fa6; whitespace-normalized text SHA-256 d570ebfbd2bb21546166562ed67f8bd2618a6c7ec59a0dd2e22b389b4eacf365."
+          },
+          "explanation": "Mrs. Julius Beaufort always appears at the Opera on the night of her annual ball in Edith Wharton’s portrait of 1870s New York.",
+          "quoteProof": {
+            "questionId": "se-2b807b9050a260781c2bdf71a20974fa",
+            "path": "src/epub/text/chapter-3.xhtml",
+            "paragraph": 2,
+            "section": "chapter-3",
+            "fileSha256": "0159b7643666bd883f899d88a5eebe0b6c70b0ec5d21919932b21e8abe8f4fa6",
+            "textSha256": "d570ebfbd2bb21546166562ed67f8bd2618a6c7ec59a0dd2e22b389b4eacf365",
+            "repository": "edith-wharton_the-age-of-innocence",
+            "revision": "c8acc54bcdaf3a266cf37695c79a9927ccde26ee",
+            "translators": []
+          },
+          "options": [
+            "The Age of Innocence",
+            "The House of Mirth",
+            "Washington Square",
+            "The Custom of the Country"
+          ],
+          "answerIndex": 0,
+          "difficulty": "medium",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-29eddd267376a175e7af471b8b1b7e1d",
+          "type": "quote_title",
+          "prompt": "The tall soldier felt called upon to defend the truth of a rumor he himself had introduced. He and the loud one came near to fighting over it.",
+          "book": {
+            "title": "The Red Badge of Courage",
+            "author": "Stephen Crane",
+            "sourceUrl": "https://github.com/standardebooks/stephen-crane_the-red-badge-of-courage/blob/ebe3876cf6d0d93428c247a67076dc927d03ccb8/src/epub/text/chapter-1.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: The Red Badge of Courage; en-US; chapter-1, paragraph 6; revision ebe3876cf6d0d93428c247a67076dc927d03ccb8",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 e4ae59f37d1845e92ec49ba7ed4e2b832afee24e7006b20ad78a4c9f3cc90055; whitespace-normalized text SHA-256 d5ddfead5c0433224d2dada8c363d8195f2b8fdfa716930b39a3a076c71d7809."
+          },
+          "explanation": "Jim Conklin, the tall soldier, defends the rumour he started about the regiment moving.",
+          "quoteProof": {
+            "questionId": "se-29eddd267376a175e7af471b8b1b7e1d",
+            "path": "src/epub/text/chapter-1.xhtml",
+            "paragraph": 6,
+            "section": "chapter-1",
+            "fileSha256": "e4ae59f37d1845e92ec49ba7ed4e2b832afee24e7006b20ad78a4c9f3cc90055",
+            "textSha256": "d5ddfead5c0433224d2dada8c363d8195f2b8fdfa716930b39a3a076c71d7809",
+            "repository": "stephen-crane_the-red-badge-of-courage",
+            "revision": "ebe3876cf6d0d93428c247a67076dc927d03ccb8",
+            "translators": []
+          },
+          "options": [
+            "Gone with the Wind",
+            "The Red Badge of Courage",
+            "Cold Mountain",
+            "All Quiet on the Western Front"
+          ],
+          "answerIndex": 1,
+          "difficulty": "medium",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-0de5b14159747f3349e7597a3555a3f2",
+          "type": "quote_title",
+          "prompt": "“Plaise ye, worshipful masters,” he said, being feared of the gateway, “carn ’e tull whur our Jan Ridd be?”",
+          "book": {
+            "title": "Lorna Doone",
+            "author": "R. D. Blackmore",
+            "sourceUrl": "https://github.com/standardebooks/r-d-blackmore_lorna-doone/blob/d78d671e7b909420197086624eb2e33fa416e389/src/epub/text/chapter-2.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: Lorna Doone; en-GB; chapter-2, paragraph 5; revision d78d671e7b909420197086624eb2e33fa416e389",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 5ea6197f8a2364cf2402e11263ea8aacbbd2d7fd77a68e10be433826e2e6ec1a; whitespace-normalized text SHA-256 169a8f33fb5d66d153bd8f1c77a310ffe0f43ce7cda7845569c7d2c11c64bbcd."
+          },
+          "explanation": "John Fry arrives at John Ridd’s school asking, in broad Exmoor dialect, for “our Jan Ridd”.",
+          "quoteProof": {
+            "questionId": "se-0de5b14159747f3349e7597a3555a3f2",
+            "path": "src/epub/text/chapter-2.xhtml",
+            "paragraph": 5,
+            "section": "chapter-2",
+            "fileSha256": "5ea6197f8a2364cf2402e11263ea8aacbbd2d7fd77a68e10be433826e2e6ec1a",
+            "textSha256": "169a8f33fb5d66d153bd8f1c77a310ffe0f43ce7cda7845569c7d2c11c64bbcd",
+            "repository": "r-d-blackmore_lorna-doone",
+            "revision": "d78d671e7b909420197086624eb2e33fa416e389",
+            "translators": []
+          },
+          "options": [
+            "Kidnapped",
+            "Lorna Doone",
+            "The Black Arrow",
+            "Westward Ho!"
+          ],
+          "answerIndex": 1,
+          "difficulty": "stretch",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        }
+      ]
+    },
+    {
+      "id": "classics-v1-15",
+      "day": 15,
       "themeId": "stories-within-stories",
       "title": "Tales within tales",
       "intro": "Letters, prologues and tales told at a queen’s table. Five books with stories inside stories.",
@@ -2587,10 +2778,10 @@
           "options": [
             "The Iliad",
             "Paradise Lost",
-            "Theogony",
-            "The Odyssey"
+            "The Odyssey",
+            "Theogony"
           ],
-          "answerIndex": 3,
+          "answerIndex": 2,
           "difficulty": "easy",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
@@ -2621,12 +2812,12 @@
             "translators": []
           },
           "options": [
-            "The Moonstone",
             "The Sign of the Four",
             "The Woman in White",
-            "Kim"
+            "Kim",
+            "The Moonstone"
           ],
-          "answerIndex": 0,
+          "answerIndex": 3,
           "difficulty": "medium",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
@@ -2657,12 +2848,12 @@
             "translators": []
           },
           "options": [
-            "The Island of Doctor Moreau",
             "Frankenstein",
+            "The Island of Doctor Moreau",
             "Dracula",
             "The Last Man"
           ],
-          "answerIndex": 1,
+          "answerIndex": 0,
           "difficulty": "medium",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
@@ -2705,202 +2896,11 @@
       ]
     },
     {
-      "id": "classics-v1-15",
-      "day": 15,
-      "themeId": "historical-fiction",
-      "title": "History’s pages",
-      "intro": "A medieval festival, a New York ball and soldiers waiting for orders. Five novels set in the past.",
-      "questions": [
-        {
-          "id": "se-efe68f24b41a48a616cdd125686e937c",
-          "type": "quote_title",
-          "prompt": "What put the “whole population of Paris in commotion,” as Jehan de Troyes expresses it, on the sixth of January, was the double solemnity, united from time immemorial, of the Epiphany and the Feast of Fools.",
-          "book": {
-            "title": "Notre-Dame de Paris",
-            "author": "Victor Hugo",
-            "sourceUrl": "https://github.com/standardebooks/victor-hugo_notre-dame-de-paris_isabel-f-hapgood/blob/1223389ad0fd36bf809a945d822785d00889be79/src/epub/text/chapter-1-1.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: Notre-Dame de Paris; translation by Isabel F. Hapgood; en-GB; chapter-1-1, paragraph 4; revision 1223389ad0fd36bf809a945d822785d00889be79",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 1b66b79d8604993f66fba3847451957243fc7880fcd9ab69ed8be684246bc48f; whitespace-normalized text SHA-256 34d0a156f000d1d6849a351b8b85b5532b48d9f8a4b6ee767670cac2e3e5dfca."
-          },
-          "explanation": "Paris celebrates Epiphany and the Feast of Fools on 6 January 1482 in the opening chapter of Victor Hugo’s novel. This quotation uses Isabel F. Hapgood’s translation.",
-          "quoteProof": {
-            "questionId": "se-efe68f24b41a48a616cdd125686e937c",
-            "path": "src/epub/text/chapter-1-1.xhtml",
-            "paragraph": 4,
-            "section": "chapter-1-1",
-            "fileSha256": "1b66b79d8604993f66fba3847451957243fc7880fcd9ab69ed8be684246bc48f",
-            "textSha256": "34d0a156f000d1d6849a351b8b85b5532b48d9f8a4b6ee767670cac2e3e5dfca",
-            "repository": "victor-hugo_notre-dame-de-paris_isabel-f-hapgood",
-            "revision": "1223389ad0fd36bf809a945d822785d00889be79",
-            "translators": [
-              "Isabel F. Hapgood"
-            ]
-          },
-          "options": [
-            "Quentin Durward",
-            "Ivanhoe",
-            "Notre-Dame de Paris",
-            "Les Misérables"
-          ],
-          "answerIndex": 2,
-          "difficulty": "easy",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-63a181c9a445a4c0b053a3fd416d6e51",
-          "type": "quote_title",
-          "prompt": "Dorothea was altogether captivated by the wide embrace of this conception. Here was something beyond the shallows of ladies’ school literature: here was a living Bossuet, whose work would reconcile complete knowledge with devoted piety; here was a modern Augustine who united the glories of doctor and saint.",
-          "book": {
-            "title": "Middlemarch",
-            "author": "George Eliot",
-            "sourceUrl": "https://github.com/standardebooks/george-eliot_middlemarch/blob/f3614eb51d2643db32c4e237761e36f0f2c82e79/src/epub/text/chapter-3.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: Middlemarch; en-US; chapter-3, paragraph 5; revision f3614eb51d2643db32c4e237761e36f0f2c82e79",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 a2dab61774f44fb3ddb2ac80fb84513b1aeaf28c280cd332b4fea2cde85f47c8; whitespace-normalized text SHA-256 57b2909c33777b8ae5d336471ea481075ed9be5dc9d217be3b03fe3568a5ce61."
-          },
-          "explanation": "Dorothea Brooke is captivated by the scholarly ambitions of Mr. Casaubon, the clergyman she admires.",
-          "quoteProof": {
-            "questionId": "se-63a181c9a445a4c0b053a3fd416d6e51",
-            "path": "src/epub/text/chapter-3.xhtml",
-            "paragraph": 5,
-            "section": "chapter-3",
-            "fileSha256": "a2dab61774f44fb3ddb2ac80fb84513b1aeaf28c280cd332b4fea2cde85f47c8",
-            "textSha256": "57b2909c33777b8ae5d336471ea481075ed9be5dc9d217be3b03fe3568a5ce61",
-            "repository": "george-eliot_middlemarch",
-            "revision": "f3614eb51d2643db32c4e237761e36f0f2c82e79",
-            "translators": []
-          },
-          "options": [
-            "North and South",
-            "Adam Bede",
-            "Middlemarch",
-            "Wives and Daughters"
-          ],
-          "answerIndex": 2,
-          "difficulty": "easy",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-2b807b9050a260781c2bdf71a20974fa",
-          "type": "quote_title",
-          "prompt": "Mrs. Julius Beaufort, on the night of her annual ball, never failed to appear at the Opera; indeed, she always gave her ball on an Opera night in order to emphasise her complete superiority to household cares, and her possession of a staff of servants competent to organise every detail of the entertainment in her absence.",
-          "book": {
-            "title": "The Age of Innocence",
-            "author": "Edith Wharton",
-            "sourceUrl": "https://github.com/standardebooks/edith-wharton_the-age-of-innocence/blob/c8acc54bcdaf3a266cf37695c79a9927ccde26ee/src/epub/text/chapter-3.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: The Age of Innocence; en-GB; chapter-3, paragraph 2; revision c8acc54bcdaf3a266cf37695c79a9927ccde26ee",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 0159b7643666bd883f899d88a5eebe0b6c70b0ec5d21919932b21e8abe8f4fa6; whitespace-normalized text SHA-256 d570ebfbd2bb21546166562ed67f8bd2618a6c7ec59a0dd2e22b389b4eacf365."
-          },
-          "explanation": "Mrs. Julius Beaufort always appears at the Opera on the night of her annual ball in Edith Wharton’s portrait of 1870s New York.",
-          "quoteProof": {
-            "questionId": "se-2b807b9050a260781c2bdf71a20974fa",
-            "path": "src/epub/text/chapter-3.xhtml",
-            "paragraph": 2,
-            "section": "chapter-3",
-            "fileSha256": "0159b7643666bd883f899d88a5eebe0b6c70b0ec5d21919932b21e8abe8f4fa6",
-            "textSha256": "d570ebfbd2bb21546166562ed67f8bd2618a6c7ec59a0dd2e22b389b4eacf365",
-            "repository": "edith-wharton_the-age-of-innocence",
-            "revision": "c8acc54bcdaf3a266cf37695c79a9927ccde26ee",
-            "translators": []
-          },
-          "options": [
-            "The House of Mirth",
-            "Washington Square",
-            "The Custom of the Country",
-            "The Age of Innocence"
-          ],
-          "answerIndex": 3,
-          "difficulty": "medium",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-29eddd267376a175e7af471b8b1b7e1d",
-          "type": "quote_title",
-          "prompt": "The tall soldier felt called upon to defend the truth of a rumor he himself had introduced. He and the loud one came near to fighting over it.",
-          "book": {
-            "title": "The Red Badge of Courage",
-            "author": "Stephen Crane",
-            "sourceUrl": "https://github.com/standardebooks/stephen-crane_the-red-badge-of-courage/blob/ebe3876cf6d0d93428c247a67076dc927d03ccb8/src/epub/text/chapter-1.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: The Red Badge of Courage; en-US; chapter-1, paragraph 6; revision ebe3876cf6d0d93428c247a67076dc927d03ccb8",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 e4ae59f37d1845e92ec49ba7ed4e2b832afee24e7006b20ad78a4c9f3cc90055; whitespace-normalized text SHA-256 d5ddfead5c0433224d2dada8c363d8195f2b8fdfa716930b39a3a076c71d7809."
-          },
-          "explanation": "Jim Conklin, the tall soldier, defends the rumour he started about the regiment moving.",
-          "quoteProof": {
-            "questionId": "se-29eddd267376a175e7af471b8b1b7e1d",
-            "path": "src/epub/text/chapter-1.xhtml",
-            "paragraph": 6,
-            "section": "chapter-1",
-            "fileSha256": "e4ae59f37d1845e92ec49ba7ed4e2b832afee24e7006b20ad78a4c9f3cc90055",
-            "textSha256": "d5ddfead5c0433224d2dada8c363d8195f2b8fdfa716930b39a3a076c71d7809",
-            "repository": "stephen-crane_the-red-badge-of-courage",
-            "revision": "ebe3876cf6d0d93428c247a67076dc927d03ccb8",
-            "translators": []
-          },
-          "options": [
-            "The Red Badge of Courage",
-            "Gone with the Wind",
-            "Cold Mountain",
-            "All Quiet on the Western Front"
-          ],
-          "answerIndex": 0,
-          "difficulty": "medium",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-0de5b14159747f3349e7597a3555a3f2",
-          "type": "quote_title",
-          "prompt": "“Plaise ye, worshipful masters,” he said, being feared of the gateway, “carn ’e tull whur our Jan Ridd be?”",
-          "book": {
-            "title": "Lorna Doone",
-            "author": "R. D. Blackmore",
-            "sourceUrl": "https://github.com/standardebooks/r-d-blackmore_lorna-doone/blob/d78d671e7b909420197086624eb2e33fa416e389/src/epub/text/chapter-2.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: Lorna Doone; en-GB; chapter-2, paragraph 5; revision d78d671e7b909420197086624eb2e33fa416e389",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 5ea6197f8a2364cf2402e11263ea8aacbbd2d7fd77a68e10be433826e2e6ec1a; whitespace-normalized text SHA-256 169a8f33fb5d66d153bd8f1c77a310ffe0f43ce7cda7845569c7d2c11c64bbcd."
-          },
-          "explanation": "John Fry arrives at John Ridd’s school asking, in broad Exmoor dialect, for “our Jan Ridd”.",
-          "quoteProof": {
-            "questionId": "se-0de5b14159747f3349e7597a3555a3f2",
-            "path": "src/epub/text/chapter-2.xhtml",
-            "paragraph": 5,
-            "section": "chapter-2",
-            "fileSha256": "5ea6197f8a2364cf2402e11263ea8aacbbd2d7fd77a68e10be433826e2e6ec1a",
-            "textSha256": "169a8f33fb5d66d153bd8f1c77a310ffe0f43ce7cda7845569c7d2c11c64bbcd",
-            "repository": "r-d-blackmore_lorna-doone",
-            "revision": "d78d671e7b909420197086624eb2e33fa416e389",
-            "translators": []
-          },
-          "options": [
-            "Kidnapped",
-            "Lorna Doone",
-            "The Black Arrow",
-            "Westward Ho!"
-          ],
-          "answerIndex": 1,
-          "difficulty": "stretch",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        }
-      ]
-    },
-    {
       "id": "classics-v1-16",
       "day": 16,
       "themeId": "remarkable-journeys",
       "title": "The long way round",
-      "intro": "Waxworks, robber gangs and a sea captain’s chest. Five journeys with detours.",
+      "intro": "Waxworks, robber gangs and a seeker among the Samanas. Five journeys with detours.",
       "questions": [
         {
           "id": "se-d29c64c5b383dc8f1af41cac8581d493",
@@ -3562,36 +3562,36 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-5a791b4314c3e94dbe1b3f6cd4c82bee",
+          "id": "se-5a40aba26fb562d0a80c2e22fc0fb0e0",
           "type": "quote_title",
-          "prompt": "“Yes, Pip,” said Joe; “and what’s worse, she’s got Tickler with her.”",
+          "prompt": "Then she opened her new book and began to read. Jo put her arm round her, and, leaning cheek to cheek, read also, with the quiet expression so seldom seen on her restless face.",
           "book": {
-            "title": "Great Expectations",
-            "author": "Charles Dickens",
-            "sourceUrl": "https://github.com/standardebooks/charles-dickens_great-expectations/blob/81271e3258059ca1f743909edfe6abae6ee2b329/src/epub/text/chapter-2.xhtml"
+            "title": "Little Women",
+            "author": "Louisa May Alcott",
+            "sourceUrl": "https://github.com/standardebooks/louisa-may-alcott_little-women/blob/38695106591f6060142dd1ad4da1d2aeded8ab8f/src/epub/text/chapter-2.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: Great Expectations; en-GB; chapter-2, paragraph 7; revision 81271e3258059ca1f743909edfe6abae6ee2b329",
+          "sourceEdition": "Standard Ebooks: Little Women; en-US; chapter-2, paragraph 5; revision 38695106591f6060142dd1ad4da1d2aeded8ab8f",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 2c021d7c33dab1fe267c4210ac6014c0ca46a8ac2a308dc41b41f984e64c6335; whitespace-normalized text SHA-256 9c7ac35e2516cdd583d6b142cda2355102d10591278ea3d562cfc6b757efe728."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 ef2c3b2465324a3d19f7743bca8d1cea91060433ef1b2d92bf9cbd2aabe80984; whitespace-normalized text SHA-256 a02b5c76c75ecd8edf617a43be373a6602753e2a7bebe8bcd84ace530bf2c9f4."
           },
-          "explanation": "Joe warns Pip that his sister, Mrs. Joe, is out looking for him with Tickler, her cane.",
+          "explanation": "On Christmas morning Meg begins the little book she found under her pillow, and Jo reads beside her.",
           "quoteProof": {
-            "questionId": "se-5a791b4314c3e94dbe1b3f6cd4c82bee",
+            "questionId": "se-5a40aba26fb562d0a80c2e22fc0fb0e0",
             "path": "src/epub/text/chapter-2.xhtml",
-            "paragraph": 7,
+            "paragraph": 5,
             "section": "chapter-2",
-            "fileSha256": "2c021d7c33dab1fe267c4210ac6014c0ca46a8ac2a308dc41b41f984e64c6335",
-            "textSha256": "9c7ac35e2516cdd583d6b142cda2355102d10591278ea3d562cfc6b757efe728",
-            "repository": "charles-dickens_great-expectations",
-            "revision": "81271e3258059ca1f743909edfe6abae6ee2b329",
+            "fileSha256": "ef2c3b2465324a3d19f7743bca8d1cea91060433ef1b2d92bf9cbd2aabe80984",
+            "textSha256": "a02b5c76c75ecd8edf617a43be373a6602753e2a7bebe8bcd84ace530bf2c9f4",
+            "repository": "louisa-may-alcott_little-women",
+            "revision": "38695106591f6060142dd1ad4da1d2aeded8ab8f",
             "translators": []
           },
           "options": [
-            "Dombey and Son",
-            "David Copperfield",
-            "Hard Times",
-            "Great Expectations"
+            "Little House in the Big Woods",
+            "What Katy Did",
+            "Pollyanna",
+            "Little Women"
           ],
           "answerIndex": 3,
           "difficulty": "medium",
@@ -3751,27 +3751,27 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-5302a12055dbc774ea7f654922562441",
+          "id": "se-b53353f8e337bb003a8cad3cb3be29c9",
           "type": "quote_title",
-          "prompt": "“Hold her arms, Miss Abbot: she’s like a mad cat.”",
+          "prompt": "“Do you feel as if you should sleep, Miss?” asked Bessie, rather softly.",
           "book": {
             "title": "Jane Eyre",
             "author": "Charlotte Brontë",
-            "sourceUrl": "https://github.com/standardebooks/charlotte-bronte_jane-eyre/blob/f0b188283cdc96670a2f629e312fffb57440f4e6/src/epub/text/chapter-2.xhtml"
+            "sourceUrl": "https://github.com/standardebooks/charlotte-bronte_jane-eyre/blob/f0b188283cdc96670a2f629e312fffb57440f4e6/src/epub/text/chapter-3.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: Jane Eyre; en-GB; chapter-2, paragraph 2; revision f0b188283cdc96670a2f629e312fffb57440f4e6",
+          "sourceEdition": "Standard Ebooks: Jane Eyre; en-GB; chapter-3, paragraph 6; revision f0b188283cdc96670a2f629e312fffb57440f4e6",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 19439cf88dd6f57af71f69ae60b03c5d4f94cac6878b9e48fc5e3549a6af7fec; whitespace-normalized text SHA-256 69bdc531342bf3712674a04ff108508da1d3a761d3156df901fe5bda1c93eb8b."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 954d31453b0bdc87cd438ae72266071f5ed9e046686ca4edc51a4fd690c1b438; whitespace-normalized text SHA-256 42e6fe3bfc5e3ceda5dba3dd47c243cad9dd7f16080233088aad02e32e508b26."
           },
-          "explanation": "Young Jane fights back at Gateshead and is dragged to the red-room by Bessie and Miss Abbot.",
+          "explanation": "Bessie, the Reeds’ nursemaid, speaks gently to Jane after she wakes from her fit in the red-room.",
           "quoteProof": {
-            "questionId": "se-5302a12055dbc774ea7f654922562441",
-            "path": "src/epub/text/chapter-2.xhtml",
-            "paragraph": 2,
-            "section": "chapter-2",
-            "fileSha256": "19439cf88dd6f57af71f69ae60b03c5d4f94cac6878b9e48fc5e3549a6af7fec",
-            "textSha256": "69bdc531342bf3712674a04ff108508da1d3a761d3156df901fe5bda1c93eb8b",
+            "questionId": "se-b53353f8e337bb003a8cad3cb3be29c9",
+            "path": "src/epub/text/chapter-3.xhtml",
+            "paragraph": 6,
+            "section": "chapter-3",
+            "fileSha256": "954d31453b0bdc87cd438ae72266071f5ed9e046686ca4edc51a4fd690c1b438",
+            "textSha256": "42e6fe3bfc5e3ceda5dba3dd47c243cad9dd7f16080233088aad02e32e508b26",
             "repository": "charlotte-bronte_jane-eyre",
             "revision": "f0b188283cdc96670a2f629e312fffb57440f4e6",
             "translators": []
