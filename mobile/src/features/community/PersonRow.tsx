@@ -6,6 +6,7 @@ import { personCaption, type PersonResult, type SuggestedReader } from "@scripta
 import { BookCover } from "../arena/BookCover";
 import { AuthorAvatar, openProfile } from "./AuthorAvatar";
 import { ReaderGlyph } from "./ReaderGlyph";
+import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { useLocale, useT } from "../../i18n";
 
 export function PersonRow({ person, busy, onToggleFollow, onOpen }: { person: PersonResult | SuggestedReader; busy: boolean; onToggleFollow: () => void; onOpen?: () => void }) {
@@ -19,7 +20,7 @@ export function PersonRow({ person, busy, onToggleFollow, onOpen }: { person: Pe
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[t("book.openProfile", { username: person.user.username }), glyphLabel, caption].filter(Boolean).join(", ")}
+        accessibilityLabel={[t("book.openProfile", { username: person.user.username }), glyphLabel, person.user.supporter ? t("supporters.label") : null, caption].filter(Boolean).join(", ")}
         onPress={() => {
           onOpen?.();
           openProfile(person.user.username);
@@ -33,6 +34,7 @@ export function PersonRow({ person, busy, onToggleFollow, onOpen }: { person: Pe
               {person.user.username}
             </Text>
             <ReaderGlyph identity={person.user.readerGlyph} />
+            {person.user.supporter ? <SupporterGlyph /> : null}
           </View>
           <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>
             {caption}

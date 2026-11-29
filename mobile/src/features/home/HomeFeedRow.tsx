@@ -6,6 +6,7 @@ import { Text } from "../../ui/Text";
 import { Button, Icon, captionHitSlop, dynamicType, radii, spacing, typography, useTheme } from "../../ui";
 import { AuthorAvatar, openProfile } from "../community/AuthorAvatar";
 import { ReaderGlyph } from "../community/ReaderGlyph";
+import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { FeedPreview } from "./FeedPreview";
 import type { HomeActions } from "./useHomeActions";
 import { useLocale, useT } from "../../i18n";
@@ -43,7 +44,7 @@ export function FeedRow({ item, onOpen, actions, onComments, isSaved, onOpenProf
       <Pressable accessibilityRole="link" accessibilityLabel={actor && !actor.unavailable ? t("book.openProfile", { username: actor.username }) : undefined} disabled={!actor || actor.unavailable} hitSlop={readerHitSlop} onPress={() => actor && onOpenProfile(actor.username)} style={({ pressed }) => [styles.reader, { backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}>
         {actor ? <AuthorAvatar username={actor.username} avatarUrl={actor.avatarUrl} /> : <Icon name="community" size={28} color={colors.textDim} />}
         <View style={[styles.grow, styles.readerText]}>
-          <View style={styles.readerName}><Text {...dynamicType} numberOfLines={2} style={[typography.caption, styles.strong, styles.shrink, { color: colors.text }]}>{name}</Text>{actor && item.kind !== "participation" ? <ReaderGlyph identity={actor.readerGlyph} /> : null}</View>
+          <View style={styles.readerName}><Text {...dynamicType} numberOfLines={2} style={[typography.caption, styles.strong, styles.shrink, { color: colors.text }]}>{name}</Text>{actor && item.kind !== "participation" ? <><ReaderGlyph identity={actor.readerGlyph} />{actor.supporter ? <SupporterGlyph /> : null}</> : null}</View>
           <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{feedEventLabel(item, locale)}</Text>
         </View>
       </Pressable>

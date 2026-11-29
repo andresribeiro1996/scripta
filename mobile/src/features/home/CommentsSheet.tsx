@@ -6,6 +6,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { Text } from "../../ui/Text";
 import { Button, EmptyState, ErrorState, IconButton, Input, SheetHeader, Skeleton, dynamicType, minimumTouchTarget, spacing, typography, useTheme } from "../../ui";
 import { AuthorAvatar } from "../community/AuthorAvatar";
+import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { useAuth } from "../../core/auth";
 import { addActivityComment, deleteActivityComment, fetchActivityComments } from "../community/api";
 import { useSkipEmptyPages } from "./FeedRow";
@@ -36,7 +37,7 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
       <Text {...dynamicType} style={[typography.caption, { color: colors.textDim, paddingBottom: spacing.md }]}>{title}</Text>
       <FlatList style={styles.list} data={items} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled" renderItem={({ item }) => <View style={[styles.comment, { borderBottomColor: colors.border }]}>
         <AuthorAvatar username={item.author.username} avatarUrl={item.author.avatarUrl} />
-        <View style={styles.copy}><Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{item.author.username} · {relativeTime(item.createdAt, locale)}</Text><Text selectable {...dynamicType} style={[typography.body, { color: colors.text }]}>{item.text}</Text></View>
+        <View style={styles.copy}><View accessible accessibilityLabel={item.author.supporter ? `${item.author.username}, ${t("supporters.label")}` : undefined} style={styles.author}><Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{item.author.username} · {relativeTime(item.createdAt, locale)}</Text>{item.author.supporter ? <SupporterGlyph /> : null}</View><Text selectable {...dynamicType} style={[typography.body, { color: colors.text }]}>{item.text}</Text></View>
         {item.own ? <IconButton name="delete" accessibilityLabel={t("community.deleteComment")} disabled={remove.isPending} onPress={() => remove.mutate(item.id)} /> : null}
       </View>} ListEmptyComponent={query.isPending ? <Skeleton height={80} /> : query.isError ? <ErrorState body={t("community.commentsLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void query.refetch()} /> : query.hasNextPage ? undefined : <EmptyState title={t("community.startConversation")} body={t("community.beFirstToComment")} />} ListFooterComponent={query.isFetchingNextPage ? <Skeleton height={48} /> : query.isFetchNextPageError ? <ErrorState body={t("community.moreCommentsLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void query.fetchNextPage()} /> : undefined} onEndReached={() => { if (query.hasNextPage && !query.isFetchingNextPage && !query.isFetchNextPageError) void query.fetchNextPage(); }} />
       {error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error instanceof Error ? error.message : t("community.commentSaveFailed")}</Text> : null}
@@ -45,4 +46,4 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
   </BottomSheet>;
 }
 
-const styles = StyleSheet.create({ list: { flex: 1 }, comment: { flexDirection: "row", gap: spacing.sm, paddingVertical: spacing.md, borderBottomWidth: 1 }, copy: { flex: 1, gap: spacing.xs }, composer: { gap: spacing.sm, paddingTop: spacing.sm } });
+const styles = StyleSheet.create({ list: { flex: 1 }, comment: { flexDirection: "row", gap: spacing.sm, paddingVertical: spacing.md, borderBottomWidth: 1 }, copy: { flex: 1, gap: spacing.xs }, author: { flexDirection: "row", alignItems: "center", gap: spacing.xs }, composer: { gap: spacing.sm, paddingTop: spacing.sm } });
