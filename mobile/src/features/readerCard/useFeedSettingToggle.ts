@@ -29,11 +29,12 @@ export function useFeedSettingToggle(key: "readerGlyph" | "supporterMark", usern
     setKey(!previous);
     try {
       await updateFeedSettings({ ...client.getQueryData<OwnProfile>(OWN_PROFILE_KEY)!.feedSettings, [key]: !previous });
-      void client.invalidateQueries({ queryKey: ["community", "profile", username] });
     } catch (reason) {
       setKey(previous);
       setError(saveFailureMessage(reason, failureMessage, locale));
     } finally {
+      void client.invalidateQueries({ queryKey: OWN_PROFILE_KEY });
+      void client.invalidateQueries({ queryKey: ["community", "profile", username] });
       setBusy(false);
     }
   };
