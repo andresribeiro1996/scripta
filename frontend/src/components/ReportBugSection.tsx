@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { REPORT_MESSAGE_MAX } from "@scripta/shared";
 import { webReportFields, submitReport } from "../api/reports";
 import { useT } from "../i18n";
@@ -18,13 +18,22 @@ export function ReportBugSection() {
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const previewUrl = useMemo(() => (screenshot ? URL.createObjectURL(screenshot) : null), [screenshot]);
-  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const urlRef = useRef<string | null>(null);
+
+  useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
+
+  function changeScreenshot(file: File | null) {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = file ? URL.createObjectURL(file) : null;
+    setScreenshot(file);
+    setPreviewUrl(urlRef.current);
+  }
 
   function handlePick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (file) setScreenshot(file);
+    if (file) changeScreenshot(file);
   }
 
   async function handleSend() {
@@ -34,7 +43,7 @@ export function ReportBugSection() {
       await submitReport(webReportFields(message.trim(), navigator.userAgent), screenshot);
       toast({ message: t("settings.reportBugSent") });
       setMessage("");
-      setScreenshot(null);
+      changeScreenshot(null);
       setOpen(false);
     } catch (err) {
       setError(err instanceof TypeError ? t("shell.connectFailed") : err instanceof Error ? err.message : t("shell.somethingWentWrong"));
@@ -80,7 +89,7 @@ export function ReportBugSection() {
                 {t("settings.reportBugAddScreenshot")}
               </button>
               {screenshot ? (
-                <button type="button" onClick={() => setScreenshot(null)} disabled={sending} className={BUTTON_SECONDARY}>
+                <button type="button" onClick={() => changeScreenshot(null)} disabled={sending} className={BUTTON_SECONDARY}>
                   {t("settings.reportBugRemoveScreenshot")}
                 </button>
               ) : null}
