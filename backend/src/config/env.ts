@@ -79,6 +79,7 @@ const envSchema = z.object({
   R2_SECRET_ACCESS_KEY: z.string().default(""),
   R2_IMAGES_BUCKET: z.string().default(""),
   R2_IMAGES_PUBLIC_URL: urlOrBlank,
+  R2_REPORTS_BUCKET: z.string().default(""),
   FILES_STORAGE_PATH: z.string().min(1).default("./data/files"),
   // modules/socials' own SQLite file — same one-file-per-module isolation
   // as every other module's *_DB_PATH above.
@@ -92,6 +93,7 @@ const envSchema = z.object({
   QUIZZES_DB_PATH: z.string().min(1).default("./data/quizzes.sqlite"),
   COMMUNITY_DB_PATH: z.string().min(1).default("./data/community.sqlite"),
   WAITLIST_DB_PATH: z.string().min(1).optional(),
+  REPORTS_DB_PATH: z.string().min(1).optional(),
   // This API's own externally-reachable base URL — needed to build
   // absolute URLs (the filesystem object store's GET /files/*, shared
   // mural images) that resolve correctly from the frontend's own origin,
@@ -185,12 +187,22 @@ const envSchema = z.object({
 });
 
 const parsed = envSchema
-  .transform((e) => ({ ...e, WAITLIST_DB_PATH: e.WAITLIST_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "waitlist.sqlite") }))
+  .transform((e) => ({ ...e, WAITLIST_DB_PATH: e.WAITLIST_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "waitlist.sqlite"), REPORTS_DB_PATH: e.REPORTS_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "reports.sqlite") }))
   .superRefine((e, ctx) => {
     const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
     if (volume || e.R2_IMAGES_BUCKET) {
       const missing = ["R2_ENDPOINT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_IMAGES_BUCKET", "R2_IMAGES_PUBLIC_URL"].filter((name) => !e[name as keyof typeof e]);
       if (missing.length > 0) ctx.addIssue({ code: "custom", path: ["R2_IMAGES_BUCKET"], message: `images live in R2 on Railway or whenever R2_IMAGES_BUCKET is set — missing ${missing.join(", ")}` });
+    }
+    if (volume && !e.R2_REPORTS_BUCKET) {
+      ctx.addIssue({ code: "custom", path: ["R2_REPORTS_BUCKET"], message: "bug report screenshots live in a private R2 bucket on Railway — set R2_REPORTS_BUCKET" });
+    }
+    if (e.R2_REPORTS_BUCKET) {
+      if (e.R2_REPORTS_BUCKET === e.R2_IMAGES_BUCKET || e.R2_REPORTS_BUCKET === process.env.R2_BACKUPS_BUCKET) {
+        ctx.addIssue({ code: "custom", path: ["R2_REPORTS_BUCKET"], message: "must be its own private bucket, not the images or backups bucket" });
+      }
+      const missing = ["R2_ENDPOINT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"].filter((name) => !e[name as keyof typeof e]);
+      if (missing.length > 0) ctx.addIssue({ code: "custom", path: ["R2_REPORTS_BUCKET"], message: `report screenshots live in R2 whenever R2_REPORTS_BUCKET is set — missing ${missing.join(", ")}` });
     }
     if (!volume) return;
     for (const [key, value] of Object.entries(e)) {

@@ -54,6 +54,7 @@ export default defineRailway(() => {
       R2_ENDPOINT: preserve(),
       R2_IMAGES_BUCKET: preserve(),
       R2_IMAGES_PUBLIC_URL: preserve(),
+      R2_REPORTS_BUCKET: preserve(),
       R2_SECRET_ACCESS_KEY: preserve(),
       RESEND_API_KEY: preserve(),
       SOCIALS_DB_PATH: preserve(),
