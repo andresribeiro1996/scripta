@@ -8,7 +8,11 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "../core/auth";
+import { isExpoGo } from "../core/expoGo";
 import { createAccountLibrarySaver, LibrarySaverContext } from "../features/library/hooks/useLibrary";
+import { submitPlayPurchase, SUPPORTER_STATUS_KEY } from "../features/supporters/api";
+import { loadBilling } from "../features/supporters/billing";
+import { shouldRetry } from "../features/supporters/supportModel";
 import { getLocale, subscribeLocale, useT } from "../i18n";
 import { installNativeLocale } from "../i18n/native";
 import { FONT_ASSETS } from "../ui/fontAssets";
@@ -37,6 +41,21 @@ function AccountRoutes() {
       void queryClient.invalidateQueries();
     });
   }, [queryClient]);
+  useEffect(() => {
+    if (!userId || isExpoGo) return;
+    void (async () => {
+      const billing = await loadBilling();
+      if (!billing) return;
+      for (const purchase of await billing.unfinished()) {
+        try {
+          await submitPlayPurchase(purchase);
+          await queryClient.invalidateQueries({ queryKey: SUPPORTER_STATUS_KEY });
+        } catch (error) {
+          if (!shouldRetry(error)) throw error;
+        }
+      }
+    })();
+  }, [userId, queryClient]);
   return (
     <QueryClientProvider key={userId ?? "public"} client={queryClient}>
       <LibrarySaverContext.Provider value={saver}>
