@@ -1,3 +1,3 @@
-import Constants, { ExecutionEnvironment } from "expo-constants";
+import { isRunningInExpoGo } from "expo";
 
-export const isExpoGo: boolean = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+export const isExpoGo: boolean = isRunningInExpoGo();
