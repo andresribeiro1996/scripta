@@ -400,13 +400,13 @@ test("saving a question treats prompts that differ only by case as duplicates", 
   assert.throws(() => service.saveQuestion({ ...first, id: first.id + "-copy", prompt: first.prompt.toUpperCase(), approved: false }, "editor"), /already in the bank/);
 });
 
-function withPeople() {
+function withPeople(supporters = ["pub"]) {
   const db = new DatabaseSync(":memory:");
   applyQuizzesMigrations(db);
   const repo = createSqliteDailyChapterRepository(db);
   const plays = createSqliteQuizzesRepository(db);
   const profiles = new Map([["reader", { username: "Reader", avatarUrl: null }], ["pub", { username: "Pub", avatarUrl: null }]]);
-  const people = { followees: (id: string) => id === "reader" ? ["pub", "priv", "nameless"] : id === "watcher" ? ["pub"] : [], published: (ids: string[]) => new Set(ids.filter((id) => id === "pub" || id === "nameless")), profiles: (ids: string[]) => new Map(ids.flatMap((id) => profiles.has(id) ? [[id, profiles.get(id)!] as const] : [])) };
+  const people = { visibleSupporters: (ids: string[]) => new Set(ids.filter((id) => supporters.includes(id))), followees: (id: string) => id === "reader" ? ["pub", "priv", "nameless"] : id === "watcher" ? ["pub"] : [], published: (ids: string[]) => new Set(ids.filter((id) => id === "pub" || id === "nameless")), profiles: (ids: string[]) => new Map(ids.flatMap((id) => profiles.has(id) ? [[id, profiles.get(id)!] as const] : [])) };
   let now = new Date("2030-01-01T12:00:00.000Z");
   const service = createDailyChapterService(repo, plays, () => now, people);
   const answers = seed(service);
@@ -596,4 +596,16 @@ test("reading a missed chapter changes nothing in the player's history", () => {
   const before = service.history("reader");
   service.review("on-01");
   assert.deepEqual(service.history("reader"), before);
+});
+
+test("a supporter followee carries supporter true and the viewer and others lack the key", () => {
+  const { service } = withPeople();
+  const [you, pub] = service.people("edition-1", "reader");
+  assert.equal(pub!.supporter, true);
+  assert.ok(!("supporter" in you!));
+});
+
+test("no visible supporters leaves no supporter key on any person", () => {
+  const { service } = withPeople([]);
+  assert.ok(service.people("edition-1", "reader").every((person) => !("supporter" in person)));
 });

@@ -11,6 +11,7 @@ export type WorksDeps = {
   copyOfWork(userId: string, workIds: string[]): ViewerCopy | undefined;
   readerVisibility(viewerId: string | null, userIds: string[]): Map<string, Visibility>;
   resolveProfiles(userIds: string[]): Map<string, ReaderProfile>;
+  visibleSupporters(userIds: string[]): Set<string>;
   readerGlyphFor(userId: string): IdentityKey | null;
   tierlists(workIds: string[], limit: number): GameByWork[];
   arenas(workIds: string[], limit: number): GameByWork[];
@@ -56,6 +57,7 @@ export function createWorksService(deps: WorksDeps) {
     const holders = deps.holdersOfWorks(workIds).filter((holder) => holder.userId !== viewerId);
     const visible = deps.readerVisibility(viewerId, holders.map((holder) => holder.userId));
     const profiles = deps.resolveProfiles([...visible.keys()]);
+    const supporters = deps.visibleSupporters(holders.map((holder) => holder.userId));
     const followed: WorkReader[] = [];
     const others: WorkReader[] = [];
     for (const holder of holders) {
@@ -63,7 +65,7 @@ export function createWorksService(deps: WorksDeps) {
       const profile = profiles.get(holder.userId);
       if (!seen || !profile) continue;
       const glyph = seen.showGlyph ? deps.readerGlyphFor(holder.userId) : null;
-      const reader: WorkReader = { ...profile, ...(glyph ? { readerGlyph: glyph } : {}), readStatus: holder.readStatus, published: seen.published };
+      const reader: WorkReader = { ...profile, ...(glyph ? { readerGlyph: glyph } : {}), ...(supporters.has(holder.userId) ? { supporter: true as const } : {}), readStatus: holder.readStatus, published: seen.published };
       (seen.followed ? followed : others).push(reader);
     }
     followed.sort(byUsername);

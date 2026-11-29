@@ -144,6 +144,10 @@ export function buildApp() {
       for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData]) await erase(userId);
     }
   });
+  const visibleSupporters = (userIds: string[]) => {
+    const supporters = currentSupporterIds();
+    return new Set([...getCommunityPublicApi().readerVisibility(null, userIds)].filter(([id, listing]) => listing.showSupporterMark && supporters.has(id)).map(([id]) => id));
+  };
   const recordActivity = createBestEffortRecorder((...event) => getCommunityPublicApi().emitEvent(...event), app.log);
   app.register(registerArenaModule, {
     emitPublished: (tournamentId: string, ownerUserId: string) => recordActivity(ownerUserId, "tournament_published", "tournament", tournamentId),
@@ -231,8 +235,10 @@ export function buildApp() {
     dailyPeople: {
       followees: (userId: string) => getCommunityPublicApi().followees(userId),
       published: (userIds: string[]) => new Set([...getCommunityPublicApi().readerVisibility(null, userIds)].filter(([, listing]) => listing.published).map(([id]) => id)),
-      profiles: resolvePublicReaderProfiles
-    }
+      profiles: resolvePublicReaderProfiles,
+      visibleSupporters
+    },
+    visibleSupporters
   });
   app.register(registerWorksModule, {
     getWorkPage,
@@ -243,6 +249,7 @@ export function buildApp() {
     copyOfWork,
     readerVisibility: (viewerId: string | null, userIds: string[]) => getCommunityPublicApi().readerVisibility(viewerId, userIds),
     resolveProfiles: resolvePublicReaderProfiles,
+    visibleSupporters,
     readerGlyphFor,
     tierlists: (workIds: string[], limit: number) => getTierlistsPublicApi().publishedByWorks(workIds, limit),
     arenas: (workIds: string[], limit: number) => getArenaPublicApi().publishedByWorks(workIds, limit),
