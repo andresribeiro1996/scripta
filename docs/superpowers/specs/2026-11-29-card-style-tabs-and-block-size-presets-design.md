@@ -57,7 +57,7 @@ This is `LayoutTab` inside the existing `BlockSheet`. The sheet, its block previ
   - Shows the label "Width" and the caption "6 of 12 columns".
   - Below that is a five-option segmented control: ¼ (3 columns), ⅓ (4), ½ (6), ⅔ (8) and Full (12). Each option has a small fill bar above its label.
   - Choosing an option keeps the block's `x` if the new width fits. If it doesn't, the block slides left to `x = 12 − w`.
-  - An option is disabled when that slot would overlap another block. A disabled option is announced as disabled.
+  - Blocks in the way are pushed down, as the −/+ steppers already do through `changeBlockLayout` → `moveMuralBlock`. So options are never disabled for overlap; they are disabled only while the sheet is busy.
   - A block whose width matches no preset (5, 7, 9, 10 or 11) shows no selected option, and the caption gives its exact count.
 - **Height:**
   - Shows the label "Height" and the caption "N rows".
@@ -66,6 +66,8 @@ This is `LayoutTab` inside the existing `BlockSheet`. The sheet, its block previ
   - The −/+ pill keeps today's `layoutStepBlocked` disabling and reasons.
 - **Width expand/restore button:** removed, because Full replaces it. Any `expandedFrom.w` already saved is cleared by `withMuralBlockLayout` on the next width change, as it is today.
 - **Notes:** `murals.expansionNote` is dropped. `murals.moveHint` is shortened to one line, in both en and pt-PT.
+
+The "segmented" rows above are built from the existing `SelectRow`, `PresetRow` and `Tile` controls, because the native `Segmented` needs a selected value and takes no icons.
 
 ## Calls I made (check these)
 
@@ -84,5 +86,5 @@ This is `LayoutTab` inside the existing `BlockSheet`. The sheet, its block previ
 
 - Exact spacing within the design tokens.
 - Whether the width fill bars are a small `View` or an icon.
-- The tests: `layout.test.ts` for preset placement (keep `x`, slide left, overlap disables), and the existing component tests for the tabs.
+- The tests: `layout.test.ts` for preset placement (keep `x`, slide left, a neighbour pushed down). Mobile has no component tests, so the tabs are checked on the device.
 - New i18n keys in both locales.
