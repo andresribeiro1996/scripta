@@ -38,7 +38,7 @@ export async function supportersPlugin(app: FastifyInstance, opts: SupportersPlu
 
   if (playConfigured) {
     const play = createPlayClient(env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON, env.GOOGLE_PLAY_PACKAGE_NAME);
-    await app.register(buildPlayRoutes({ service, play }));
+    await app.register(buildPlayRoutes({ service, userExists: opts.userExists, play }));
     const jobs = createJobs(app.log);
     jobs.every("play voided purchases", 24 * 60 * 60 * 1000, () => revokeVoidedPlayPurchases({ play, service }), 240_000);
     app.addHook("onClose", async () => jobs.stopAll());

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 const { PlayApiError, revokeVoidedPlayPurchases, VOIDED_LOOKBACK_MS } = await import("./play.js");
 
-test("the voided job revokes every token Play returns, looking back 30 days", async () => {
+test("the voided job revokes every token Play returns, looking back 29 days", async () => {
   const revoked: Array<[string, string]> = [];
   const asked: number[] = [];
   const play = {

@@ -20,10 +20,11 @@ function isTransient(error: unknown): boolean {
 
 interface PlayRoutesDeps {
   service: SupportersService;
+  userExists: (userId: string) => boolean;
   play: PlayClient;
 }
 
-export function buildPlayRoutes({ service, play }: PlayRoutesDeps) {
+export function buildPlayRoutes({ service, userExists, play }: PlayRoutesDeps) {
   return async function playRoutes(app: FastifyInstance) {
     app.post(
       "/supporters/play",
@@ -50,7 +51,16 @@ export function buildPlayRoutes({ service, play }: PlayRoutesDeps) {
         if (purchase.purchaseState !== 0) return reply.code(409).send({ error: t(locale, "supporters.playNotCompleted") });
         if (purchase.obfuscatedExternalAccountId !== userId) return reply.code(403).send({ error: t(locale, "supporters.playAccountMismatch") });
 
-        const recorded = service.recordGift({ userId, source: "play", externalId: purchaseToken, amountCents, currency: SUPPORT_CURRENCY });
+        if (!userExists(userId)) return reply.code(403).send({ error: t(locale, "supporters.playAccountMismatch") });
+
+        const recorded = service.recordGift({
+          userId,
+          source: "play",
+          externalId: purchaseToken,
+          amountCents,
+          currency: SUPPORT_CURRENCY,
+          createdAt: new Date(Number(purchase.purchaseTimeMillis)).toISOString()
+        });
         if (purchase.consumptionState === 0) {
           try {
             await play.consume(productId, purchaseToken);

@@ -19,13 +19,15 @@ const { buildSupportersRoutes } = await import("./routes.js");
 const { buildPlayRoutes } = await import("./playRoutes.js");
 const { PlayApiError } = await import("./play.js");
 
-type Purchase = { purchaseState: number; consumptionState: number; obfuscatedExternalAccountId?: string };
+const PURCHASED_AT = String(Date.now() - 3 * 24 * 60 * 60 * 1000);
 
-async function setup(options: { purchase?: Purchase; getFails?: unknown; consumeFails?: () => boolean } = {}) {
+type Purchase = { purchaseTimeMillis: string; purchaseState: number; consumptionState: number; obfuscatedExternalAccountId?: string };
+
+async function setup(options: { purchase?: Purchase; getFails?: unknown; consumeFails?: () => boolean; userExists?: boolean } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8"));
   const service = createSupportersService(createSqliteSupportersRepository(db));
-  const state = { consumed: 0, purchase: options.purchase ?? { purchaseState: 0, consumptionState: 0, obfuscatedExternalAccountId: "viewer" } };
+  const state = { consumed: 0, purchase: options.purchase ?? { purchaseTimeMillis: PURCHASED_AT, purchaseState: 0, consumptionState: 0, obfuscatedExternalAccountId: "viewer" } };
   const play = {
     getPurchase: async () => {
       if (options.getFails) throw options.getFails;
@@ -42,7 +44,7 @@ async function setup(options: { purchase?: Purchase; getFails?: unknown; consume
     token === "x" ? { id: "viewer", email: "v@example.test", username: "v", avatarId: null } : null
   );
   await app.register(buildSupportersRoutes(service, { stripe: false, play: true }));
-  await app.register(buildPlayRoutes({ service, play }));
+  await app.register(buildPlayRoutes({ service, userExists: () => options.userExists ?? true, play }));
   const giftCount = () => (db.prepare("SELECT COUNT(*) AS n FROM gifts").get() as { n: number }).n;
   const post = (payload: unknown = { productId: "support_eur_5", purchaseToken: "tok" }) =>
     app.inject({ method: "POST", url: "/supporters/play", headers: { authorization: "Bearer x" }, payload: payload as object });
@@ -63,7 +65,7 @@ test("a valid purchase is recorded once and consumed", async () => {
 test("the same token again records nothing and does not consume a consumed purchase", async () => {
   const { post, giftCount, state } = await setup();
   await post();
-  state.purchase = { purchaseState: 0, consumptionState: 1, obfuscatedExternalAccountId: "viewer" };
+  state.purchase = { purchaseTimeMillis: PURCHASED_AT, purchaseState: 0, consumptionState: 1, obfuscatedExternalAccountId: "viewer" };
   const res = await post();
   assert.equal(res.statusCode, 200);
   assert.equal(res.json().recorded, false);
@@ -72,13 +74,13 @@ test("the same token again records nothing and does not consume a consumed purch
 });
 
 test("another user's account id is a 403 and records nothing", async () => {
-  const { post, giftCount } = await setup({ purchase: { purchaseState: 0, consumptionState: 0, obfuscatedExternalAccountId: "someone-else" } });
+  const { post, giftCount } = await setup({ purchase: { purchaseTimeMillis: PURCHASED_AT, purchaseState: 0, consumptionState: 0, obfuscatedExternalAccountId: "someone-else" } });
   assert.equal((await post()).statusCode, 403);
   assert.equal(giftCount(), 0);
 });
 
 test("a missing account id is a 403", async () => {
-  const { post, giftCount } = await setup({ purchase: { purchaseState: 0, consumptionState: 0 } });
+  const { post, giftCount } = await setup({ purchase: { purchaseTimeMillis: PURCHASED_AT, purchaseState: 0, consumptionState: 0 } });
   assert.equal((await post()).statusCode, 403);
   assert.equal(giftCount(), 0);
 });
@@ -90,7 +92,7 @@ test("an unknown product is a 400", async () => {
 });
 
 test("a purchase that is not purchased is a 409", async () => {
-  const { post, giftCount } = await setup({ purchase: { purchaseState: 1, consumptionState: 0, obfuscatedExternalAccountId: "viewer" } });
+  const { post, giftCount } = await setup({ purchase: { purchaseTimeMillis: PURCHASED_AT, purchaseState: 1, consumptionState: 0, obfuscatedExternalAccountId: "viewer" } });
   assert.equal((await post()).statusCode, 409);
   assert.equal(giftCount(), 0);
 });
@@ -145,4 +147,17 @@ test("GET /supporters/me reports play when configured", async () => {
   const { app } = await setup();
   const res = await app.inject({ method: "GET", url: "/supporters/me", headers: { authorization: "Bearer x" } });
   assert.equal(res.json().play, true);
+});
+
+test("the gift is dated at Google's purchase time", async () => {
+  const { post, db } = await setup();
+  await post();
+  assert.equal((db.prepare("SELECT created_at AS c FROM gifts").get() as { c: string }).c, new Date(Number(PURCHASED_AT)).toISOString());
+});
+
+test("an account deleted while Play was answering gets no gift and no consume", async () => {
+  const { post, giftCount, state } = await setup({ userExists: false });
+  assert.equal((await post()).statusCode, 403);
+  assert.equal(giftCount(), 0);
+  assert.equal(state.consumed, 0);
 });

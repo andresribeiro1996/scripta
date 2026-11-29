@@ -5,7 +5,7 @@ import type { SupportersService } from "./service.js";
 const SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 const BASE = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
 const TIMEOUT_MS = 10_000;
-export const VOIDED_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
+export const VOIDED_LOOKBACK_MS = 29 * 24 * 60 * 60 * 1000;
 
 export class PlayApiError extends Error {
   constructor(readonly status: number, options?: ErrorOptions) {
@@ -14,6 +14,7 @@ export class PlayApiError extends Error {
 }
 
 export interface PlayPurchase {
+  purchaseTimeMillis: string;
   purchaseState: number;
   consumptionState: number;
   obfuscatedExternalAccountId?: string;
@@ -28,6 +29,7 @@ export interface PlayClient {
 const credentialsSchema = z.object({ client_email: z.string(), private_key: z.string() });
 
 const purchaseSchema = z.object({
+  purchaseTimeMillis: z.string(),
   purchaseState: z.number(),
   consumptionState: z.number(),
   obfuscatedExternalAccountId: z.string().optional()
@@ -39,7 +41,7 @@ const voidedSchema = z.object({
 
 export function createPlayClient(credentialsJson: string, packageName: string): PlayClient {
   const credentials = credentialsSchema.parse(JSON.parse(credentialsJson));
-  const auth = new JWT({ email: credentials.client_email, key: credentials.private_key, scopes: [SCOPE] });
+  const auth = new JWT({ email: credentials.client_email, key: credentials.private_key, scopes: [SCOPE], transporterOptions: { timeout: TIMEOUT_MS } });
   const app = `${BASE}/${encodeURIComponent(packageName)}`;
 
   async function call(url: string, method: "GET" | "POST"): Promise<unknown> {
