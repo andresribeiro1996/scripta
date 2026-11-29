@@ -827,8 +827,8 @@
           "options": [
             "Anne of Green Gables",
             "The Adventures of Tom Sawyer",
-            "The Adventures of Huckleberry Finn",
-            "Little Women"
+            "Little Women",
+            "The Story of a Bad Boy"
           ],
           "answerIndex": 1,
           "difficulty": "easy",
@@ -848,7 +848,7 @@
             "basis": "permission",
             "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 76fdfcaa99a815f7109cd6097714571e9f0bd97264362a2740bd3fcd49eaf020; whitespace-normalized text SHA-256 748b5afd4d40e8ba7c3ddef8e481dc8e3f25807f2953984bbd7a49dc1e393d1d."
           },
-          "explanation": "Mr. Knightley, the Westons and Mr. Elton gather in Mr. Woodhouse’s drawing-room at Hartfield, near Highbury.",
+          "explanation": "Mr. Knightley, the Westons and Mr. Elton are regular visitors to Mr. Woodhouse’s drawing-room at Hartfield, in Highbury.",
           "quoteProof": {
             "questionId": "se-71a478c40845b8138a3b3723c574ba88",
             "path": "src/epub/text/chapter-3.xhtml",
@@ -1336,35 +1336,35 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-73ede33077dd39d500a0064e683f318d",
+          "id": "se-e9af8abd61eb55dfc29ed57e25ba0133",
           "type": "quote_title",
-          "prompt": "In what does man’s preeminence over the brute creation consist? The answer is as clear as that a half is less than the whole; in Reason.",
+          "prompt": "Bodily strength from being the distinction of heroes is now sunk into such unmerited contempt, that men as well as women, seem to think it unnecessary: the latter, as it takes from their feminine graces, and from that lovely weakness, the source of their undue power; and the former, because it appears inimical with the character of a gentleman.",
           "book": {
             "title": "A Vindication of the Rights of Woman",
             "author": "Mary Wollstonecraft",
-            "sourceUrl": "https://github.com/standardebooks/mary-wollstonecraft_a-vindication-of-the-rights-of-woman/blob/1c51ba43297ea42295d8c8eab5f40d2e45a7d3a3/src/epub/text/chapter-1.xhtml"
+            "sourceUrl": "https://github.com/standardebooks/mary-wollstonecraft_a-vindication-of-the-rights-of-woman/blob/1c51ba43297ea42295d8c8eab5f40d2e45a7d3a3/src/epub/text/chapter-3.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: A Vindication of the Rights of Woman; en-GB; chapter-1, paragraph 3; revision 1c51ba43297ea42295d8c8eab5f40d2e45a7d3a3",
+          "sourceEdition": "Standard Ebooks: A Vindication of the Rights of Woman; en-GB; chapter-3, paragraph 2; revision 1c51ba43297ea42295d8c8eab5f40d2e45a7d3a3",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 a389abbde0b0a4e83811721598f8f84576bcad2655abf0dc8d9d7ec1690e4717; whitespace-normalized text SHA-256 f51b6a5fd526649d86be772ea1fff9bbff633807da523b6898f9b1ad3986de42."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 70cc7ae419fed14d0f4a07fc7dc9858bbf75a025fadb26906e429f84beafbf44; whitespace-normalized text SHA-256 034d85dfe625b4965f8d4d9cceed371081a18bb61a45d62ecfbc3a6b4d5913a9."
           },
-          "explanation": "Mary Wollstonecraft builds her argument on reason, the faculty she insists women share with men.",
+          "explanation": "Mary Wollstonecraft mocks the idea that strength would spoil women’s “lovely weakness”, part of her case for educating women as rational beings.",
           "quoteProof": {
-            "questionId": "se-73ede33077dd39d500a0064e683f318d",
-            "path": "src/epub/text/chapter-1.xhtml",
-            "paragraph": 3,
-            "section": "chapter-1",
-            "fileSha256": "a389abbde0b0a4e83811721598f8f84576bcad2655abf0dc8d9d7ec1690e4717",
-            "textSha256": "f51b6a5fd526649d86be772ea1fff9bbff633807da523b6898f9b1ad3986de42",
+            "questionId": "se-e9af8abd61eb55dfc29ed57e25ba0133",
+            "path": "src/epub/text/chapter-3.xhtml",
+            "paragraph": 2,
+            "section": "chapter-3",
+            "fileSha256": "70cc7ae419fed14d0f4a07fc7dc9858bbf75a025fadb26906e429f84beafbf44",
+            "textSha256": "034d85dfe625b4965f8d4d9cceed371081a18bb61a45d62ecfbc3a6b4d5913a9",
             "repository": "mary-wollstonecraft_a-vindication-of-the-rights-of-woman",
             "revision": "1c51ba43297ea42295d8c8eab5f40d2e45a7d3a3",
             "translators": []
           },
           "options": [
+            "Rights of Man",
             "A Room of One’s Own",
             "The Subjection of Women",
-            "Rights of Man",
             "A Vindication of the Rights of Woman"
           ],
           "answerIndex": 3,
@@ -1380,6 +1380,42 @@
       "title": "After dark",
       "intro": "Moorland storms, a count’s castle and ghost stories by the fire. Five tales for candlelight.",
       "questions": [
+        {
+          "id": "se-18521d86039ae4319b38c084e083d52c",
+          "type": "quote_title",
+          "prompt": "“We say, of course,” somebody exclaimed, “that they give two turns! Also that we want to hear about them.”",
+          "book": {
+            "title": "The Turn of the Screw",
+            "author": "Henry James",
+            "sourceUrl": "https://github.com/standardebooks/henry-james_the-turn-of-the-screw/blob/047e8e9d63e6bdec2315c4a763975b3514580735/src/epub/text/prologue.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: The Turn of the Screw; en-US; prologue, paragraph 3; revision 047e8e9d63e6bdec2315c4a763975b3514580735",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 f47b5ea2e67004024aaa06d297efa947dac0d12e538b1e5aef40c0b3555a0e74; whitespace-normalized text SHA-256 df1ebd1bb320e0ba3e0f27e3dfb6bd43066c870cf1c4698330f07befe38ce4d5."
+          },
+          "explanation": "In the prologue, guests telling ghost stories at Christmas are promised a tale with two children: two turns of the screw.",
+          "quoteProof": {
+            "questionId": "se-18521d86039ae4319b38c084e083d52c",
+            "path": "src/epub/text/prologue.xhtml",
+            "paragraph": 3,
+            "section": "prologue",
+            "fileSha256": "f47b5ea2e67004024aaa06d297efa947dac0d12e538b1e5aef40c0b3555a0e74",
+            "textSha256": "df1ebd1bb320e0ba3e0f27e3dfb6bd43066c870cf1c4698330f07befe38ce4d5",
+            "repository": "henry-james_the-turn-of-the-screw",
+            "revision": "047e8e9d63e6bdec2315c4a763975b3514580735",
+            "translators": []
+          },
+          "options": [
+            "The Haunting of Hill House",
+            "The Uninvited",
+            "The Turn of the Screw",
+            "The Woman in Black"
+          ],
+          "answerIndex": 2,
+          "difficulty": "easy",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
         {
           "id": "se-980f8c7c230f94e5b3acd6213a3ea2fd",
           "type": "quote_title",
@@ -1407,12 +1443,12 @@
             "translators": []
           },
           "options": [
+            "Wuthering Heights",
             "Rebecca",
             "Jane Eyre",
-            "Wuthering Heights",
             "The Tenant of Wildfell Hall"
           ],
-          "answerIndex": 2,
+          "answerIndex": 0,
           "difficulty": "easy",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
@@ -1443,46 +1479,10 @@
             "translators": []
           },
           "options": [
-            "Dracula",
             "Carmilla",
             "The Vampyre",
-            "Frankenstein"
-          ],
-          "answerIndex": 0,
-          "difficulty": "easy",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-190086329189ab1930c00807b7961ed9",
-          "type": "quote_title",
-          "prompt": "The studio was filled with the rich odour of roses, and when the light summer wind stirred amidst the trees of the garden, there came through the open door the heavy scent of the lilac, or the more delicate perfume of the pink-flowering thorn.",
-          "book": {
-            "title": "The Picture of Dorian Gray",
-            "author": "Oscar Wilde",
-            "sourceUrl": "https://github.com/standardebooks/oscar-wilde_the-picture-of-dorian-gray/blob/c6b6877688d7652e74c3db4e21322adcb27cadcd/src/epub/text/chapter-1.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: The Picture of Dorian Gray; en-GB; chapter-1, paragraph 1; revision c6b6877688d7652e74c3db4e21322adcb27cadcd",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 0403ca9228d49638fb53439ceb63c4c93d4263438885342b9cb4a1275a1ee829; whitespace-normalized text SHA-256 7a90eed487786332cafefc0b559e790fcf2893d8a1008e8af7268e0ed22ae1ea."
-          },
-          "explanation": "Oscar Wilde’s novel opens in Basil Hallward’s studio, heavy with the scent of the garden.",
-          "quoteProof": {
-            "questionId": "se-190086329189ab1930c00807b7961ed9",
-            "path": "src/epub/text/chapter-1.xhtml",
-            "paragraph": 1,
-            "section": "chapter-1",
-            "fileSha256": "0403ca9228d49638fb53439ceb63c4c93d4263438885342b9cb4a1275a1ee829",
-            "textSha256": "7a90eed487786332cafefc0b559e790fcf2893d8a1008e8af7268e0ed22ae1ea",
-            "repository": "oscar-wilde_the-picture-of-dorian-gray",
-            "revision": "c6b6877688d7652e74c3db4e21322adcb27cadcd",
-            "translators": []
-          },
-          "options": [
-            "The Portrait of a Lady",
-            "A Room with a View",
-            "Howards End",
-            "The Picture of Dorian Gray"
+            "Frankenstein",
+            "Dracula"
           ],
           "answerIndex": 3,
           "difficulty": "medium",
@@ -1525,36 +1525,36 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-18521d86039ae4319b38c084e083d52c",
+          "id": "se-190086329189ab1930c00807b7961ed9",
           "type": "quote_title",
-          "prompt": "“We say, of course,” somebody exclaimed, “that they give two turns! Also that we want to hear about them.”",
+          "prompt": "The studio was filled with the rich odour of roses, and when the light summer wind stirred amidst the trees of the garden, there came through the open door the heavy scent of the lilac, or the more delicate perfume of the pink-flowering thorn.",
           "book": {
-            "title": "The Turn of the Screw",
-            "author": "Henry James",
-            "sourceUrl": "https://github.com/standardebooks/henry-james_the-turn-of-the-screw/blob/047e8e9d63e6bdec2315c4a763975b3514580735/src/epub/text/prologue.xhtml"
+            "title": "The Picture of Dorian Gray",
+            "author": "Oscar Wilde",
+            "sourceUrl": "https://github.com/standardebooks/oscar-wilde_the-picture-of-dorian-gray/blob/c6b6877688d7652e74c3db4e21322adcb27cadcd/src/epub/text/chapter-1.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: The Turn of the Screw; en-US; prologue, paragraph 3; revision 047e8e9d63e6bdec2315c4a763975b3514580735",
+          "sourceEdition": "Standard Ebooks: The Picture of Dorian Gray; en-GB; chapter-1, paragraph 1; revision c6b6877688d7652e74c3db4e21322adcb27cadcd",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 f47b5ea2e67004024aaa06d297efa947dac0d12e538b1e5aef40c0b3555a0e74; whitespace-normalized text SHA-256 df1ebd1bb320e0ba3e0f27e3dfb6bd43066c870cf1c4698330f07befe38ce4d5."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 0403ca9228d49638fb53439ceb63c4c93d4263438885342b9cb4a1275a1ee829; whitespace-normalized text SHA-256 7a90eed487786332cafefc0b559e790fcf2893d8a1008e8af7268e0ed22ae1ea."
           },
-          "explanation": "In the prologue, guests telling ghost stories at Christmas are promised a tale with two children: two turns of the screw.",
+          "explanation": "Oscar Wilde’s novel opens in Basil Hallward’s studio, heavy with the scent of the garden.",
           "quoteProof": {
-            "questionId": "se-18521d86039ae4319b38c084e083d52c",
-            "path": "src/epub/text/prologue.xhtml",
-            "paragraph": 3,
-            "section": "prologue",
-            "fileSha256": "f47b5ea2e67004024aaa06d297efa947dac0d12e538b1e5aef40c0b3555a0e74",
-            "textSha256": "df1ebd1bb320e0ba3e0f27e3dfb6bd43066c870cf1c4698330f07befe38ce4d5",
-            "repository": "henry-james_the-turn-of-the-screw",
-            "revision": "047e8e9d63e6bdec2315c4a763975b3514580735",
+            "questionId": "se-190086329189ab1930c00807b7961ed9",
+            "path": "src/epub/text/chapter-1.xhtml",
+            "paragraph": 1,
+            "section": "chapter-1",
+            "fileSha256": "0403ca9228d49638fb53439ceb63c4c93d4263438885342b9cb4a1275a1ee829",
+            "textSha256": "7a90eed487786332cafefc0b559e790fcf2893d8a1008e8af7268e0ed22ae1ea",
+            "repository": "oscar-wilde_the-picture-of-dorian-gray",
+            "revision": "c6b6877688d7652e74c3db4e21322adcb27cadcd",
             "translators": []
           },
           "options": [
-            "The Haunting of Hill House",
-            "The Turn of the Screw",
-            "The Uninvited",
-            "The Woman in Black"
+            "The Portrait of a Lady",
+            "The Picture of Dorian Gray",
+            "A Room with a View",
+            "Howards End"
           ],
           "answerIndex": 1,
           "difficulty": "stretch",
@@ -1597,9 +1597,9 @@
           },
           "options": [
             "The Phantom Tollbooth",
-            "Alice’s Adventures in Wonderland",
+            "Peter Pan",
             "Through the Looking-Glass",
-            "Peter Pan"
+            "Sylvie and Bruno"
           ],
           "answerIndex": 2,
           "difficulty": "easy",
@@ -2058,36 +2058,36 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-70557721f400a4795f14b2808a376f86",
+          "id": "se-f312fd06d5f7d46bfd641dd40d754bf4",
           "type": "quote_title",
-          "prompt": "The execution of the Princesse de Lamballe, Marie Antoinette’s young and charming friend, had filled everyone in England with unspeakable horror, the daily execution of scores of royalists of good family, whose only sin was their aristocratic name, seemed to cry for vengeance to the whole of civilised Europe.",
+          "prompt": "“I pray you, good Sir,” said he, “who is this woman?⁠—and wherefore is she here set up to public shame?”",
           "book": {
-            "title": "The Scarlet Pimpernel",
-            "author": "Baroness Orczy",
-            "sourceUrl": "https://github.com/standardebooks/baroness-orczy_the-scarlet-pimpernel/blob/a57baae8b9e9ee8f2bc2eb52a353438279e690df/src/epub/text/chapter-3.xhtml"
+            "title": "The Scarlet Letter",
+            "author": "Nathaniel Hawthorne",
+            "sourceUrl": "https://github.com/standardebooks/nathaniel-hawthorne_the-scarlet-letter/blob/5dd74b7da6590a648ea45488fc370ac809d2ee70/src/epub/text/chapter-3.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: The Scarlet Pimpernel; en-GB; chapter-3, paragraph 3; revision a57baae8b9e9ee8f2bc2eb52a353438279e690df",
+          "sourceEdition": "Standard Ebooks: The Scarlet Letter; en-US; chapter-3, paragraph 6; revision 5dd74b7da6590a648ea45488fc370ac809d2ee70",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 b1b54c7385f31cb247368ea65661ea759b46347ebcb0a64f58e002ff148d1214; whitespace-normalized text SHA-256 78d3e07d72d8a7f8a873e311cd1fd767d7e24ff26a1c460b8c9c6a8b5d8278ce."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 05029e562bed278a1d6d34579bc48551518a3e74d76013bd1196c8b21e18bd6d; whitespace-normalized text SHA-256 9a15f416c9eea03e8c148bdac89a8c6542cb23a383db6d8b1e2ee27407e7eaf6."
           },
-          "explanation": "Baroness Orczy describes England’s horror at the executions in revolutionary France before the rescues begin.",
+          "explanation": "A newly arrived stranger asks why Hester Prynne has been set up on the scaffold before the crowd.",
           "quoteProof": {
-            "questionId": "se-70557721f400a4795f14b2808a376f86",
+            "questionId": "se-f312fd06d5f7d46bfd641dd40d754bf4",
             "path": "src/epub/text/chapter-3.xhtml",
-            "paragraph": 3,
+            "paragraph": 6,
             "section": "chapter-3",
-            "fileSha256": "b1b54c7385f31cb247368ea65661ea759b46347ebcb0a64f58e002ff148d1214",
-            "textSha256": "78d3e07d72d8a7f8a873e311cd1fd767d7e24ff26a1c460b8c9c6a8b5d8278ce",
-            "repository": "baroness-orczy_the-scarlet-pimpernel",
-            "revision": "a57baae8b9e9ee8f2bc2eb52a353438279e690df",
+            "fileSha256": "05029e562bed278a1d6d34579bc48551518a3e74d76013bd1196c8b21e18bd6d",
+            "textSha256": "9a15f416c9eea03e8c148bdac89a8c6542cb23a383db6d8b1e2ee27407e7eaf6",
+            "repository": "nathaniel-hawthorne_the-scarlet-letter",
+            "revision": "5dd74b7da6590a648ea45488fc370ac809d2ee70",
             "translators": []
           },
           "options": [
-            "The Prisoner of Zenda",
-            "A Tale of Two Cities",
-            "Scaramouche",
-            "The Scarlet Pimpernel"
+            "The Crucible",
+            "The Last of the Mohicans",
+            "The House of the Seven Gables",
+            "The Scarlet Letter"
           ],
           "answerIndex": 3,
           "difficulty": "medium",
@@ -2474,38 +2474,36 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-21fad2386fedbcc6ca4fae6dadc1822b",
+          "id": "se-bcc3ea03b2b8b919911e43b6c01b20e0",
           "type": "quote_title",
-          "prompt": "In 1804, M. Myriel was the Curé of Brignolles. He was already advanced in years, and lived in a very retired manner.",
+          "prompt": "Selden paused in surprise. In the afternoon rush of the Grand Central Station his eyes had been refreshed by the sight of Miss Lily Bart.",
           "book": {
-            "title": "Les Misérables",
-            "author": "Victor Hugo",
-            "sourceUrl": "https://github.com/standardebooks/victor-hugo_les-miserables_isabel-f-hapgood/blob/dc5e2132bc581bd7d8efc67cd46135d75739c0d6/src/epub/text/chapter-1-1-1.xhtml"
+            "title": "The House of Mirth",
+            "author": "Edith Wharton",
+            "sourceUrl": "https://github.com/standardebooks/edith-wharton_the-house-of-mirth/blob/cd779f424dd499ca265ffc206c4d16c18a61d8b3/src/epub/text/chapter-1-1.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: Les Misérables; translation by Isabel F. Hapgood; en-US; chapter-1-1-1, paragraph 5; revision dc5e2132bc581bd7d8efc67cd46135d75739c0d6",
+          "sourceEdition": "Standard Ebooks: The House of Mirth; en-GB; chapter-1-1, paragraph 1; revision cd779f424dd499ca265ffc206c4d16c18a61d8b3",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 0a8d2b62c7271f5f462989943eb266da8d71c9fc28518a8c4a7027f94e13eefc; whitespace-normalized text SHA-256 9b56d88a45ecba4e8a47499897e26ddffcb3f01cebf108ee0eb3664681be1bc6."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 44497b4d6758561174a6f71dcc201380c75f15cfd349bf007f9e15f88a376e9f; whitespace-normalized text SHA-256 7c2b2a4831390805c78f68639e10efb0babb16fb1e19069bcf3af185802f7610."
           },
-          "explanation": "Victor Hugo traces the earlier life of Charles Myriel, the future Bishop of Digne. This quotation uses Isabel F. Hapgood’s translation.",
+          "explanation": "Lawrence Selden spots Lily Bart in the afternoon rush at Grand Central Station in the opening lines of Edith Wharton’s novel, filmed in 2000.",
           "quoteProof": {
-            "questionId": "se-21fad2386fedbcc6ca4fae6dadc1822b",
-            "path": "src/epub/text/chapter-1-1-1.xhtml",
-            "paragraph": 5,
-            "section": "chapter-1-1-1",
-            "fileSha256": "0a8d2b62c7271f5f462989943eb266da8d71c9fc28518a8c4a7027f94e13eefc",
-            "textSha256": "9b56d88a45ecba4e8a47499897e26ddffcb3f01cebf108ee0eb3664681be1bc6",
-            "repository": "victor-hugo_les-miserables_isabel-f-hapgood",
-            "revision": "dc5e2132bc581bd7d8efc67cd46135d75739c0d6",
-            "translators": [
-              "Isabel F. Hapgood"
-            ]
+            "questionId": "se-bcc3ea03b2b8b919911e43b6c01b20e0",
+            "path": "src/epub/text/chapter-1-1.xhtml",
+            "paragraph": 1,
+            "section": "chapter-1-1",
+            "fileSha256": "44497b4d6758561174a6f71dcc201380c75f15cfd349bf007f9e15f88a376e9f",
+            "textSha256": "7c2b2a4831390805c78f68639e10efb0babb16fb1e19069bcf3af185802f7610",
+            "repository": "edith-wharton_the-house-of-mirth",
+            "revision": "cd779f424dd499ca265ffc206c4d16c18a61d8b3",
+            "translators": []
           },
           "options": [
-            "Les Misérables",
-            "The Red and the Black",
-            "Germinal",
-            "Notre-Dame de Paris"
+            "The House of Mirth",
+            "The Age of Innocence",
+            "Sister Carrie",
+            "The Custom of the Country"
           ],
           "answerIndex": 0,
           "difficulty": "stretch",
@@ -2549,8 +2547,8 @@
             ]
           },
           "options": [
-            "The Odyssey",
-            "The Iliad",
+            "Pharsalia",
+            "The Argonautica",
             "The Aeneid",
             "Metamorphoses"
           ],
@@ -2588,8 +2586,8 @@
           },
           "options": [
             "The Iliad",
-            "Metamorphoses",
-            "The Argonautica",
+            "Paradise Lost",
+            "Theogony",
             "The Odyssey"
           ],
           "answerIndex": 3,
@@ -2610,7 +2608,7 @@
             "basis": "permission",
             "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 10c0c49a0cb207834ea8ca13cd96b7e5cbd79a257ace283205e3e38974f5b0be; whitespace-normalized text SHA-256 937fdf46cfe97f56219fbab256ec3e8d8dc897f8e53333eefd6a83ed80462160."
           },
-          "explanation": "The prologue’s narrator traces a family quarrel back to the storming of Seringapatam in 1799, where the diamond’s story begins.",
+          "explanation": "The prologue’s narrator traces a family quarrel back to the storming of Seringapatam in 1799, where his family’s part in the diamond’s story begins.",
           "quoteProof": {
             "questionId": "se-b2ccd9c83809752ec8c0bd0b2a86f768",
             "path": "src/epub/text/prologue.xhtml",
@@ -2711,44 +2709,8 @@
       "day": 15,
       "themeId": "historical-fiction",
       "title": "History’s pages",
-      "intro": "A Puritan scaffold, a medieval festival and soldiers waiting for orders. Five novels set in the past.",
+      "intro": "A medieval festival, a New York ball and soldiers waiting for orders. Five novels set in the past.",
       "questions": [
-        {
-          "id": "se-679af2226aa5062300e3949c49f0b8bb",
-          "type": "quote_title",
-          "prompt": "“Ah, but,” interposed, more softly, a young wife, holding a child by the hand, “let her cover the mark as she will, the pang of it will be always in her heart.”",
-          "book": {
-            "title": "The Scarlet Letter",
-            "author": "Nathaniel Hawthorne",
-            "sourceUrl": "https://github.com/standardebooks/nathaniel-hawthorne_the-scarlet-letter/blob/5dd74b7da6590a648ea45488fc370ac809d2ee70/src/epub/text/chapter-2.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: The Scarlet Letter; en-US; chapter-2, paragraph 7; revision 5dd74b7da6590a648ea45488fc370ac809d2ee70",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 b7ed4bcdc40223e1ddb1743bd8c04b632142e3d4bb46950ba651e31d0ca888b1; whitespace-normalized text SHA-256 c39168f641fd1973f85a3387b82628a06394ef4f96ae5199b4cfc4e28db793cc."
-          },
-          "explanation": "A young wife in the crowd pities Hester Prynne before she is brought out to stand on the scaffold.",
-          "quoteProof": {
-            "questionId": "se-679af2226aa5062300e3949c49f0b8bb",
-            "path": "src/epub/text/chapter-2.xhtml",
-            "paragraph": 7,
-            "section": "chapter-2",
-            "fileSha256": "b7ed4bcdc40223e1ddb1743bd8c04b632142e3d4bb46950ba651e31d0ca888b1",
-            "textSha256": "c39168f641fd1973f85a3387b82628a06394ef4f96ae5199b4cfc4e28db793cc",
-            "repository": "nathaniel-hawthorne_the-scarlet-letter",
-            "revision": "5dd74b7da6590a648ea45488fc370ac809d2ee70",
-            "translators": []
-          },
-          "options": [
-            "Wieland",
-            "The Blithedale Romance",
-            "The Scarlet Letter",
-            "The Last of the Mohicans"
-          ],
-          "answerIndex": 2,
-          "difficulty": "easy",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
         {
           "id": "se-efe68f24b41a48a616cdd125686e937c",
           "type": "quote_title",
@@ -2778,8 +2740,8 @@
             ]
           },
           "options": [
+            "Quentin Durward",
             "Ivanhoe",
-            "The Three Musketeers",
             "Notre-Dame de Paris",
             "Les Misérables"
           ],
@@ -2788,38 +2750,72 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-946ee025c93bdc5b45819d900bf833e2",
+          "id": "se-63a181c9a445a4c0b053a3fd416d6e51",
           "type": "quote_title",
-          "prompt": "The same day the young man set forward on his journey, furnished with the three paternal gifts, which consisted, as we have said, of fifteen crowns, the horse, and the letter for M. de Tréville⁠—the counsels being thrown into the bargain.",
+          "prompt": "Dorothea was altogether captivated by the wide embrace of this conception. Here was something beyond the shallows of ladies’ school literature: here was a living Bossuet, whose work would reconcile complete knowledge with devoted piety; here was a modern Augustine who united the glories of doctor and saint.",
           "book": {
-            "title": "The Three Musketeers",
-            "author": "Alexandre Dumas",
-            "sourceUrl": "https://github.com/standardebooks/alexandre-dumas_the-three-musketeers_william-robson/blob/136f0d378e2518fba34e009d4c6180f542ab052f/src/epub/text/chapter-1.xhtml"
+            "title": "Middlemarch",
+            "author": "George Eliot",
+            "sourceUrl": "https://github.com/standardebooks/george-eliot_middlemarch/blob/f3614eb51d2643db32c4e237761e36f0f2c82e79/src/epub/text/chapter-3.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: The Three Musketeers; translation by William Robson; en-US; chapter-1, paragraph 10; revision 136f0d378e2518fba34e009d4c6180f542ab052f",
+          "sourceEdition": "Standard Ebooks: Middlemarch; en-US; chapter-3, paragraph 5; revision f3614eb51d2643db32c4e237761e36f0f2c82e79",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 ac761916864c8075e2b5a49c5043a7c75a68243ce5d5787dda5719208a04aa8e; whitespace-normalized text SHA-256 ea457a909778f8546aef90aec4c84d213dee06f4d8acf07cff548fb438977787."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 a2dab61774f44fb3ddb2ac80fb84513b1aeaf28c280cd332b4fea2cde85f47c8; whitespace-normalized text SHA-256 57b2909c33777b8ae5d336471ea481075ed9be5dc9d217be3b03fe3568a5ce61."
           },
-          "explanation": "D’Artagnan leaves home with fifteen crowns, a horse and a letter for M. de Tréville, captain of the Musketeers. This quotation uses William Robson’s translation.",
+          "explanation": "Dorothea Brooke is captivated by the scholarly ambitions of Mr. Casaubon, the clergyman she admires.",
           "quoteProof": {
-            "questionId": "se-946ee025c93bdc5b45819d900bf833e2",
-            "path": "src/epub/text/chapter-1.xhtml",
-            "paragraph": 10,
-            "section": "chapter-1",
-            "fileSha256": "ac761916864c8075e2b5a49c5043a7c75a68243ce5d5787dda5719208a04aa8e",
-            "textSha256": "ea457a909778f8546aef90aec4c84d213dee06f4d8acf07cff548fb438977787",
-            "repository": "alexandre-dumas_the-three-musketeers_william-robson",
-            "revision": "136f0d378e2518fba34e009d4c6180f542ab052f",
-            "translators": [
-              "William Robson"
-            ]
+            "questionId": "se-63a181c9a445a4c0b053a3fd416d6e51",
+            "path": "src/epub/text/chapter-3.xhtml",
+            "paragraph": 5,
+            "section": "chapter-3",
+            "fileSha256": "a2dab61774f44fb3ddb2ac80fb84513b1aeaf28c280cd332b4fea2cde85f47c8",
+            "textSha256": "57b2909c33777b8ae5d336471ea481075ed9be5dc9d217be3b03fe3568a5ce61",
+            "repository": "george-eliot_middlemarch",
+            "revision": "f3614eb51d2643db32c4e237761e36f0f2c82e79",
+            "translators": []
           },
           "options": [
-            "Scaramouche",
-            "Ivanhoe",
-            "Cyrano de Bergerac",
-            "The Three Musketeers"
+            "North and South",
+            "Adam Bede",
+            "Middlemarch",
+            "Wives and Daughters"
+          ],
+          "answerIndex": 2,
+          "difficulty": "easy",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-2b807b9050a260781c2bdf71a20974fa",
+          "type": "quote_title",
+          "prompt": "Mrs. Julius Beaufort, on the night of her annual ball, never failed to appear at the Opera; indeed, she always gave her ball on an Opera night in order to emphasise her complete superiority to household cares, and her possession of a staff of servants competent to organise every detail of the entertainment in her absence.",
+          "book": {
+            "title": "The Age of Innocence",
+            "author": "Edith Wharton",
+            "sourceUrl": "https://github.com/standardebooks/edith-wharton_the-age-of-innocence/blob/c8acc54bcdaf3a266cf37695c79a9927ccde26ee/src/epub/text/chapter-3.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: The Age of Innocence; en-GB; chapter-3, paragraph 2; revision c8acc54bcdaf3a266cf37695c79a9927ccde26ee",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 0159b7643666bd883f899d88a5eebe0b6c70b0ec5d21919932b21e8abe8f4fa6; whitespace-normalized text SHA-256 d570ebfbd2bb21546166562ed67f8bd2618a6c7ec59a0dd2e22b389b4eacf365."
+          },
+          "explanation": "Mrs. Julius Beaufort always appears at the Opera on the night of her annual ball in Edith Wharton’s portrait of 1870s New York.",
+          "quoteProof": {
+            "questionId": "se-2b807b9050a260781c2bdf71a20974fa",
+            "path": "src/epub/text/chapter-3.xhtml",
+            "paragraph": 2,
+            "section": "chapter-3",
+            "fileSha256": "0159b7643666bd883f899d88a5eebe0b6c70b0ec5d21919932b21e8abe8f4fa6",
+            "textSha256": "d570ebfbd2bb21546166562ed67f8bd2618a6c7ec59a0dd2e22b389b4eacf365",
+            "repository": "edith-wharton_the-age-of-innocence",
+            "revision": "c8acc54bcdaf3a266cf37695c79a9927ccde26ee",
+            "translators": []
+          },
+          "options": [
+            "The House of Mirth",
+            "Washington Square",
+            "The Custom of the Country",
+            "The Age of Innocence"
           ],
           "answerIndex": 3,
           "difficulty": "medium",
@@ -3055,36 +3051,42 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-de4866ccbb22c3f08286e45e6983b2f5",
+          "id": "se-7b23b4239b17282039d6e04922eb858f",
           "type": "quote_title",
-          "prompt": "“This is a handy cove,” says he, at length; “and a pleasant sittyated grogshop. Much company, mate?”",
+          "prompt": "In the evening of this day they caught up with the ascetics, the skinny Samanas, and offered them their companionship and⁠—obedience. They were accepted.",
           "book": {
-            "title": "Treasure Island",
-            "author": "Robert Louis Stevenson",
-            "sourceUrl": "https://github.com/standardebooks/robert-louis-stevenson_treasure-island/blob/c7fd6b42e8e856a49781be45d71a9aa18819f3b8/src/epub/text/chapter-1.xhtml"
+            "title": "Siddhartha",
+            "author": "Hermann Hesse",
+            "sourceUrl": "https://github.com/standardebooks/hermann-hesse_siddhartha_various-translators/blob/27572b5441f487cd8d91de8484497117ee645952/src/epub/text/chapter-1-2.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: Treasure Island; en-US; chapter-1, paragraph 6; revision c7fd6b42e8e856a49781be45d71a9aa18819f3b8",
+          "sourceEdition": "Standard Ebooks: Siddhartha; translation by Gunther Olesch, Anke Dreher, Amy Coulter, Stefan Langer, Semyon Chaichenets; en-GB; chapter-1-2, paragraph 1; revision 27572b5441f487cd8d91de8484497117ee645952",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 2ff716ce01bf03aa93480a14cfb13e622bbd603dbd530ad32eb0e96fcf4294fb; whitespace-normalized text SHA-256 a178c4d935ba2ab1f470d86bd7a9ae9f6476155f54371ea968b50e73b402ad5e."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 625cd12e770e44202d8090ad1a1ace1522c1a8b6c5be483de3fdaeea1442f0ab; whitespace-normalized text SHA-256 b82554a9485c62928db55ab76ce25b9c678c10841fe7715544272098ed3d8cd7."
           },
-          "explanation": "The old sea captain approves of the Admiral Benbow inn on the day he arrives with his sea chest.",
+          "explanation": "Siddhartha and Govinda leave home to join the wandering ascetics known as Samanas. This quotation uses the translation by Gunther Olesch, Anke Dreher, Amy Coulter, Stefan Langer and Semyon Chaichenets.",
           "quoteProof": {
-            "questionId": "se-de4866ccbb22c3f08286e45e6983b2f5",
-            "path": "src/epub/text/chapter-1.xhtml",
-            "paragraph": 6,
-            "section": "chapter-1",
-            "fileSha256": "2ff716ce01bf03aa93480a14cfb13e622bbd603dbd530ad32eb0e96fcf4294fb",
-            "textSha256": "a178c4d935ba2ab1f470d86bd7a9ae9f6476155f54371ea968b50e73b402ad5e",
-            "repository": "robert-louis-stevenson_treasure-island",
-            "revision": "c7fd6b42e8e856a49781be45d71a9aa18819f3b8",
-            "translators": []
+            "questionId": "se-7b23b4239b17282039d6e04922eb858f",
+            "path": "src/epub/text/chapter-1-2.xhtml",
+            "paragraph": 1,
+            "section": "chapter-1-2",
+            "fileSha256": "625cd12e770e44202d8090ad1a1ace1522c1a8b6c5be483de3fdaeea1442f0ab",
+            "textSha256": "b82554a9485c62928db55ab76ce25b9c678c10841fe7715544272098ed3d8cd7",
+            "repository": "hermann-hesse_siddhartha_various-translators",
+            "revision": "27572b5441f487cd8d91de8484497117ee645952",
+            "translators": [
+              "Gunther Olesch",
+              "Anke Dreher",
+              "Amy Coulter",
+              "Stefan Langer",
+              "Semyon Chaichenets"
+            ]
           },
           "options": [
-            "Captain Blood",
-            "Moonfleet",
-            "Treasure Island",
-            "Kidnapped"
+            "The Razor’s Edge",
+            "Steppenwolf",
+            "Siddhartha",
+            "Kim"
           ],
           "answerIndex": 2,
           "difficulty": "stretch",
@@ -3097,7 +3099,7 @@
       "day": 17,
       "themeId": "translated-favourites",
       "title": "Words from afar",
-      "intro": "Russian households, a French schoolroom and a long road through the provinces.",
+      "intro": "Russian households, a French schoolroom and an emperor’s private notebook.",
       "questions": [
         {
           "id": "se-e097821fe26a4518867ea2117d2b9b8c",
@@ -3252,38 +3254,38 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-771a7af3b91360511a35579dce3027f5",
+          "id": "se-aff5f59c5531e4112b973ff03bc47357",
           "type": "quote_title",
-          "prompt": "“Manilovka, eh? Well, you must continue for another verst, and then you will see it straight before you, on the right.”",
+          "prompt": "From Alexander the Platonic, not frequently nor without necessity to say to anyone, or to write in a letter, that I have no leisure; nor continually to excuse the neglect of duties required by our relation to those with whom we live, by alleging urgent occupations.",
           "book": {
-            "title": "Dead Souls",
-            "author": "Nikolai Gogol",
-            "sourceUrl": "https://github.com/standardebooks/nikolai-gogol_dead-souls_c-j-hogarth/blob/f590589310b5a3d4e85c38b5128097a81635966b/src/epub/text/chapter-1-2.xhtml"
+            "title": "Meditations",
+            "author": "Marcus Aurelius",
+            "sourceUrl": "https://github.com/standardebooks/marcus-aurelius_meditations_george-long/blob/3a47d37d9f1df94de235d53839f4b254ce2953d5/src/epub/text/book-1.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: Dead Souls; translation by C. J. Hogarth; en-GB; chapter-1-2, paragraph 7; revision f590589310b5a3d4e85c38b5128097a81635966b",
+          "sourceEdition": "Standard Ebooks: Meditations; translation by George Long; en-GB; book-1, paragraph 12; revision 3a47d37d9f1df94de235d53839f4b254ce2953d5",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 09e896c82e2471b4512b8f72229787f491a67c53aab2c2b86e665a9bb8433218; whitespace-normalized text SHA-256 b7256e9f5c7210f30854fce7aa948a004673f72d039b17358c2c8bdfceea9c1c."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 e0cbbcdbedfb9bc1c495bdbfc28a71cde28a3a367e3690445613b23e5a61f236; whitespace-normalized text SHA-256 686e742aa0e7a00adbaf855490c8f2c1f750bd42f71c5a06f9b7ebcdd5512558."
           },
-          "explanation": "Chichikov is directed to Manilovka, the estate of the landowner Manilov. This quotation uses C. J. Hogarth’s translation.",
+          "explanation": "Marcus Aurelius records what he learned from each of his teachers, here Alexander the Platonist, in the first book of his reflections. This quotation uses George Long’s translation.",
           "quoteProof": {
-            "questionId": "se-771a7af3b91360511a35579dce3027f5",
-            "path": "src/epub/text/chapter-1-2.xhtml",
-            "paragraph": 7,
-            "section": "chapter-1-2",
-            "fileSha256": "09e896c82e2471b4512b8f72229787f491a67c53aab2c2b86e665a9bb8433218",
-            "textSha256": "b7256e9f5c7210f30854fce7aa948a004673f72d039b17358c2c8bdfceea9c1c",
-            "repository": "nikolai-gogol_dead-souls_c-j-hogarth",
-            "revision": "f590589310b5a3d4e85c38b5128097a81635966b",
+            "questionId": "se-aff5f59c5531e4112b973ff03bc47357",
+            "path": "src/epub/text/book-1.xhtml",
+            "paragraph": 12,
+            "section": "book-1",
+            "fileSha256": "e0cbbcdbedfb9bc1c495bdbfc28a71cde28a3a367e3690445613b23e5a61f236",
+            "textSha256": "686e742aa0e7a00adbaf855490c8f2c1f750bd42f71c5a06f9b7ebcdd5512558",
+            "repository": "marcus-aurelius_meditations_george-long",
+            "revision": "3a47d37d9f1df94de235d53839f4b254ce2953d5",
             "translators": [
-              "C. J. Hogarth"
+              "George Long"
             ]
           },
           "options": [
-            "Dead Souls",
-            "Taras Bulba",
-            "Fathers and Children",
-            "Eugene Onegin"
+            "Meditations",
+            "Enchiridion",
+            "Letters from a Stoic",
+            "The Consolation of Philosophy"
           ],
           "answerIndex": 0,
           "difficulty": "stretch",
@@ -3294,195 +3296,6 @@
     {
       "id": "classics-v1-18",
       "day": 18,
-      "themeId": "complicated-siblings",
-      "title": "Brothers and sisters",
-      "intro": "Rivalries, alliances and siblings who know exactly how to annoy each other.",
-      "questions": [
-        {
-          "id": "se-085bf3cf586e6d3214834cb413363a9a",
-          "type": "quote_title",
-          "prompt": "There were three of them. Roberta was the eldest. Of course, mothers never have favourites, but if their mother had had a favourite, it might have been Roberta. Next came Peter, who wished to be an engineer when he grew up; and the youngest was Phyllis, who meant extremely well.",
-          "book": {
-            "title": "The Railway Children",
-            "author": "E. Nesbit",
-            "sourceUrl": "https://github.com/standardebooks/e-nesbit_the-railway-children/blob/6afc594101ac2a219f9d6121b43ae200b1263fc2/src/epub/text/chapter-1.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: The Railway Children; en-GB; chapter-1, paragraph 3; revision 6afc594101ac2a219f9d6121b43ae200b1263fc2",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 a9e51619b775466fcd3a13944c967267ad8be7a8399c73bc4ed6a9683c917c7b; whitespace-normalized text SHA-256 2bfce83ec700f0c4240f55065d141acb5f0a90dcda82985ad621b0b63b9ddb34."
-          },
-          "explanation": "Roberta, Peter and Phyllis are introduced in the first chapter of E. Nesbit’s story.",
-          "quoteProof": {
-            "questionId": "se-085bf3cf586e6d3214834cb413363a9a",
-            "path": "src/epub/text/chapter-1.xhtml",
-            "paragraph": 3,
-            "section": "chapter-1",
-            "fileSha256": "a9e51619b775466fcd3a13944c967267ad8be7a8399c73bc4ed6a9683c917c7b",
-            "textSha256": "2bfce83ec700f0c4240f55065d141acb5f0a90dcda82985ad621b0b63b9ddb34",
-            "repository": "e-nesbit_the-railway-children",
-            "revision": "6afc594101ac2a219f9d6121b43ae200b1263fc2",
-            "translators": []
-          },
-          "options": [
-            "Swallows and Amazons",
-            "The Railway Children",
-            "The Lion, the Witch and the Wardrobe",
-            "The Story of the Treasure Seekers"
-          ],
-          "answerIndex": 1,
-          "difficulty": "easy",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-1ac9b73057426c6a295d3776ab82622e",
-          "type": "quote_title",
-          "prompt": "“Look here⁠—about that Sand-fairy⁠—Look out!⁠—he’ll have the milk over.”",
-          "book": {
-            "title": "Five Children and It",
-            "author": "E. Nesbit",
-            "sourceUrl": "https://github.com/standardebooks/e-nesbit_five-children-and-it/blob/ffcae11419b4fe64cec83264188db1e870e67e7c/src/epub/text/chapter-3.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: Five Children and It; en-GB; chapter-3, paragraph 4; revision ffcae11419b4fe64cec83264188db1e870e67e7c",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 27a0dbee6cf3d82ae900e1ac05da66a30d578325ad15b8f7b3ae0fb1278406f9; whitespace-normalized text SHA-256 d54cde44ad9e958100fde351869401bb6ae138717e001714066db02d53204ab2."
-          },
-          "explanation": "The Sand-fairy, or Psammead, is the grumpy wish-granting creature the children dig up in the gravel pit.",
-          "quoteProof": {
-            "questionId": "se-1ac9b73057426c6a295d3776ab82622e",
-            "path": "src/epub/text/chapter-3.xhtml",
-            "paragraph": 4,
-            "section": "chapter-3",
-            "fileSha256": "27a0dbee6cf3d82ae900e1ac05da66a30d578325ad15b8f7b3ae0fb1278406f9",
-            "textSha256": "d54cde44ad9e958100fde351869401bb6ae138717e001714066db02d53204ab2",
-            "repository": "e-nesbit_five-children-and-it",
-            "revision": "ffcae11419b4fe64cec83264188db1e870e67e7c",
-            "translators": []
-          },
-          "options": [
-            "Mary Poppins",
-            "Five Children and It",
-            "The Borrowers",
-            "Peter Pan"
-          ],
-          "answerIndex": 1,
-          "difficulty": "easy",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-74c64740bbffd97b1ab76407218212cc",
-          "type": "quote_title",
-          "prompt": "Celia’s face had the shadow of a pouting expression in it, the full presence of the pout being kept back by an habitual awe of Dorothea and principle; two associated facts which might show a mysterious electricity if you touched them incautiously. To her relief, Dorothea’s eyes were full of laughter as she looked up.",
-          "book": {
-            "title": "Middlemarch",
-            "author": "George Eliot",
-            "sourceUrl": "https://github.com/standardebooks/george-eliot_middlemarch/blob/f3614eb51d2643db32c4e237761e36f0f2c82e79/src/epub/text/chapter-1.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: Middlemarch; en-US; chapter-1, paragraph 13; revision f3614eb51d2643db32c4e237761e36f0f2c82e79",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 7f62078df319ff561bc05f570334f3aa479b416205d281bfad6d2ece0795e26a; whitespace-normalized text SHA-256 eaabc046f5b451fa32574f2fa7bfc3497a8f06e4629ca8b0c61b50a6752099d9."
-          },
-          "explanation": "Celia Brooke keeps her pout in check out of awe of her elder sister Dorothea.",
-          "quoteProof": {
-            "questionId": "se-74c64740bbffd97b1ab76407218212cc",
-            "path": "src/epub/text/chapter-1.xhtml",
-            "paragraph": 13,
-            "section": "chapter-1",
-            "fileSha256": "7f62078df319ff561bc05f570334f3aa479b416205d281bfad6d2ece0795e26a",
-            "textSha256": "eaabc046f5b451fa32574f2fa7bfc3497a8f06e4629ca8b0c61b50a6752099d9",
-            "repository": "george-eliot_middlemarch",
-            "revision": "f3614eb51d2643db32c4e237761e36f0f2c82e79",
-            "translators": []
-          },
-          "options": [
-            "The Mill on the Floss",
-            "Daniel Deronda",
-            "Sense and Sensibility",
-            "Middlemarch"
-          ],
-          "answerIndex": 3,
-          "difficulty": "medium",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-c989b79620d7764e31c60fc47d3d3ae2",
-          "type": "quote_title",
-          "prompt": "“Wretched inmates!” I ejaculated, mentally, “you deserve perpetual isolation from your species for your churlish inhospitality. At least, I would not keep my doors barred in the daytime. I don’t care⁠—I will get in!” So resolved, I grasped the latch and shook it vehemently. Vinegar-faced Joseph projected his head from a round window of the barn.",
-          "book": {
-            "title": "Wuthering Heights",
-            "author": "Emily Brontë",
-            "sourceUrl": "https://github.com/standardebooks/emily-bronte_wuthering-heights/blob/eef92e19ac95d89b0e5c845e927d49061fc95092/src/epub/text/chapter-2.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: Wuthering Heights; en-GB; chapter-2, paragraph 3; revision eef92e19ac95d89b0e5c845e927d49061fc95092",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 43dad3aef0e33bb70cf9bd5863513d6438ee73caaa0754ddce2ec2dccc8be86c; whitespace-normalized text SHA-256 0476ded24e8f79956c115c88b60e79089307d91e29db3df5e8246d1e7337f242."
-          },
-          "explanation": "Lockwood rattles the gate at Wuthering Heights until the sour old servant Joseph appears.",
-          "quoteProof": {
-            "questionId": "se-c989b79620d7764e31c60fc47d3d3ae2",
-            "path": "src/epub/text/chapter-2.xhtml",
-            "paragraph": 3,
-            "section": "chapter-2",
-            "fileSha256": "43dad3aef0e33bb70cf9bd5863513d6438ee73caaa0754ddce2ec2dccc8be86c",
-            "textSha256": "0476ded24e8f79956c115c88b60e79089307d91e29db3df5e8246d1e7337f242",
-            "repository": "emily-bronte_wuthering-heights",
-            "revision": "eef92e19ac95d89b0e5c845e927d49061fc95092",
-            "translators": []
-          },
-          "options": [
-            "The Tenant of Wildfell Hall",
-            "Jane Eyre",
-            "Wuthering Heights",
-            "Agnes Grey"
-          ],
-          "answerIndex": 2,
-          "difficulty": "medium",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-9193c791c7ca31315fcbc588f808d2b8",
-          "type": "quote_title",
-          "prompt": "Godfrey bit his lips and clenched his fist. “Don’t come near me with that look, else I’ll knock you down.”",
-          "book": {
-            "title": "Silas Marner",
-            "author": "George Eliot",
-            "sourceUrl": "https://github.com/standardebooks/george-eliot_silas-marner/blob/5e4a668b8ccfd6706cc3cfbfbed0a97d5e95fa7d/src/epub/text/chapter-3.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: Silas Marner; en-GB; chapter-3, paragraph 9; revision 5e4a668b8ccfd6706cc3cfbfbed0a97d5e95fa7d",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 9e1c8428327b894a1c516dc02a8c6566f8118157ab20b900bcf1560bcf4277c8; whitespace-normalized text SHA-256 6688c819d99c5c3941656da8b1a8ec593e082f043ba78e48124dcafdf042c8b1."
-          },
-          "explanation": "Godfrey Cass loses his temper with his scheming younger brother Dunsey.",
-          "quoteProof": {
-            "questionId": "se-9193c791c7ca31315fcbc588f808d2b8",
-            "path": "src/epub/text/chapter-3.xhtml",
-            "paragraph": 9,
-            "section": "chapter-3",
-            "fileSha256": "9e1c8428327b894a1c516dc02a8c6566f8118157ab20b900bcf1560bcf4277c8",
-            "textSha256": "6688c819d99c5c3941656da8b1a8ec593e082f043ba78e48124dcafdf042c8b1",
-            "repository": "george-eliot_silas-marner",
-            "revision": "5e4a668b8ccfd6706cc3cfbfbed0a97d5e95fa7d",
-            "translators": []
-          },
-          "options": [
-            "Silas Marner",
-            "Felix Holt, the Radical",
-            "Romola",
-            "Adam Bede"
-          ],
-          "answerIndex": 0,
-          "difficulty": "stretch",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        }
-      ]
-    },
-    {
-      "id": "classics-v1-19",
-      "day": 19,
       "themeId": "island-stories",
       "title": "Island life",
       "intro": "Shipwrecks, castaways and lives shaped by the sea around them.",
@@ -3515,11 +3328,11 @@
           },
           "options": [
             "Heidi",
-            "Pollyanna",
             "Anne of Green Gables",
+            "Pollyanna",
             "Rebecca of Sunnybrook Farm"
           ],
-          "answerIndex": 2,
+          "answerIndex": 1,
           "difficulty": "easy",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
@@ -3551,11 +3364,11 @@
           },
           "options": [
             "Utopia",
-            "The Adventures of Baron Munchausen",
             "Gulliver’s Travels",
+            "The Adventures of Baron Munchausen",
             "Candide"
           ],
-          "answerIndex": 2,
+          "answerIndex": 1,
           "difficulty": "easy",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
@@ -3596,38 +3409,38 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-01de3f0464326bcb92855b9c4377eb27",
+          "id": "se-e95462e868efdd344eecc26ca67668c1",
           "type": "quote_title",
-          "prompt": "“Perhaps it will be fine tomorrow,” she said, smoothing his hair.",
+          "prompt": "Mrs. Pontellier’s eyes were quick and bright; they were a yellowish brown, about the color of her hair. She had a way of turning them swiftly upon an object and holding them there as if lost in some inward maze of contemplation or thought.",
           "book": {
-            "title": "To the Lighthouse",
-            "author": "Virginia Woolf",
-            "sourceUrl": "https://github.com/standardebooks/virginia-woolf_to-the-lighthouse/blob/2ba2ffe0d5e8789902cfe86c5cde4753b7b68843/src/epub/text/chapter-1-3.xhtml"
+            "title": "The Awakening",
+            "author": "Kate Chopin",
+            "sourceUrl": "https://github.com/standardebooks/kate-chopin_the-awakening/blob/49955125aa51c4d268543f96f2a1094058b4574d/src/epub/text/chapter-2.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: To the Lighthouse; en-GB; chapter-1-3, paragraph 2; revision 2ba2ffe0d5e8789902cfe86c5cde4753b7b68843",
+          "sourceEdition": "Standard Ebooks: The Awakening; en-US; chapter-2, paragraph 1; revision 49955125aa51c4d268543f96f2a1094058b4574d",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 3a9ff450de9c8e7ee6ff20352186def1de3d61069517214659f8ee05edbc8c92; whitespace-normalized text SHA-256 cdc4268b55891d54db45b45297d35722b248a4dc9bd99e9d5c933e59b0a247ee."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 834ada41f5d02c452efb2eeaffa4b980564589a68835c4fbdd071e79f70ff7b2; whitespace-normalized text SHA-256 275a9372735c0fc7a97e5ecb97bb72e820e9652d144fe0f8c4a5a810b9f9ed83."
           },
-          "explanation": "Mrs. Ramsay comforts James about the hoped-for trip to the lighthouse on the Isle of Skye.",
+          "explanation": "Edna Pontellier is introduced during a summer on Grand Isle, the island resort off the Louisiana coast.",
           "quoteProof": {
-            "questionId": "se-01de3f0464326bcb92855b9c4377eb27",
-            "path": "src/epub/text/chapter-1-3.xhtml",
-            "paragraph": 2,
-            "section": "chapter-1-3",
-            "fileSha256": "3a9ff450de9c8e7ee6ff20352186def1de3d61069517214659f8ee05edbc8c92",
-            "textSha256": "cdc4268b55891d54db45b45297d35722b248a4dc9bd99e9d5c933e59b0a247ee",
-            "repository": "virginia-woolf_to-the-lighthouse",
-            "revision": "2ba2ffe0d5e8789902cfe86c5cde4753b7b68843",
+            "questionId": "se-e95462e868efdd344eecc26ca67668c1",
+            "path": "src/epub/text/chapter-2.xhtml",
+            "paragraph": 1,
+            "section": "chapter-2",
+            "fileSha256": "834ada41f5d02c452efb2eeaffa4b980564589a68835c4fbdd071e79f70ff7b2",
+            "textSha256": "275a9372735c0fc7a97e5ecb97bb72e820e9652d144fe0f8c4a5a810b9f9ed83",
+            "repository": "kate-chopin_the-awakening",
+            "revision": "49955125aa51c4d268543f96f2a1094058b4574d",
             "translators": []
           },
           "options": [
-            "Orlando",
-            "To the Lighthouse",
-            "Mrs. Dalloway",
-            "The Waves"
+            "The House of Mirth",
+            "Madame Bovary",
+            "The Awakening",
+            "Their Eyes Were Watching God"
           ],
-          "answerIndex": 1,
+          "answerIndex": 2,
           "difficulty": "medium",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
@@ -3670,6 +3483,195 @@
       ]
     },
     {
+      "id": "classics-v1-19",
+      "day": 19,
+      "themeId": "complicated-siblings",
+      "title": "Brothers and sisters",
+      "intro": "Rivalries, alliances and siblings who know exactly how to annoy each other.",
+      "questions": [
+        {
+          "id": "se-085bf3cf586e6d3214834cb413363a9a",
+          "type": "quote_title",
+          "prompt": "There were three of them. Roberta was the eldest. Of course, mothers never have favourites, but if their mother had had a favourite, it might have been Roberta. Next came Peter, who wished to be an engineer when he grew up; and the youngest was Phyllis, who meant extremely well.",
+          "book": {
+            "title": "The Railway Children",
+            "author": "E. Nesbit",
+            "sourceUrl": "https://github.com/standardebooks/e-nesbit_the-railway-children/blob/6afc594101ac2a219f9d6121b43ae200b1263fc2/src/epub/text/chapter-1.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: The Railway Children; en-GB; chapter-1, paragraph 3; revision 6afc594101ac2a219f9d6121b43ae200b1263fc2",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 a9e51619b775466fcd3a13944c967267ad8be7a8399c73bc4ed6a9683c917c7b; whitespace-normalized text SHA-256 2bfce83ec700f0c4240f55065d141acb5f0a90dcda82985ad621b0b63b9ddb34."
+          },
+          "explanation": "Roberta, Peter and Phyllis are introduced in the first chapter of E. Nesbit’s story.",
+          "quoteProof": {
+            "questionId": "se-085bf3cf586e6d3214834cb413363a9a",
+            "path": "src/epub/text/chapter-1.xhtml",
+            "paragraph": 3,
+            "section": "chapter-1",
+            "fileSha256": "a9e51619b775466fcd3a13944c967267ad8be7a8399c73bc4ed6a9683c917c7b",
+            "textSha256": "2bfce83ec700f0c4240f55065d141acb5f0a90dcda82985ad621b0b63b9ddb34",
+            "repository": "e-nesbit_the-railway-children",
+            "revision": "6afc594101ac2a219f9d6121b43ae200b1263fc2",
+            "translators": []
+          },
+          "options": [
+            "Swallows and Amazons",
+            "The Lion, the Witch and the Wardrobe",
+            "The Railway Children",
+            "The Story of the Treasure Seekers"
+          ],
+          "answerIndex": 2,
+          "difficulty": "easy",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-1ac9b73057426c6a295d3776ab82622e",
+          "type": "quote_title",
+          "prompt": "“Look here⁠—about that Sand-fairy⁠—Look out!⁠—he’ll have the milk over.”",
+          "book": {
+            "title": "Five Children and It",
+            "author": "E. Nesbit",
+            "sourceUrl": "https://github.com/standardebooks/e-nesbit_five-children-and-it/blob/ffcae11419b4fe64cec83264188db1e870e67e7c/src/epub/text/chapter-3.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: Five Children and It; en-GB; chapter-3, paragraph 4; revision ffcae11419b4fe64cec83264188db1e870e67e7c",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 27a0dbee6cf3d82ae900e1ac05da66a30d578325ad15b8f7b3ae0fb1278406f9; whitespace-normalized text SHA-256 d54cde44ad9e958100fde351869401bb6ae138717e001714066db02d53204ab2."
+          },
+          "explanation": "The Sand-fairy, or Psammead, is the grumpy wish-granting creature the children dig up in the gravel pit.",
+          "quoteProof": {
+            "questionId": "se-1ac9b73057426c6a295d3776ab82622e",
+            "path": "src/epub/text/chapter-3.xhtml",
+            "paragraph": 4,
+            "section": "chapter-3",
+            "fileSha256": "27a0dbee6cf3d82ae900e1ac05da66a30d578325ad15b8f7b3ae0fb1278406f9",
+            "textSha256": "d54cde44ad9e958100fde351869401bb6ae138717e001714066db02d53204ab2",
+            "repository": "e-nesbit_five-children-and-it",
+            "revision": "ffcae11419b4fe64cec83264188db1e870e67e7c",
+            "translators": []
+          },
+          "options": [
+            "Mary Poppins",
+            "The Borrowers",
+            "Five Children and It",
+            "Peter Pan"
+          ],
+          "answerIndex": 2,
+          "difficulty": "easy",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-5a791b4314c3e94dbe1b3f6cd4c82bee",
+          "type": "quote_title",
+          "prompt": "“Yes, Pip,” said Joe; “and what’s worse, she’s got Tickler with her.”",
+          "book": {
+            "title": "Great Expectations",
+            "author": "Charles Dickens",
+            "sourceUrl": "https://github.com/standardebooks/charles-dickens_great-expectations/blob/81271e3258059ca1f743909edfe6abae6ee2b329/src/epub/text/chapter-2.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: Great Expectations; en-GB; chapter-2, paragraph 7; revision 81271e3258059ca1f743909edfe6abae6ee2b329",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 2c021d7c33dab1fe267c4210ac6014c0ca46a8ac2a308dc41b41f984e64c6335; whitespace-normalized text SHA-256 9c7ac35e2516cdd583d6b142cda2355102d10591278ea3d562cfc6b757efe728."
+          },
+          "explanation": "Joe warns Pip that his sister, Mrs. Joe, is out looking for him with Tickler, her cane.",
+          "quoteProof": {
+            "questionId": "se-5a791b4314c3e94dbe1b3f6cd4c82bee",
+            "path": "src/epub/text/chapter-2.xhtml",
+            "paragraph": 7,
+            "section": "chapter-2",
+            "fileSha256": "2c021d7c33dab1fe267c4210ac6014c0ca46a8ac2a308dc41b41f984e64c6335",
+            "textSha256": "9c7ac35e2516cdd583d6b142cda2355102d10591278ea3d562cfc6b757efe728",
+            "repository": "charles-dickens_great-expectations",
+            "revision": "81271e3258059ca1f743909edfe6abae6ee2b329",
+            "translators": []
+          },
+          "options": [
+            "Dombey and Son",
+            "David Copperfield",
+            "Hard Times",
+            "Great Expectations"
+          ],
+          "answerIndex": 3,
+          "difficulty": "medium",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-c989b79620d7764e31c60fc47d3d3ae2",
+          "type": "quote_title",
+          "prompt": "“Wretched inmates!” I ejaculated, mentally, “you deserve perpetual isolation from your species for your churlish inhospitality. At least, I would not keep my doors barred in the daytime. I don’t care⁠—I will get in!” So resolved, I grasped the latch and shook it vehemently. Vinegar-faced Joseph projected his head from a round window of the barn.",
+          "book": {
+            "title": "Wuthering Heights",
+            "author": "Emily Brontë",
+            "sourceUrl": "https://github.com/standardebooks/emily-bronte_wuthering-heights/blob/eef92e19ac95d89b0e5c845e927d49061fc95092/src/epub/text/chapter-2.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: Wuthering Heights; en-GB; chapter-2, paragraph 3; revision eef92e19ac95d89b0e5c845e927d49061fc95092",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 43dad3aef0e33bb70cf9bd5863513d6438ee73caaa0754ddce2ec2dccc8be86c; whitespace-normalized text SHA-256 0476ded24e8f79956c115c88b60e79089307d91e29db3df5e8246d1e7337f242."
+          },
+          "explanation": "Locked out in the frost, Lockwood shakes the latch of the barred door at Wuthering Heights until the sour old servant Joseph looks out of the barn.",
+          "quoteProof": {
+            "questionId": "se-c989b79620d7764e31c60fc47d3d3ae2",
+            "path": "src/epub/text/chapter-2.xhtml",
+            "paragraph": 3,
+            "section": "chapter-2",
+            "fileSha256": "43dad3aef0e33bb70cf9bd5863513d6438ee73caaa0754ddce2ec2dccc8be86c",
+            "textSha256": "0476ded24e8f79956c115c88b60e79089307d91e29db3df5e8246d1e7337f242",
+            "repository": "emily-bronte_wuthering-heights",
+            "revision": "eef92e19ac95d89b0e5c845e927d49061fc95092",
+            "translators": []
+          },
+          "options": [
+            "The Tenant of Wildfell Hall",
+            "Wuthering Heights",
+            "Jane Eyre",
+            "Agnes Grey"
+          ],
+          "answerIndex": 1,
+          "difficulty": "medium",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-ed91a074baeff1862f506af0c8f27077",
+          "type": "quote_title",
+          "prompt": "“Walter Elliot, born March 1, 1760, married, July 15, 1784, Elizabeth, daughter of James Stevenson, Esq. of South Park, in the county of Gloucester, by which lady (who died 1800) he has issue Elizabeth, born June 1, 1785; Anne, born August 9, 1787; a stillborn son, November 5, 1789; Mary, born November 20, 1791.”",
+          "book": {
+            "title": "Persuasion",
+            "author": "Jane Austen",
+            "sourceUrl": "https://github.com/standardebooks/jane-austen_persuasion/blob/fa8ac94bf0fb6f9f67221c775526b305b8ff42bf/src/epub/text/chapter-1.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: Persuasion; en-GB; chapter-1, paragraph 3; revision fa8ac94bf0fb6f9f67221c775526b305b8ff42bf",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 89c6d2e174046730ecbc55a88809e98d82fb8c5a9c6b2b942b8cf076ffd25138; whitespace-normalized text SHA-256 b37b3de5b9fc06f7a64711fea2a346fabda33e5791ebabd6139511deaf307561."
+          },
+          "explanation": "Sir Walter Elliot’s favourite book, the Baronetage, records his daughters Elizabeth, Anne and Mary.",
+          "quoteProof": {
+            "questionId": "se-ed91a074baeff1862f506af0c8f27077",
+            "path": "src/epub/text/chapter-1.xhtml",
+            "paragraph": 3,
+            "section": "chapter-1",
+            "fileSha256": "89c6d2e174046730ecbc55a88809e98d82fb8c5a9c6b2b942b8cf076ffd25138",
+            "textSha256": "b37b3de5b9fc06f7a64711fea2a346fabda33e5791ebabd6139511deaf307561",
+            "repository": "jane-austen_persuasion",
+            "revision": "fa8ac94bf0fb6f9f67221c775526b305b8ff42bf",
+            "translators": []
+          },
+          "options": [
+            "Persuasion",
+            "Vanity Fair",
+            "Pride and Prejudice",
+            "Sense and Sensibility"
+          ],
+          "answerIndex": 0,
+          "difficulty": "stretch",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        }
+      ]
+    },
+    {
       "id": "classics-v1-20",
       "day": 20,
       "themeId": "gothic-stories",
@@ -3677,74 +3679,38 @@
       "intro": "Ghosts at Christmas, a red room and a school that sends a boy home.",
       "questions": [
         {
-          "id": "se-40ccdced3ab6da7b690e68f75ee00feb",
+          "id": "se-b3c1574dba020f39bf824f7fc069a38b",
           "type": "quote_title",
-          "prompt": "Marley was dead, to begin with. There is no doubt whatever about that. The register of his burial was signed by the clergyman, the clerk, the undertaker, and the chief mourner. Scrooge signed it. And Scrooge’s name was good upon ’Change for anything he chose to put his hand to. Old Marley was as dead as a doornail.",
+          "prompt": "When Scrooge awoke it was so dark, that, looking out of bed, he could scarcely distinguish the transparent window from the opaque walls of his chamber. He was endeavouring to pierce the darkness with his ferret eyes, when the chimes of a neighbouring church struck the four quarters. So he listened for the hour.",
           "book": {
             "title": "A Christmas Carol",
             "author": "Charles Dickens",
-            "sourceUrl": "https://github.com/standardebooks/charles-dickens_a-christmas-carol/blob/dd1fb9f80b0c3fcfa2686449468f094eeadb3ff4/src/epub/text/chapter-1.xhtml"
+            "sourceUrl": "https://github.com/standardebooks/charles-dickens_a-christmas-carol/blob/dd1fb9f80b0c3fcfa2686449468f094eeadb3ff4/src/epub/text/chapter-2.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: A Christmas Carol; en-GB; chapter-1, paragraph 2; revision dd1fb9f80b0c3fcfa2686449468f094eeadb3ff4",
+          "sourceEdition": "Standard Ebooks: A Christmas Carol; en-GB; chapter-2, paragraph 2; revision dd1fb9f80b0c3fcfa2686449468f094eeadb3ff4",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 2390fc9d0ced003cf444cf419b0fc5bdf11bdd0d456bb4d57c01b80a9055fb81; whitespace-normalized text SHA-256 887ca79a939496849e1acf9e5bea26fffe9eff96042ed3970b6254b4b2ddbea9."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 78163d92e97d2ec1f5b311425ea104ae33f95489d6cde05de33b40d05eb958cb; whitespace-normalized text SHA-256 b8af27042cade21e2266f7c5ea0354363c8ffedf49fa1e52d15e1ced854c6f55."
           },
-          "explanation": "Dickens insists on Jacob Marley’s death before Marley’s ghost visits Scrooge on Christmas Eve.",
+          "explanation": "Scrooge wakes in the dark, waiting for the hour when the first of the three spirits is due.",
           "quoteProof": {
-            "questionId": "se-40ccdced3ab6da7b690e68f75ee00feb",
-            "path": "src/epub/text/chapter-1.xhtml",
+            "questionId": "se-b3c1574dba020f39bf824f7fc069a38b",
+            "path": "src/epub/text/chapter-2.xhtml",
             "paragraph": 2,
-            "section": "chapter-1",
-            "fileSha256": "2390fc9d0ced003cf444cf419b0fc5bdf11bdd0d456bb4d57c01b80a9055fb81",
-            "textSha256": "887ca79a939496849e1acf9e5bea26fffe9eff96042ed3970b6254b4b2ddbea9",
+            "section": "chapter-2",
+            "fileSha256": "78163d92e97d2ec1f5b311425ea104ae33f95489d6cde05de33b40d05eb958cb",
+            "textSha256": "b8af27042cade21e2266f7c5ea0354363c8ffedf49fa1e52d15e1ced854c6f55",
             "repository": "charles-dickens_a-christmas-carol",
             "revision": "dd1fb9f80b0c3fcfa2686449468f094eeadb3ff4",
             "translators": []
           },
           "options": [
-            "The Chimes",
-            "A Christmas Carol",
             "The Haunted Man",
-            "Bleak House"
+            "A Christmas Carol",
+            "Bleak House",
+            "The Chimes"
           ],
           "answerIndex": 1,
-          "difficulty": "easy",
-          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
-        },
-        {
-          "id": "se-4facbd156d0778da65283c29204d72b6",
-          "type": "quote_title",
-          "prompt": "I confess at these words a shudder passed through me. There was a thrill in the doctor’s voice which showed that he was himself deeply moved by that which he told us. Holmes leaned forward in his excitement and his eyes had the hard, dry glitter which shot from them when he was keenly interested.",
-          "book": {
-            "title": "The Hound of the Baskervilles",
-            "author": "Arthur Conan Doyle",
-            "sourceUrl": "https://github.com/standardebooks/arthur-conan-doyle_the-hound-of-the-baskervilles/blob/39839ab1766697d6c22905d33a74964329be268c/src/epub/text/chapter-3.xhtml"
-          },
-          "sourceEdition": "Standard Ebooks: The Hound of the Baskervilles; en-GB; chapter-3, paragraph 2; revision 39839ab1766697d6c22905d33a74964329be268c",
-          "rights": {
-            "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 667b127b54089499826ae21c87a6f2acb256a9abde6b48c3daed3bc93b28ad47; whitespace-normalized text SHA-256 9e392c5f488131669e71c5b8284d50ec4f6074b281de2ba4b304e9d2a271f48b."
-          },
-          "explanation": "Watson shudders at Dr. Mortimer’s account, while Holmes leans in with keen interest.",
-          "quoteProof": {
-            "questionId": "se-4facbd156d0778da65283c29204d72b6",
-            "path": "src/epub/text/chapter-3.xhtml",
-            "paragraph": 2,
-            "section": "chapter-3",
-            "fileSha256": "667b127b54089499826ae21c87a6f2acb256a9abde6b48c3daed3bc93b28ad47",
-            "textSha256": "9e392c5f488131669e71c5b8284d50ec4f6074b281de2ba4b304e9d2a271f48b",
-            "repository": "arthur-conan-doyle_the-hound-of-the-baskervilles",
-            "revision": "39839ab1766697d6c22905d33a74964329be268c",
-            "translators": []
-          },
-          "options": [
-            "The Woman in White",
-            "Dracula",
-            "The Moonstone",
-            "The Hound of the Baskervilles"
-          ],
-          "answerIndex": 3,
           "difficulty": "easy",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
@@ -3781,7 +3747,7 @@
             "The Strange Case of Dr. Jekyll and Mr. Hyde"
           ],
           "answerIndex": 3,
-          "difficulty": "medium",
+          "difficulty": "easy",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
@@ -3811,12 +3777,12 @@
             "translators": []
           },
           "options": [
-            "Jane Eyre",
             "Villette",
             "Rebecca",
-            "Wuthering Heights"
+            "Wuthering Heights",
+            "Jane Eyre"
           ],
-          "answerIndex": 0,
+          "answerIndex": 3,
           "difficulty": "medium",
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
@@ -3847,10 +3813,46 @@
             "translators": []
           },
           "options": [
+            "The Turn of the Screw",
             "The Woman in Black",
             "The Haunting of Hill House",
-            "The Turn of the Screw",
             "Rebecca"
+          ],
+          "answerIndex": 0,
+          "difficulty": "medium",
+          "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
+        },
+        {
+          "id": "se-b664dad01a4e9a5f65ef3ffade81f362",
+          "type": "quote_title",
+          "prompt": "“Look! Isten szek!”⁠—“God’s seat!”⁠—and he crossed himself reverently.",
+          "book": {
+            "title": "Dracula",
+            "author": "Bram Stoker",
+            "sourceUrl": "https://github.com/standardebooks/bram-stoker_dracula/blob/e9e81aadf8b235fb6498728bce54b0967e224612/src/epub/text/chapter-1.xhtml"
+          },
+          "sourceEdition": "Standard Ebooks: Dracula; en-GB; chapter-1, paragraph 24; revision e9e81aadf8b235fb6498728bce54b0967e224612",
+          "rights": {
+            "basis": "permission",
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 1845c6809542ca397b6c1df3651ee614af8097cd14127b7479b5f88dbc2c1503; whitespace-normalized text SHA-256 2fb027d0dc41f4e51fcf7889b2430c1a88500d8865868668820086842e0f1273."
+          },
+          "explanation": "A fellow traveller points out a peak, “God’s seat”, as Jonathan Harker’s coach climbs through the Carpathians.",
+          "quoteProof": {
+            "questionId": "se-b664dad01a4e9a5f65ef3ffade81f362",
+            "path": "src/epub/text/chapter-1.xhtml",
+            "paragraph": 24,
+            "section": "chapter-1",
+            "fileSha256": "1845c6809542ca397b6c1df3651ee614af8097cd14127b7479b5f88dbc2c1503",
+            "textSha256": "2fb027d0dc41f4e51fcf7889b2430c1a88500d8865868668820086842e0f1273",
+            "repository": "bram-stoker_dracula",
+            "revision": "e9e81aadf8b235fb6498728bce54b0967e224612",
+            "translators": []
+          },
+          "options": [
+            "The Lair of the White Worm",
+            "The Vampyre",
+            "Dracula",
+            "Carmilla"
           ],
           "answerIndex": 2,
           "difficulty": "stretch",
@@ -3895,8 +3897,8 @@
           },
           "options": [
             "The Yearling",
+            "The Fox and the Hound",
             "Watership Down",
-            "Black Beauty",
             "Bambi"
           ],
           "answerIndex": 3,
@@ -3976,36 +3978,36 @@
           "reviewNotes": "Exact contiguous source text; character, setting or recognizable wording provides the identifying clue. Alternatives reviewed for a single supported attribution."
         },
         {
-          "id": "se-46f4dfa8e10f6360125121d26bd4a580",
+          "id": "se-866210b549fd530ffe935ea75b206ae5",
           "type": "quote_title",
-          "prompt": "“Is there anything in the jungle too little to be killed? No. That is why I teach him these things, and that is why I hit him, very softly, when he forgets.”",
+          "prompt": "“They have found a hare,” said my mother, “and if they come this way we shall see the hunt.”",
           "book": {
-            "title": "The Jungle Book",
-            "author": "Rudyard Kipling",
-            "sourceUrl": "https://github.com/standardebooks/rudyard-kipling_the-jungle-book/blob/ece216cb43b862dad09da186934ef2da81b21831/src/epub/text/kaas-hunting.xhtml"
+            "title": "Black Beauty",
+            "author": "Anna Sewell",
+            "sourceUrl": "https://github.com/standardebooks/anna-sewell_black-beauty/blob/746066cada242978106ac72e077c03384d1e5d3a/src/epub/text/chapter-2.xhtml"
           },
-          "sourceEdition": "Standard Ebooks: The Jungle Book; en-US; kaas-hunting, paragraph 5; revision ece216cb43b862dad09da186934ef2da81b21831",
+          "sourceEdition": "Standard Ebooks: Black Beauty; en-US; chapter-2, paragraph 3; revision 746066cada242978106ac72e077c03384d1e5d3a",
           "rights": {
             "basis": "permission",
-            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 cb3f2dad98971ad2e4209ca95fa6aa6a713d4b1b837d002a33df8bd7a822804a; whitespace-normalized text SHA-256 6182386f4946858879cbe70ce4b360aa810e1359fd54f467aa0bc1f65f0a12d6."
+            "evidence": "Quotation reuse rights are assumed cleared for Atmyshelf app/web quizzes, as instructed by the project owner. Source file SHA-256 8280af6bfaaeb65c27c8723831c591aa79e08b19e2feb447cabe1716ccb5c3f4; whitespace-normalized text SHA-256 b13d3bba9613174600a49326a7eb4d169a3e7730cb1ecaad486b643ee5b50ab0."
           },
-          "explanation": "Baloo explains to Bagheera why he teaches Mowgli the Law of the Jungle so strictly.",
+          "explanation": "The narrating colt and his mother watch a hunt sweep past their meadow in Anna Sewell’s novel.",
           "quoteProof": {
-            "questionId": "se-46f4dfa8e10f6360125121d26bd4a580",
-            "path": "src/epub/text/kaas-hunting.xhtml",
-            "paragraph": 5,
-            "section": "kaas-hunting",
-            "fileSha256": "cb3f2dad98971ad2e4209ca95fa6aa6a713d4b1b837d002a33df8bd7a822804a",
-            "textSha256": "6182386f4946858879cbe70ce4b360aa810e1359fd54f467aa0bc1f65f0a12d6",
-            "repository": "rudyard-kipling_the-jungle-book",
-            "revision": "ece216cb43b862dad09da186934ef2da81b21831",
+            "questionId": "se-866210b549fd530ffe935ea75b206ae5",
+            "path": "src/epub/text/chapter-2.xhtml",
+            "paragraph": 3,
+            "section": "chapter-2",
+            "fileSha256": "8280af6bfaaeb65c27c8723831c591aa79e08b19e2feb447cabe1716ccb5c3f4",
+            "textSha256": "b13d3bba9613174600a49326a7eb4d169a3e7730cb1ecaad486b643ee5b50ab0",
+            "repository": "anna-sewell_black-beauty",
+            "revision": "746066cada242978106ac72e077c03384d1e5d3a",
             "translators": []
           },
           "options": [
-            "The Jungle Book",
-            "Tarzan of the Apes",
-            "Life of Pi",
-            "Watership Down"
+            "Black Beauty",
+            "War Horse",
+            "The Black Stallion",
+            "Misty of Chincoteague"
           ],
           "answerIndex": 0,
           "difficulty": "medium",
