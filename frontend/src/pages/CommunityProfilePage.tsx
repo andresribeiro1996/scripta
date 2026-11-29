@@ -220,14 +220,16 @@ function ProfileHeader({ user, action }: { user: CommunityAuthor; action?: React
   return (
     <div className="flex flex-wrap items-center gap-5">
       <AuthorAvatar author={user} size={72} />
-      <h1 className="font-display min-w-0 flex-1 basis-48 break-words text-3xl font-bold lg:text-[2.5rem] lg:leading-[3rem]">
-        <span className="flex items-center gap-1.5">
-          <span className="min-w-0 break-words">@{user.username}</span>
-          <ReaderGlyph identity={user.readerGlyph} />
-          {user.supporter ? <SupporterGlyph size={20} /> : null}
-        </span>
-        {user.supporter ? <span className="mt-2 block"><SupporterChip to="/dashboard/support" /></span> : null}
-      </h1>
+      <div className="min-w-0 flex-1 basis-48">
+        <h1 className="font-display break-words text-3xl font-bold lg:text-[2.5rem] lg:leading-[3rem]">
+          <span className="flex items-center gap-1.5">
+            <span className="min-w-0 break-words">@{user.username}</span>
+            <ReaderGlyph identity={user.readerGlyph} />
+            {user.supporter ? <SupporterGlyph size={20} /> : null}
+          </span>
+        </h1>
+        {user.supporter ? <div className="mt-2"><SupporterChip to="/dashboard/support" /></div> : null}
+      </div>
       {action}
     </div>
   );
