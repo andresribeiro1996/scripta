@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildReadNext, lovedAuthors, READ_NEXT_ROW, type ReadNextInput } from "./readNext.js";
+import { buildReadNext, buildReadNextGlobals, createStaleCache, lovedAuthors, READ_NEXT_ROW, type ReadNextInput } from "./readNext.js";
 
 function input(overrides: Partial<ReadNextInput> = {}): ReadNextInput {
   return {
@@ -205,4 +205,63 @@ test("rows are capped at ten and empty rows are omitted", () => {
   assert.equal(picks.length, 1);
   assert.equal(picks[0]?.kind, "genre");
   assert.deepEqual((picks[0] as { workIds: string[] }).workIds, ids.slice(0, READ_NEXT_ROW));
+});
+
+test("cache builds once, then serves until the ttl", () => {
+  let clock = 0;
+  let builds = 0;
+  const get = createStaleCache(() => ++builds, { ttlMs: 100, now: () => clock, defer: () => assert.fail("no rebuild yet"), onError: assert.ifError });
+  assert.equal(get(), 1);
+  clock = 99;
+  assert.equal(get(), 1);
+  assert.equal(builds, 1);
+});
+
+test("expired cache serves stale and rebuilds once", () => {
+  let clock = 0;
+  let builds = 0;
+  const queue: Array<() => void> = [];
+  const get = createStaleCache(() => ++builds, { ttlMs: 100, now: () => clock, defer: (run) => queue.push(run), onError: assert.ifError });
+  get();
+  clock = 100;
+  assert.deepEqual([get(), get(), get()], [1, 1, 1]);
+  assert.equal(queue.length, 1);
+  queue[0]!();
+  assert.equal(get(), 2);
+  assert.equal(queue.length, 1);
+});
+
+test("a failed rebuild keeps the stale value and reports through onError", () => {
+  let clock = 0;
+  let fail = false;
+  const errors: unknown[] = [];
+  const queue: Array<() => void> = [];
+  const get = createStaleCache(() => { if (fail) throw new Error("boom"); return "v1"; }, { ttlMs: 100, now: () => clock, defer: (run) => queue.push(run), onError: (error) => errors.push(error) });
+  assert.equal(get(), "v1");
+  clock = 100;
+  fail = true;
+  assert.equal(get(), "v1");
+  queue[0]!();
+  assert.equal(errors.length, 1);
+  assert.equal(get(), "v1");
+  assert.equal(queue.length, 2);
+});
+
+test("a first build that throws propagates", () => {
+  const get = createStaleCache(() => { throw new Error("boom"); }, { ttlMs: 100, now: () => 0, defer: () => {}, onError: () => {} });
+  assert.throws(get, /boom/);
+});
+
+test("buildReadNextGlobals ranks each genre by rating count", () => {
+  const globals = buildReadNextGlobals(
+    [{ workId: "w", prize: "booker", year: 2020 }],
+    [
+      { workId: "b", genres: ["Fantasy"], ratingCount: 10 },
+      { workId: "a", genres: ["Fantasy", "Horror"], ratingCount: 10 },
+      { workId: "c", genres: ["Fantasy"], ratingCount: 500 },
+    ],
+  );
+  assert.deepEqual(globals.genreRanking.get("Fantasy"), ["c", "a", "b"]);
+  assert.deepEqual(globals.genreRanking.get("Horror"), ["a"]);
+  assert.equal(globals.winners.length, 1);
 });

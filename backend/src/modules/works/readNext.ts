@@ -109,3 +109,51 @@ export function buildReadNext(input: ReadNextInput): ReadNextPicks {
   }
   return picks;
 }
+
+export const READ_NEXT_CACHE_MS = 3_600_000;
+
+export type ReadNextGlobals = { winners: Array<{ workId: string; prize: string; year: number }>; genreRanking: Map<string, string[]> };
+
+export function buildReadNextGlobals(
+  winners: ReadNextGlobals["winners"],
+  rated: Array<{ workId: string; genres: string[]; ratingCount: number }>,
+): ReadNextGlobals {
+  const genreRanking = new Map<string, string[]>();
+  const sorted = [...rated].sort((a, b) => b.ratingCount - a.ratingCount || (a.workId < b.workId ? -1 : a.workId > b.workId ? 1 : 0));
+  for (const work of sorted) {
+    for (const genre of new Set(work.genres)) genreRanking.set(genre, [...(genreRanking.get(genre) ?? []), work.workId]);
+  }
+  return { winners, genreRanking };
+}
+
+export function createStaleCache<T>(
+  build: () => T,
+  opts: { ttlMs: number; now: () => number; defer: (run: () => void) => void; onError: (error: unknown) => void },
+): () => T {
+  let value: T;
+  let builtAt = 0;
+  let loaded = false;
+  let pending = false;
+  return () => {
+    if (!loaded) {
+      value = build();
+      builtAt = opts.now();
+      loaded = true;
+      return value;
+    }
+    if (!pending && opts.now() - builtAt >= opts.ttlMs) {
+      pending = true;
+      opts.defer(() => {
+        try {
+          value = build();
+          builtAt = opts.now();
+        } catch (error) {
+          opts.onError(error);
+        } finally {
+          pending = false;
+        }
+      });
+    }
+    return value;
+  };
+}

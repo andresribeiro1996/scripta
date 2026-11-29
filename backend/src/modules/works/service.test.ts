@@ -45,6 +45,13 @@ function deps(overrides: Partial<WorksDeps> = {}): WorksDeps {
     getRecentAwards: () => [],
     charactersOf: () => new Map([["w", ["Paul Atreides", "Jessica", "Leto"]]]),
     getWorkCast: () => undefined,
+    readerRows: () => [],
+    canonicalWorks: (ids) => new Map(ids.map((id) => [id, id])),
+    seriesOfWorks: () => [],
+    worksByAuthor: () => [],
+    catalogGenres: () => new Map(),
+    readNextGlobals: () => ({ winners: [], genreRanking: new Map() }),
+    readNextCards: () => new Map(),
     ...overrides
   };
 }
@@ -273,4 +280,39 @@ test("cast reads through the dependency", () => {
   const cast = { scope: { kind: "work" as const, key: "w", label: "Dune", coverUrl: null, workCount: 1 }, characters: [] };
   assert.equal(createWorksService(deps({ getWorkCast: (id) => (id === "w" ? cast : undefined) })).cast("w"), cast);
   assert.equal(createWorksService(deps()).cast("w"), undefined);
+});
+
+const card = (workId: string) => ({ workId, title: workId, author: "A", coverUrl: null, coverColor: null });
+
+test("readNext hydrates picks into cards and drops ids without one", () => {
+  const service = createWorksService(deps({
+    readerRows: () => [{ workId: "own", author: "Ann Lee", readStatus: 2, rating: 5 }],
+    worksByAuthor: () => ["a1", "a2", "own"],
+    readNextGlobals: () => ({ winners: [{ workId: "p1", prize: "booker", year: 2020 }], genreRanking: new Map() }),
+    readNextCards: (ids) => new Map(ids.filter((id) => id !== "a2").map((id) => [id, card(id)]))
+  }));
+  assert.deepEqual(service.readNext("u"), {
+    sections: [
+      { kind: "authors", books: [card("a1")] },
+      { kind: "prizes", books: [{ ...card("p1"), prize: "booker", year: 2020 }] }
+    ]
+  });
+});
+
+test("a section emptied by hydration is omitted", () => {
+  const service = createWorksService(deps({
+    readNextGlobals: () => ({ winners: [{ workId: "p1", prize: "booker", year: 2020 }], genreRanking: new Map() })
+  }));
+  assert.deepEqual(service.readNext("u"), { sections: [] });
+});
+
+test("merged library work ids still exclude their canonical work", () => {
+  const service = createWorksService(deps({
+    readerRows: () => [{ workId: "old", author: "A", readStatus: 0, rating: null }, { workId: null, author: "B", readStatus: 0, rating: null }],
+    canonicalWorks: () => new Map([["old", "new"]]),
+    readNextGlobals: () => ({ winners: [{ workId: "new", prize: "booker", year: 2020 }, { workId: "p2", prize: "booker", year: 2019 }], genreRanking: new Map() }),
+    readNextCards: (ids) => new Map(ids.map((id) => [id, card(id)]))
+  }));
+  const [section] = service.readNext("u").sections;
+  assert.deepEqual(section!.books.map((book) => book.workId), ["p2"]);
 });
