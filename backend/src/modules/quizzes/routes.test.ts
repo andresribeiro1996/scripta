@@ -296,7 +296,7 @@ test("an unreachable catalog is a 503 and stores nothing", async () => {
   const { app, db, service, send } = await quizApp();
   const existing = created(service.createQuiz("q8", "Existing", quizInput({ books: [{ ...book(a, "Catalog Down") }] })));
   const coverless = ["Down C1", "Down C2", "Down C3", "Down C4"].map((title) => ({ ...book(named(title), title), coverUrl: null }));
-  const pending = created(service.createQuiz("q8", "Pending", quizInput({ questionCount: 2, allowedTypes: ["title_cover", "blurb_title"], books: coverless })));
+  const pending = created(service.createQuiz("q8", "Pending", quizInput({ questionCount: 2, allowedTypes: ["cover_title", "blurb_title"], books: coverless })));
   const covered = created(service.createQuiz("q8", "Covered", quizInput({ questionCount: 2, allowedTypes: ["cover_title"], books: ["Down K1", "Down K2", "Down K3", "Down K4"].map((title) => book(named(title), title)) })));
   const catalog = openBooksDb();
   catalog.exec("ALTER TABLE works RENAME TO works_away");
@@ -346,6 +346,19 @@ async function publishedWorksQuiz(user: string, titles: string[], questionCount:
   return { ...ctx, ids, quizId: created.json().id as string, published };
 }
 
+test("title_cover is still accepted in allowedTypes but never drawn", async () => {
+  const titles = ["Legacy A", "Legacy B", "Legacy C", "Legacy D"];
+  const { app, send } = await quizApp();
+  const created = await send("POST", "/quizzes", "q14", { name: "Legacy", data: { questionCount: 3, allowedTypes: ["title_cover", "cover_title"], books: titles.map((title) => worksBook(title, named(title))) } });
+  assert.equal(created.statusCode, 201);
+  const published = await send("POST", `/quizzes/${created.json().id}/publish`, "q14", {});
+  assert.equal(published.statusCode, 201);
+  const questions = published.json().quiz.data.questions as Array<{ type: string }>;
+  assert.equal(questions.length, 3);
+  assert.equal(questions.some((question) => question.type === "title_cover"), false);
+  await app.close();
+});
+
 test("publish and read answer questions and books by work", async () => {
   const { app, ids, quizId, published, get } = await publishedWorksQuiz("q4", ["Pub A", "Pub B", "Pub C", "Pub D"], 3, ["cover_title"]);
   const questions = published.json().quiz.data.questions as Array<Record<string, unknown>>;
@@ -361,7 +374,7 @@ test("publish and read answer questions and books by work", async () => {
 });
 
 test("a published question whose book's work was merged answers the canonical work", async () => {
-  const { app, ids, quizId, get } = await publishedWorksQuiz("q6", ["Merge A", "Merge B", "Merge C", "Merge D"], 4, ["title_cover"]);
+  const { app, ids, quizId, get } = await publishedWorksQuiz("q6", ["Merge A", "Merge B", "Merge C", "Merge D"], 4, ["cover_title"]);
   const [first, second] = ids as [string, string];
   openBooksDb().prepare("UPDATE works SET merged_into = ? WHERE id = ?").run(first, second);
   const read = await get(`/quizzes/${quizId}`, "q6");
@@ -375,17 +388,17 @@ test("a published question whose book's work was merged answers the canonical wo
 
 test("the public board shows each question's prompt from its own book after two editions merge", async () => {
   const titles = ["Board A", "Board B", "Board C", "Board D"];
-  const { app, ids, service, quizId, get } = await publishedWorksQuiz("q11", titles, 4, ["title_cover"]);
+  const { app, ids, service, quizId, get } = await publishedWorksQuiz("q11", titles, 4, ["cover_title"]);
   const stored = service.getQuiz("q11", quizId)!;
   const code = stored.voteCode!;
   const questions = (stored.data as { questions: Array<{ id: string; workId: string }> }).questions;
-  const titleOf = new Map(ids.map((id, index) => [id, titles[index]!]));
+  const coverOf = new Map(ids.map((id, index) => [id, `https://covers.test/${encodeURIComponent(titles[index]!)}.jpg`]));
   openBooksDb().prepare("UPDATE works SET merged_into = ? WHERE id = ?").run(ids[0]!, ids[1]!);
   const board = await get(`/quizzes/voting/${code}`, "q11");
   assert.equal(board.statusCode, 200);
   const prompts = new Map((board.json().board.questions as Array<{ id: string; prompt: string }>).map((question) => [question.id, question.prompt]));
-  for (const question of questions) assert.equal(prompts.get(question.id), titleOf.get(question.workId));
-  assert.deepEqual([...prompts.values()].sort(), [...titles].sort());
+  for (const question of questions) assert.equal(prompts.get(question.id), coverOf.get(question.workId));
+  assert.deepEqual([...prompts.values()].sort(), [...coverOf.values()].sort());
   await app.close();
 });
 

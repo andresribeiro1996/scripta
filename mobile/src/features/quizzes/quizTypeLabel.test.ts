@@ -7,7 +7,7 @@ import { setLocalePreference, t } from "../../i18n";
 import { quizTypeLabel } from "./quizTypeLabel.js";
 
 test("quiz question type labels are English by default", () => {
-  assert.deepEqual(QUIZ_QUESTION_TYPES.map((type) => quizTypeLabel(type, "en")), ["Blurred cover → title", "Title → cover", "Quote → title", "Blurb → title", "Characters → title"]);
+  assert.deepEqual(QUIZ_QUESTION_TYPES.map((type) => quizTypeLabel(type, "en")), ["Blurred cover → title", "Quote → title", "Blurb → title", "Characters → title"]);
 });
 
 test("quiz question type labels follow the locale", () => {

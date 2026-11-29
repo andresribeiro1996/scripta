@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { QUIZ_POOL, QUIZ_QUESTION_TYPES, bookKey, booksInGroup, eligibleTypes, workIdOf, type QuizBookInput, type QuizDataInput, type QuizQuestionType, booksByWork } from "@scripta/shared";
+import { QUIZ_POOL, QUIZ_QUESTION_TYPES, bookKey, booksInGroup, eligibleTypes, workIdOf, type QuizBookInput, type QuizDataInput, booksByWork } from "@scripta/shared";
 import { Page } from "../components/page/Page";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "../components/page/buttonClasses";
 import { backTo } from "../lib/areas";
@@ -44,7 +44,7 @@ export function QuizCreatePage() {
   const [collectionId, setCollectionId] = useState("");
   const [poolIds, setPoolIds] = useState<string[]>([]);
   const [questionCount, setQuestionCount] = useState(10);
-  const [allowedTypes, setAllowedTypes] = useState<QuizQuestionType[]>([...QUIZ_QUESTION_TYPES]);
+  const [allowedTypes, setAllowedTypes] = useState<Array<(typeof QUIZ_QUESTION_TYPES)[number]>>([...QUIZ_QUESTION_TYPES]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
