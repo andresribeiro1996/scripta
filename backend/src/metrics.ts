@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { stat, statfs } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
-import { collectDefaultMetrics, Gauge, Histogram, Registry } from "prom-client";
+import { collectDefaultMetrics, Counter, Gauge, Histogram, Registry } from "prom-client";
 
 export const registry = new Registry();
 
@@ -85,6 +85,27 @@ const requestDuration = new Histogram({
   help: "HTTP request duration by route pattern and status class",
   labelNames: ["method", "route", "status_class"],
   buckets: [0.1, 0.25, 0.5, 1, 2.5, 10],
+  registers: [registry]
+});
+
+export const jobRuns = new Counter<"job" | "result">({
+  name: "job_runs_total",
+  help: "Background job runs by outcome",
+  labelNames: ["job", "result"],
+  registers: [registry]
+});
+
+export const jobLastOk = new Gauge<"job">({
+  name: "job_last_ok_timestamp_seconds",
+  help: "Unix time until which each background job counts as healthy",
+  labelNames: ["job"],
+  registers: [registry]
+});
+
+export const jobInterval = new Gauge<"job">({
+  name: "job_interval_seconds",
+  help: "Configured interval of each background job",
+  labelNames: ["job"],
   registers: [registry]
 });
 
