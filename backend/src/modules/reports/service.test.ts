@@ -132,6 +132,25 @@ test("a failed insert removes the screenshot", async () => {
   assert.equal(await store.get(written[0] ?? ""), null);
 });
 
+test("a failed insert and a failed cleanup rethrow the insert error and log the cleanup", async () => {
+  const { service, logged } = setup({
+    store: (inner) => ({
+      ...inner,
+      async delete() {
+        throw new Error("r2 down");
+      }
+    }),
+    repo: (inner) => ({
+      ...inner,
+      insert() {
+        throw new Error("disk full");
+      }
+    })
+  });
+  await assert.rejects(service.submit(alice, { ...fields, screenshot: await png(20, 20) }), /disk full/);
+  assert.equal(logged.length, 1);
+});
+
 test("list is newest first", async () => {
   const { service, setClock } = setup();
   const first = await service.submit(alice, { ...fields, screenshot: null });
