@@ -66,11 +66,3 @@ test("currentSupporterIds includes live gifts only", () => {
   service.revokeGift("stripe", "pi_rev");
   assert.deepEqual([...service.currentSupporterIds()], ["in"]);
 });
-
-test("deleteUserData removes only that user's gifts", () => {
-  const { db, service, gift } = setup();
-  gift("u1", "pi_1", "2026-05-01T00:00:00Z");
-  gift("u2", "pi_2", "2026-05-01T00:00:00Z");
-  service.deleteUserData("u1");
-  assert.deepEqual((db.prepare("SELECT user_id FROM gifts").all() as Array<{ user_id: string }>).map((r) => r.user_id), ["u2"]);
-});

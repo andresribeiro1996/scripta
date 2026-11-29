@@ -168,6 +168,9 @@ const envSchema = z.object({
   // land back on Settings and re-fetch the list.
   SOCIALS_SUCCESS_REDIRECT_URL: z.string().optional().default(""),
 
+  STRIPE_SECRET_KEY: z.string().optional().default(""),
+  STRIPE_WEBHOOK_SECRET: z.string().optional().default(""),
+
   // Symmetric key (AES-256-GCM) used to encrypt every social platform's
   // access/refresh token at rest — see modules/socials/crypto.ts. Blank
   // by default like the other optional integrations above, but unlike
@@ -233,3 +236,5 @@ export const tiktokOAuthConfigured =
 // Gates every write endpoint in modules/socials, Bluesky included — see
 // SOCIALS_ENCRYPTION_KEY's own comment above for why.
 export const socialsEncryptionConfigured = env.SOCIALS_ENCRYPTION_KEY !== "";
+
+export const stripeConfigured = env.STRIPE_SECRET_KEY !== "" && env.STRIPE_WEBHOOK_SECRET !== "";

@@ -58,6 +58,8 @@ export default defineRailway(() => {
       RESEND_API_KEY: preserve(),
       SOCIALS_DB_PATH: preserve(),
       SOCIALS_SUCCESS_REDIRECT_URL: preserve(),
+      STRIPE_SECRET_KEY: preserve(),
+      STRIPE_WEBHOOK_SECRET: preserve(),
       TIERLISTS_DB_PATH: preserve(),
       TYPESAFE_API_KEY: preserve(),
     },

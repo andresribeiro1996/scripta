@@ -24,9 +24,6 @@ export function createSupportersService(repo: SupportersRepository, now: () => D
     },
     currentSupporterIds(): ReadonlySet<string> {
       return new Set(repo.liveSupporterIds(liveSince(now())));
-    },
-    deleteUserData(userId: string): void {
-      repo.deleteUserData(userId);
     }
   };
 }

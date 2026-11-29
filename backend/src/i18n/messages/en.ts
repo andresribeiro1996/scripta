@@ -272,5 +272,7 @@ export const en = {
   "quizzes.dailyNoEdition": "No daily edition at that link.",
   "quizzes.dailyPlayFirst": "Play this chapter to see how others did.",
   "quizzes.dailyClosed": "This daily edition has closed. Come back for today's chapter.",
-  "quizzes.dailyAnswerAll": "Answer each of the five questions exactly once."
+  "quizzes.dailyAnswerAll": "Answer each of the five questions exactly once.",
+  "supporters.invalidAmount": "Choose one of the listed amounts.",
+  "supporters.badSignature": "Invalid webhook signature."
 } satisfies Messages;

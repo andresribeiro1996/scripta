@@ -11,6 +11,7 @@ Index of third-party services Scripta depends on. Plan and price columns marked 
 | Cloudflare Pages | Web PWA at atmyshelf.com, `assetlinks.json` | dashboard only, no wrangler config | ? (presumably free) | Free tier is generous; builds per month are the only limit |
 | Cloudflare DNS | atmyshelf.com, api., images. | dashboard | Free | none. Registrar unknown, renewal is a yearly cost |
 | Resend | Auth emails, waitlist, ISBNdb alert | `backend/src/modules/auth/email.ts` (emails listed in `docs/emails.md`) | ? | Free tier has daily and monthly send caps; signups past that need a paid plan |
+| Stripe | Supporter donations: Checkout (card, MB WAY) and a signed webhook at `https://api.atmyshelf.com/supporters/stripe/webhook` for `checkout.session.completed`, `charge.refunded` and `charge.dispute.created` | `backend/src/modules/supporters/stripeRoutes.ts` | Pay per transaction, no monthly fee | Per-payment fees. Without `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` the buy button is hidden |
 | Google OAuth | Sign-in (web and mobile) | `backend/src/modules/auth/plugin.ts` | Free | none. Consent screen verification may be needed as users grow |
 | ISBNdb | Edition metadata, covers, search | `backend/src/modules/books/adapters/isbndb/` | Basic (paid) | Already paid, about 1 req/s and 5,000/day. Data must be deleted if the subscription lapses |
 | Apple iTunes Search API | Best free cover source | `adapters/sources/apple.ts` | Free, keyless | Rate limited (about 20/min), can be throttled or changed |

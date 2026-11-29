@@ -273,5 +273,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "quizzes.dailyNoEdition": "Não existe nenhuma edição diária nessa ligação.",
   "quizzes.dailyPlayFirst": "Jogue este capítulo para ver como se saíram os outros.",
   "quizzes.dailyClosed": "Esta edição diária já fechou. Volte para o capítulo de hoje.",
-  "quizzes.dailyAnswerAll": "Responda a cada uma das cinco perguntas exatamente uma vez."
+  "quizzes.dailyAnswerAll": "Responda a cada uma das cinco perguntas exatamente uma vez.",
+  "supporters.invalidAmount": "Escolha um dos valores indicados.",
+  "supporters.badSignature": "Assinatura do webhook inválida."
 };
