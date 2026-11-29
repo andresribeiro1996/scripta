@@ -7,7 +7,8 @@ import { MemoryRouter } from "react-router-dom";
 import type { BugReport } from "@scripta/shared";
 import { AuthProvider } from "../src/auth/AuthContext";
 import { AdminReportsPage } from "../src/pages/AdminReportsPage";
-import { BugReportList, replaceReport } from "../src/components/BugReportList";
+import { BugReportList } from "../src/components/BugReportList";
+import { replaceReport } from "../src/api/reports";
 
 const report = (id: string, over: Partial<BugReport> = {}): BugReport => ({
   id, userId: `u-${id}`, username: `reader${id}`, email: `${id}@example.com`, message: `Message ${id}`, platform: "web",

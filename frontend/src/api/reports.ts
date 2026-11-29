@@ -13,6 +13,10 @@ export async function submitReport(fields: ReportFields, screenshot: File | null
   return (await apiFetch("/reports", { method: "POST", body: form })) as { id: string };
 }
 
+export function replaceReport(reports: BugReport[], updated: BugReport): BugReport[] {
+  return reports.map((report) => (report.id === updated.id ? updated : report));
+}
+
 export async function fetchReports(): Promise<BugReport[]> {
   return (await apiFetch("/reports")) as BugReport[];
 }

@@ -19,7 +19,7 @@ export async function reportsPlugin(app: FastifyInstance, options: ReportsPlugin
   const service = createReportsService(repo, createScreenshotStore(), () => new Date(), app.log);
 
   await app.register(fastifyRateLimit, { global: false });
-  await app.register(fastifyMultipart, { limits: { fileSize: MAX_SCREENSHOT_UPLOAD_BYTES, files: 1 } });
+  await app.register(fastifyMultipart, { limits: { fileSize: MAX_SCREENSHOT_UPLOAD_BYTES, files: 1, fields: 6, fieldSize: 16 * 1024, parts: 7 } });
   await app.register(
     buildReportsRoutes(service, (report) => {
       Promise.resolve()

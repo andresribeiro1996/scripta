@@ -85,7 +85,8 @@ test("submitReport without a screenshot sends no screenshot part", async () => {
     return new Response(JSON.stringify({ id: "r2" }), { status: 201 });
   }) as typeof fetch;
   await withFetch(stub, () => submitReport(webReportFields("Hello", "UA"), null));
-  assert.equal((captured?.body as FormData).has("screenshot"), false);
+  const body = captured?.body as FormData;
+  assert.equal(body.has("screenshot"), false);
 });
 
 test("apiFetchBlob returns the blob on 200 and throws ApiError on 403", async () => {

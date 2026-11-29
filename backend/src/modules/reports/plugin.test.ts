@@ -244,3 +244,25 @@ test("deleteReportsUserData removes the user's reports", async () => {
   assert.ok(ids.includes(other));
   await app.close();
 });
+
+test("a message with CRLF line breaks counts each break once and is stored with LF", async () => {
+  const app = await reportsApp();
+  const res = await send(app, "tester", fieldParts({ message: "a".repeat(2000) + "\r\n" + "b".repeat(1999) }));
+  assert.equal(res.statusCode, 201);
+  const stored = (await app.inject({ method: "GET", url: "/reports", ...as("admin") })).json().find((report: { id: string }) => report.id === res.json().id);
+  assert.ok(stored.message.includes("\n"));
+  assert.ok(!stored.message.includes("\r"));
+  await app.close();
+});
+
+test("too many fields or an oversized field is rejected and nothing is saved", async () => {
+  const app = await reportsApp();
+  const count = async () => (await app.inject({ method: "GET", url: "/reports", ...as("admin") })).json().length;
+  const before = await count();
+  const manyFields = await send(app, "tester", [...fieldParts(), { name: "extra", value: "x" }]);
+  assert.equal(manyFields.statusCode, 413);
+  const bigField = await send(app, "tester", fieldParts({ message: "x".repeat(20 * 1024) }));
+  assert.equal(bigField.statusCode, 400);
+  assert.equal(await count(), before);
+  await app.close();
+});

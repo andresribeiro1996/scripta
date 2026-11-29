@@ -3,10 +3,6 @@ import { reportBuildLine, reportSender, type BugReport } from "@scripta/shared";
 import { BUTTON_SECONDARY } from "./page/buttonClasses";
 import { LIST_PANEL, LIST_ROW, PANEL_HEADING } from "./page/surfaceClasses";
 
-export function replaceReport(reports: BugReport[], updated: BugReport): BugReport[] {
-  return reports.map((report) => (report.id === updated.id ? updated : report));
-}
-
 function Screenshot({ id, loadScreenshot }: { id: string; loadScreenshot: (id: string) => Promise<Blob> }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);

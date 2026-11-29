@@ -55,7 +55,7 @@ export function PrivacyPage() {
               <p>
                 When you send a bug report, we keep your message, any screenshot you attach, your username and email, and
                 your app version and device type, to fix the problem and reply to you. Screenshots are stored privately and
-                only we can see them. Reports are deleted with your account.
+                only we can see them. Reports are deleted with your account. We also get each report by email, and that copy isn't deleted with your account.
               </p>
             </Section>
 

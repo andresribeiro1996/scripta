@@ -8,6 +8,7 @@ import { Redirect, router, Stack } from "expo-router";
 import { REPORT_MESSAGE_MAX, reportBuildLine, reportFieldEntries } from "@scripta/shared";
 import { Text } from "../ui/Text";
 import { apiClient } from "../core/api";
+import { ApiError } from "../core/apiClient";
 import { useAuth } from "../core/auth";
 import { Button, Input, Screen, useToast } from "../ui";
 import { radii, spacing, typography, useTheme } from "../ui/theme";
@@ -19,7 +20,7 @@ const build = mobileReportBuild({
   release: Platform.OS === "android" ? Platform.constants.Release : String(Platform.Version),
   runtimeVersion: Updates.runtimeVersion ?? null,
   updateId: Updates.updateId ?? null,
-  isEmbeddedLaunch: Updates.isEmbeddedLaunch,
+  isEmbeddedLaunch: Updates.isEmbeddedLaunch || __DEV__,
 });
 
 export default function ReportBugPage() {
@@ -61,7 +62,7 @@ export default function ReportBugPage() {
       show(t("shell.reportBugSent"), "success");
       router.back();
     } catch (reason) {
-      const text = reason instanceof TypeError ? t("shell.connectFailedShort") : reason instanceof Error ? reason.message : t("shell.pleaseTryAgain");
+      const text = reason instanceof ApiError ? reason.message : t("shell.connectFailedShort");
       setError(text);
       show(text, "error");
     } finally { setBusy(false); }

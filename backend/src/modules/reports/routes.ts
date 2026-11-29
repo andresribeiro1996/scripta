@@ -62,6 +62,7 @@ export function buildReportsRoutes(service: ReportsService, onSubmitted: (report
           throw error;
         }
 
+        if (typeof fields.message === "string") fields.message = fields.message.replaceAll("\r\n", "\n");
         const parsed = submissionSchema.safeParse(fields);
         if (!parsed.success) {
           const [issue] = parsed.error.issues as [(typeof parsed.error.issues)[number]];
