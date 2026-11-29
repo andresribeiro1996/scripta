@@ -5,6 +5,7 @@ import { ownProfileCard, readerCardInputOf } from "@scripta/shared";
 import type { FeedCategory, FeedSettings } from "@scripta/shared/community";
 import { AFTER_SHELF_PUBLISH_FAILED, afterShelfPublish, DEFAULT_FEED_SETTINGS } from "@scripta/shared/community";
 import { fetchCardShare, fetchOwnProfile, publishProfile, setShelfMural, shareCard, unpublishProfile, unshareCard, updateFeedSettings } from "../api/community";
+import { fetchSupporterStatus, SUPPORTER_STATUS_KEY } from "../api/supporters";
 import { useAuth } from "../auth/AuthContext";
 import { Avatar, avatarUrlFor } from "./Avatar";
 import { EmptyState } from "./EmptyState";
@@ -17,6 +18,7 @@ import { ProfileLibraryPanel } from "./ProfileLibraryPanel";
 import { ProfileCardHero } from "./readerCard/ProfileCardHero";
 import { ShareModal } from "./ShareModal";
 import { Sheet } from "./Sheet";
+import { SupporterChip } from "./SupporterChip";
 import { SkeletonCardGrid } from "./Skeleton";
 import { SwipeTabs } from "./SwipeTabs";
 import { ShareIcon } from "./Toolbar";
@@ -69,6 +71,7 @@ export function OwnShelfView({ username }: { username: string }) {
   const styleQuery = useReaderCardStyle();
   const ownStyle = useOwnCardStyle();
   const { input: cardInput, progress } = useMemo(() => ownProfileCard(readerCardInputOf(books, groups, username, locale, undefined, ownStyle)), [books, groups, username, locale, ownStyle]);
+  const supporter = useQuery({ queryKey: SUPPORTER_STATUS_KEY, queryFn: fetchSupporterStatus });
   const cardShare = useQuery({ queryKey: CARD_SHARE_KEY, queryFn: fetchCardShare });
   const ordered = useMemo(() => orderLibraryBooks(books, groups), [books, groups]);
   const preview = useMemo(() => buildMuralPreset("shelf", ordered, locale, groups), [ordered, locale, groups]);
@@ -184,7 +187,7 @@ export function OwnShelfView({ username }: { username: string }) {
     <>
       <div className="flex flex-wrap items-center gap-5">
         {session?.user && <Avatar user={session.user} size={72} />}
-        <h1 className="font-display min-w-0 flex-1 basis-48 break-words text-3xl font-bold lg:text-[2.5rem] lg:leading-[3rem]">@{username}</h1>
+        <h1 className="font-display min-w-0 flex-1 basis-48 break-words text-3xl font-bold lg:text-[2.5rem] lg:leading-[3rem]">@{username}{supporter.data?.supporterUntil ? <span className="ml-2 align-middle"><SupporterChip /></span> : null}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold ${

@@ -18,6 +18,8 @@ import { ProfileActivity } from "../components/ProfileActivity";
 import { ProfileLibraryPanel } from "../components/ProfileLibraryPanel";
 import { ProfileCardHero } from "../components/readerCard/ProfileCardHero";
 import { ReaderGlyph } from "../components/ReaderGlyph";
+import { SupporterChip } from "../components/SupporterChip";
+import { SupporterGlyph } from "../components/SupporterGlyph";
 import { SkeletonCardGrid } from "../components/Skeleton";
 import { SwipeTabs } from "../components/SwipeTabs";
 import { invalidateAfterFollow, useCommunityActivity, useCommunityLibrary, useCommunityProfile } from "../hooks/useCommunity";
@@ -222,7 +224,9 @@ function ProfileHeader({ user, action }: { user: CommunityAuthor; action?: React
         <span className="flex items-center gap-1.5">
           <span className="min-w-0 break-words">@{user.username}</span>
           <ReaderGlyph identity={user.readerGlyph} />
+          {user.supporter ? <SupporterGlyph size={20} /> : null}
         </span>
+        {user.supporter ? <span className="mt-2 block"><SupporterChip to="/dashboard/support" /></span> : null}
       </h1>
       {action}
     </div>

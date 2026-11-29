@@ -6,6 +6,7 @@ import { followUser } from "../../api/community";
 import { invalidateAfterFollow, useSuggestedPeople } from "../../hooks/useCommunity";
 import { AuthorAvatar } from "../CommunityAuthorAvatar";
 import { ReaderGlyph } from "../ReaderGlyph";
+import { SupporterGlyph } from "../SupporterGlyph";
 import { BUTTON_SECONDARY } from "../page/buttonClasses";
 import { LIST_ROW, PANEL, PANEL_HEADER, PANEL_HEADING } from "../page/surfaceClasses";
 import { useLocale, useT } from "../../i18n";
@@ -54,6 +55,7 @@ export function SuggestedReaders() {
                 <span className="flex items-center gap-1 font-bold">
                   <span className="truncate">{reader.user.username}</span>
                   <ReaderGlyph identity={reader.user.readerGlyph} />
+                  {reader.user.supporter ? <SupporterGlyph /> : null}
                 </span>
                 <span className="block text-xs text-(--color-text-dim)">{suggestionReason(reader, locale)}</span>
               </span>

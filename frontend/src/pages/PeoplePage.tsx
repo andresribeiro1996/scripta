@@ -6,6 +6,7 @@ import { AuthorAvatar } from "../components/CommunityAuthorAvatar";
 import { EmptyState } from "../components/EmptyState";
 import { CommunityIcon } from "../components/NavIcons";
 import { ReaderGlyph } from "../components/ReaderGlyph";
+import { SupporterGlyph } from "../components/SupporterGlyph";
 import { Page } from "../components/page/Page";
 import { SkeletonCardGrid } from "../components/Skeleton";
 import { followUser, unfollowUser } from "../api/community";
@@ -116,6 +117,7 @@ function PersonName({ person }: { person: PersonResult | SuggestedReader }) {
       <span className="flex items-center gap-1 font-bold">
         <span className="truncate">{person.user.username}</span>
         <ReaderGlyph identity={person.user.readerGlyph} />
+        {person.user.supporter ? <SupporterGlyph /> : null}
       </span>
       <span className="block text-xs text-(--color-text-dim)">{personCaption(person, locale)}</span>
     </span>
