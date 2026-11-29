@@ -92,6 +92,7 @@ const envSchema = z.object({
   QUIZZES_DB_PATH: z.string().min(1).default("./data/quizzes.sqlite"),
   COMMUNITY_DB_PATH: z.string().min(1).default("./data/community.sqlite"),
   WAITLIST_DB_PATH: z.string().min(1).optional(),
+  SUPPORTERS_DB_PATH: z.string().min(1).optional(),
   // This API's own externally-reachable base URL — needed to build
   // absolute URLs (the filesystem object store's GET /files/*, shared
   // mural images) that resolve correctly from the frontend's own origin,
@@ -185,7 +186,7 @@ const envSchema = z.object({
 });
 
 const parsed = envSchema
-  .transform((e) => ({ ...e, WAITLIST_DB_PATH: e.WAITLIST_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "waitlist.sqlite") }))
+  .transform((e) => ({ ...e, WAITLIST_DB_PATH: e.WAITLIST_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "waitlist.sqlite"), SUPPORTERS_DB_PATH: e.SUPPORTERS_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "supporters.sqlite") }))
   .superRefine((e, ctx) => {
     const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
     if (volume || e.R2_IMAGES_BUCKET) {
