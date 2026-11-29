@@ -121,7 +121,11 @@ export function buildReadNextGlobals(
   const genreRanking = new Map<string, string[]>();
   const sorted = [...rated].sort((a, b) => b.ratingCount - a.ratingCount || (a.workId < b.workId ? -1 : a.workId > b.workId ? 1 : 0));
   for (const work of sorted) {
-    for (const genre of new Set(work.genres)) genreRanking.set(genre, [...(genreRanking.get(genre) ?? []), work.workId]);
+    for (const genre of new Set(work.genres)) {
+      const ids = genreRanking.get(genre);
+      if (ids) ids.push(work.workId);
+      else genreRanking.set(genre, [work.workId]);
+    }
   }
   return { winners, genreRanking };
 }
