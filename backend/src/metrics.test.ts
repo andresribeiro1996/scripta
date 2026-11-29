@@ -54,6 +54,8 @@ test("requests are labelled by route pattern and status class, never the raw URL
   const res = await scraped(app);
   assert.match(res.body, /http_request_duration_seconds_count\{method="GET",route="\/things\/:id",status_class="2xx"\} 1/);
   assert.doesNotMatch(res.body, /things\/42/);
+  const les = [...res.body.matchAll(/http_request_duration_seconds_bucket\{le="([^"]+)",method="GET",route="\/things\/:id",status_class="2xx"\}/g)].map((m) => m[1]);
+  assert.deepEqual(les, ["0.1", "0.25", "0.5", "1", "2.5", "10", "+Inf"]);
 });
 
 test("unmatched requests share one route label", async (t) => {
