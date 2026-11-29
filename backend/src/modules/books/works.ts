@@ -1,4 +1,4 @@
-import { PRIZES, isPrizeKey, knownAwards, normalizeBookGenres, workGenres, type AwardAnnouncement, type AwardWinner, type WorkAward, type WorkCast, type WorkGenres } from "@scripta/shared";
+import { PRIZES, isPrizeKey, knownAwards, normalizeBookGenres, workGenres, type AwardAnnouncement, type AwardWinner, type ReadNextBook, type WorkAward, type WorkCast, type WorkGenres } from "@scripta/shared";
 import { findOrCreateBook } from "./domain/findOrCreate.js";
 import { searchTokens, WORK_SCAN_LIMIT, type BookLookup } from "./domain/normalize.js";
 import type { SeriesEntry } from "./domain/series.js";
@@ -96,6 +96,46 @@ export function getWorkPageWith(books: BooksRepository, coverUrl: (imageId: stri
 
 export function getWorkPage(id: string): CatalogWorkPage | undefined {
   return getWorkPageWith(booksRepository(), (imageId) => coverUrlFor(imageId, "file"), id);
+}
+
+export type WorkSeries = { workId: string; name: string; members: Array<{ workId: string; position: number }> };
+
+export function seriesOfWorksWith(books: BooksRepository, workIds: string[]): WorkSeries[] {
+  const own = books.seriesOf(workIds);
+  const members = new Map<string, Array<{ workId: string; position: number }>>();
+  for (const { nameKey } of own.values()) {
+    if (members.has(nameKey)) continue;
+    members.set(nameKey, books.seriesMembers(nameKey)
+      .flatMap(({ workId, position }) => (position !== null && /^\d+$/.test(position) ? [{ workId, position: Number(position) }] : []))
+      .sort((a, b) => a.position - b.position));
+  }
+  return [...own].map(([workId, { name, nameKey }]) => ({ workId, name, members: members.get(nameKey)! }));
+}
+
+export function seriesOfWorks(workIds: string[]): WorkSeries[] {
+  return seriesOfWorksWith(booksRepository(), workIds);
+}
+
+export function worksByAuthorWith(books: BooksRepository, authorKey: string, limit: number): string[] {
+  return books.authorWorks(authorKey, limit);
+}
+
+export function worksByAuthor(authorKey: string, limit: number): string[] {
+  return worksByAuthorWith(booksRepository(), authorKey, limit);
+}
+
+export function readNextCardsWith(books: BooksRepository, coverUrl: (imageId: string) => string, workIds: string[]): Map<string, ReadNextBook> {
+  return new Map(books.workCards(workIds).map((row) => [row.id, {
+    workId: row.id,
+    title: row.title,
+    author: row.author,
+    coverUrl: row.cover_image_id ? coverUrl(row.cover_image_id) : null,
+    coverColor: row.cover_color || null
+  }]));
+}
+
+export function readNextCards(workIds: string[]): Map<string, ReadNextBook> {
+  return readNextCardsWith(booksRepository(), (imageId) => coverUrlFor(imageId, "file"), workIds);
 }
 
 export function getWorkCast(id: string): WorkCast | undefined {

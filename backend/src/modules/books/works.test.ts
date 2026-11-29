@@ -16,7 +16,7 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { applyBooksMigrations } = await import("./adapters/sqlite/connection.js");
 const { createSqliteBooksRepository } = await import("./adapters/sqlite/sqliteBooksRepository.js");
-const { resolveWorksWith, canonicalWorksWith, getWorkPageWith, getRecentAwardsWith, ANNOUNCE_DAYS, matchWorksWith, catalogGenresWith } = await import("./works.js");
+const { resolveWorksWith, canonicalWorksWith, getWorkPageWith, getRecentAwardsWith, ANNOUNCE_DAYS, matchWorksWith, catalogGenresWith, seriesOfWorksWith } = await import("./works.js");
 const { summaryHashOf } = await import("./domain/synopsis.js");
 
 function freshRepo() {
@@ -322,4 +322,21 @@ test("getRecentAwardsWith skips unknown prizes, gone winners, and announcements 
   const announcements = getRecentAwardsWith(repo, () => "x", AWARDS_NOW);
   assert.deepEqual(announcements.map((announcement) => announcement.prize), ["hugo-novel"]);
   assert.deepEqual(announcements[0]!.winners.map((entry) => entry.workId), [winner.work_id]);
+});
+
+test("seriesOfWorks keeps whole-number positions on canonical members", () => {
+  const { repo } = freshRepo();
+  const make = (title: string, isbn: string) => repo.createBook({ title, author: "A Writer", isbn }, [`isbn:${isbn}`], "2026-10-01T00:00:00.000Z").work_id!;
+  const [a, b, c, d, alias] = [make("One", "9780000000131"), make("Two", "9780000000132"), make("Two and a half", "9780000000133"), make("Loose", "9780000000134"), make("Two again", "9780000000135")];
+  const at = "2026-10-15T12:00:00.000Z";
+  repo.addWorkSeries(a, [{ name: "Saga", position: "1" }], "wikidata", at);
+  repo.addWorkSeries(alias, [{ name: "Saga", position: "2" }], "wikidata", at);
+  repo.addWorkSeries(c, [{ name: "Saga", position: "2.5" }], "wikidata", at);
+  repo.addWorkSeries(d, [{ name: "Saga", position: null }], "wikidata", at);
+  repo.mergeWorks(alias, b);
+  const result = seriesOfWorksWith(repo, [a, b]);
+  assert.deepEqual(result, [
+    { workId: a, name: "Saga", members: [{ workId: a, position: 1 }, { workId: b, position: 2 }] },
+    { workId: b, name: "Saga", members: [{ workId: a, position: 1 }, { workId: b, position: 2 }] }
+  ]);
 });
