@@ -63,6 +63,7 @@ export function SearchScreen({ q, t: nonceParam }: { q?: string | string[]; t?: 
 
   const books = useMemo(() => library.data?.data.books ?? [], [library.data]);
   const libraryRows = useMemo(() => books.filter((book) => matchesSearch(book, trimmed)), [books, trimmed]);
+  const owned = useMemo(() => new Set(withWorkIds(books, library.data?.works).flatMap((b) => workIdOf(b) ?? [])), [books, library.data]);
   const listedWorks = useMemo(() => new Set(withWorkIds(libraryRows, library.data?.works).flatMap((book) => workIdOf(book) ?? [])), [libraryRows, library.data]);
   const bookRows = useMemo(() => mergeBookResults(catalog.data ?? [], external.data ?? [], books, listedWorks), [catalog.data, external.data, books, listedWorks]);
   const gameRows = games.data?.pages.flatMap((page) => page.items) ?? [];
@@ -144,7 +145,7 @@ export function SearchScreen({ q, t: nonceParam }: { q?: string | string[]; t?: 
             options={scopeOptions}
             value={scope}
             onChange={setScope}
-            renderPage={(pageScope) =>
+            renderPage={(pageScope, active) =>
               trimmed ? (
                 <FlatList
                   data={rowsFor(pageScope)}
@@ -165,7 +166,7 @@ export function SearchScreen({ q, t: nonceParam }: { q?: string | string[]; t?: 
                   renderItem={({ item }) => <SearchResultRow row={item} actions={actions} />}
                 />
               ) : (
-                <SearchIdle scope={pageScope} recent={recent.searches} onRecent={submit} onClearRecent={recent.clear} follow={follow} scrollProps={scrollProps} />
+                <SearchIdle scope={pageScope} active={active} owned={owned} recent={recent.searches} onRecent={submit} onClearRecent={recent.clear} follow={follow} scrollProps={scrollProps} />
               )
             }
           />
