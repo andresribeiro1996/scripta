@@ -78,7 +78,7 @@ The owner picked 1.
 
 - **Popular-in-genre ranking (my call):** within the genre, catalog works whose best edition (the `bestRating` rule in `backend/src/modules/works/service.ts`) has rating ≥ 3.8 and rating_count ≥ 50, ordered by rating_count descending. This keeps 5.0-from-one-vote books out and makes "popular" mean many ratings.
 - Genres are JSON text on `books.genres`; per-work genres come from `catalogGenresWith` / `workGenres` (`backend/src/modules/books/works.ts`). The one-pass build over the catalog runs at most hourly.
-- Production has no ANALYZE stats: run `EXPLAIN QUERY PLAN` on every new statement against a production-sized copy. `work_series` has no index on `name_key`; if series member lookup by name needs it, add one in the books schema (a one-time index build at boot — measure it on a production-sized copy).
+- Production has no ANALYZE stats: pin every new statement's `EXPLAIN QUERY PLAN` in a test, as `sqliteBooksRepository.test.ts` already does. Series lookup by name uses the existing `idx_work_series_name_key` (`backend/src/modules/books/adapters/sqlite/connection.ts`); no new index.
 - New `*.test.ts` files go in the backend `npm test` list.
 - Additive only: a new route; existing routes and fields are untouched.
 
@@ -98,7 +98,7 @@ The owner picked 1.
 ## Left to the builder
 
 - Exact cache implementation and rebuild timing.
-- Whether series membership uses `castRows` or a new statement, and whether the `work_series(name_key)` index is needed.
+- Whether series membership reuses `castRows` logic or a new repository method (the plan picks a new `seriesMembers`).
 - How many author/series candidates to consider before trimming to 10, and tie-breaks inside a row.
 - Rate-limit number (follow the suggested-people route).
 - Component structure inside `SearchIdle`.
