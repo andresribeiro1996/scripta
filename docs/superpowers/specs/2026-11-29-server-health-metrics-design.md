@@ -53,8 +53,8 @@ Feature engagement (sign-ups, shares, use of each area) is read from the same pe
 
 ## Approaches considered
 
-1. **PostHog + Grafana Cloud** (chosen). Grafana Cloud's Metrics Endpoint integration scrapes a public, authenticated `/metrics` route once a minute, with no agent to run. Synthetic Monitoring checks `/health` from outside Railway, and Grafana alerting sends email. This gives app-level metrics (latency per route, DB sizes, quota) and history, at the cost of a new route and a second dashboard besides PostHog.
-2. **PostHog + Railway's built-in metrics + a free uptime pinger.** Less to build, but it can't show app-level numbers, and its alerting is limited to Railway's usage alerts.
+1. **Grafana Cloud** (chosen). Grafana Cloud's Metrics Endpoint integration scrapes a public, authenticated `/metrics` route once a minute, with no agent to run. Synthetic Monitoring checks `/health` from outside Railway, and Grafana alerting sends email. This gives app-level metrics (latency per route, DB sizes, quota) and history, at the cost of a new route.
+2. **Railway's built-in metrics + a free uptime pinger.** Less to build, but it can't show app-level numbers, and its alerting is limited to Railway's usage alerts.
 
 Also ruled out:
 - **Datadog:** paid quickly, more than one backend needs.

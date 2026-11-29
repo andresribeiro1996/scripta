@@ -46,14 +46,41 @@ Alerting → Contact points → add an email contact point with the owner's addr
 
 Alerting → Alert rules → new rule, data source the stack's Prometheus, notify the contact point above.
 
-| Rule | PromQL | For | Summary |
-|---|---|---|---|
-| API down | `probe_success{instance="https://api.atmyshelf.com/health"} == 0` | 2m | API unreachable |
-| Volume over 80% | `1 - volume_free_bytes / volume_size_bytes > 0.8` | 5m | `/data` volume more than 80% full |
-| Slow | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 1` | 10m | p95 latency over 1 s |
-| Errors | `sum(rate(http_request_duration_seconds_count{status_class="5xx"}[5m])) / sum(rate(http_request_duration_seconds_count[5m])) > 0.05` | 10m | 5xx share over 5% |
-| Job stale | `time() - job_last_ok_timestamp_seconds > 3 * clamp_min(job_interval_seconds, 300)` | 5m | Background job `{{ $labels.job }}` has not succeeded in three intervals |
-| ISBNdb budget | `isbndb_budget_used_today > 0.9 * isbndb_budget_daily` | 0m | ISBNdb background calls over 90% of today's budget |
+API down: for 2m, summary "API unreachable"
+
+```
+probe_success{instance="https://api.atmyshelf.com/health"} == 0
+```
+
+Volume over 80%: for 5m, summary "`/data` volume more than 80% full"
+
+```
+1 - volume_free_bytes / volume_size_bytes > 0.8
+```
+
+Slow: for 10m, summary "p95 latency over 1 s"
+
+```
+histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+```
+
+Errors: for 10m, summary "5xx share over 5%"
+
+```
+sum(rate(http_request_duration_seconds_count{status_class="5xx"}[5m])) / sum(rate(http_request_duration_seconds_count[5m])) > 0.05
+```
+
+Job stale: for 5m, summary "Background job `{{ $labels.job }}` has not succeeded in three intervals"
+
+```
+time() - job_last_ok_timestamp_seconds > 3 * clamp_min(job_interval_seconds, 300)
+```
+
+ISBNdb budget: for 0m, summary "ISBNdb background calls over 90% of today's budget"
+
+```
+isbndb_budget_used_today > 0.9 * isbndb_budget_daily
+```
 
 `job_last_ok_timestamp_seconds` is set when a job is registered, and moved forward when a run asks to pause, so a fresh deploy or a paused job doesn't alert. The 300 s floor and the 5 m hold keep the 30 s arena sweep from alerting on one late scrape.
 
@@ -78,19 +105,17 @@ Build each panel from the weekly count, or `rate()` for a per-day series:
 sum(increase(http_request_duration_seconds_count{route=~"/murals.*", status_class="2xx"}[7d]))
 ```
 
-One panel per feature, changing only the `route` regex:
+Features and their `route` regex, one panel each:
 
-| Feature | `route=~` |
-|---|---|
-| Library | `/library.*` |
-| Murals | `/murals.*` |
-| Tier lists | `/tierlists.*` |
-| Tournaments | `/arenas.*` |
-| Quizzes | `/quizzes.*` |
-| Daily Chapter | `/daily-chapter.*` |
-| Community | `/community.*\|/top-shelf.*` |
-| Work pages | `/works.*` |
-| Books and search | `/books.*\|/covers.*` |
+- Library: `route=~"/library.*"`
+- Murals: `route=~"/murals.*"`
+- Tier lists: `route=~"/tierlists.*"`
+- Tournaments: `route=~"/arenas.*"`
+- Quizzes: `route=~"/quizzes.*"`
+- Daily Chapter: `route=~"/daily-chapter.*"`
+- Community: `route=~"/community.*|/top-shelf.*"`
+- Work pages: `route=~"/works.*"`
+- Books and search: `route=~"/books.*|/covers.*"`
 
 Sign-ups: `method="POST", route="/auth/signup"`.
 
