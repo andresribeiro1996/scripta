@@ -63,7 +63,7 @@ export function SearchScreen({ q, t: nonceParam }: { q?: string | string[]; t?: 
 
   const books = useMemo(() => library.data?.data.books ?? [], [library.data]);
   const libraryRows = useMemo(() => books.filter((book) => matchesSearch(book, trimmed)), [books, trimmed]);
-  const owned = useMemo(() => new Set(withWorkIds(books, library.data?.works).flatMap((b) => workIdOf(b) ?? [])), [books, library.data]);
+  const owned = useMemo(() => (library.data ? new Set(withWorkIds(books, library.data.works).flatMap((b) => workIdOf(b) ?? [])) : null), [books, library.data]);
   const listedWorks = useMemo(() => new Set(withWorkIds(libraryRows, library.data?.works).flatMap((book) => workIdOf(book) ?? [])), [libraryRows, library.data]);
   const bookRows = useMemo(() => mergeBookResults(catalog.data ?? [], external.data ?? [], books, listedWorks), [catalog.data, external.data, books, listedWorks]);
   const gameRows = games.data?.pages.flatMap((page) => page.items) ?? [];

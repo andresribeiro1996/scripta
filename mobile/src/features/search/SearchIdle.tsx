@@ -18,10 +18,12 @@ import { NEW_GAMES, idleSections, type SearchScope } from "./searchModel";
 import { SectionTitle } from "./SearchResultRow";
 import { ReaderPortraitCard } from "./ReaderPortraitCard";
 
+const EMPTY_OWNED: ReadonlySet<string> = new Set();
+
 export function SearchIdle({ scope, active, owned, recent, onRecent, onClearRecent, follow, scrollProps }: {
   scope: SearchScope;
   active: boolean;
-  owned: ReadonlySet<string>;
+  owned: ReadonlySet<string> | null;
   recent: string[];
   onRecent: (query: string) => void;
   onClearRecent: () => void;
@@ -51,9 +53,9 @@ export function SearchIdle({ scope, active, owned, recent, onRecent, onClearRece
   }, [active]);
   const wanted = show.readNext && seen;
   const readNext = useQuery({ queryKey: ["readNext"], queryFn: fetchReadNext, enabled: wanted, retry: false });
-  const highest = useQuery({ queryKey: ["topShelf", "all", null, "highestTier"], queryFn: () => fetchTopShelf({ period: "all", genre: null, view: "highestTier" }), enabled: wanted, retry: false });
-  const tiered = useQuery({ queryKey: ["topShelf", "all", null, "tiered"], queryFn: () => fetchTopShelf({ period: "all", genre: null, view: "tiered" }), enabled: wanted && needsTieredBoard(highest.data?.boards.highestTier, owned), retry: false });
-  const rows = readNextRows(readNext.data, { highestTier: highest.data?.boards.highestTier, tiered: tiered.data?.boards.tiered }, owned, locale);
+  const highest = useQuery({ queryKey: ["topShelf", "all", null, "highestTier"], queryFn: () => fetchTopShelf({ period: "all", genre: null, view: "highestTier" }), enabled: wanted && owned !== null, retry: false });
+  const tiered = useQuery({ queryKey: ["topShelf", "all", null, "tiered"], queryFn: () => fetchTopShelf({ period: "all", genre: null, view: "tiered" }), enabled: wanted && owned !== null && needsTieredBoard(highest.data?.boards.highestTier, owned), retry: false });
+  const rows = readNextRows(readNext.data, owned ? { highestTier: highest.data?.boards.highestTier, tiered: tiered.data?.boards.tiered } : {}, owned ?? EMPTY_OWNED, locale);
   const tierFailed = highest.isError && !highest.data ? highest : tiered.isError && !tiered.data ? tiered : null;
   const readersShown = show.readers && (readers.isPending || !readers.data || readers.data.length > 0);
   const prompt = scope === "people" && !readersShown ? "People" : null;
