@@ -25,9 +25,8 @@ test("PlayApiError carries the status", () => {
   assert.equal(new PlayApiError(503).status, 503);
 });
 
-test("a failed token fetch becomes a 503 PlayApiError keeping the cause", async () => {
-  const cause = new Error("invalid_grant");
+test("a key that cannot sign becomes a 503 PlayApiError keeping the cause, without reaching the network", async () => {
   const { createPlayClient } = await import("./play.js");
-  const client = createPlayClient("{}", "com.example", { getAccessToken: async () => { throw cause; } });
-  await assert.rejects(client.getPurchase("support_eur_5", "tok"), (error: unknown) => error instanceof PlayApiError && error.status === 503 && error.cause === cause);
+  const client = createPlayClient(JSON.stringify({ client_email: "a@b.c", private_key: "not a key" }), "com.example");
+  await assert.rejects(client.getPurchase("support_eur_5", "tok"), (error: unknown) => error instanceof PlayApiError && error.status === 503 && error.cause instanceof Error);
 });

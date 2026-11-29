@@ -37,16 +37,9 @@ const voidedSchema = z.object({
   voidedPurchases: z.array(z.object({ purchaseToken: z.string() })).optional()
 });
 
-function jwtFor(credentialsJson: string): JWT {
+export function createPlayClient(credentialsJson: string, packageName: string): PlayClient {
   const credentials = credentialsSchema.parse(JSON.parse(credentialsJson));
-  return new JWT({ email: credentials.client_email, key: credentials.private_key, scopes: [SCOPE] });
-}
-
-export function createPlayClient(
-  credentialsJson: string,
-  packageName: string,
-  auth: Pick<JWT, "getAccessToken"> = jwtFor(credentialsJson)
-): PlayClient {
+  const auth = new JWT({ email: credentials.client_email, key: credentials.private_key, scopes: [SCOPE] });
   const app = `${BASE}/${encodeURIComponent(packageName)}`;
 
   async function call(url: string, method: "GET" | "POST"): Promise<unknown> {
