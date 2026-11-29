@@ -19,7 +19,12 @@ export function ActivityRow({ item, isNew, following, onOpen, onFollowBack }: { 
     <Pressable accessibilityRole="link" accessibilityLabel={[activitySentence(row), time, supporter ? t("supporters.label") : null].filter(Boolean).join(", ")} onPress={onOpen} style={({ pressed }) => [styles.main, stacked ? styles.mainStacked : null, { opacity: pressed ? 0.6 : 1 }]}>
       {avatar ? <AuthorAvatar username={avatar.username} avatarUrl={avatar.avatarUrl} /> : <View style={[styles.tile, { backgroundColor: colors.accentSoft }]}><Icon name={item.kind === "completion" ? "champion" : "community"} size={16} color={colors.accent} /></View>}
       <View style={styles.copy}>
-        <Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{row.lead ? <Text style={styles.strong}>{row.lead} </Text> : null}{supporter ? <SupporterGlyph /> : null}{supporter ? " " : null}{row.verb}{row.target ? <Text style={styles.strong}> {row.target}</Text> : null}</Text>
+        {supporter ? <View style={styles.sentence}>
+          <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.text }]}>{row.lead}</Text>
+          <SupporterGlyph />
+          <Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{row.verb}{row.target ? <Text style={styles.strong}> {row.target}</Text> : null}</Text>
+        </View>
+          : <Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{row.lead ? <Text style={styles.strong}>{row.lead} </Text> : null}{row.verb}{row.target ? <Text style={styles.strong}> {row.target}</Text> : null}</Text>}
         <View style={styles.stamp}>{isNew ? <View style={[styles.newDot, { backgroundColor: colors.accent }]} /> : null}<Text {...dynamicType} numberOfLines={1} style={[typography.caption, { color: colors.textDim }]}>{time}</Text></View>
       </View>
     </Pressable>
@@ -37,6 +42,7 @@ const styles = StyleSheet.create({
   link: { minHeight: minimumTouchTarget, justifyContent: "center" },
   copy: { flex: 1, minWidth: 0, gap: spacing.xs },
   tile: { width: 28, height: 28, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
+  sentence: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.xs },
   stamp: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   newDot: { width: 6, height: 6, borderRadius: radii.full },
   strong: { fontWeight: "700" }
