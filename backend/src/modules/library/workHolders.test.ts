@@ -15,7 +15,7 @@ process.env.JWT_ACCESS_SECRET = "a".repeat(64);
 process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { applyLibrarySchema } = await import("./adapters/sqlite/connection.js");
-const { createWorkHolders } = await import("./workHolders.js");
+const { createWorkHolders, READER_ROWS_SQL } = await import("./workHolders.js");
 
 function seeded() {
   const db = new DatabaseSync(":memory:");
@@ -84,4 +84,25 @@ test("Kobo cover lookups are one per distinct book, with real image ids only", (
     { isbn: "111", title: "Stoner", author: "John Williams", imageId: id },
     { isbn: null, title: "Other", author: "B", imageId: other }
   ]);
+});
+
+test("readerRows lists a user's rows newest first with status and rating", () => {
+  const db = new DatabaseSync(":memory:");
+  applyLibrarySchema(db);
+  const row = db.prepare("INSERT INTO library_books (user_id, position, book_key, author, read_status, rating, row_hash, work_id) VALUES (?, ?, ?, ?, ?, ?, 'h', ?)");
+  row.run("ana", 0, "isbn:1", null, 0, null, null);
+  row.run("ana", 1, "isbn:2", "Ann Leckie", 2, 5, "w2");
+  row.run("bo", 0, "isbn:3", "Other", 2, 4, "w3");
+  const { readerRows } = createWorkHolders(db);
+  assert.deepEqual(readerRows("ana"), [
+    { workId: "w2", author: "Ann Leckie", readStatus: 2, rating: 5 },
+    { workId: null, author: "", readStatus: 0, rating: null }
+  ]);
+});
+
+test("readerRows seeks the primary key", () => {
+  const db = new DatabaseSync(":memory:");
+  applyLibrarySchema(db);
+  const plan = db.prepare(`EXPLAIN QUERY PLAN ${READER_ROWS_SQL}`).all("ana").map((r) => String((r as { detail: string }).detail)).join("\n");
+  assert.match(plan, /SEARCH library_books USING (INDEX sqlite_autoindex_library_books_1|PRIMARY KEY)/);
 });
