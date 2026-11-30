@@ -11,7 +11,7 @@ Extracted from real app source (`packages/shared/src/themes/palettes.ts` and the
 | Token | Light | Dark | Usage |
 |---|---|---|---|
 | `bg` | `#f2f0ec` | `#141210` | Page background |
-| `surface` | `#ffffff` | `#2a2724` | Cards, sheets, dialogs, inputs; the whole page on phone-width sign-in screens |
+| `surface` | `#ffffff` | `#2a2724` | Cards, sheets, dialogs, inputs |
 | `surface-hover` | `#f7f5f1` | `#333029` | Hover/press state (mobile: `surfacePressed`) |
 | `text` | `#201e1c` | `#ece8e3` | Primary text (14.6:1 / 15.3:1 on bg) |
 | `text-dim` | `#6b6560` | `#a8a199` | Secondary/caption text (5.05:1+ on bg) |
@@ -169,7 +169,7 @@ Full guidelines, states and prop shapes live in the artifact's per-component REA
 
 ### Forms (web)
 
-- **AuthCard** (`frontend/src/auth/AuthStage.tsx`) — the frame of every sign-in screen: lockup linking to `/`, then a 400px card (`surface`, `border`, `radius-lg`, 32px padding, no shadow) with a `font-display` 30px heading and an optional `text-dim` line, sentence-case `body-strong` labels, fields on `bg` with 16px text and 44px min height (error replaces hint), one accent submit, "Continue with Google" as a secondary button after an "or" divider, a text link to switch log in/sign up, and a 12px Privacy link under the card. Below `sm` the card chrome drops and the page takes `surface`. The stage sets no `color-scheme`, so native and autofill controls follow the chosen theme's own (`themes.css`), not the OS.
+- **AuthCard** (`frontend/src/auth/AuthStage.tsx`) — the frame of every sign-in screen: the landing page's nav, footer and radial background (`publicPageClass` / `publicPageBackground`), then a 400px column with no card chrome. A centred 30px heading in the system stack at weight 200 and `text` at 85%, an optional `text-dim` line. Fields are 52px, `radius-lg`, `surface` at 60% with a soft `text` glow on focus and `danger` when `aria-invalid`; the login form groups its fields in one `rounded-3xl` block divided by hairlines, labelled with `sr-only` labels and placeholders, with the signup hints under the block (an error replaces its hint). The submit is a 52px pill in `text` on `bg` with an arrow, "Continue with Google" an outlined pill after an "or" divider, then a text link to switch log in/sign up. The stage sets no `color-scheme`, so native and autofill controls follow the chosen theme's own (`themes.css`), not the OS; checkboxes take `text` as their accent.
 
 ### Other controls
 

@@ -8,6 +8,7 @@ import { CommentsSheet } from "./CommentsSheet";
 import { BookCover } from "../book/BookCover";
 import { AuthorAvatar } from "../CommunityAuthorAvatar";
 import { ReaderGlyph } from "../ReaderGlyph";
+import { SupporterGlyph } from "../SupporterGlyph";
 import { CARD } from "../page/surfaceClasses";
 import { ArenaIcon, CollectionsIcon, CommunityIcon, LibraryIcon, MuralsIcon } from "../NavIcons";
 import { MuralThumb } from "../murals/MuralThumb";
@@ -115,6 +116,7 @@ export function FeedCard({ item, actions, books, works, isSaved }: { item: Diges
           <span className="flex min-w-0 items-center gap-1 font-bold">
             {profile ? <Link to={profile} className="-my-3 block min-w-0 truncate leading-11 hover:text-(--color-accent)">{name}</Link> : <span className="min-w-0 truncate">{name}</span>}
             {item.kind === "participation" ? null : <ReaderGlyph identity={actor?.readerGlyph} />}
+            {item.kind !== "participation" && actor?.supporter ? <SupporterGlyph /> : null}
           </span>
           {item.kind === "completion" ? null : <span className="text-(--color-text-dim)">{feedEventLabel(item, locale)}</span>}
         </span>

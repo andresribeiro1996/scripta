@@ -20,6 +20,7 @@ import { devHttps } from "./config/devCerts.js";
 import { TRUSTED_PROXIES } from "./config/trustedProxies.js";
 import { localeOf, t } from "./i18n/index.js";
 import { assertObjectKey } from "./storage/objectStore.js";
+import { blockUnsafeImageLoaders } from "./storage/uploadFormats.js";
 import { createObjectStore } from "./storage/createObjectStore.js";
 import { IMMUTABLE_CACHE_CONTROL } from "./storage/r2ObjectStore.js";
 import { runStartupMigrations } from "./migrations/runStartupMigrations.js";
@@ -39,6 +40,7 @@ import {
   searchUsernameOwners,
   sendAccountEmail,
   setDashboardSeenAt,
+  userExists,
   userHasUsername
 } from "./modules/auth/index.js";
 import { deleteArenaUserData, getArenaPublicApi, getCompletedTournaments, getTournamentGameSource, registerArenaModule } from "./modules/arena/index.js";
@@ -51,6 +53,7 @@ import { deleteMuralsUserData, getMuralsPublicApi, registerMuralsModule, rekeyMu
 import { deleteQuizzesUserData, getDailyChapterPublicApi, getQuizGameSource, getQuizzesPublicApi, registerQuizzesModule } from "./modules/quizzes/index.js";
 import { deleteReportsUserData, registerReportsModule } from "./modules/reports/index.js";
 import { deleteSocialsUserData, registerSocialsModule } from "./modules/socials/index.js";
+import { currentSupporterIds, deleteSupportersUserData, registerSupportersModule } from "./modules/supporters/index.js";
 import { deleteTierlistsUserData, getTierlistGameSource, registerTierlistsModule, getTierlistsPublicApi } from "./modules/tierlists/index.js";
 import { registerWaitlistModule } from "./modules/waitlist/index.js";
 import { registerWorksModule } from "./modules/works/index.js";
@@ -87,6 +90,8 @@ export function buildApp() {
   const app: FastifyInstance = devHttps
     ? (Fastify({ logger: true, https: devHttps, trustProxy: TRUSTED_PROXIES, genReqId }) as FastifyInstance)
     : Fastify({ logger: true, trustProxy: TRUSTED_PROXIES, genReqId });
+
+  blockUnsafeImageLoaders();
 
   runStartupMigrations(app.log);
 
@@ -162,7 +167,7 @@ export function buildApp() {
   app.register(registerAuthModule, {
     authRoot: app,
     deleteUserData: async (userId: string) => {
-      for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData]) await erase(userId);
+      for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData]) await erase(userId);
     }
   });
   const alertOwner =
@@ -172,6 +177,10 @@ export function buildApp() {
           return sendAccountEmail(env.ALERT_EMAIL, subject, mail.text, mail.html);
         }
       : undefined;
+  const visibleSupporters = (userIds: string[]) => {
+    const supporters = currentSupporterIds();
+    return new Set([...getCommunityPublicApi().readerVisibility(null, userIds)].filter(([id, listing]) => listing.showSupporterMark && supporters.has(id)).map(([id]) => id));
+  };
   const recordActivity = createBestEffortRecorder((...event) => getCommunityPublicApi().emitEvent(...event), app.log);
   app.register(registerArenaModule, {
     emitPublished: (tournamentId: string, ownerUserId: string) => recordActivity(ownerUserId, "tournament_published", "tournament", tournamentId),
@@ -208,6 +217,7 @@ export function buildApp() {
   });
   app.register(registerReportsModule, { alert: alertOwner });
   app.register(registerSocialsModule);
+  app.register(registerSupportersModule, { userExists });
   app.register(registerWaitlistModule, { sendEmail: emailEnabled ? sendAccountEmail : undefined });
   app.register(registerMuralsModule, {
     resolveOwnerTheme: getUserTheme,
@@ -222,6 +232,7 @@ export function buildApp() {
     resolveProfiles: resolvePublicReaderProfiles,
     resolveLibrary: resolvePublicLibrary,
     readerGlyphFor,
+    supporterIds: currentSupporterIds,
     readerCardFor: resolveProfileReaderCard,
     sharedBookCounts,
     sharedBooks,
@@ -253,8 +264,10 @@ export function buildApp() {
     dailyPeople: {
       followees: (userId: string) => getCommunityPublicApi().followees(userId),
       published: (userIds: string[]) => new Set([...getCommunityPublicApi().readerVisibility(null, userIds)].filter(([, listing]) => listing.published).map(([id]) => id)),
-      profiles: resolvePublicReaderProfiles
-    }
+      profiles: resolvePublicReaderProfiles,
+      visibleSupporters
+    },
+    visibleSupporters
   });
   app.register(registerWorksModule, {
     getWorkPage,
@@ -273,6 +286,7 @@ export function buildApp() {
     readNextCards,
     readerVisibility: (viewerId: string | null, userIds: string[]) => getCommunityPublicApi().readerVisibility(viewerId, userIds),
     resolveProfiles: resolvePublicReaderProfiles,
+    visibleSupporters,
     readerGlyphFor,
     tierlists: (workIds: string[], limit: number) => getTierlistsPublicApi().publishedByWorks(workIds, limit),
     arenas: (workIds: string[], limit: number) => getArenaPublicApi().publishedByWorks(workIds, limit),

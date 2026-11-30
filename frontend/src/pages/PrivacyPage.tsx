@@ -51,6 +51,15 @@ export function PrivacyPage() {
               </p>
             </Section>
 
+            <Section title="Gifts">
+              <p>
+                If you give to support Atmyshelf, the payment is handled by Stripe on the website or by Google Play on
+                Android. We never see or store your card details. We keep only that a gift happened, its amount, its
+                date and the payment's reference number, and we use that to show your supporter mark and to undo it if
+                the payment is refunded.
+              </p>
+            </Section>
+
             <Section title="Bug reports">
               <p>
                 When you send a bug report, we keep your message, any screenshot you attach, your username and email, and

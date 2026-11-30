@@ -63,7 +63,7 @@ function applySchemaAndFillInbox(db: DatabaseSync, schema: string): void {
   });
 }
 
-const ALL_OFF: FeedSettings = { publications: false, reading: false, votes: false, follows: false, readerGlyph: false };
+const ALL_OFF: FeedSettings = { publications: false, reading: false, votes: false, follows: false, readerGlyph: false, supporterMark: false };
 
 export function feedSettingColumns(settings: FeedSettings) {
   return {
@@ -71,7 +71,8 @@ export function feedSettingColumns(settings: FeedSettings) {
     $show_reading: Number(settings.reading),
     $show_votes: Number(settings.votes),
     $show_follows: Number(settings.follows),
-    $show_reader_glyph: Number(settings.readerGlyph ?? false)
+    $show_reader_glyph: Number(settings.readerGlyph ?? false),
+    $show_supporter_mark: Number(settings.supporterMark ?? false)
   };
 }
 
@@ -95,16 +96,20 @@ function syncFeedSettingColumns(db: DatabaseSync): void {
         ALTER TABLE profiles ADD COLUMN show_reader_glyph INTEGER NOT NULL DEFAULT 0;
       `);
     }
+    if (!tableColumns(db, "profiles").includes("show_supporter_mark")) {
+      db.exec("ALTER TABLE profiles ADD COLUMN show_supporter_mark INTEGER NOT NULL DEFAULT 0");
+    }
     const reconcile = db.prepare(`
       UPDATE profiles SET
         show_publications = $show_publications,
         show_reading = $show_reading,
         show_votes = $show_votes,
         show_follows = $show_follows,
-        show_reader_glyph = $show_reader_glyph
+        show_reader_glyph = $show_reader_glyph,
+        show_supporter_mark = $show_supporter_mark
       WHERE user_id = $user_id
-        AND (show_publications, show_reading, show_votes, show_follows, show_reader_glyph)
-          IS NOT ($show_publications, $show_reading, $show_votes, $show_follows, $show_reader_glyph)
+        AND (show_publications, show_reading, show_votes, show_follows, show_reader_glyph, show_supporter_mark)
+          IS NOT ($show_publications, $show_reading, $show_votes, $show_follows, $show_reader_glyph, $show_supporter_mark)
     `);
     for (const row of db.prepare("SELECT user_id, feed_settings FROM profiles WHERE feed_settings IS NOT NULL").all() as Array<{ user_id: string; feed_settings: string }>) {
       const parsed = parseFeedSettings(row.feed_settings);

@@ -91,6 +91,7 @@ export interface ResultPlay {
   durationMs: number;
   createdAt: string;
   isYou?: boolean;
+  supporter?: true;
 }
 
 export interface Quiz {

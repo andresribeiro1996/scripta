@@ -9,6 +9,8 @@ import { API_URL } from "../../core/config";
 import { ActionSheet, Button, Icon, IconButton, Input, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { AuthorAvatar } from "../community/AuthorAvatar";
 import { fetchOwnProfile } from "../community/api";
+import { fetchSupporterStatus, SUPPORTER_STATUS_KEY } from "../supporters/api";
+import { SupporterChip } from "../supporters/SupporterChip";
 import { useLocale, useT } from "../../i18n";
 
 const BADGE = 28;
@@ -19,6 +21,7 @@ export function ProfileHeader() {
   const { colors } = useTheme();
   const { user, setUsername, uploadAvatar, removeAvatar } = useAuth();
   const own = useQuery({ queryKey: ["community", "own-profile"], queryFn: fetchOwnProfile });
+  const supporter = useQuery({ queryKey: SUPPORTER_STATUS_KEY, queryFn: fetchSupporterStatus });
   const [draft, setDraft] = useState(user?.username ?? "");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -93,6 +96,7 @@ export function ProfileHeader() {
           <IconButton name="edit" accessibilityLabel={t("shell.changeUsername")} onPress={() => { setDraft(username); setEditing(true); }} />
         </View>
       )}
+      {supporter.data?.supporterUntil ? <SupporterChip /> : null}
       <Text {...dynamicType} style={[typography.caption, styles.center, { color: colors.textDim }]}>{status}</Text>
       {error ? <Text accessibilityRole="alert" style={[typography.caption, styles.center, { color: colors.danger }]}>{error}</Text> : null}
     </View>

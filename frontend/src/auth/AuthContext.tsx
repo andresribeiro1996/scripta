@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: "POST",
       body: JSON.stringify({ email, username, password })
     })) as AuthTokenResponse;
-    setSession({ user: body.user, accessToken: body.accessToken, refreshToken: body.refreshToken }, remember);
+    await setSession({ user: body.user, accessToken: body.accessToken, refreshToken: body.refreshToken }, remember);
   }
 
   async function login(identifier: string, password: string, remember = false) {
@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: "POST",
       body: JSON.stringify({ identifier, password })
     })) as AuthTokenResponse;
-    setSession({ user: body.user, accessToken: body.accessToken, refreshToken: body.refreshToken }, remember);
+    await setSession({ user: body.user, accessToken: body.accessToken, refreshToken: body.refreshToken }, remember);
   }
 
   async function logout() {
@@ -61,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         /* ignore */
       }
     }
-    setSession(null);
+    await setSession(null);
   }
 
   async function setUsername(username: string) {

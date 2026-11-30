@@ -74,11 +74,12 @@ export interface QuizResults {
 }
 
 export type ResolveProfiles = (userIds: string[]) => Map<string, ReaderProfile>;
+export type VisibleSupporters = (userIds: string[]) => Set<string>;
 
-function toResultPlay(row: PlayRow, profiles: Map<string, ReaderProfile>, viewerId: string | null): ResultPlay {
+function toResultPlay(row: PlayRow, profiles: Map<string, ReaderProfile>, supporters: Set<string>, viewerId: string | null): ResultPlay {
   const profile = row.voter_user_id === null ? undefined : profiles.get(row.voter_user_id);
   const playerName = profile?.username ?? row.player_name ?? (row.voter_user_id === null ? null : "Reader");
-  return { playId: row.id, playerName, anonymous: row.voter_user_id === null, avatarUrl: profile?.avatarUrl ?? null, score: row.score, durationMs: row.duration_ms, createdAt: row.created_at, isYou: row.voter_user_id !== null && row.voter_user_id === viewerId };
+  return { playId: row.id, playerName, anonymous: row.voter_user_id === null, avatarUrl: profile?.avatarUrl ?? null, score: row.score, durationMs: row.duration_ms, createdAt: row.created_at, isYou: row.voter_user_id !== null && row.voter_user_id === viewerId, ...(row.voter_user_id !== null && supporters.has(row.voter_user_id) ? { supporter: true as const } : {}) };
 }
 
 function answersFor(questions: QuizQuestion[], given: Map<string, number>): Record<string, { choiceIndex: number; answerIndex: number; workId: string | null }> {
@@ -181,8 +182,11 @@ function quizBookWorks(works: QuizWorks, books: QuizInputBook[]): Array<string |
   return books.map((book) => (book.workId ? known.get(book.workId)! : byBook.get(book) ?? null));
 }
 
-export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, emitPublished?: EmitPublished, emitPlayed?: EmitPlayed, resolveProfiles?: ResolveProfiles): QuizzesService {
-  const profilesFor = (rows: PlayRow[]) => resolveProfiles?.([...new Set(rows.flatMap((row) => (row.voter_user_id === null ? [] : [row.voter_user_id])))]) ?? new Map<string, ReaderProfile>();
+export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, emitPublished?: EmitPublished, emitPlayed?: EmitPlayed, resolveProfiles?: ResolveProfiles, visibleSupporters?: VisibleSupporters): QuizzesService {
+  const profilesFor = (rows: PlayRow[]) => {
+    const ids = [...new Set(rows.flatMap((row) => (row.voter_user_id === null ? [] : [row.voter_user_id])))];
+    return { profiles: resolveProfiles?.(ids) ?? new Map<string, ReaderProfile>(), supporters: visibleSupporters?.(ids) ?? new Set<string>() };
+  };
   return {
     listQuizzes(userId) {
       const rows = repo.listByUser(userId);
@@ -367,9 +371,9 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       if (!repo.getOwned(id, userId)) return undefined;
       const row = repo.getById(id)!;
       const plays = repo.listPlays(id);
-      const profiles = profilesFor(plays);
+      const { profiles, supporters } = profilesFor(plays);
       return {
-        plays: plays.map((play) => toResultPlay(play, profiles, userId)),
+        plays: plays.map((play) => toResultPlay(play, profiles, supporters, userId)),
         stats: repo.questionStats(id),
         questionCount: readDocument(toQuiz(row)).questionCount
       };
@@ -381,10 +385,10 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       // playId stays owner-side: it's an anonymous player's only play
       // handle, and the public leaderboard must not hand out everyone's.
       const plays = repo.listPlays(row.id);
-      const profiles = profilesFor(plays);
+      const { profiles, supporters } = profilesFor(plays);
       return {
         plays: plays.map((playRow) => {
-          const { playId: _playId, ...rest } = toResultPlay(playRow, profiles, null);
+          const { playId: _playId, ...rest } = toResultPlay(playRow, profiles, supporters, null);
           const isYou = player.kind === "user" ? playRow.voter_user_id === player.userId : playRow.voter_user_id === null && playRow.id === player.playId;
           return { ...rest, isYou };
         }),

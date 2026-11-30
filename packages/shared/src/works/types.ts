@@ -8,7 +8,7 @@ export type WorkEdition = { bookId: string; title: string; language: string | nu
 
 export type WorkMine = { bookKey: string; readStatus: WorkReadStatus; rating: number | null; highlightCount: number };
 
-export type WorkReader = ReaderProfile & { readerGlyph?: IdentityKey; readStatus: WorkReadStatus; published: boolean };
+export type WorkReader = ReaderProfile & { readerGlyph?: IdentityKey; readStatus: WorkReadStatus; published: boolean; supporter?: true };
 
 export type WorkGameRef = { id: string; name: string; owner: ReaderProfile | "app"; path: string };
 

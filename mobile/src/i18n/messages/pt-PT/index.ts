@@ -12,6 +12,7 @@ import { readerCard } from "./readerCard";
 import { settings } from "./settings";
 import { sharing } from "./sharing";
 import { shell } from "./shell";
+import { supporters } from "./supporters";
 import { tierlists } from "./tierlists";
 
-export const ptPT: CatalogOf<typeof en> = { ...addBook, ...arena, ...book, ...community, ...errors, ...library, ...murals, ...quizzes, ...readerCard, ...settings, ...sharing, ...shell, ...tierlists };
+export const ptPT: CatalogOf<typeof en> = { ...addBook, ...arena, ...book, ...community, ...errors, ...library, ...murals, ...quizzes, ...readerCard, ...settings, ...sharing, ...shell, ...supporters, ...tierlists };

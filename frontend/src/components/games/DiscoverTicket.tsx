@@ -4,6 +4,7 @@ import { TIER_LADDER, contentTarget } from "@scripta/shared/community";
 import { contentTicket } from "@scripta/shared";
 import { AuthorAvatar } from "../CommunityAuthorAvatar";
 import { ReaderGlyph } from "../ReaderGlyph";
+import { SupporterGlyph } from "../SupporterGlyph";
 import { GameTicket } from "./GameTicket";
 import { useLocale } from "../../i18n";
 
@@ -31,6 +32,7 @@ export function DiscoverTicket({ item }: { item: DiscoverItem }) {
               </Link>
             )}
             <ReaderGlyph identity={author.readerGlyph} />
+            {author.supporter ? <SupporterGlyph /> : null}
           </span>
         }
       />

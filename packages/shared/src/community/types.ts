@@ -4,7 +4,7 @@ import type { ReaderProfile } from "../murals/murals.js";
 import type { MuralPublicPayload } from "../public/types.js";
 import type { QuizPreview } from "../quizzes/types.js";
 
-export type CommunityAuthor = ReaderProfile & { userId: string; unavailable?: boolean; readerGlyph?: IdentityKey };
+export type CommunityAuthor = ReaderProfile & { userId: string; unavailable?: boolean; readerGlyph?: IdentityKey; supporter?: true };
 
 export interface ActivityEngagement { likes: number; comments: number; liked: boolean }
 export interface RankingTierPreview { label: string; color: string; books: Array<{ title: string; coverUrl: string | null }> }
@@ -139,6 +139,7 @@ export interface FeedSettings {
   votes: boolean;
   follows: boolean;
   readerGlyph?: boolean;
+  supporterMark?: boolean;
 }
 
 export interface CardShare {

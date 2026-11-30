@@ -22,6 +22,7 @@ function fakeService(overrides: Partial<CommunityService> = {}): CommunityServic
   return {
     resolveEvent: () => { throw new ProfileNotFoundError(); },
     visibleEventIds: () => new Set(),
+    authorBadges: () => new Map(),
     resolveSavedContent: () => { throw new ProfileNotFoundError(); },
     follow: () => {},
     unfollow: () => {},
@@ -275,9 +276,17 @@ test("feed-settings PUT accepts an optional readerGlyph flag", async () => {
     payload: { publications: true, reading: false, votes: true, follows: true }
   });
   assert.equal(withoutGlyph.statusCode, 204);
+  const withMark = await app.inject({
+    method: "PUT",
+    url: "/community/profile/feed-settings",
+    headers: auth,
+    payload: { publications: true, reading: false, votes: true, follows: true, supporterMark: true }
+  });
+  assert.equal(withMark.statusCode, 204);
   assert.deepEqual(calls, [
     { userId: "viewer", settings: { publications: true, reading: false, votes: true, follows: true, readerGlyph: true } },
-    { userId: "viewer", settings: { publications: true, reading: false, votes: true, follows: true } }
+    { userId: "viewer", settings: { publications: true, reading: false, votes: true, follows: true } },
+    { userId: "viewer", settings: { publications: true, reading: false, votes: true, follows: true, supporterMark: true } }
   ]);
   await app.close();
 });

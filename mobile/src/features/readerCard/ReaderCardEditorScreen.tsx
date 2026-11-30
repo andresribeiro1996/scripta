@@ -11,6 +11,7 @@ import { ReaderCardTurner } from "../murals/ReaderCardTurner";
 import { HighlightChoice, SignatureChoice } from "./ReaderCardChoices";
 import { FrontOptions, GroupHeader, LayoutOption, ReaderCardPanel, useMotto, type PanelId } from "./ReaderCardOptions";
 import { ReaderGlyphSetting } from "./ReaderGlyphSetting";
+import { SupporterMarkSetting } from "../supporters/SupporterMarkSetting";
 import { useOwnCardStyle, useReaderCardStyle, useSaveReaderCardStyle } from "./useReaderCardStyle";
 import { useLocale, useT } from "../../i18n";
 
@@ -89,6 +90,7 @@ export function ReaderCardEditorScreen() {
           <HighlightChoice books={books} highlight={style.highlight} chosen={input.card.chosen?.highlight} onChange={change} />
           <GroupHeader title={t("readerCard.yourGlyph")} />
           <ReaderGlyphSetting username={readerName} books={books} groups={groups} />
+          <SupporterMarkSetting username={readerName} />
         </ScrollView>
         {panel === null ? null : <ReaderCardPanel panel={panel} input={input} motto={motto} onChange={change} onClose={() => setPanel(null)} />}
       </View>
