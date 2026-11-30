@@ -33,10 +33,10 @@ export function fillMissingIdentity(repo: Pick<BooksRepository, "findBookByKey" 
   return true;
 }
 
-export function findOrCreateBook(repo: BooksRepository, lookup: BookLookup, createdAt: string): BookRow | null {
+export function findOrCreateBook(repo: BooksRepository, lookup: BookLookup, createdAt: string, ownerId?: string): BookRow | null {
   const identity = lookupIdentity(lookup);
   if (!identity) return null;
   const existing = findExisting(repo, identity);
-  if (!existing) return repo.createBook({ title: identity.title, author: identity.author, isbn: identity.isbn }, keysOf(repo, identity), createdAt);
+  if (!existing) return ownerId !== undefined && !repo.takeCatalogRow(ownerId) ? null : repo.createBook({ title: identity.title, author: identity.author, isbn: identity.isbn }, keysOf(repo, identity), createdAt);
   return fillMissingIdentity(repo, existing, identity.title, identity.author) ? (repo.getBook(existing.id) ?? existing) : existing;
 }

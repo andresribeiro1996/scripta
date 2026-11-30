@@ -18,6 +18,9 @@ const { applyBooksMigrations } = await import("./adapters/sqlite/connection.js")
 const { createSqliteBooksRepository } = await import("./adapters/sqlite/sqliteBooksRepository.js");
 const { createBooksService, storeCoverImage, COVER_ENQUEUE_BATCH } = await import("./booksService.js");
 const { summaryHashOf } = await import("./domain/synopsis.js");
+const { findOrCreateBook } = await import("./domain/findOrCreate.js");
+const { resolveWorksWith } = await import("./works.js");
+const { createUserDailyQuota } = await import("./userQuota.js");
 const { default: sharp } = await import("sharp");
 const { BookNotFoundError, CoverOfferExpiredError, FileTooLargeError, InvalidImageError, SourcePausedError, SourceUnavailableError, UnusableCoverError } = await import("./domain/errors.js");
 const { koboCoverUrl } = await import("./adapters/sources/kobo.js");
@@ -3665,4 +3668,74 @@ test("candidates and picks for an unknown book throw BookNotFoundError", async (
   await assert.rejects(h.service.listCoverCandidates("u1", { title: "?!" }, "quick"), BookNotFoundError);
   await assert.rejects(h.service.pickCover("u1", { title: "?!" }, { url: "https://i/a" }, false), BookNotFoundError);
   await assert.rejects(h.service.pickCover("u1", orlando, { url: "https://i/a" }, false), BookNotFoundError);
+});
+
+function limitedRepo(db: DatabaseSync, repo: ReturnType<typeof createSqliteBooksRepository>, limit: number, now?: () => Date) {
+  return { ...repo, takeCatalogRow: createUserDailyQuota(db, "catalog-rows", limit, now).take };
+}
+
+const NOW_ISO = "2026-10-01T00:00:00.000Z";
+const titled = (n: number) => ({ isbn: null, title: `Quota Book ${n}`, author: "Someone" });
+
+test("the 10,001st new row for one user in a day is not created", () => {
+  const { db, repo } = harness();
+  repo.transaction(() => {
+    for (let i = 0; i < 10_000; i++) assert.ok(findOrCreateBook(repo, titled(i), NOW_ISO, "u1"));
+    assert.equal(findOrCreateBook(repo, titled(10_000), NOW_ISO, "u1"), null);
+    assert.ok(findOrCreateBook(repo, titled(10_000), NOW_ISO, "u2"));
+    assert.ok(findOrCreateBook(repo, titled(10_001), NOW_ISO));
+  });
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 10_002);
+});
+
+test("a 5,000-book import creates every row", () => {
+  const { db, repo } = harness();
+  const ids = resolveWorksWith(repo, Array.from({ length: 5_000 }, (_, i) => titled(i)), "u1");
+  assert.ok(ids.every((id) => id !== null));
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 5_000);
+});
+
+test("existing rows still resolve after the quota is spent", () => {
+  const { db, repo } = harness();
+  const limited = limitedRepo(db, repo, 1);
+  const first = findOrCreateBook(limited, titled(1), NOW_ISO, "u1");
+  assert.ok(first);
+  assert.equal(findOrCreateBook(limited, titled(2), NOW_ISO, "u1"), null);
+  assert.equal(findOrCreateBook(limited, titled(1), NOW_ISO, "u1")?.id, first.id);
+  assert.equal(findOrCreateBook(limited, titled(1), NOW_ISO, "u2")?.id, first.id);
+});
+
+test("the quota resets the next UTC day", () => {
+  const { db, repo } = harness();
+  let at = new Date("2026-10-01T23:59:00.000Z");
+  const limited = limitedRepo(db, repo, 1, () => at);
+  assert.ok(findOrCreateBook(limited, titled(1), NOW_ISO, "u1"));
+  assert.equal(findOrCreateBook(limited, titled(2), NOW_ISO, "u1"), null);
+  at = new Date("2026-10-02T00:00:00.000Z");
+  assert.ok(findOrCreateBook(limited, titled(2), NOW_ISO, "u1"));
+});
+
+test("enqueueCovers, cover lookups and details for a user count against that user's quota", async () => {
+  const { db, repo, service } = harness();
+  const limited = limitedRepo(db, repo, 2);
+  const limitedService = createBooksService({
+    repo: limited,
+    blobs: { save: async () => {}, read: async () => null },
+    sources: { isbndb: null, apple: emptySource, openlibrary: emptySource },
+    catalog: { fetchDetails: async () => null, search: async () => [] },
+    backgroundCatalog: { fetchDetails: async () => null, search: async () => [] },
+    editionRecords: { fetchEditionRecord: async () => null },
+    fetchImage: async () => null,
+    enqueue: () => {},
+    publicUrlFor: () => "",
+    adminUserId: "",
+    warn: () => {},
+    sharesArena: () => false
+  });
+  limitedService.enqueueCovers([titled(1), titled(2), titled(3)], "u1");
+  limitedService.resolveCover(titled(4), false, "u1");
+  await limitedService.getDetails(titled(5), "u1");
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 2);
+  service.enqueueCovers([titled(6)]);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 3);
 });

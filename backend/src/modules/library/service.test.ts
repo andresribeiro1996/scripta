@@ -59,7 +59,7 @@ function setup(maxDocumentBytes = MAX_DOCUMENT_BYTES) {
 function setupCovers() {
   const db = memoryDb();
   const batches: unknown[][] = [];
-  const service = createLibraryService(createSqliteLibraryRepository(db), () => "", MAX_DOCUMENT_BYTES, undefined, (lookups) => { batches.push(lookups); });
+  const service = createLibraryService(createSqliteLibraryRepository(db), () => "", MAX_DOCUMENT_BYTES, undefined, (lookups, _ownerId) => { batches.push(lookups); });
   return { service, batches };
 }
 
@@ -406,6 +406,10 @@ test("an import save queues covers for every book once; other saves queue nothin
     { ReadStatus: 1 },
     "junk"
   ] };
+  const owners: string[] = [];
+  const owned = createLibraryService(createSqliteLibraryRepository(memoryDb()), () => "", MAX_DOCUMENT_BYTES, undefined, (_lookups, ownerId) => { owners.push(ownerId); });
+  owned.saveLibrary("user-1", data, undefined, "import");
+  assert.deepEqual(owners, ["user-1"]);
   service.saveLibrary("user-1", data, undefined, "import");
   assert.deepEqual(batches, [[
     { isbn: "9780141184272", imageId: "2f1c6a1e-3b0d-4b6e-9a53-1d2f9c0a7b11", title: "Orlando", author: "Virginia Woolf" },
@@ -2165,4 +2169,11 @@ test("opening the library schema clears stored covers that are not https or own-
   const covers = (db.prepare("SELECT cover_url FROM library_books ORDER BY position").all() as Array<{ cover_url: string | null }>).map((row) => row.cover_url);
   assert.deepEqual(covers, ["https://c.test/a.jpg", null, null, "http://localhost:3000/files/covers/c.webp"]);
   db.close();
+});
+
+test("a library save resolves works for the saving user", () => {
+  const owners: string[] = [];
+  const service = createLibraryService(createSqliteLibraryRepository(memoryDb()), () => "", MAX_DOCUMENT_BYTES, undefined, undefined, undefined, undefined, (lookups, ownerId) => { owners.push(ownerId); return lookups.map(() => null); });
+  service.saveLibrary("user-1", { books: [{ Title: "Dune", Attribution: "Frank Herbert" }] });
+  assert.deepEqual(owners, ["user-1"]);
 });

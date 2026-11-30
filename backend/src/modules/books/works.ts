@@ -14,18 +14,18 @@ export function canonicalWorksWith(books: BooksRepository, ids: string[]): Map<s
   return ids.length === 0 ? new Map() : books.canonicalWorkIds(ids);
 }
 
-export function resolveWorksWith(books: BooksRepository, lookups: WorkLookup[]): Array<string | null> {
+export function resolveWorksWith(books: BooksRepository, lookups: WorkLookup[], ownerId?: string): Array<string | null> {
   const createdAt = new Date().toISOString();
   const ids = books.transaction(() => lookups.map((lookup) => {
-    const book = findOrCreateBook(books, lookup, createdAt);
+    const book = findOrCreateBook(books, lookup, createdAt, ownerId);
     return book ? book.work_id ?? books.assignWork(book.id) : null;
   }));
   const canonical = canonicalWorksWith(books, ids.filter((id): id is string => id !== null));
   return ids.map((id) => (id ? canonical.get(id) ?? id : null));
 }
 
-export function resolveWorks(lookups: WorkLookup[]): Array<string | null> {
-  return resolveWorksWith(booksRepository(), lookups);
+export function resolveWorks(lookups: WorkLookup[], ownerId?: string): Array<string | null> {
+  return resolveWorksWith(booksRepository(), lookups, ownerId);
 }
 
 export function canonicalWorks(ids: string[]): Map<string, string> {

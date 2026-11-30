@@ -20,6 +20,7 @@ const { applyBooksMigrations } = await import("./adapters/sqlite/connection.js")
 const { createSqliteBooksRepository } = await import("./adapters/sqlite/sqliteBooksRepository.js");
 const { createBooksService, MAX_UPLOAD_BYTES } = await import("./booksService.js");
 const { BookNotFoundError, SourceUnavailableError, WorkMergeError } = await import("./domain/errors.js");
+const { createUserDailyQuota } = await import("./userQuota.js");
 const { buildAdminRoutes, buildCatalogRoutes, buildCoverPickerRoutes, buildGenreReviewRoutes, buildSynopsisReviewRoutes, buildTranslationReviewRoutes, buildCoverFileRoutes, buildResolveRoutes } = await import("./routes.js");
 
 type Deps = Parameters<typeof createBooksService>[0];
@@ -54,7 +55,7 @@ async function call(service: ReturnType<typeof createBooksService>, options: Inj
   await app.register(fastifyMultipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
   await app.register(buildResolveRoutes(service));
   await app.register(buildCoverFileRoutes(publicUrlFor));
-  await app.register(buildCatalogRoutes(service));
+  await app.register(buildCatalogRoutes(service, { take: () => true }));
   await app.register(buildAdminRoutes(service, groupWorks));
   await app.register(buildCoverPickerRoutes(service));
   const res = await app.inject(signedInAs ? { ...options, headers: { ...options.headers, authorization: `Bearer ${signedInAs}` } } : options);
@@ -492,4 +493,18 @@ test("reader-facing book errors come back in Portuguese for a Portuguese request
   assert.deepEqual(await body({ method: "POST", url: "/covers/pick", payload: { ...orlando, url: "https://o/down" } }), { error: "Não foi possível transferir essa capa. Tente novamente." });
   const admin = await call(service, { method: "POST", url: "/books/works/group", headers: portuguese }, "u1");
   assert.deepEqual(admin.json(), { error: "Only the admin can change works." });
+});
+
+test("the 501st external search for one user in a day returns 429", async () => {
+  const db = new DatabaseSync(":memory:");
+  applyBooksMigrations(db);
+  const { service } = makeService();
+  const app = Fastify();
+  app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
+  await app.register(buildCatalogRoutes(service, createUserDailyQuota(db, "external-search", 500)));
+  const search = (user: string) => app.inject({ method: "GET", url: "/books/search/external?q=dune", headers: { authorization: `Bearer ${user}` } });
+  for (let i = 0; i < 500; i++) assert.equal((await search("u1")).statusCode, 200);
+  assert.equal((await search("u1")).statusCode, 429);
+  assert.equal((await search("u2")).statusCode, 200);
+  await app.close();
 });

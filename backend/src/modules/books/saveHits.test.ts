@@ -18,6 +18,7 @@ const { applyBooksMigrations } = await import("./adapters/sqlite/connection.js")
 const { createSqliteBooksRepository } = await import("./adapters/sqlite/sqliteBooksRepository.js");
 const { catalogTitleKey } = await import("./domain/normalize.js");
 const { saveCatalogHits } = await import("./saveHits.js");
+const { createUserDailyQuota } = await import("./userQuota.js");
 
 const AT = "2026-10-25T09:00:00.000Z";
 
@@ -125,4 +126,15 @@ test("saved books that share a title key end up in one work", () => {
   const [first, second] = saved.map((book) => (book ? repo.getBook(book.id) : undefined));
   assert.ok(first?.work_id);
   assert.equal(first.work_id, second?.work_id);
+});
+
+test("saveCatalogHits creates no new rows for an owner past the catalog quota", () => {
+  const { db, repo, deps } = fresh();
+  const limited = { ...repo, takeCatalogRow: createUserDailyQuota(db, "catalog-rows", 1).take };
+  const saved = saveCatalogHits({ ...deps, repo: limited }, [hit({ isbn: "9780441013593" }), hit({ title: "Emma", authors: ["Jane Austen"], isbn: "9780141439587" })], AT, "u1");
+  assert.ok(saved[0]);
+  assert.equal(saved[1], null);
+  assert.equal(bookCount(db), 1);
+  const again = saveCatalogHits({ ...deps, repo: limited }, [hit({ isbn: "9780441013593" })], AT, "u1");
+  assert.equal(again[0]?.id, saved[0]?.id);
 });

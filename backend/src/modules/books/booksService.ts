@@ -70,18 +70,18 @@ export interface BooksServiceDeps {
 }
 
 export interface BooksService {
-  resolveCover(lookup: BookLookup, front?: boolean): ResolvedCover;
-  enqueueCovers(lookups: BookLookup[]): void;
+  resolveCover(lookup: BookLookup, front?: boolean, ownerId?: string): ResolvedCover;
+  enqueueCovers(lookups: BookLookup[], ownerId?: string): void;
   recordKoboImageIds(lookups: BookLookup[]): void;
   enqueueUnchecked(): void;
   processBook(bookId: string, lane: CoverPriority): Promise<void>;
-  getDetails(lookup: BookLookup): Promise<BookMetadata | null>;
+  getDetails(lookup: BookLookup, ownerId?: string): Promise<BookMetadata | null>;
   backfillDetails(limit: number, signal?: AbortSignal): Promise<number | null>;
   backfillWorkKeys(limit: number, signal?: AbortSignal): Promise<number | null>;
   backfillEditionYears(limit: number, signal?: AbortSignal): Promise<number | null>;
   fillCoverColors(limit: number): Promise<number>;
   search(query: string, options?: { byWork?: boolean }): BookSearchResult[];
-  searchExternal(query: string): Promise<BookSearchResult[]>;
+  searchExternal(query: string, ownerId?: string): Promise<BookSearchResult[]>;
   isAdmin(userId: string): boolean;
   rejectCover(lookup: BookLookup): ResolvedCover;
   uploadCover(lookup: BookLookup, bytes: Buffer): Promise<ResolvedCover>;
@@ -282,8 +282,8 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
     }
   }
 
-  function saveHits(hits: CatalogSearchHit[]): BookSearchResult[] {
-    const rows = saveCatalogHits({ repo: deps.repo, sharesArena: deps.sharesArena }, hits, now().toISOString());
+  function saveHits(hits: CatalogSearchHit[], ownerId?: string): BookSearchResult[] {
+    const rows = saveCatalogHits({ repo: deps.repo, sharesArena: deps.sharesArena }, hits, now().toISOString(), ownerId);
     const saved = hits.map(({ result }, index) => {
       const book = rows[index] ?? null;
       return { result: book?.cover_image_id ? { ...result, coverUrl: deps.publicUrlFor(book.cover_image_id, "thumb") } : result, book };
@@ -341,8 +341,8 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
   }
 
   return {
-    resolveCover(lookup, front = false) {
-      const book = findOrCreateBook(deps.repo, lookup, now().toISOString());
+    resolveCover(lookup, front = false, ownerId) {
+      const book = findOrCreateBook(deps.repo, lookup, now().toISOString(), ownerId);
       if (!book) return NO_COVER;
       const due = lookupDue(book);
       if (due) schedule(book.id, front ? "front" : "normal");
@@ -352,9 +352,9 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       return due ? PENDING : NO_COVER;
     },
 
-    enqueueCovers(lookups) {
+    enqueueCovers(lookups, ownerId) {
       for (const lookup of lookups) {
-        const book = findOrCreateBook(deps.repo, lookup, now().toISOString());
+        const book = findOrCreateBook(deps.repo, lookup, now().toISOString(), ownerId);
         if (!book) continue;
         const recorded = recordKoboId(book, normalizeImageId(lookup.imageId));
         if (lookupDue(book)) {
@@ -439,8 +439,8 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       }
     },
 
-    async getDetails(lookup) {
-      const book = findOrCreateBook(deps.repo, lookup, now().toISOString());
+    async getDetails(lookup, ownerId) {
+      const book = findOrCreateBook(deps.repo, lookup, now().toISOString(), ownerId);
       if (!book) return null;
       if (book.details_status === "found") return detailsOf(book);
       if (book.details_status === "missing" && !olderThan(book.details_checked_at, RETRY_AFTER_MS)) return book.summary ? detailsOf(book) : null;
@@ -544,16 +544,16 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       return searchCatalog(tokens, options.byWork === true);
     },
 
-    async searchExternal(query) {
+    async searchExternal(query, ownerId) {
       const trimmed = query.trim();
       if (!trimmed) return [];
       if (looksLikeIsbnQuery(trimmed)) {
         const isbn = canonicalIsbn(trimmed);
         const national = await nationalBibliographyBook(trimmed, isbn);
-        return national ? withWorkIds([national]) : saveHits(await deps.catalog.search({ isbn }));
+        return national ? withWorkIds([national]) : saveHits(await deps.catalog.search({ isbn }), ownerId);
       }
       if (searchTokens(trimmed).length === 0) return [];
-      return saveHits(await deps.catalog.search({ text: trimmed }));
+      return saveHits(await deps.catalog.search({ text: trimmed }), ownerId);
     },
 
     isAdmin(userId) {
@@ -598,7 +598,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
     },
 
     async listCoverCandidates(userId, lookup, from) {
-      const book = findOrCreateBook(deps.repo, lookup, now().toISOString());
+      const book = findOrCreateBook(deps.repo, lookup, now().toISOString(), userId);
       if (!book) throw new BookNotFoundError();
       const rejected = deps.repo.listRejectedUrls(book.id);
       const stored = deps.repo.listImages(book.id).filter((row) => row.source_url === null || !rejected.has(row.source_url));

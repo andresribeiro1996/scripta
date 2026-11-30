@@ -10,11 +10,11 @@ import { normalizeWords } from "@scripta/shared";
 import { MAX_PLAY_DURATION_MS } from "@scripta/shared";
 import { createQuizzesPublicApi, createQuizzesService, type QuizWriteOutcome } from "./service.js";
 
-function fakeWorks(options: { aliases?: Record<string, string>; titles?: Record<string, string>; covers?: Record<string, string>; characters?: Map<string, string[]> } = {}): QuizWorks {
+function fakeWorks(options: { owners?: string[]; aliases?: Record<string, string>; titles?: Record<string, string>; covers?: Record<string, string>; characters?: Map<string, string[]> } = {}): QuizWorks {
   const alias = (id: string) => options.aliases?.[id] ?? id;
   return {
     knownWorkIds: (ids) => ids.map(alias),
-    resolveTitleWorks: (books) => books.map((entry) => options.titles?.[entry.title] ?? null),
+    resolveTitleWorks: (books, ownerId) => { options.owners?.push(ownerId); return books.map((entry) => options.titles?.[entry.title] ?? null); },
     canonicalByKey: (ids) => new Map([...ids].map(([key, id]) => [key, alias(id)])),
     charactersOf: (workIds) => new Map(workIds.flatMap((id) => (options.characters?.has(id) ? [[id, options.characters.get(id)!] as const] : []))),
     publicBooksByWork: (_ownerUserId, workIds) =>
@@ -747,4 +747,13 @@ test("no visible supporters leaves no supporter key on any play", () => {
   const { service, code, quizId, answers } = namedPlaysFixture(new Map([["sup", "sup"]]));
   service.submitPlay(code, answers, null, { kind: "user", userId: "sup" });
   assert.ok(service.getResults("u1", quizId)!.plays.every((play) => !("supporter" in play)));
+});
+
+test("quiz create and update resolve titles for the quiz owner", () => {
+  const owners: string[] = [];
+  const service = createQuizzesService(createInMemoryRepo(), fakeWorks({ owners, titles: { Loose: "w-loose" } }));
+  const made = created(service.createQuiz("u1", "Owned", input([{ title: "Loose", author: "A" }])));
+  assert.deepEqual(owners, ["u1"]);
+  service.updateQuiz("u1", made.id, { data: input([{ title: "Loose", author: "A" }]) });
+  assert.deepEqual(owners, ["u1", "u1"]);
 });

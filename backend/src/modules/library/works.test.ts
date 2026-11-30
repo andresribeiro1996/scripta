@@ -130,8 +130,8 @@ test("a key that is itself a catalog work resolves to that work", () => {
 
 test("resolveTitleWorks looks books up by title and author and wraps catalog errors", () => {
   const seen: unknown[] = [];
-  assert.deepEqual(resolveTitleWorks([{ title: "1984", author: "George Orwell" }], (lookups) => { seen.push(...lookups); return ["w-1984"]; }), ["w-1984"]);
+  assert.deepEqual(resolveTitleWorks([{ title: "1984", author: "George Orwell" }], "owner", (lookups) => { seen.push(...lookups); return ["w-1984"]; }), ["w-1984"]);
   assert.deepEqual(seen, [{ isbn: null, title: "1984", author: "George Orwell" }]);
-  assert.deepEqual(resolveTitleWorks([], () => { throw new Error("not called"); }), []);
-  assert.throws(() => resolveTitleWorks([{ title: "1984", author: "" }], () => { throw new Error("down"); }), WorkResolutionError);
+  assert.deepEqual(resolveTitleWorks([], "owner", () => { throw new Error("not called"); }), []);
+  assert.throws(() => resolveTitleWorks([{ title: "1984", author: "" }], "owner", () => { throw new Error("down"); }), WorkResolutionError);
 });

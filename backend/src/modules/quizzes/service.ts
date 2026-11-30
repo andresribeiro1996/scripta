@@ -175,12 +175,12 @@ export interface QuizzesService {
 
 const RECENT_PARTICIPANT_LIMIT = 10;
 
-function quizBookWorks(works: QuizWorks, books: QuizInputBook[]): Array<string | null> {
+function quizBookWorks(works: QuizWorks, books: QuizInputBook[], ownerId: string): Array<string | null> {
   const given = [...new Set(books.flatMap((book) => (book.workId ? [book.workId] : [])))];
   const canonical = works.knownWorkIds(given);
   const known = new Map(given.map((id, index) => [id, canonical[index]!]));
   const titled = books.filter((book) => !book.workId);
-  const resolved = works.resolveTitleWorks(titled);
+  const resolved = works.resolveTitleWorks(titled, ownerId);
   const byBook = new Map(titled.map((book, index) => [book, resolved[index] ?? null]));
   return books.map((book) => (book.workId ? known.get(book.workId)! : byBook.get(book) ?? null));
 }
@@ -199,7 +199,7 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
     },
 
     createQuiz(userId, name, data) {
-      const ids = quizBookWorks(works, data.books);
+      const ids = quizBookWorks(works, data.books, userId);
       if (ids.some((id) => id === null)) return { ok: false, reason: "invalid", error: "works.unknownBook" };
       const seen = new Set<string>();
       const books = data.books.flatMap((book, index) => {
@@ -235,7 +235,7 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       let canonical: Map<string, string>;
       if (patch.data) {
         const inputBooks = patch.data.books;
-        const ids = quizBookWorks(works, inputBooks);
+        const ids = quizBookWorks(works, inputBooks, userId);
         if (ids.some((workId) => workId === null)) return { ok: false, reason: "invalid", error: "works.unknownBook" };
         const duplicate = ids.findIndex((workId, index) => ids.indexOf(workId) !== index);
         if (duplicate !== -1) return { ok: false, reason: "duplicate-work", title: inputBooks[duplicate]!.title };

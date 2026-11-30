@@ -21,7 +21,8 @@ export function storeSeries(repo: BooksRepository, bookId: string, found: { edit
 export function saveCatalogHits(
   deps: { repo: BooksRepository; sharesArena: (fromWorkId: string, intoWorkId: string) => boolean },
   hits: CatalogSearchHit[],
-  at: string
+  at: string,
+  ownerId?: string
 ): Array<BookRow | null> {
   const saved = hits.map(({ result, olCoverId, workKey, subjectSeries, source }) => {
     const author = result.authors.join(", ");
@@ -29,6 +30,7 @@ export function saveCatalogHits(
     if (!identity) return null;
     const years = source === "openlibrary" ? { year: null, firstPublishedYear: result.year } : { year: result.year };
     const reused = findExisting(deps.repo, identity);
+    if (!reused && ownerId !== undefined && !deps.repo.takeCatalogRow(ownerId)) return null;
     const book = reused ?? deps.repo.createBook(
       { title: identity.title, author: identity.author, isbn: identity.isbn, ...years, publisher: result.publisher, olCoverId, workKey, genres: result.genres, sources: [source] },
       keysOf(deps.repo, identity),

@@ -195,9 +195,9 @@ export function buildApp() {
     emitBookEvents: (userId: string, events: BookEvent[]) => {
       for (const event of events) recordActivity(userId, event.type, "book", event.refId, event.payload);
     },
-    enqueueCovers: (lookups: CoverLookupParams[]) => {
+    enqueueCovers: (lookups: CoverLookupParams[], ownerId: string) => {
       try {
-        enqueueBookCovers(lookups);
+        enqueueBookCovers(lookups, ownerId);
       } catch (error) {
         app.log.error(error, "failed to queue covers for imported library");
       }

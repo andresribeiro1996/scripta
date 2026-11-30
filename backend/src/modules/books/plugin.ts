@@ -42,6 +42,7 @@ import { refreshAwards } from "./seed/awardsFill.js";
 import { BNP_SYNC_INTERVAL_MS, fetchBnpPage, fetchBnpScan, logBnpSync, lookupBnpIsbn, syncBnp, type BnpHarvestDeps } from "./seed/bnpImport.js";
 import { fetchText } from "./seed/siteFetch.js";
 import { createCoverWorker } from "./worker.js";
+import { createUserDailyQuota, EXTERNAL_SEARCHES_PER_DAY } from "./userQuota.js";
 import { rateLimitKey } from "../auth/index.js";
 
 const ISBNDB_GAP_MS = 1100;
@@ -71,9 +72,9 @@ const FIRST_RUN_DELAY_MS = {
 
 let activeService: BooksService | null = null;
 
-export function enqueueBookCovers(lookups: BookLookup[]) {
+export function enqueueBookCovers(lookups: BookLookup[], ownerId?: string) {
   if (!activeService) throw new Error("Books module is not registered.");
-  activeService.enqueueCovers(lookups);
+  activeService.enqueueCovers(lookups, ownerId);
 }
 
 export interface BooksPluginOptions {
@@ -272,12 +273,12 @@ export async function booksPlugin(app: FastifyInstance, options: BooksPluginOpti
   });
 
   await app.register(async (scoped) => {
-    await scoped.register(fastifyRateLimit, { max: 1200, timeWindow: "1 minute" });
+    await scoped.register(fastifyRateLimit, { max: 1200, timeWindow: "1 minute", keyGenerator: rateLimitKey });
     await scoped.register(buildResolveRoutes(service));
   });
   await app.register(async (scoped) => {
-    await scoped.register(fastifyRateLimit, { max: 300, timeWindow: "1 minute" });
-    await scoped.register(buildCatalogRoutes(service));
+    await scoped.register(fastifyRateLimit, { max: 300, timeWindow: "1 minute", keyGenerator: rateLimitKey });
+    await scoped.register(buildCatalogRoutes(service, createUserDailyQuota(booksDb, "external-search", EXTERNAL_SEARCHES_PER_DAY)));
   });
   await app.register(async (scoped) => {
     await scoped.register(fastifyRateLimit, { max: 30, timeWindow: "1 minute", keyGenerator: rateLimitKey });

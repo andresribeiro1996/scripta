@@ -108,6 +108,7 @@ export interface BooksRepository extends WorkMerges {
   aliasesOf(workIds: string[]): string[];
   editionGenres(workIds: string[]): Array<{ work_id: string; genres: string; genres_source: GenresSource | null; genres_confidence: number | null }>;
   spendTypesafe(day: string, source: string, limit: number): boolean;
+  takeCatalogRow(userId: string): boolean;
   typesafeUsage(day: string, source: string): number;
   synopsisJudgments(hashes: string[]): Map<string, SynopsisJudgment>;
   saveSynopsisJudgment(hash: string, judgment: SynopsisJudgment): void;

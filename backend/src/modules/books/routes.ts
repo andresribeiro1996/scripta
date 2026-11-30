@@ -57,7 +57,7 @@ export function buildResolveRoutes(service: BooksService) {
       if (!parsed.success || !isLookable(parsed.data)) {
         return reply.code(400).send({ error: t(localeOf(request), "books.sendLookup") });
       }
-      return reply.send(service.resolveCover(parsed.data, true));
+      return reply.send(service.resolveCover(parsed.data, true, request.user.id));
     });
 
     app.post("/covers/resolve/batch", { preHandler: authGuard }, async (request, reply) => {
@@ -65,7 +65,7 @@ export function buildResolveRoutes(service: BooksService) {
       if (!parsed.success || !parsed.data.every(isLookable)) {
         return reply.code(400).send({ error: t(localeOf(request), "books.sendBatch", { max: MAX_BATCH }) });
       }
-      return reply.send({ results: parsed.data.map((lookup) => service.resolveCover(lookup)) });
+      return reply.send({ results: parsed.data.map((lookup) => service.resolveCover(lookup, false, request.user.id)) });
     });
   };
 }
@@ -117,13 +117,13 @@ export function buildCoverFileRoutes(publicUrlFor: (id: string, size: CoverFileS
   };
 }
 
-export function buildCatalogRoutes(service: BooksService) {
+export function buildCatalogRoutes(service: BooksService, externalSearchQuota: { take(userId: string): boolean }) {
   return async function catalogRoutes(app: FastifyInstance) {
     app.get("/books/details", { preHandler: authGuard }, async (request, reply) => {
       const parsed = lookupSchema.safeParse(request.query);
       if (!parsed.success) return reply.code(400).send({ error: t(localeOf(request), "books.invalidQuery") });
       try {
-        return reply.send({ metadata: await service.getDetails(parsed.data) });
+        return reply.send({ metadata: await service.getDetails(parsed.data, request.user.id) });
       } catch (error) {
         if (error instanceof SourceUnavailableError) return reply.code(502).send({ error: t(localeOf(request), "books.detailsUnavailable") });
         throw error;
@@ -139,8 +139,9 @@ export function buildCatalogRoutes(service: BooksService) {
     app.get("/books/search/external", { preHandler: authGuard }, async (request, reply) => {
       const parsed = searchSchema.safeParse(request.query);
       if (!parsed.success) return reply.code(400).send({ error: t(localeOf(request), "books.sendSearchQuery") });
+      if (!externalSearchQuota.take(request.user.id)) return reply.code(429).send({ error: t(localeOf(request), "books.searchLimitReached") });
       try {
-        return reply.send({ results: await service.searchExternal(parsed.data.q) });
+        return reply.send({ results: await service.searchExternal(parsed.data.q, request.user.id) });
       } catch (error) {
         if (error instanceof SourceUnavailableError) return reply.code(502).send({ error: t(localeOf(request), "books.searchUnavailable") });
         throw error;
