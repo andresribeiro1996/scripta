@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS bug_reports (
   username       TEXT,
   email          TEXT NOT NULL,
   message        TEXT NOT NULL,
+  kind           TEXT NOT NULL DEFAULT 'bug' CHECK (kind IN ('bug','idea')),
   platform       TEXT NOT NULL CHECK (platform IN ('android','ios','web')),
   os             TEXT,
   runtime_version TEXT,

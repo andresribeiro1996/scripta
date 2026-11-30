@@ -909,7 +909,7 @@ Every stored image (book covers, gallery uploads, avatars) lives in one object s
 | `covers/<id>-thumb.webp` | its thumbnail (≤600×900) |
 | `gallery/<id>.webp` | a gallery upload, re-encoded |
 | `avatars/<id>.webp` | an avatar, 256×256 |
-| `reports/<id>.webp` | a bug report screenshot, in the private `R2_REPORTS_BUCKET`, never public |
+| `reports/<id>.webp` | a bug report or idea screenshot, in the private `R2_REPORTS_BUCKET`, never public |
 
 Keys are flat and account-free; `<id>` is the server-generated UUID. Every object is uploaded with `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable`: ids are never reused, so a cached copy is never stale. The flip side: a deleted object stays in Cloudflare's edge cache until evicted, so deleting under a licence or privacy obligation also means purging those URLs in the Cloudflare cache. A cache rule caps the edge TTL for `/gallery/*` and `/avatars/*`, so those age out on their own.
 

@@ -2,6 +2,10 @@ export type BugReportPlatform = "android" | "ios" | "web";
 
 export const BUG_REPORT_PLATFORMS: readonly BugReportPlatform[] = ["android", "ios", "web"];
 
+export type ReportKind = "bug" | "idea";
+
+export const REPORT_KINDS: readonly ReportKind[] = ["bug", "idea"];
+
 export const REPORT_MESSAGE_MAX = 4000;
 export const REPORT_FIELD_MAX = 300;
 
@@ -14,6 +18,7 @@ export interface ReportBuild {
 }
 
 export interface ReportFields extends ReportBuild {
+  kind: ReportKind;
   message: string;
 }
 

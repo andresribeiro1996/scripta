@@ -46,10 +46,11 @@ function BugReportRow({ report, onSetDone, loadScreenshot }: { report: BugReport
     });
   };
   const sender = reportSender(report);
-  const mailto = `mailto:${report.email}?subject=${encodeURIComponent("Your Atmyshelf bug report")}`;
+  const mailto = `mailto:${report.email}?subject=${encodeURIComponent(report.kind === "idea" ? "Your Atmyshelf idea" : "Your Atmyshelf bug report")}`;
   return (
     <li className={`${LIST_ROW} items-start!`}>
       <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-(--color-text-dim)">{report.kind === "idea" ? "Idea" : "Bug"}</p>
         <p className="text-sm">
           {report.username ? <span className="font-semibold">{sender}</span> : null}
           {report.username ? " · " : null}

@@ -1,4 +1,4 @@
-import type { ReportBuild } from "@scripta/shared";
+import type { ReportBuild, ReportKind } from "@scripta/shared";
 
 export interface ReportRow extends ReportBuild {
   id: string;
@@ -6,6 +6,7 @@ export interface ReportRow extends ReportBuild {
   username: string | null;
   email: string;
   message: string;
+  kind: ReportKind;
   screenshotKey: string | null;
   createdAt: string;
   doneAt: string | null;

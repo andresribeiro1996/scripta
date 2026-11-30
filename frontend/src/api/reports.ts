@@ -1,9 +1,9 @@
-import { reportFieldEntries, type BugReport, type ReportFields } from "@scripta/shared";
+import { reportFieldEntries, type BugReport, type ReportFields, type ReportKind } from "@scripta/shared";
 import { WEB_COMMIT } from "../lib/webCommit";
 import { apiFetch, apiFetchBlob } from "./client";
 
-export function webReportFields(message: string, userAgent: string): ReportFields {
-  return { message, platform: "web", os: userAgent, runtimeVersion: null, updateId: null, webCommit: WEB_COMMIT };
+export function webReportFields(kind: ReportKind, message: string, userAgent: string): ReportFields {
+  return { kind, message, platform: "web", os: userAgent, runtimeVersion: null, updateId: null, webCommit: WEB_COMMIT };
 }
 
 export async function submitReport(fields: ReportFields, screenshot: File | null): Promise<{ id: string }> {

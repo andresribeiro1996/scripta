@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Stack, router } from "expo-router";
+import { REPORT_KINDS } from "@scripta/shared";
 import { Text } from "../../ui/Text";
 import { useAuth } from "../../core/auth";
 import { isExpoGo } from "../../core/expoGo";
@@ -10,6 +11,7 @@ import { LanguagePicker } from "../settings/LanguagePicker";
 import { ThemePicker } from "../settings/ThemePicker";
 import { SocialsSection } from "../socials";
 import { ProfileHeader } from "./ProfileHeader";
+import { REPORT_SCREENS } from "../report/reportCopy";
 import { useT, type MessageKey } from "../../i18n";
 
 type Card = { label: MessageKey; icon: IconName } & ({ href: string } | { sheet: "appearance" | "socials" });
@@ -74,10 +76,12 @@ export function YouScreen() {
             <Text {...dynamicType} style={[typography.body, styles.grow, { color: colors.text }]}>{t("shell.youAccountSecurity")}</Text>
             <Icon name="chevronRight" size={18} color={colors.textDim} />
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/report-bug")} style={({ pressed }) => [styles.row, { borderColor: colors.border, backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}>
-            <Text {...dynamicType} style={[typography.body, styles.grow, { color: colors.text }]}>{t("shell.youReportBug")}</Text>
-            <Icon name="chevronRight" size={18} color={colors.textDim} />
-          </Pressable>
+          {REPORT_KINDS.map((kind) => (
+            <Pressable key={kind} accessibilityRole="button" onPress={() => router.push(REPORT_SCREENS[kind].route as never)} style={({ pressed }) => [styles.row, { borderColor: colors.border, backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}>
+              <Text {...dynamicType} style={[typography.body, styles.grow, { color: colors.text }]}>{t(REPORT_SCREENS[kind].row)}</Text>
+              <Icon name="chevronRight" size={18} color={colors.textDim} />
+            </Pressable>
+          ))}
           <Pressable accessibilityRole="button" onPress={() => setSignOutOpen(true)} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}>
             <Text {...dynamicType} style={[typography.body, { color: colors.danger }]}>{t("shell.signOut")}</Text>
           </Pressable>

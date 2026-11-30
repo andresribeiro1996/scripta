@@ -27,6 +27,9 @@ const { ConfirmProvider } = await import("../src/components/ConfirmDialog.tsx");
 const { SettingsPage } = await import("../src/pages/SettingsPage.tsx");
 const { ApiError, apiFetchBlob } = await import("../src/api/client.ts");
 const { submitReport, webReportFields } = await import("../src/api/reports.ts");
+const { REPORT_COPY } = await import("../src/lib/reportCopy.ts");
+const { en } = await import("../src/i18n/messages/en/index.ts");
+const { ptPT } = await import("../src/i18n/messages/pt-PT/index.ts");
 
 const renderSettings = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false, retry: false } } });
@@ -48,8 +51,9 @@ const withFetch = async <T,>(stub: typeof fetch, run: () => Promise<T>): Promise
 };
 
 test("webReportFields describes the browser and has no commit under the test runner", () => {
-  assert.deepEqual(webReportFields("It broke", "Mozilla/5.0 X"), {
+  assert.deepEqual(webReportFields("idea", "It broke", "Mozilla/5.0 X"), {
     message: "It broke",
+    kind: "idea",
     platform: "web",
     os: "Mozilla/5.0 X",
     runtimeVersion: null,
@@ -65,12 +69,13 @@ test("submitReport sends the field entries and the screenshot as multipart witho
     return new Response(JSON.stringify({ id: "r1" }), { status: 201, headers: { "Content-Type": "application/json" } });
   }) as typeof fetch;
   const shot = new File([new Uint8Array([1, 2, 3])], "shot.png", { type: "image/png" });
-  const result = await withFetch(stub, () => submitReport(webReportFields("Hello", "UA"), shot));
+  const result = await withFetch(stub, () => submitReport(webReportFields("bug", "Hello", "UA"), shot));
   assert.deepEqual(result, { id: "r1" });
   assert.equal(captured?.method, "POST");
   const body = captured?.body as FormData;
   assert.ok(body instanceof FormData);
   assert.deepEqual(body.getAll("message"), ["Hello"]);
+  assert.equal(body.get("kind"), "bug");
   assert.equal(body.get("platform"), "web");
   assert.equal(body.get("os"), "UA");
   assert.equal(body.has("webCommit"), false);
@@ -84,7 +89,7 @@ test("submitReport without a screenshot sends no screenshot part", async () => {
     captured = init;
     return new Response(JSON.stringify({ id: "r2" }), { status: 201 });
   }) as typeof fetch;
-  await withFetch(stub, () => submitReport(webReportFields("Hello", "UA"), null));
+  await withFetch(stub, () => submitReport(webReportFields("bug", "Hello", "UA"), null));
   const body = captured?.body as FormData;
   assert.equal(body.has("screenshot"), false);
 });
@@ -104,14 +109,43 @@ test("the settings page offers Report a bug before the delete-account section", 
   const english = renderSettings();
   assert.match(english, />Report a bug</);
   assert.match(english, />Something broken\? Tell us\.</);
-  assert.ok(english.indexOf("Report a bug") < english.indexOf("Delete account"));
+  assert.match(english, />Suggest an idea</);
+  assert.match(english, />Something you(?:'|&#x27;)d like Atmyshelf to do\?</);
+  assert.ok(english.indexOf("Report a bug") < english.indexOf("Suggest an idea"));
+  assert.ok(english.indexOf("Suggest an idea") < english.indexOf("Delete account"));
   setLocalePreference("pt-PT");
   try {
     const html = renderSettings();
     assert.match(html, />Comunicar um erro</);
+    assert.match(html, />Sugerir uma ideia</);
     assert.ok(html.indexOf("Comunicar um erro") < html.indexOf("Eliminar conta"));
     assert.doesNotMatch(html, /Report a bug/);
   } finally {
     setLocalePreference("auto");
   }
+});
+
+test("the idea copy matches the spec in both languages", () => {
+  assert.equal(REPORT_COPY.bug.label, "settings.reportBug");
+  const read = (catalog: Record<string, string>) => ({
+    label: catalog[REPORT_COPY.idea.label],
+    hint: catalog[REPORT_COPY.idea.hint],
+    button: catalog[REPORT_COPY.idea.button],
+    intro: catalog[REPORT_COPY.idea.intro],
+    sent: catalog[REPORT_COPY.idea.sent]
+  });
+  assert.deepEqual(read(en), {
+    label: "Suggest an idea",
+    hint: "Something you'd like Atmyshelf to do?",
+    button: "Suggest",
+    intro: "What would make Atmyshelf better for you? A sketch or screenshot helps.",
+    sent: "Thanks \u2014 your idea was sent."
+  });
+  assert.deepEqual(read(ptPT), {
+    label: "Sugerir uma ideia",
+    hint: "Gostava que o Atmyshelf fizesse algo?",
+    button: "Sugerir",
+    intro: "O que tornaria o Atmyshelf melhor para si? Um esboço ou captura de ecrã ajuda.",
+    sent: "Obrigado \u2014 a sua ideia foi enviada."
+  });
 });

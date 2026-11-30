@@ -13,7 +13,7 @@ import { replaceReport } from "../src/api/reports";
 const report = (id: string, over: Partial<BugReport> = {}): BugReport => ({
   id, userId: `u-${id}`, username: `reader${id}`, email: `${id}@example.com`, message: `Message ${id}`, platform: "web",
   os: "Firefox", runtimeVersion: null, updateId: null, webCommit: "abcdef1234567", hasScreenshot: false,
-  createdAt: "2026-11-29T10:00:00.000Z", doneAt: null, ...over
+  createdAt: "2026-11-29T10:00:00.000Z", doneAt: null, kind: "bug", ...over
 });
 const render = (reports: BugReport[]) => renderToString(createElement(BugReportList, { reports, onSetDone: async () => {}, loadScreenshot: async () => new Blob() }));
 
@@ -27,6 +27,14 @@ test("open reports come first, then done, each with sender, mail link, build lin
   }
   assert.equal(html.split(">Mark done<").length - 1, 1);
   assert.equal(html.split(">Reopen<").length - 1, 1);
+});
+
+test("each row is labelled Bug or Idea and the mail subject follows the kind", () => {
+  const html = render([report("b"), report("i", { kind: "idea" })]);
+  assert.equal(html.split(">Bug<").length - 1, 1);
+  assert.equal(html.split(">Idea<").length - 1, 1);
+  assert.ok(html.includes("subject=Your%20Atmyshelf%20bug%20report"));
+  assert.ok(html.includes("subject=Your%20Atmyshelf%20idea"));
 });
 
 test("a report without a username shows its email once as link text", () => {
@@ -49,11 +57,11 @@ const renderPage = (isAdmin: boolean) => {
 };
 
 test("the page shows the empty state to an admin with no reports", () => {
-  assert.ok(renderPage(true).includes("No bug reports yet."));
+  assert.ok(renderPage(true).includes("Nothing from testers yet."));
 });
 
 test("a non-admin gets the not-found page, not the inbox", () => {
   const html = renderPage(false);
-  assert.ok(!html.includes("No bug reports yet."));
+  assert.ok(!html.includes("Nothing from testers yet."));
   assert.ok(!html.includes("Admin"));
 });

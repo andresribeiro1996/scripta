@@ -118,7 +118,7 @@ export const shell: CatalogOf<typeof en> = {
   "shell.backToScripta": "Voltar ao Scripta",
   "shell.privacyTitle": "Privacidade",
   "shell.privacyUpdated": "Atualizado em {date}",
-  "shell.privacyDate": "29 de novembro de 2026",
+  "shell.privacyDate": "30 de novembro de 2026",
   "shell.signInAndEmail": "Início de sessão e email",
   "shell.loadingAccount": "A carregar a conta…",
   "shell.accountLoadFailed": "Não foi possível carregar a conta. Tente novamente",

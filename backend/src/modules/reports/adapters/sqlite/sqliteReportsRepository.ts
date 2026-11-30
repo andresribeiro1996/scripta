@@ -7,6 +7,7 @@ interface Row {
   username: string | null;
   email: string;
   message: string;
+  kind: ReportRow["kind"];
   platform: ReportRow["platform"];
   os: string | null;
   runtime_version: string | null;
@@ -24,6 +25,7 @@ function toRow(row: Row): ReportRow {
     username: row.username,
     email: row.email,
     message: row.message,
+    kind: row.kind,
     platform: row.platform,
     os: row.os,
     runtimeVersion: row.runtime_version,
@@ -37,8 +39,8 @@ function toRow(row: Row): ReportRow {
 
 export function createSqliteReportsRepository(db: DatabaseSync): ReportsRepository {
   const insertStmt = db.prepare(`
-    INSERT INTO bug_reports (id, user_id, username, email, message, platform, os, runtime_version, update_id, web_commit, screenshot_key, created_at, done_at)
-    VALUES ($id, $user_id, $username, $email, $message, $platform, $os, $runtime_version, $update_id, $web_commit, $screenshot_key, $created_at, $done_at)
+    INSERT INTO bug_reports (id, user_id, username, email, message, kind, platform, os, runtime_version, update_id, web_commit, screenshot_key, created_at, done_at)
+    VALUES ($id, $user_id, $username, $email, $message, $kind, $platform, $os, $runtime_version, $update_id, $web_commit, $screenshot_key, $created_at, $done_at)
   `);
   const listStmt = db.prepare(`SELECT * FROM bug_reports ORDER BY created_at DESC, id DESC`);
   const findStmt = db.prepare(`SELECT * FROM bug_reports WHERE id = $id`);
@@ -59,6 +61,7 @@ export function createSqliteReportsRepository(db: DatabaseSync): ReportsReposito
         $username: row.username,
         $email: row.email,
         $message: row.message,
+        $kind: row.kind,
         $platform: row.platform,
         $os: row.os,
         $runtime_version: row.runtimeVersion,

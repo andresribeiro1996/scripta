@@ -56,6 +56,7 @@ test("reportFieldEntries skips null fields", () => {
   assert.deepEqual(
     reportFieldEntries({
       message: "m",
+      kind: "idea",
       platform: "ios",
       os: "iOS 18",
       runtimeVersion: null,
@@ -64,6 +65,7 @@ test("reportFieldEntries skips null fields", () => {
     }),
     [
       ["message", "m"],
+      ["kind", "idea"],
       ["platform", "ios"],
       ["os", "iOS 18"],
     ],

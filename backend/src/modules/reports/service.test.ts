@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import sharp from "sharp";
@@ -17,6 +16,7 @@ process.env.REPORTS_DB_PATH = join(scratchDir, "reports.sqlite");
 process.env.R2_REPORTS_BUCKET = "";
 process.env.R2_IMAGES_BUCKET = "";
 
+const { applyReportsMigrations } = await import("./adapters/sqlite/connection.js");
 const { createSqliteReportsRepository } = await import("./adapters/sqlite/sqliteReportsRepository.js");
 const { createReportsService, eraseUserReports } = await import("./service.js");
 const { InvalidScreenshotError, ScreenshotDimensionsTooLargeError } = await import("./domain/errors.js");
@@ -25,16 +25,35 @@ const { createFsObjectStore, ObjectStoreUnavailableError } = await import("../..
 import type { ObjectStore } from "../../storage/objectStore.js";
 import type { ReportsRepository } from "./domain/ports.js";
 
-const schema = readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8");
+const schemaBeforeKinds = `
+CREATE TABLE IF NOT EXISTS bug_reports (
+  id             TEXT PRIMARY KEY,
+  user_id        TEXT NOT NULL,
+  username       TEXT,
+  email          TEXT NOT NULL,
+  message        TEXT NOT NULL,
+  platform       TEXT NOT NULL CHECK (platform IN ('android','ios','web')),
+  os             TEXT,
+  runtime_version TEXT,
+  update_id      TEXT,
+  web_commit     TEXT,
+  screenshot_key TEXT,
+  created_at     TEXT NOT NULL,
+  done_at        TEXT
+);
+
+CREATE INDEX IF NOT EXISTS bug_reports_created_at ON bug_reports(created_at);
+CREATE INDEX IF NOT EXISTS bug_reports_user_id ON bug_reports(user_id);
+`;
 
 const alice = { id: "a", email: "alice@example.com", username: "alice" } as never;
 const bob = { id: "b", email: "bob@example.com", username: null } as never;
-const fields = { message: "It broke", platform: "android" as const, os: "Android 15", runtimeVersion: "1.0.0", updateId: null, webCommit: null };
+const fields = { message: "It broke", kind: "bug" as const, platform: "android" as const, os: "Android 15", runtimeVersion: "1.0.0", updateId: null, webCommit: null };
 const png = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: { r: 1, g: 2, b: 3 } } }).png().toBuffer();
 
 function setup(options: { store?: (inner: ObjectStore) => ObjectStore; repo?: (inner: ReportsRepository) => ReportsRepository } = {}) {
   const db = new DatabaseSync(":memory:");
-  db.exec(schema);
+  applyReportsMigrations(db);
   const baseRepo = createSqliteReportsRepository(db);
   const repo = options.repo ? options.repo(baseRepo) : baseRepo;
   const fsStore = createFsObjectStore(mkdtempSync(join(tmpdir(), "reports-store-")), "");
@@ -53,6 +72,32 @@ test("submit without a screenshot stores the snapshot", async () => {
   assert.equal(report.hasScreenshot, false);
   assert.equal(report.doneAt, null);
   assert.equal(report.createdAt, "2026-11-29T10:00:00.000Z");
+});
+
+test("an idea is stored with its kind", async () => {
+  const { service } = setup();
+  const report = await service.submit(alice, { ...fields, kind: "idea", screenshot: null });
+  assert.equal(report.kind, "idea");
+  assert.equal(service.list()[0]!.kind, "idea");
+});
+
+test("a bug_reports table from before kinds gains the column and its rows read as bugs", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(schemaBeforeKinds);
+  db.prepare(
+    "INSERT INTO bug_reports (id, user_id, email, message, platform, created_at) VALUES ('old', 'a', 'a@x.test', 'm', 'web', '2026-11-01T00:00:00.000Z')"
+  ).run();
+  applyReportsMigrations(db);
+  applyReportsMigrations(db);
+  const repo = createSqliteReportsRepository(db);
+  assert.equal(repo.list()[0]!.kind, "bug");
+  repo.insert({ ...(repo.list()[0] as object), id: "new", kind: "idea" } as never);
+  assert.equal(repo.find("new")!.kind, "idea");
+  assert.throws(() =>
+    db
+      .prepare("INSERT INTO bug_reports (id, user_id, email, message, kind, platform, created_at) VALUES ('x', 'a', 'a@x.test', 'm', 'other', 'web', '2026-11-01T00:00:00.000Z')")
+      .run()
+  );
 });
 
 test("submit with a screenshot stores a webp under reports/", async () => {

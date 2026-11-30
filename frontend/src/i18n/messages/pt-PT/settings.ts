@@ -110,5 +110,10 @@ export const settings: CatalogOf<typeof en> = {
   "settings.reportBugRemoveScreenshot": "Remover",
   "settings.reportBugAlsoSent": "Também enviamos: o tipo de navegador e de dispositivo, e a versão do site.",
   "settings.reportBugSend": "Enviar",
-  "settings.reportBugSent": "Obrigado — o seu relatório foi enviado."
+  "settings.reportBugSent": "Obrigado — o seu relatório foi enviado.",
+  "settings.suggestIdea": "Sugerir uma ideia",
+  "settings.suggestIdeaHint": "Gostava que o Atmyshelf fizesse algo?",
+  "settings.suggestIdeaButton": "Sugerir",
+  "settings.suggestIdeaIntro": "O que tornaria o Atmyshelf melhor para si? Um esboço ou captura de ecrã ajuda.",
+  "settings.suggestIdeaSent": "Obrigado — a sua ideia foi enviada."
 };

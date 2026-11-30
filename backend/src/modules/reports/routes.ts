@@ -1,4 +1,4 @@
-import { BUG_REPORT_PLATFORMS, REPORT_FIELD_MAX, REPORT_MESSAGE_MAX, type BugReport } from "@scripta/shared";
+import { BUG_REPORT_PLATFORMS, REPORT_FIELD_MAX, REPORT_KINDS, REPORT_MESSAGE_MAX, type BugReport } from "@scripta/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { env } from "../../config/env.js";
@@ -18,6 +18,7 @@ const buildField = z
 
 const submissionSchema = z.object({
   message: z.string({ message: "reports.invalidMessage" }).trim().min(1, "reports.invalidMessage").max(REPORT_MESSAGE_MAX, "reports.invalidMessage"),
+  kind: z.enum(REPORT_KINDS as [string, ...string[]], { message: "reports.invalidKind" }).default("bug"),
   platform: z.enum(BUG_REPORT_PLATFORMS as [string, ...string[]], { message: "reports.invalidPlatform" }),
   os: buildField,
   runtimeVersion: buildField,
@@ -72,7 +73,7 @@ export function buildReportsRoutes(service: ReportsService, onSubmitted: (report
         }
 
         try {
-          const report = await service.submit(request.user, { ...parsed.data, platform: parsed.data.platform as BugReport["platform"], screenshot });
+          const report = await service.submit(request.user, { ...parsed.data, kind: parsed.data.kind as BugReport["kind"], platform: parsed.data.platform as BugReport["platform"], screenshot });
           onSubmitted(report);
           return reply.code(201).send({ id: report.id });
         } catch (error) {
