@@ -317,6 +317,7 @@ Entry points: each `catch` first does `if (promptVerify(err)) return;`, keeping 
 - Modify: `mobile/src/features/socials/SocialsSection.tsx`
 - Create: `mobile/src/features/auth/useAccountSecurity.ts`
 - Modify: `mobile/src/app/account-security.tsx`
+- Modify: `mobile/src/features/community/ProfileScreen.tsx`
 
 **Interfaces:**
 - Consumes: as in Task 7.
