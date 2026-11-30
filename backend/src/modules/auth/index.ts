@@ -26,6 +26,7 @@ export {
   userHasUsername,
   userExists,
   findUserIdByUsername,
+  usernameTaken,
   searchUsernameOwners,
   getDashboardSeenAt,
   setDashboardSeenAt,

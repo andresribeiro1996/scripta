@@ -20,6 +20,7 @@ import { createMuralsService } from "./service.js";
  *  tierlist block references. See routes.ts's buildPublicMuralRoutes. */
 export interface MuralsPluginOptions {
   resolveOwnerTheme: (userId: string) => ThemeId;
+  galleryImageUrl: (userId: string, imageId: string) => string | null;
   getTierlistData?: (ownerUserId: string, tierlistId: string) => ResolvedTierlist | undefined;
 }
 
@@ -31,7 +32,7 @@ export async function muralsPlugin(app: FastifyInstance, opts: MuralsPluginOptio
   // the FRONTEND's own share-viewer page (not this API) — the token
   // lands in a link a person opens in their browser, not an <img src>.
   const publicUrlFor = (token: string) => `${env.FRONTEND_URL}/shared/murals/${token}`;
-  const muralsService = createMuralsService(muralsRepository, publicUrlFor, opts.resolveOwnerTheme);
+  const muralsService = createMuralsService(muralsRepository, publicUrlFor, opts.resolveOwnerTheme, opts.galleryImageUrl);
   // -----------------------------------------------------------------------
 
   // Two SEPARATE registrations, each its own Fastify encapsulation scope,

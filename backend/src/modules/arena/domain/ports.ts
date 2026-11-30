@@ -72,7 +72,7 @@ export interface ArenaRepository {
    *  duel. Called when a signed-in user votes, so their past per-device
    *  votes fold into the account's history in one statement. */
   linkVotesToUser(voterToken: string, voterUserId: string): void;
-  countVotesBySide(duelId: string): { a: number; b: number };
+  countVotesBySide(duelId: string, signedInOnly?: boolean): { a: number; b: number };
   /** True when this token — or, when signed in, this account on any
    *  token — has voted the duel. Keeps the view's "you voted" badge
    *  consistent with the insert-time dedup above for a signed-in voter

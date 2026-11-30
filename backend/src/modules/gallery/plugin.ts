@@ -50,9 +50,14 @@ export async function galleryPlugin(app: FastifyInstance) {
   await app.register(buildGalleryRoutes(galleryService, galleryUrlFor));
 }
 
-let erasingGallery: ReturnType<typeof createSqliteGalleryRepository> | undefined;
+let galleryReads: ReturnType<typeof createSqliteGalleryRepository> | undefined;
 
 export async function deleteGalleryUserData(userId: string): Promise<void> {
-  erasingGallery ??= createSqliteGalleryRepository(openGalleryDb());
-  await deleteAllGalleryImages(erasingGallery, imageBlobStore(), userId);
+  galleryReads ??= createSqliteGalleryRepository(openGalleryDb());
+  await deleteAllGalleryImages(galleryReads, imageBlobStore(), userId);
+}
+
+export function galleryImageUrl(userId: string, imageId: string): string | null {
+  galleryReads ??= createSqliteGalleryRepository(openGalleryDb());
+  return galleryReads.getOwnedImage(imageId, userId) ? galleryUrlFor(imageId) : null;
 }

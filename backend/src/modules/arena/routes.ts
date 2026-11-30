@@ -5,6 +5,7 @@ import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { localeOf, t } from "../../i18n/index.js";
+import { coverUrlSchema } from "../../httpsUrl.js";
 import { authGuard, getOptionalAuthenticatedUser, rateLimitKey } from "../auth/index.js";
 import {
   AlreadyVotedError,
@@ -45,19 +46,19 @@ const listMineQuerySchema = z.object({ subjects: z.string().optional() });
 const renameTournamentSchema = z.object({ name: z.string().trim().min(1).max(200) });
 
 const seedWorkSchema = z.object({
-  workId: z.string().min(1),
-  title: z.string().min(1),
-  author: z.string().min(1),
-  cover: z.string().url().nullable().optional().transform((v) => v ?? null)
+  workId: z.string().min(1).max(200),
+  title: z.string().min(1).max(2000),
+  author: z.string().min(1).max(2000),
+  cover: coverUrlSchema
 });
 
-const setWorkSlotsSchema = z.object({ slots: z.array(z.object({ slotIndex: z.number().int().min(0), book: seedWorkSchema })) });
+const setWorkSlotsSchema = z.object({ slots: z.array(z.object({ slotIndex: z.number().int().min(0).max(127), book: seedWorkSchema })).max(128) });
 
-const randomFillWorksSchema = z.object({ pool: z.array(seedWorkSchema).min(1) });
+const randomFillWorksSchema = z.object({ pool: z.array(seedWorkSchema).min(1).max(10000) });
 
-const voteWorkSchema = z.object({ voterToken: z.string().min(1).max(100), workId: z.string().min(1) });
+const voteWorkSchema = z.object({ voterToken: z.string().min(1).max(100), workId: z.string().min(1).max(200) });
 
-const tiebreakWorkSchema = z.object({ winnerWorkId: z.string().min(1) });
+const tiebreakWorkSchema = z.object({ winnerWorkId: z.string().min(1).max(200) });
 
 const listPublicQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),

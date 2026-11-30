@@ -249,7 +249,8 @@ export function createArenaService(
     if (duel.status !== "active") return;
     if (!force && duel.closes_at > nowIso) return;
 
-    const votes = repo.countVotesBySide(duel.id);
+    const signedIn = repo.countVotesBySide(duel.id, true);
+    const votes = signedIn.a === signedIn.b ? repo.countVotesBySide(duel.id) : signedIn;
 
     if (votes.a === votes.b) {
       repo.updateDuelSettlement(duel.id, "tied_pending_tiebreak", null, null);

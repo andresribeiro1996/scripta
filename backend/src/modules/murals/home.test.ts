@@ -26,7 +26,7 @@ const authorization = (sub: string) => ({ authorization: `Bearer ${jwt.sign({ su
 test("murals routes preserve ownership, edits and public content boundaries", async () => {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8"));
-  const service = createMuralsService(createSqliteMuralsRepository(db), (token) => `https://example.test/shared/${token}`, () => "light");
+  const service = createMuralsService(createSqliteMuralsRepository(db), (token) => `https://example.test/shared/${token}`, () => "light", () => null);
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => getAuthenticatedUserFromAccessToken(token, (id) => ["owner", "stranger"].includes(id) ? {
     id, email: `${id}@example.test`, username: id, avatar_id: null, google_id: null, password_hash: null, created_at: ""
@@ -86,7 +86,7 @@ test("a shared mural's tier-list block carries canonical works and resolves its 
   library.prepare("INSERT INTO library_summary (user_id, meta, total_books, finished_count, in_progress_count, total_highlights, source_updated_at, rows_version) VALUES ('wallOwner', '{}', 2, 0, 0, 0, '2026-01-01', 1)").run();
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8"));
-  const service = createMuralsService(createSqliteMuralsRepository(db), (token) => `https://example.test/shared/${token}`, () => "light");
+  const service = createMuralsService(createSqliteMuralsRepository(db), (token) => `https://example.test/shared/${token}`, () => "light", () => null);
   const data = { name: "On the wall", tiers: [{ id: "s", label: "S", color: "#000000", workIds: [target] }], pool: [other] };
   const app = Fastify();
   await app.register(buildPublicMuralRoutes(service, () => data));
@@ -107,7 +107,7 @@ test("a shared mural's tier-list block carries canonical works and resolves its 
 test("a shared mural's private passage placeholder follows the request's language", async () => {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8"));
-  const service = createMuralsService(createSqliteMuralsRepository(db), (token) => `https://example.test/shared/${token}`, () => "light");
+  const service = createMuralsService(createSqliteMuralsRepository(db), (token) => `https://example.test/shared/${token}`, () => "light", () => null);
   const app = Fastify();
   await app.register(buildPublicMuralRoutes(service));
   try {

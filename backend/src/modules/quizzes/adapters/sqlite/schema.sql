@@ -21,6 +21,12 @@ CREATE INDEX IF NOT EXISTS idx_quizzes_owner_user_id ON quizzes(owner_user_id);
 -- the fresh and migrated paths.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_quizzes_vote_code ON quizzes(vote_code);
 
+CREATE TABLE IF NOT EXISTS quiz_play_starts (
+  id         TEXT PRIMARY KEY,
+  quiz_id    TEXT NOT NULL,
+  started_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS quiz_plays (
   id            TEXT PRIMARY KEY,
   quiz_id       TEXT NOT NULL,

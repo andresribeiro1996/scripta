@@ -230,7 +230,7 @@ const expectedSharedMain = {
         Attribution: "Cover Author",
         ISBN: "9782222222222",
         ReadStatus: 0,
-        _coverUrl: ""
+        _coverUrl: null
       },
       {
         Title: "Cached By Isbn",
@@ -403,7 +403,7 @@ const expectedProfileMain = {
       Attribution: "Cover Author",
       ISBN: "9782222222222",
       ReadStatus: 0,
-      _coverUrl: ""
+      _coverUrl: null
     },
     {
       Title: "Cached By Isbn",
@@ -563,7 +563,7 @@ const expectedDataMain = {
       author: "Cover Author",
       isbn: "9782222222222",
       imageId: null,
-      coverUrl: "",
+      coverUrl: null,
       readStatus: 0,
       key: "isbn:9782222222222",
       workId: workOf(users.main, "isbn:9782222222222")

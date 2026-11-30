@@ -31,6 +31,9 @@ export function createQuizzesApi(request: ApiRequest) {
     async fetchPlayBoard(code: string): Promise<PlayBoard> {
       return (await request<{ board: PlayBoard }>(apiPath`/quizzes/voting/${code}`, { auth: "none" })).board;
     },
+    startPlay(code: string): Promise<{ startId: string }> {
+      return request<{ startId: string }>(apiPath`/quizzes/voting/${code}/start`, { method: "POST", auth: "none" });
+    },
     submitPlay(code: string, body: PlaySubmission): Promise<PlayResponse> {
       return request<PlayResponse>(apiPath`/quizzes/voting/${code}/play`, { method: "POST", body, auth: "optional" });
     },

@@ -173,6 +173,7 @@ test("settling a duel records the winning side and counting reads votes per side
   repo.insertVote(vote("v3", "duel-t1", "tok-3", null, "2026-01-03T00:00:00.000Z"));
   assert.deepEqual(repo.countVotesBySide("duel-t1"), { a: 1, b: 2 });
   assert.deepEqual(repo.countVotesBySide("nothing"), { a: 0, b: 0 });
+  assert.deepEqual(repo.countVotesBySide("duel-t1", true), { a: 0, b: 0 });
   repo.updateDuelSettlement("duel-t1", "settled", "b", "2026-10-04T00:00:00.000Z");
   assert.equal((db.prepare("SELECT winner_side FROM duels WHERE id = ?").get("duel-t1") as { winner_side: string | null }).winner_side, "b");
 });
@@ -585,6 +586,23 @@ test("topShelfFacts counts distinct voters by user or token without the owner", 
   const since = repo.topShelfFacts("2026-02-02T00:00:00.000Z", null)[0]!;
   assert.equal(since.voters, 2);
   assert.equal(since.votesSince, 2);
+});
+
+test("shelf facts count signed-in voters separately", () => {
+  const db = freshDb();
+  shelfTournament(db, "t", "active", ["w-a", "w-b"]);
+  db.prepare(
+    `INSERT INTO duels (id, tournament_id, round_number, duel_index, book_a_work_id, book_a_title, book_a_author, book_b_work_id, book_b_title, book_b_author, status, opens_at, closes_at)
+     VALUES ('d1', 't', 1, 1, 'w-a', 'A', 'x', 'w-b', 'B', 'y', 'active', 'x', 'y')`
+  ).run();
+  const repo = createSqliteArenaRepository(db);
+  repo.insertVote(vote("v1", "d1", "tok-1", null, "2026-02-01T00:00:00.000Z"));
+  repo.insertVote(vote("v2", "d1", "tok-2", "user-1", "2026-02-02T00:00:00.000Z"));
+  repo.insertVote(vote("v3", "d1", "tok-3", "owner", "2026-02-03T00:00:00.000Z"));
+  const fact = repo.topShelfFacts(null, null)[0]!;
+  assert.equal(fact.voters, 2);
+  assert.equal(fact.signedInVotesSince, 1);
+  assert.equal(repo.topShelfFacts("2026-02-02T12:00:00.000Z", null)[0]!.signedInVotesSince, 0);
 });
 
 test("topShelfFacts champion is the final winner with its settled_at", () => {
