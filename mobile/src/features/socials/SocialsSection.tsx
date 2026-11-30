@@ -37,7 +37,7 @@ export function SocialsSection() {
       await startSocialConnect(provider);
       await refetch();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("sharing.startConnectionFailed"));
+      setError(reason instanceof Error && reason.message ? reason.message : t("sharing.startConnectionFailed"));
     } finally {
       setBusy(null);
     }

@@ -53,9 +53,10 @@ export function SocialsSection() {
     if (status === "error") {
       setError(params.get("social_message") ?? t("community.connectFailed", { label }));
     } else if (status === "pending" && pendingId) {
-      confirmSocial(provider as Exclude<SocialProvider, "bluesky">, pendingId)
-        .then(() => refetch())
-        .catch((err) => setError(err instanceof ApiError ? err.message : t("community.connectFailed", { label })));
+      confirmSocial(provider as Exclude<SocialProvider, "bluesky">, pendingId).then(
+        () => refetch(),
+        (err) => setError(err instanceof ApiError ? err.message : t("community.connectFailed", { label }))
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
