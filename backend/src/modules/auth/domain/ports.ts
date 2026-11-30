@@ -33,7 +33,6 @@ export interface AuthRepository {
   findUserById(id: string): UserRow | undefined;
   findUserByGoogleId(googleId: string): UserRow | undefined;
   linkGoogleId(userId: string, googleId: string): void;
-  clearPasswordHash(userId: string): void;
   linkGoogleIdClearingPassword(userId: string, googleId: string): void;
   setUsername(userId: string, username: string): void;
   setAvatarId(userId: string, avatarId: string | null): void;

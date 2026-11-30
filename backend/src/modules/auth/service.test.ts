@@ -38,7 +38,6 @@ function createInMemoryRepo(): AuthRepository & { rows: Map<string, UserRow>; re
         if (row.user_id === userId && !row.revoked_at) refreshTokens.set(id, { ...row, revoked_at: new Date().toISOString() });
       }
     },
-    clearPasswordHash() { throw new Error("Unused in this test"); },
     linkGoogleIdClearingPassword() { throw new Error("Unused in this test"); },
     deleteUser() { throw new Error("Unused in this test"); },
     findAccountToken() { throw new Error("Unused in this test"); },

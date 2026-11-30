@@ -159,10 +159,6 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
       linkGoogleIdStmt.run(googleId, userId);
     },
 
-    clearPasswordHash(userId) {
-      clearPasswordHash(userId);
-    },
-
     linkGoogleIdClearingPassword(userId, googleId) {
       transaction(() => {
         clearPasswordHash(userId);
