@@ -6,6 +6,7 @@ export const en = {
   "shared.helpers.viewResults": "View results",
   "shared.helpers.voteInTournament": "Vote in tournament",
   "shared.helpers.viewRankings": "View rankings",
+  "shared.helpers.noBooksInCommon": "No books in common yet",
   "shared.helpers.editRanking": "Edit ranking",
   "shared.helpers.rankBooks": "Rank books",
   "shared.helpers.rankCharacters": "Rank characters",

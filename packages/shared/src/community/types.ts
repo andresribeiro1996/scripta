@@ -94,6 +94,7 @@ export interface SharedBook {
 export interface SuggestedReader extends PersonResult {
   sharedCount: number;
   sharedBooks: SharedBook[];
+  readerCard?: PublicReaderCard;
   mural?: MuralPublicPayload | null;
 }
 

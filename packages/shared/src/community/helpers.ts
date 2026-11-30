@@ -2,6 +2,8 @@ import { itemNoun } from "../characters/index.js";
 import { intlLocale, type Locale } from "../i18n/locale.js";
 import { sharedT } from "../i18n/sharedT.js";
 import { statusLabel } from "../library/covers.js";
+import { readerCardInputOf } from "../library/readerCardFacts.js";
+import type { ReaderCardBase } from "../readerCards/render.js";
 import { DEFAULT_TIER_PRESET } from "../tierlists/tierlist.js";
 import type {
   ActivityEventType,
@@ -298,6 +300,11 @@ export function suggestionReason(reader: Pick<SuggestedReader, "sharedCount">, l
   const t = sharedT(locale);
   if (reader.sharedCount === 0) return t("shared.helpers.recentlyActive");
   return t("shared.helpers.sharedBooks", { count: reader.sharedCount });
+}
+
+export function suggestionCardInput(person: SuggestedReader, locale: Locale): ReaderCardBase | null {
+  if (person.private || !person.readerCard) return null;
+  return readerCardInputOf([], [], person.user.username, locale, person.readerCard);
 }
 
 export function personCaption(person: PersonResult | SuggestedReader, locale: Locale): string {

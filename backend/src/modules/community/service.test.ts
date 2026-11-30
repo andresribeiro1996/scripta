@@ -2661,7 +2661,8 @@ test("a suggestion carries the card fields and the follower count, and a reader 
     viewerFollows: false,
     private: false,
     sharedCount: 1,
-    sharedBooks: [{ title: "Book 1", author: "A. Writer", coverUrl: null }]
+    sharedBooks: [{ title: "Book 1", author: "A. Writer", coverUrl: null }],
+    readerCard: blankCard
   });
   assert.equal(plain?.user.readerGlyph, undefined);
 });
@@ -2997,4 +2998,29 @@ test("a voted_on ranking with a null cover is filled through the tierlists API",
   const item = service.getDashboard("viewer", undefined, 20).items.find((entry) => entry.id === "e-vote") as { ranking?: typeof ranking } | undefined;
 
   assert.deepEqual(item?.ranking?.[0]?.books, [{ title: "Dune", coverUrl: "https://covers.test/Dune.jpg" }, { title: "Emma", coverUrl: "https://stored.test/emma.jpg" }]);
+});
+
+test("suggestions carry the visitor reader card for public readers and none for private ones", () => {
+  const { repo } = createRepoFake();
+  const { deps, readerProfiles, sharedCounts } = createDeps(repo);
+  const calls: string[] = [];
+  deps.readerCardFor = (userId) => { calls.push(userId); return blankCard; };
+  for (const [id, shared] of [["pub", 2], ["priv", 1]] as const) {
+    readerProfiles.set(id, reader(id));
+    sharedCounts.set(id, shared);
+  }
+  const pub = profileRow("pub", { mural_id: "m-pub" });
+  const priv = profileRow("priv", { published: 0 });
+  repo.upsertProfile(pub);
+  repo.upsertProfile(priv);
+  repo.listPublishedProfiles = () => [pub, priv];
+  const service = createCommunityService(deps);
+  const people = service.suggestPeople("viewer", 5, "en");
+  const byId = (id: string) => people.find((person) => person.user.userId === id)!;
+  assert.deepEqual(byId("pub").readerCard, blankCard);
+  assert.equal("readerCard" in byId("priv"), false);
+  assert.deepEqual(calls, ["pub"]);
+  const previewed = service.suggestPeople("viewer", 5, "en", true).find((person) => person.user.userId === "pub")!;
+  assert.ok(previewed.readerCard);
+  assert.ok("mural" in previewed);
 });
