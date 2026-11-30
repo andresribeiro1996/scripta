@@ -9,7 +9,7 @@
 // imports between modules at all."
 
 import fastifyCors from "@fastify/cors";
-import type { CoverLookupParams } from "@scripta/shared";
+import { EMAIL_UNVERIFIED, type CoverLookupParams } from "@scripta/shared";
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { STATUS_CODES } from "node:http";
@@ -18,6 +18,7 @@ import { isAllowedOrigin } from "./config/corsOrigin.js";
 import { env } from "./config/env.js";
 import { devHttps } from "./config/devCerts.js";
 import { TRUSTED_PROXIES } from "./config/trustedProxies.js";
+import { EmailUnverifiedError } from "./emailUnverified.js";
 import { localeOf, t } from "./i18n/index.js";
 import { assertObjectKey } from "./storage/objectStore.js";
 import { blockUnsafeImageLoaders } from "./storage/uploadFormats.js";
@@ -33,6 +34,7 @@ import {
   findUserIdByUsername,
   getDashboardSeenAt,
   getUserTheme,
+  isEmailVerified,
   registerAuthModule,
   renderEmail,
   resolvePublicReaderProfile,
@@ -66,6 +68,9 @@ export function handleError(error: FastifyError, request: FastifyRequest, reply:
     request.log.error(error);
     return reply.code(503).send({ error: t(localeOf(request), error.key, error.vars) });
   }
+  if (error instanceof EmailUnverifiedError) {
+    return reply.code(403).send({ error: t(localeOf(request), "auth.emailUnverified"), code: EMAIL_UNVERIFIED });
+  }
   const locale = localeOf(request);
   const statusCode = typeof error.statusCode === "number" && error.statusCode >= 400 && error.statusCode < 500 ? error.statusCode : 500;
   if (statusCode === 500) {
@@ -74,6 +79,10 @@ export function handleError(error: FastifyError, request: FastifyRequest, reply:
   }
   const title = locale === "en" ? (STATUS_CODES[statusCode] ?? "Error") : t(locale, "common.requestFailed");
   return reply.code(statusCode).send({ statusCode, error: title, message: error.message });
+}
+
+export function revokePublicShares(userId: string) {
+  for (const revoke of [revokeLibraryShares, deleteSocialsUserData, revokeMuralsShares, revokeCommunityPublicAccess]) revoke(userId);
 }
 
 export function buildApp() {
@@ -170,9 +179,7 @@ export function buildApp() {
     deleteUserData: async (userId: string) => {
       for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData, deleteBooksUserData]) await erase(userId);
     },
-    revokePublicShares: (userId: string) => {
-      for (const revoke of [revokeLibraryShares, revokeMuralsShares, revokeCommunityPublicAccess]) revoke(userId);
-    }
+    revokePublicShares
   });
   const alertOwner =
     emailEnabled && env.ALERT_EMAIL
@@ -192,6 +199,7 @@ export function buildApp() {
       recordActivity(voterUserId, "voted_on", "tournament", tournamentId, { game: "tournament", id: tournamentId, name: name ?? "" })
   });
   app.register(registerLibraryModule, {
+    isEmailVerified,
     emitBookEvents: (userId: string, events: BookEvent[]) => {
       for (const event of events) recordActivity(userId, event.type, "book", event.refId, event.payload);
     },
@@ -220,11 +228,12 @@ export function buildApp() {
     alert: alertOwner
   });
   app.register(registerReportsModule, { alert: alertOwner });
-  app.register(registerSocialsModule);
+  app.register(registerSocialsModule, { isEmailVerified });
   app.register(registerSupportersModule, { userExists });
   app.register(registerWaitlistModule, { sendEmail: emailEnabled ? sendAccountEmail : undefined });
   app.register(registerMuralsModule, {
     resolveOwnerTheme: getUserTheme,
+    isEmailVerified,
     galleryImageUrl,
     // Cross-module wiring, same shape as covers' peekCachedCoverUrl
     // consumers: the murals module never imports tierlists' internals —
@@ -233,6 +242,7 @@ export function buildApp() {
     getTierlistData: getTierlistsPublicApi().getTierlistData
   });
   app.register(registerCommunityModule, {
+    isEmailVerified,
     resolveProfile: resolvePublicReaderProfile,
     resolveProfiles: resolvePublicReaderProfiles,
     resolveLibrary: resolvePublicLibrary,

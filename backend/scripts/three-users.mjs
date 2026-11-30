@@ -90,6 +90,15 @@ async function request(method, url, payload, token, expected = 200) {
   return response.body ? response.json() : null;
 }
 
+function markFixtureUsersVerified() {
+  const db = new DatabaseSync(join(directory, "auth.sqlite"));
+  try {
+    db.prepare("UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE username IN ('fixture_alice','fixture_bob','fixture_charlie')").run(new Date().toISOString());
+  } finally {
+    db.close();
+  }
+}
+
 async function seed() {
   if (existsSync(manifestPath)) {
     const fixture = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -105,6 +114,7 @@ async function seed() {
     } finally {
       db.close();
     }
+    markFixtureUsersVerified();
     return fixture;
   }
   const users = {};
@@ -116,6 +126,7 @@ async function seed() {
     users[name] = { username, email, id: session.user.id };
     tokens[name] = session.accessToken;
   }
+  markFixtureUsersVerified();
   // Real titles/authors/ISBNs, taken from the same book list the dev
   // account's own library is seeded from, because covers are resolved by
   // ISBN and cached per data directory: sharing the list means a published

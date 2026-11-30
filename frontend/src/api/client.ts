@@ -11,10 +11,12 @@ import { API_URL } from "./baseUrl";
 export class ApiError extends Error {
   status: number;
   readonly field?: string;
-  constructor(status: number, message: string, field?: string) {
+  readonly code?: string;
+  constructor(status: number, message: string, field?: string, code?: string) {
     super(message);
     this.status = status;
     this.field = field;
+    this.code = code;
   }
 }
 
@@ -56,7 +58,9 @@ async function parseOrThrow(res: Response): Promise<unknown> {
       body && typeof body === "object" && "error" in body && typeof (body as { error?: unknown }).error === "string"
         ? (body as { error: string }).error
         : getLocale() === "en" ? res.statusText : t("errors.requestFailed", { status: res.status });
-    throw new ApiError(res.status, message, body && typeof body === "object" && "field" in body && typeof body.field === "string" ? body.field : undefined);
+    const field = body && typeof body === "object" && "field" in body && typeof body.field === "string" ? body.field : undefined;
+    const code = body && typeof body === "object" && "code" in body && typeof body.code === "string" ? body.code : undefined;
+    throw new ApiError(res.status, message, field, code);
   }
   return body;
 }

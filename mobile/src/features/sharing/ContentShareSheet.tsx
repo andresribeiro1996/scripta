@@ -7,8 +7,10 @@ import { captureRef, releaseCapture } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import { requestPermissionsAsync, saveToLibraryAsync } from "expo-media-library/legacy";
 import QRCode from "react-native-qrcode-svg";
-import { Button, Icon, IconButton, type IconName, ListSheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
+import { Button, Icon, IconButton, type IconName, ListSheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useDismissThen, useTheme } from "../../ui";
 import { useT } from "../../i18n";
+import { isEmailUnverified } from "@scripta/shared";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { snapshotSize } from "./shareImage";
 
 type Props = {
@@ -32,6 +34,8 @@ type Props = {
 
 export function ContentShareSheet({ visible, onClose, title, description, url, children, previewControls, linkActions, imageReady = true, onEnableLink, enableLinkLabel, onDisableLink, linkError, onRetryLink, onExportVideo, textMessage }: Props) {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
+  const dismiss = useDismissThen(visible, onClose);
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -58,7 +62,10 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
     setError(null);
     setNotice(null);
     try { await action(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : t("sharing.sharingFailed")); }
+    catch (reason) {
+      if (isEmailUnverified(reason)) { dismiss.then(() => promptVerify(reason)); return; }
+      setError(reason instanceof Error ? reason.message : t("sharing.sharingFailed"));
+    }
     finally { setBusy(false); }
   }
 
@@ -86,7 +93,7 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
     } finally { releaseCapture(uri); }
   }
 
-  return <ListSheet isPresented={visible} onDismiss={() => { if (!busy) onClose(); }} containerColor={colors.surface} dismissible={!busy}>
+  return <ListSheet isPresented={visible} onDismiss={() => { if (!busy) onClose(); dismiss.onDismiss(); }} containerColor={colors.surface} dismissible={!busy}>
     <RNHostView>
       <View pointerEvents={busy ? "none" : "auto"} style={{ width: Math.min(width, 560), alignSelf: "center", flexGrow: 1, height: 0, paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.lg), gap: spacing.lg }}>
         <View style={styles.header}>

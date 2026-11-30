@@ -286,3 +286,16 @@ test("the client's own error messages stay English and follow an explicit Portug
     setLocalePreference("auto");
   }
 });
+
+test("ApiError carries the server's code when the response has one", async () => {
+  const tokenStore = { async getRefreshToken() { return null; }, async setRefreshToken() {}, async clearRefreshToken() {} };
+  const failing = (response: Response) => createApiClient("http://api.test", tokenStore, () => "access", () => {}, async () => response).apiClient;
+  await assert.rejects(
+    failing(jsonResponse(403, { error: "x", code: "email_unverified" })).request("/library/share", { auth: true }),
+    (error) => error instanceof ApiError && error.code === "email_unverified",
+  );
+  await assert.rejects(
+    failing(jsonResponse(403, { error: "x" })).request("/library/share", { auth: true }),
+    (error) => error instanceof ApiError && error.code === undefined,
+  );
+});

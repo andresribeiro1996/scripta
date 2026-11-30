@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { newCountLabel } from "@scripta/shared";
 import { fetchIsAdmin } from "../api/books";
 import { useAuth } from "../auth/AuthContext";
+import { VerifyEmailBadge } from "../auth/VerifyEmailDialog";
 import { Avatar } from "../components/Avatar";
 import { BrandLockup } from "../components/BrandLockup";
 import { MoreIcon } from "../components/NavIcons";
@@ -56,7 +57,7 @@ export function DashboardLayout() {
         homeBadge={homeBadge}
         brandTo="/dashboard"
         desktopOnly
-        end={session && <AccountMenu user={session.user} isAdmin={isAdmin} active={accountActive} onLogout={() => void logout()} />}
+        end={session && <><VerifyEmailBadge /><AccountMenu user={session.user} isAdmin={isAdmin} active={accountActive} onLogout={() => void logout()} /></>}
       />
 
       {/* No user background color here on purpose. This element wraps the

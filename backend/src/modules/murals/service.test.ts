@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { ThemeId } from "@scripta/shared/themes";
+import { EmailUnverifiedError } from "../../emailUnverified.js";
 import { FolderCycleError, InvalidFolderReferenceError, MuralConflictError } from "./domain/errors.js";
 import type { MuralsRepository } from "./domain/ports.js";
 import type { MuralFolderRow, MuralRow } from "./domain/types.js";
@@ -286,7 +287,7 @@ test("murals routes validate theme on create and update", async () => {
   app.decorate("authenticateAccessToken", (token: string) => getAuthenticatedUserFromAccessToken(token, (id) => ({
     id, email: `${id}@example.test`, username: id, avatar_id: null, google_id: null, password_hash: null, created_at: ""
   })));
-  await app.register(buildMuralRoutes(service));
+  await app.register(buildMuralRoutes(service, () => true));
   const headers = { authorization: `Bearer ${jwt.sign({ sub: "u1", email: "u1@example.test", username: "u1" }, process.env.JWT_ACCESS_SECRET!, { expiresIn: "5m" })}` };
 
   assert.equal((await app.inject({ method: "POST", url: "/murals", headers, payload: { name: "Bad", theme: "vaporwave" } })).statusCode, 400);
@@ -347,4 +348,24 @@ test("backfillMuralThemes sets only NULL themes from each owner's resolved theme
   backfillMuralThemes(() => "forest", db);
   assert.deepEqual(themes(), { a1: "sepia", a2: "dark", b1: "light" });
   db.close();
+});
+
+test("share without a verified email refuses to mint a link and leaves the token unset", () => {
+  const service = makeService();
+  const mural = service.createMural("u1", "M");
+  assert.throws(() => service.share("u1", mural.id, false), EmailUnverifiedError);
+  assert.equal(service.getMural("u1", mural.id)?.shareToken, null);
+});
+
+test("share without a verified email still returns a link that already exists", () => {
+  const service = makeService();
+  const mural = service.createMural("u1", "M");
+  const minted = service.share("u1", mural.id, true);
+  assert.equal(service.share("u1", mural.id, false)?.shareToken, minted?.shareToken);
+});
+
+test("share with a verified email mints a link", () => {
+  const service = makeService();
+  const mural = service.createMural("u1", "M");
+  assert.ok(service.share("u1", mural.id, true)?.shareToken);
 });

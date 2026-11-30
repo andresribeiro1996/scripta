@@ -5,6 +5,7 @@ export class ApiError extends Error {
     readonly status: number,
     message: string,
     readonly field?: string,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -145,13 +146,13 @@ export function createApiClient(
         throw new ApiError(401, t("errors.notSignedIn"));
       }
 
-      let response = await rawRequest<T & { error?: string; field?: string }>(path, init);
+      let response = await rawRequest<T & { error?: string; field?: string; code?: string }>(path, init);
       if (response.status === 401 && init.auth) {
-        if (await recoverAccessToken(response.accessTokenUsed)) response = await rawRequest<T & { error?: string; field?: string }>(path, init);
+        if (await recoverAccessToken(response.accessTokenUsed)) response = await rawRequest<T & { error?: string; field?: string; code?: string }>(path, init);
       }
 
       if (response.status < 200 || response.status >= 300) {
-        throw new ApiError(response.status, response.body.error ?? t("errors.requestFailed", { status: response.status }), response.body.field);
+        throw new ApiError(response.status, response.body.error ?? t("errors.requestFailed", { status: response.status }), response.body.field, response.body.code);
       }
       return response.body as T;
     },

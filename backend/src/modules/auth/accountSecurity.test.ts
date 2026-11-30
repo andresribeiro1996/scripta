@@ -501,3 +501,34 @@ test("parallel failed logins for one account cannot exceed the limit", async () 
     assert.equal(reasons.filter((r) => r instanceof TooManyLoginAttemptsError).length, 10);
   } finally { db.close(); }
 });
+
+test("Google claiming an unverified account invalidates its pending reset link", async () => {
+  const { db, auth, security, token } = setup();
+  try {
+    await auth.signup("victim@example.com", "attacker", "attacker password");
+    await security.forgotPassword("victim@example.com", "en");
+    const resetToken = token();
+    await auth.loginWithGoogle({ googleId: "g-1", email: "victim@example.com" });
+    await assert.rejects(security.resetPassword(resetToken, "new password", "en"));
+  } finally { db.close(); }
+});
+
+test("completing a password reset marks the email verified", async () => {
+  const { db, auth, security, token } = setup();
+  try {
+    const session = await auth.signup("reader@example.com", "reader", "old password");
+    assert.equal(security.status(session.user.id).emailVerified, false);
+    await security.forgotPassword("reader@example.com", "en");
+    await security.resetPassword(token(), "new password", "en");
+    assert.equal(security.status(session.user.id).emailVerified, true);
+  } finally { db.close(); }
+});
+
+test("Google sign-in does not revoke sharing for a new Google account", async () => {
+  const { db, auth, revoked } = setup();
+  try {
+    await auth.loginWithGoogle({ googleId: "g-3", email: "fresh@example.com" });
+    await auth.loginWithGoogle({ googleId: "g-3", email: "fresh@example.com" });
+    assert.deepEqual(revoked, []);
+  } finally { db.close(); }
+});

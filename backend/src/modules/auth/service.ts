@@ -249,7 +249,8 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
      *  silently creating a duplicate — but only implicitly for a
      *  first-time Google login; if a *different* google_id is already
      *  linked elsewhere for that email, something's inconsistent and we
-     *  refuse rather than guess. A brand-new account gets no username
+     *  refuse rather than guess. An unverified account's password and
+     *  sessions, share links and social connections are dropped when Google claims it. A brand-new account gets no username
      *  yet — the frontend routes a user in that state to a
      *  choose-a-username screen before letting them any further in. */
     async loginWithGoogle(profile) {

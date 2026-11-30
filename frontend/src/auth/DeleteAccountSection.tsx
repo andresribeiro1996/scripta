@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import type { AccountSecurity } from "@scripta/shared";
 import { apiFetch } from "../api/client";
 import { BUTTON_DANGER, BUTTON_DANGER_OUTLINE, BUTTON_SECONDARY, FIELD_CLASS } from "../components/page/buttonClasses";
 import { SettingGroup, SettingRow } from "../components/page/Page";
@@ -10,11 +8,12 @@ import { useAuth } from "./AuthContext";
 import { setAuthNotice } from "./returnTo";
 import { setSession } from "./tokenStore";
 import { PasswordInput } from "./PasswordInput";
+import { useAccountSecurity } from "./useAccountSecurity";
 
 export function DeleteAccountSection() {
   const t = useT();
   const { session } = useAuth();
-  const account = useQuery({ queryKey: ["account-security"], queryFn: () => apiFetch("/auth/account") as Promise<AccountSecurity> });
+  const account = useAccountSecurity();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);

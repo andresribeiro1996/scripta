@@ -86,7 +86,7 @@ async function testApp() {
     id, email: "test@example.com", username: "tester", avatar_id: null, google_id: null, password_hash: null, created_at: ""
   } : undefined));
   app.get("/health", async () => ({ status: "ok" }));
-  await app.register(buildLibraryRoutes(service));
+  await app.register(buildLibraryRoutes(service, () => true));
   await app.ready();
   const token = signAccessToken({ id: "user-1", email: "test@example.com", username: "tester", avatar_id: null });
   return { app, authorization: `Bearer ${token}` };

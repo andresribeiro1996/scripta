@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { dropRetiredBlocks, muralThemeId } from "@scripta/shared";
 import type { Mural as WireMural, MuralBlock } from "@scripta/shared";
+import { EmailUnverifiedError } from "../../emailUnverified.js";
 import { FolderCycleError, InvalidFolderReferenceError, MuralConflictError, MuralNameTooLongError } from "./domain/errors.js";
 import type { ThemeId } from "@scripta/shared/themes";
 import type { MuralsRepository } from "./domain/ports.js";
@@ -59,7 +60,7 @@ export interface MuralsService {
    *  rather than minting a new one, so a re-opened share modal (or a
    *  retried request) never invalidates a link someone already has.
    *  undefined if not owned. */
-  share(userId: string, id: string): WireMural | undefined;
+  share(userId: string, id: string, emailVerified: boolean): WireMural | undefined;
   /** undefined if not owned. */
   unshare(userId: string, id: string): WireMural | undefined;
   listFolders(userId: string): MuralFolder[];
@@ -147,10 +148,11 @@ export function createMuralsService(
       return row ? toMural(row, publicUrlFor) : undefined;
     },
 
-    share(userId, id) {
+    share(userId, id, emailVerified) {
       const existing = repo.getOwned(id, userId);
       if (!existing) return undefined;
       if (existing.share_token) return toMural(existing, publicUrlFor);
+      if (!emailVerified) throw new EmailUnverifiedError();
 
       const row = repo.setShareToken(id, userId, randomUUID());
       // Can only be undefined if the row vanished between the getOwned

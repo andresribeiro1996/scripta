@@ -11,7 +11,8 @@ import { ACTIVITY_EVENT_TYPES, ARCHIVE_BATCH, BACKFILL_BATCH, BOOK_EVENTS_PER_DA
 import { GAME_KINDS, asGameKind, type GameCard, type GameKind, type GameSources } from "./domain/games.js";
 import type { CommunityRepository, CursorKeyset } from "./domain/ports.js";
 import type { CommunityRefType, EventRow, FollowRow } from "./domain/types.js";
-import { canNameAsParticipant, createVisibility, readerListing, showsGlyph, showsSupporterMark, type ReaderListing } from "./domain/visibility.js";
+import { canNameAsParticipant, createVisibility, readerListing, showsGlyph, showsSupporterMark, turnsOnAny, type ReaderListing } from "./domain/visibility.js";
+import { EmailUnverifiedError } from "../../emailUnverified.js";
 
 const DISCOVER_SCAN_CAP = 500;
 const DISCOVER_BOOK_WORKS = 20;
@@ -112,13 +113,13 @@ export interface CommunityService {
   unfollow(followerId: string, followeeId: string): void;
   getFollowState(viewerId: string, userId: string): FollowState;
   emitEvent(userId: string, type: ActivityEventType, refType: CommunityRefType, refId: string, payload?: Record<string, unknown>): void;
-  publishProfile(userId: string, input: PublishProfileInput): void;
+  publishProfile(userId: string, input: PublishProfileInput, emailVerified: boolean): void;
   unpublishProfile(userId: string): void;
   getOwnProfile(userId: string): OwnProfile;
-  setShelfMural(userId: string, muralId: string): void;
+  setShelfMural(userId: string, muralId: string, emailVerified: boolean): void;
   getProfileByUsername(username: string, locale: Locale, viewerId?: string): CommunityProfileView;
   getCardShare(userId: string): CardShare;
-  shareCard(userId: string): LiveCardShare;
+  shareCard(userId: string, emailVerified: boolean): LiveCardShare;
   unshareCard(userId: string): void;
   getSharedCard(token: string): SharedReaderCardPayload | null;
   getDashboard(viewerId: string, cursor: string | undefined, limit: number, kinds?: ReadonlySet<string>): DashboardFeedPage & { newCount: number };
@@ -129,7 +130,7 @@ export interface CommunityService {
   getActivity(username: string, viewerId: string | undefined, cursor: string | undefined, limit: number, locale: Locale): Page<ActivityItem>;
   getLibrary(username: string, viewerId?: string): { data: Record<string, unknown> | null };
   getFeedSettings(userId: string): FeedSettings;
-  updateFeedSettings(userId: string, settings: FeedSettings): void;
+  updateFeedSettings(userId: string, settings: FeedSettings, emailVerified: boolean): void;
   archiveOldEvents(): Promise<{ moved: number; purged: number }>;
 }
 
@@ -374,10 +375,17 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
       };
     },
     emitEvent: emit,
-    publishProfile(userId, input) {
+    publishProfile(userId, input, emailVerified) {
       if (!deps.userHasUsername(userId)) throw new UsernameRequiredError();
       if (input.muralId !== undefined && !deps.murals.ownsMural(userId, input.muralId)) throw new MuralNotOwnedError();
       const existing = repo.getProfileRow(userId);
+      if (!emailVerified) {
+        const widens =
+          existing?.published !== 1 ||
+          (input.muralId !== undefined && input.muralId !== existing.mural_id) ||
+          (input.shareReading === true && !settingsFor(userId).reading);
+        if (widens) throw new EmailUnverifiedError();
+      }
       const keptMural = existing?.mural_id && deps.murals.ownsMural(userId, existing.mural_id) ? existing.mural_id : null;
       const muralId = input.muralId ?? keptMural;
       const savedAt = new Date().toISOString();
@@ -407,9 +415,10 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
       const muralId = row?.mural_id && deps.murals.ownsMural(userId, row.mural_id) ? row.mural_id : null;
       return { muralId, published: row?.published === 1, feedSettings: settingsFor(userId) };
     },
-    setShelfMural(userId, muralId) {
+    setShelfMural(userId, muralId, emailVerified) {
       if (!deps.murals.ownsMural(userId, muralId)) throw new MuralNotOwnedError();
       const existing = repo.getProfileRow(userId);
+      if (!emailVerified && existing?.published === 1 && existing.mural_id !== muralId) throw new EmailUnverifiedError();
       repo.upsertProfile({
         user_id: userId,
         published: existing?.published ?? 0,
@@ -456,8 +465,10 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
       const shareToken = repo.getCardShareToken(userId);
       return { shareToken, shareUrl: shareToken === null ? null : cardShareUrlFor(shareToken) };
     },
-    shareCard(userId) {
-      const shareToken = repo.getCardShareToken(userId) ?? randomUUID();
+    shareCard(userId, emailVerified) {
+      const existing = repo.getCardShareToken(userId);
+      if (!emailVerified && existing === null) throw new EmailUnverifiedError();
+      const shareToken = existing ?? randomUUID();
       repo.setCardShareToken(userId, shareToken);
       return { shareToken, shareUrl: cardShareUrlFor(shareToken) };
     },
@@ -638,8 +649,9 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
     getFeedSettings(userId) {
       return settingsFor(userId);
     },
-    updateFeedSettings(userId, settings) {
+    updateFeedSettings(userId, settings, emailVerified) {
       const before = settingsFor(userId);
+      if (!emailVerified && turnsOnAny(before, settings)) throw new EmailUnverifiedError();
       repo.updateFeedSettings(userId, settings);
       backfillTurnedOn(userId, before, settings);
     },

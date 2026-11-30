@@ -31,7 +31,7 @@ test("murals routes preserve ownership, edits and public content boundaries", as
   app.decorate("authenticateAccessToken", (token: string) => getAuthenticatedUserFromAccessToken(token, (id) => ["owner", "stranger"].includes(id) ? {
     id, email: `${id}@example.test`, username: id, avatar_id: null, google_id: null, password_hash: null, created_at: ""
   } : undefined));
-  await app.register(buildMuralRoutes(service));
+  await app.register(buildMuralRoutes(service, () => true));
   await app.register(buildPublicMuralRoutes(service));
   const library = openLibraryDb();
   try {
@@ -52,7 +52,7 @@ test("murals routes preserve ownership, edits and public content boundaries", as
       { id: "q", type: "quote", mode: "rediscover", bookKey: bookKey(book), highlightId: "secret", layout: { x: 0, y: 6, w: 8, h: 5 } },
       { id: "p", type: "profile", bio: "Reader", favoriteGenres: ["Fantasy"], layout: { x: 0, y: 12, w: 8, h: 5 } }
     ], updatedAt: home.updatedAt });
-    const shared = service.share("owner", home.id)!;
+    const shared = service.share("owner", home.id, true)!;
     const response = await app.inject({ method: "GET", url: `/murals/shared/${shared.shareToken}` });
     assert.equal(response.statusCode, 200);
     const body = response.json();
@@ -93,7 +93,7 @@ test("a shared mural's tier-list block carries canonical works and resolves its 
   try {
     const home = service.createMural("wallOwner", "Wall");
     service.updateMural("wallOwner", home.id, { blocks: [{ id: "t", type: "tierlist", tierlistId: "tl-wall", layout: { x: 0, y: 0, w: 8, h: 5 } }], updatedAt: home.updatedAt });
-    const { shareToken } = service.share("wallOwner", home.id)!;
+    const { shareToken } = service.share("wallOwner", home.id, true)!;
     const shared = (await app.inject({ method: "GET", url: `/murals/shared/${shareToken}` })).json();
     assert.deepEqual(shared.tierlists, { "tl-wall": data });
     assert.deepEqual(shared.books.map((book: { key: string }) => book.key).sort(), ["ta:wall other|someone", "ta:wall target|someone"]);
@@ -113,7 +113,7 @@ test("a shared mural's private passage placeholder follows the request's languag
   try {
     const mural = service.createMural("owner", "Passages");
     service.updateMural("owner", mural.id, { blocks: [{ id: "q", type: "quote", mode: "rediscover", bookKey: "", highlightId: "h", layout: { x: 0, y: 0, w: 8, h: 5 } }], updatedAt: mural.updatedAt });
-    const { shareToken } = service.share("owner", mural.id)!;
+    const { shareToken } = service.share("owner", mural.id, true)!;
     const url = `/murals/shared/${shareToken}`;
     const portuguese = (await app.inject({ method: "GET", url, headers: { "accept-language": "pt-PT" } })).json().mural.blocks[0];
     assert.deepEqual([portuguese.heading, portuguese.body], ["Passagem privada", "As passagens redescobertas só são visíveis para o proprietário."]);

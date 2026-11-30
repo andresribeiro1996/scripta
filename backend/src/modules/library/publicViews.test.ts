@@ -109,7 +109,7 @@ const saved = {
   empty: service.saveLibrary(users.empty, { books: [], name: "Nothing yet" }),
   bare: service.saveLibrary(users.bare, { books: [{ Title: "Only Title" }, { Attribution: "Only Author" }, {}] })
 };
-const tokens = { main: service.share(users.main).shareToken!, empty: service.share(users.empty).shareToken!, bare: service.share(users.bare).shareToken! };
+const tokens = { main: service.share(users.main, true).shareToken!, empty: service.share(users.empty, true).shareToken!, bare: service.share(users.bare, true).shareToken! };
 
 const workOf = (userId: string, key: string) => (openLibraryDb().prepare("SELECT work_id FROM library_books WHERE user_id = ? AND book_key = ? ORDER BY position LIMIT 1").get(userId, key) as { work_id: string | null }).work_id;
 
@@ -796,7 +796,7 @@ test("the shared library view", () => {
 test("the shared library view is null for an unknown or unshared token", () => {
   assert.equal(service.getPublicByToken("no-such-token"), null);
   service.saveLibrary("pv-unshared", { books: [{ Title: "Hidden" }] });
-  const token = service.share("pv-unshared").shareToken!;
+  const token = service.share("pv-unshared", true).shareToken!;
   service.unshare("pv-unshared");
   assert.equal(service.getPublicByToken(token), null);
 });
@@ -834,7 +834,7 @@ test("the mural data view fails loudly when the shelf theme is missing", () => {
 async function ownerApp() {
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildLibraryRoutes(service));
+  await app.register(buildLibraryRoutes(service, () => true));
   await app.ready();
   return app;
 }

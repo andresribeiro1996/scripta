@@ -3,9 +3,11 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
-import { Button, ConfirmDialog, Input, Sheet, ToggleSwitch } from "../../ui";
+import { Button, ConfirmDialog, Input, Sheet, ToggleSwitch, useDismissThen } from "../../ui";
 import { minimumTouchTarget, spacing, typography, useTheme } from "../../ui/theme";
 import { useT } from "../../i18n";
+import { isEmailUnverified } from "@scripta/shared";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { startSocialConnect, type SocialProvider, type SocialStatus } from "./api";
 import { PROVIDER_MARKS } from "./providerMark";
 import { useSocials } from "./useSocials";
@@ -14,6 +16,7 @@ const LABELS: Record<SocialProvider, string> = { x: "X", instagram: "Instagram",
 
 export function SocialsSection() {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { colors } = useTheme();
   const { data = [], isPending, refetch, connectBluesky, disconnect } = useSocials();
   const sorted = useMemo(() => [...data].sort((a, b) => Number(b.connected) - Number(a.connected)), [data]);
@@ -21,6 +24,7 @@ export function SocialsSection() {
   const [error, setError] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState<SocialStatus | null>(null);
   const [blueskyOpen, setBlueskyOpen] = useState(false);
+  const bluesky = useDismissThen(blueskyOpen, () => setBlueskyOpen(false));
   const [handle, setHandle] = useState("");
   const [appPassword, setAppPassword] = useState("");
 
@@ -37,6 +41,7 @@ export function SocialsSection() {
       await startSocialConnect(provider);
       await refetch();
     } catch (reason) {
+      if (promptVerify(reason)) return;
       setError(reason instanceof Error && reason.message ? reason.message : t("sharing.startConnectionFailed"));
     } finally {
       setBusy(null);
@@ -57,6 +62,10 @@ export function SocialsSection() {
       setBlueskyOpen(false);
       setAppPassword("");
     } catch (reason) {
+      if (isEmailUnverified(reason)) {
+        bluesky.then(() => promptVerify(reason));
+        return;
+      }
       setError(reason instanceof Error ? reason.message : t("sharing.blueskyConnectFailed"));
     } finally {
       setBusy(null);
@@ -88,7 +97,7 @@ export function SocialsSection() {
       })}
       {error ? <Text accessibilityRole="alert" style={[typography.caption, { color: colors.danger }]}>{error}</Text> : null}
       <ConfirmDialog visible={disconnecting !== null} title={t("sharing.disconnectTitle", { provider: disconnecting ? LABELS[disconnecting.provider] : "" })} body={t("sharing.disconnectBody")} confirmLabel={t("sharing.disconnect")} destructive onConfirm={() => disconnecting && confirmDisconnect(disconnecting)} onCancel={() => setDisconnecting(null)} />
-      <Sheet visible={blueskyOpen} title={t("sharing.connectBluesky")} onClose={() => setBlueskyOpen(false)}>
+      <Sheet visible={blueskyOpen} title={t("sharing.connectBluesky")} onClose={() => setBlueskyOpen(false)} onDismiss={bluesky.onDismiss}>
         <View style={styles.form}>
           <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.blueskyAppPasswordHint")}</Text>
           <Input label={t("sharing.handle")} value={handle} onChangeText={setHandle} autoCapitalize="none" />

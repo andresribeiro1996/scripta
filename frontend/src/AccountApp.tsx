@@ -4,6 +4,7 @@ import { getLocale, subscribeLocale } from "./i18n";
 import { App } from "./App.tsx";
 import { useAuth } from "./auth/AuthContext.tsx";
 import { ConfirmProvider } from "./components/ConfirmDialog.tsx";
+import { VerifyEmailProvider } from "./auth/VerifyEmailDialog.tsx";
 import { ToastProvider } from "./components/Toaster.tsx";
 import { createWebLibrarySaver, LibrarySaverContext } from "./hooks/useLibrarySaver.ts";
 
@@ -40,7 +41,7 @@ export function AccountApp() {
   }, [saver]);
   return <QueryClientProvider key={userId ?? "public"} client={queryClient}>
     <LibrarySaverContext.Provider value={saver}>
-      <ToastProvider><ConfirmProvider><App /></ConfirmProvider></ToastProvider>
+      <ToastProvider><ConfirmProvider><VerifyEmailProvider><App /></VerifyEmailProvider></ConfirmProvider></ToastProvider>
     </LibrarySaverContext.Provider>
   </QueryClientProvider>;
 }

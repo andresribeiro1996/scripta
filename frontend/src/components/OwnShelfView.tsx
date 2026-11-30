@@ -7,6 +7,7 @@ import { AFTER_SHELF_PUBLISH_FAILED, afterShelfPublish, DEFAULT_FEED_SETTINGS } 
 import { fetchCardShare, fetchOwnProfile, publishProfile, setShelfMural, shareCard, unpublishProfile, unshareCard, updateFeedSettings } from "../api/community";
 import { fetchSupporterStatus, SUPPORTER_STATUS_KEY } from "../api/supporters";
 import { useAuth } from "../auth/AuthContext";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { Avatar, avatarUrlFor } from "./Avatar";
 import { EmptyState } from "./EmptyState";
 import { Page } from "./page/Page";
@@ -51,6 +52,7 @@ const SHARE_BADGE = "flex h-11 w-11 items-center justify-center rounded-full bg-
 export function OwnShelfView({ username }: { username: string }) {
   const locale = useLocale();
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { session } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -86,8 +88,8 @@ export function OwnShelfView({ username }: { username: string }) {
       await action();
       for (const queryKey of afterShelfPublish(username)) await queryClient.invalidateQueries({ queryKey });
       return true;
-    } catch {
-      setError(t("library.shelfActionFailed"));
+    } catch (err) {
+      if (!promptVerify(err)) setError(t("library.shelfActionFailed"));
       for (const queryKey of AFTER_SHELF_PUBLISH_FAILED) await queryClient.invalidateQueries({ queryKey });
       return false;
     } finally {

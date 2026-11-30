@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { DEFAULT_FEED_SETTINGS, type FeedCategory, type FeedSettings } from "@scripta/shared/community";
-import { Button, Dialog, Toast, ToggleSwitch, minimumTouchTarget, spacing, typography, useTheme } from "../../ui";
+import { Button, Dialog, Toast, ToggleSwitch, minimumTouchTarget, spacing, typography, useDismissThen, useTheme } from "../../ui";
 import { updateFeedSettings } from "./api";
 import { useT, type MessageKey } from "../../i18n";
+import { isEmailUnverified } from "@scripta/shared";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 
 const FEED_SETTING_ROWS: Array<{ key: FeedCategory; labelKey: MessageKey; captionKey: MessageKey }> = [
   { key: "publications", labelKey: "community.feedPublications", captionKey: "community.feedPublicationsCaption" },
@@ -28,6 +30,8 @@ function SettingRow({ label, caption, value, onValueChange }: { label: string; c
 
 export function FeedSettingsDialog({ visible, settings, onClose }: { visible: boolean; settings: FeedSettings; onClose: () => void }) {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
+  const dismiss = useDismissThen(visible, onClose);
   const { colors } = useTheme();
   const [local, setLocal] = useState<FeedSettings>(DEFAULT_FEED_SETTINGS);
   const [busy, setBusy] = useState(false);
@@ -47,6 +51,10 @@ export function FeedSettingsDialog({ visible, settings, onClose }: { visible: bo
       await updateFeedSettings(local);
       onClose();
     } catch (reason) {
+      if (isEmailUnverified(reason)) {
+        dismiss.then(() => promptVerify(reason));
+        return;
+      }
       setError(reason instanceof Error ? reason.message : t("community.feedSettingsSaveFailed"));
     } finally {
       setBusy(false);
@@ -54,7 +62,7 @@ export function FeedSettingsDialog({ visible, settings, onClose }: { visible: bo
   }
 
   return (
-    <Dialog visible={visible} title={t("community.feedSettings")} onClose={onClose}>
+    <Dialog visible={visible} title={t("community.feedSettings")} onClose={onClose} onDismiss={dismiss.onDismiss}>
       <View style={styles.gap}>
         <Text style={[typography.caption, { color: colors.textDim }]}>{t("community.feedSettingsIntro")}</Text>
         {FEED_SETTING_ROWS.map(({ key, labelKey, captionKey }) => (

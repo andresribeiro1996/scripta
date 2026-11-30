@@ -19,11 +19,13 @@ export { authGuard, getOptionalAuthenticatedUser, rateLimitKey } from "./guard.j
 export { emailEnabled, sendAccountEmail } from "./email.js";
 export { renderEmail } from "./emailLayout.js";
 export type { AuthenticatedUser } from "./domain/types.js";
+export { EmailUnverifiedError } from "../../emailUnverified.js";
 export { EmailInUseError, InvalidCredentialsError } from "./domain/errors.js";
 export {
   resolvePublicReaderProfile,
   resolvePublicReaderProfiles,
   userHasUsername,
+  isEmailVerified,
   userExists,
   findUserIdByUsername,
   usernameTaken,

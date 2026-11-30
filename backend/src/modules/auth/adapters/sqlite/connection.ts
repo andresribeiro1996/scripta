@@ -57,6 +57,10 @@ export function applyAuthMigrations(db: DatabaseSync): void {
 
   const schema = readFileSync(`${adapterDir}/schema.sql`, "utf8");
   db.exec(schema);
+
+  db.prepare(
+    "UPDATE users SET email_verified_at = ? WHERE email_verified_at IS NULL AND (google_id IS NOT NULL OR created_at < '2026-09-16T00:00:00.000Z')",
+  ).run(new Date().toISOString());
 }
 
 export function openAuthDb(): DatabaseSync {

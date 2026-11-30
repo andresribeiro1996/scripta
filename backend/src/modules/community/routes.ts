@@ -44,7 +44,7 @@ function statusForCommunityError(err: CommunityError): number {
   return 400;
 }
 
-export function buildCommunityRoutes(service: CommunityService) {
+export function buildCommunityRoutes(service: CommunityService, isEmailVerified: (userId: string) => boolean) {
   return async function communityRoutes(app: FastifyInstance) {
     await app.register(async (scoped) => {
       await scoped.register(fastifyRateLimit, { max: 30, timeWindow: "1 minute", keyGenerator: rateLimitKey });
@@ -78,7 +78,7 @@ export function buildCommunityRoutes(service: CommunityService) {
         const parsed = publishSchema.safeParse(request.body);
         if (!parsed.success) return reply.code(400).send({ error: t(localeOf(request), "community.expectedPublish") });
         try {
-          service.publishProfile(request.user.id, parsed.data);
+          service.publishProfile(request.user.id, parsed.data, isEmailVerified(request.user.id));
           return reply.send({ ok: true });
         } catch (err) {
           if (err instanceof CommunityError) return reply.code(statusForCommunityError(err)).send({ error: communityErrorMessage(localeOf(request), err) });
@@ -89,7 +89,7 @@ export function buildCommunityRoutes(service: CommunityService) {
       scoped.put("/community/profile/feed-settings", { preHandler: authGuard }, async (request, reply) => {
         const parsed = feedSettingsSchema.safeParse(request.body);
         if (!parsed.success) return reply.code(400).send({ error: t(localeOf(request), "community.expectedFeedSettings") });
-        service.updateFeedSettings(request.user.id, parsed.data);
+        service.updateFeedSettings(request.user.id, parsed.data, isEmailVerified(request.user.id));
         return reply.code(204).send();
       });
     });
@@ -106,7 +106,7 @@ export function buildCommunityRoutes(service: CommunityService) {
 
     app.post("/community/card/share", { preHandler: authGuard }, async (request, reply) => {
       reply.header("Cache-Control", "no-store");
-      return reply.send(service.shareCard(request.user.id));
+      return reply.send(service.shareCard(request.user.id, isEmailVerified(request.user.id)));
     });
 
     app.post("/community/card/unshare", { preHandler: authGuard }, async (request, reply) => {
@@ -123,7 +123,7 @@ export function buildCommunityRoutes(service: CommunityService) {
       const parsed = shelfMuralSchema.safeParse(request.body);
       if (!parsed.success) return reply.code(400).send({ error: t(localeOf(request), "community.expectedMuralId") });
       try {
-        service.setShelfMural(request.user.id, parsed.data.muralId);
+        service.setShelfMural(request.user.id, parsed.data.muralId, isEmailVerified(request.user.id));
         return reply.code(204).send();
       } catch (err) {
         if (err instanceof CommunityError) return reply.code(statusForCommunityError(err)).send({ error: communityErrorMessage(localeOf(request), err) });

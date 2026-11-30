@@ -22,7 +22,7 @@ const { openLibraryDb } = await import("../library/adapters/sqlite/connection.js
 const { applyBooksMigrations } = await import("../books/adapters/sqlite/connection.js");
 const { WorkResolutionError } = await import("../library/index.js");
 
-type Resolver = NonNullable<Parameters<typeof buildMuralRoutes>[1]>;
+type Resolver = NonNullable<Parameters<typeof buildMuralRoutes>[2]>;
 
 const DUNE_KEY = "ta:dune|frank herbert";
 
@@ -32,7 +32,7 @@ async function muralApp(resolveWorks?: Resolver) {
   const service = createMuralsService(createSqliteMuralsRepository(db), (token) => `https://app.test/shared/murals/${token}`, () => "dark", (userId, imageId) => (userId === "u1" && imageId === "img-1" ? "https://img.test/img-1.webp" : null));
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildMuralRoutes(service, resolveWorks));
+  await app.register(buildMuralRoutes(service, () => true, resolveWorks));
   await app.register(buildPublicMuralRoutes(service));
   const putBlocks = (muralId: string, user: string, blocks: unknown[]) =>
     app.inject({ method: "PUT", url: `/murals/${muralId}`, headers: { authorization: `Bearer ${user}` }, payload: { blocks } });
@@ -95,7 +95,7 @@ test("GET /murals/shared/:token never returns a readerCard block", async () => {
   const mural = service.createMural("u1", "Shared");
   const stats = { id: "s", type: "stats", metrics: ["totalBooks"], layout: { x: 6, y: 4, w: 6, h: 6 } };
   db.prepare("UPDATE murals SET blocks = ? WHERE id = ?").run(JSON.stringify([{ id: "c", type: "readerCard", layout: { x: 0, y: 4, w: 6, h: 6 } }, stats]), mural.id);
-  const shared = service.share("u1", mural.id)!;
+  const shared = service.share("u1", mural.id, true)!;
   const res = await app.inject({ method: "GET", url: `/murals/shared/${shared.shareToken}` });
   assert.equal(res.statusCode, 200);
   const body = res.json() as { mural: { blocks: unknown[] }; readerCard?: unknown };

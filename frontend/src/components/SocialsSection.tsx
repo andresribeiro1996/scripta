@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, confirmSocial, startSocialConnect, type SocialProvider, type SocialStatus } from "../api/socials";
 import { useSocials } from "../hooks/useSocials";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useT } from "../i18n";
 import { useConfirm } from "./ConfirmDialog";
 import { ToggleSwitch } from "./ToggleSwitch";
@@ -30,6 +31,7 @@ const PROVIDER_META = {
  *  action in this app gets (see ConfirmDialog.tsx). */
 export function SocialsSection() {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { data: socials, isLoading, refetch, connectBlueskyAccount, disconnect } = useSocials();
   const confirm = useConfirm();
   const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null);
@@ -55,7 +57,10 @@ export function SocialsSection() {
     } else if (status === "pending" && pendingId) {
       confirmSocial(provider as Exclude<SocialProvider, "bluesky">, pendingId).then(
         () => refetch(),
-        (err) => setError(err instanceof ApiError ? err.message : t("community.connectFailed", { label }))
+        (err) => {
+          if (promptVerify(err)) return;
+          setError(err instanceof ApiError ? err.message : t("community.connectFailed", { label }));
+        }
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,8 +78,9 @@ export function SocialsSection() {
       // startSocialConnect navigates the browser away on success — this
       // line only runs if it threw before getting that far.
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("community.startConnectFailed"));
       setPendingProvider(null);
+      if (promptVerify(err)) return;
+      setError(err instanceof ApiError ? err.message : t("community.startConnectFailed"));
     }
   }
 
@@ -159,6 +165,7 @@ function BlueskyConnectModal({
   onClose: () => void;
 }) {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const handleRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     handleRef.current?.focus();
@@ -176,6 +183,7 @@ function BlueskyConnectModal({
       await onConnect(handle.trim(), appPassword);
       onClose();
     } catch (err) {
+      if (promptVerify(err)) return;
       setError(err instanceof ApiError ? err.message : t("community.blueskyFailed"));
     } finally {
       setSubmitting(false);

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { publicReaderCard, readerIdentity } from "@scripta/shared";
 import Fastify from "fastify";
+import { EmailUnverifiedError } from "../../emailUnverified.js";
 import type { CommunityDeps } from "./service.js";
 
 const scratch = mkdtempSync(join(tmpdir(), "community-card-share-test-"));
@@ -54,12 +55,12 @@ async function cardApp() {
   const service = createCommunityService(deps, (token) => `https://app.test/shared/cards/${token}`);
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildCommunityRoutes(service));
+  await app.register(buildCommunityRoutes(service, () => true));
   await app.register(buildPublicCommunityRoutes(service));
   const as = (user: string, method: "GET" | "POST", url: string) => app.inject({ method, url, headers: { authorization: `Bearer ${user}` } });
   const publish = (userId: string, published: number) =>
     repo.upsertProfile({ user_id: userId, published, mural_id: null, published_at: null, updated_at: new Date().toISOString(), feed_settings: null });
-  return { app, db, repo, as, publish };
+  return { app, db, repo, service, as, publish };
 }
 
 test("share returns a link and is idempotent while live", async (t) => {
@@ -153,4 +154,13 @@ test("deleteUserData removes the card share", async (t) => {
   repo.deleteUserData("dave");
   assert.equal(repo.getCardShareToken("dave"), null);
   assert.equal(repo.getCardShareOwner(shareToken), null);
+});
+
+test("an unverified account cannot mint a card link but keeps the one it has", async (t) => {
+  const { app, repo, service } = await cardApp();
+  t.after(() => app.close());
+  assert.throws(() => service.shareCard("newcomer", false), EmailUnverifiedError);
+  assert.equal(repo.getCardShareToken("newcomer"), null);
+  const minted = service.shareCard("newcomer", true);
+  assert.deepEqual(service.shareCard("newcomer", false), minted);
 });

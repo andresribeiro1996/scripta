@@ -120,8 +120,8 @@ async function until(condition: () => boolean) {
 }
 
 const WAYS: Array<[string, string, (service: CommunityService, author: string) => void]> = [
-  ["settings", "updateFeedSettings", (service, author) => service.updateFeedSettings(author, READING_ON)],
-  ["publish", "publishProfile with shareReading", (service, author) => service.publishProfile(author, { shareReading: true })]
+  ["settings", "updateFeedSettings", (service, author) => service.updateFeedSettings(author, READING_ON, true)],
+  ["publish", "publishProfile with shareReading", (service, author) => service.publishProfile(author, { shareReading: true }, true)]
 ];
 
 for (const [key, way, turnReadingOn] of WAYS) {
@@ -156,7 +156,7 @@ test("backfilled rows take their place among the rows already in the feed by dat
   events.forEach(([who, days], i) => bookEvent(repo, `date-${who}`, `date-${i}-${who}`, daysAgo(days)));
   assert.deepEqual(dashboardIds(service, "date-fan"), ["date-1-bob", "date-3-bob"]);
 
-  service.updateFeedSettings("date-ann", READING_ON);
+  service.updateFeedSettings("date-ann", READING_ON, true);
   await settled();
 
   assert.deepEqual(dashboardIds(service, "date-fan"), ["date-0-ann", "date-1-bob", "date-2-ann", "date-3-bob", "date-4-ann"]);
@@ -168,7 +168,7 @@ test("with 150 events in the window each follower gets the newest 100", async ()
   for (let i = 0; i < 150; i++) bookEvent(repo, author, `limit-${String(i).padStart(3, "0")}`, new Date(NOW - i * HOUR_MS).toISOString());
   for (const fan of ["limit-fan-1", "limit-fan-2"]) follow(repo, fan, author);
 
-  service.updateFeedSettings(author, READING_ON);
+  service.updateFeedSettings(author, READING_ON, true);
   await settled();
 
   const newest100 = Array.from({ length: 100 }, (_, i) => `limit-${String(i).padStart(3, "0")}`).sort();
@@ -183,7 +183,7 @@ test("only the types of the categories that came on are backfilled, so the publi
   for (let i = 0; i < 3; i++) bookEvent(repo, author, `types-book-${i}`, new Date(NOW - (200 + i) * HOUR_MS).toISOString());
   assert.equal(inboxEventIds(db, "types-fan").length, 120);
 
-  service.updateFeedSettings(author, READING_ON);
+  service.updateFeedSettings(author, READING_ON, true);
   await settled();
 
   assert.equal(tasks.length, 1);
@@ -195,18 +195,18 @@ test("switching reading off and on again adds no second row, and brings the rows
   const { db, repo, service, settled } = world();
   const author = "cycle-author";
   follow(repo, "cycle-fan", author);
-  service.updateFeedSettings(author, READING_ON);
+  service.updateFeedSettings(author, READING_ON, true);
   bookEvent(repo, author, "cycle-1", daysAgo(5));
   bookEvent(repo, author, "cycle-2", daysAgo(4));
   await settled();
   assert.deepEqual(dashboardIds(service, "cycle-fan"), ["cycle-2", "cycle-1"]);
 
-  service.updateFeedSettings(author, READING_OFF);
+  service.updateFeedSettings(author, READING_OFF, true);
   bookEvent(repo, author, "cycle-3", daysAgo(3));
   assert.deepEqual(dashboardIds(service, "cycle-fan"), []);
   assert.deepEqual(inboxEventIds(db, "cycle-fan"), ["cycle-2", "cycle-1"]);
 
-  service.updateFeedSettings(author, READING_ON);
+  service.updateFeedSettings(author, READING_ON, true);
   await settled();
   assert.deepEqual(inboxEventIds(db, "cycle-fan"), ["cycle-3", "cycle-2", "cycle-1"]);
   assert.deepEqual(dashboardIds(service, "cycle-fan"), ["cycle-3", "cycle-2", "cycle-1"]);
@@ -222,7 +222,7 @@ test("only current followers get rows: not a reader who never followed, one who 
   follow(repo, "only-other-fan", "only-other");
   repo.deleteFollow("only-left", author);
 
-  service.updateFeedSettings(author, READING_ON);
+  service.updateFeedSettings(author, READING_ON, true);
   await settled();
 
   assert.deepEqual(inboxEventIds(db, "only-fan"), ["only-1"]);
@@ -235,8 +235,8 @@ test("a category switched off again before the backfill reaches the followers ge
   bookEvent(repo, author, "flip-1", daysAgo(2));
   follow(repo, "flip-fan", author);
 
-  service.updateFeedSettings(author, READING_ON);
-  service.updateFeedSettings(author, READING_OFF);
+  service.updateFeedSettings(author, READING_ON, true);
+  service.updateFeedSettings(author, READING_OFF, true);
   await settled();
 
   assert.equal(tasks.length, 1);
@@ -269,7 +269,7 @@ test("about 120 followers are backfilled in batches of 50, the first not inside 
   for (const victim of victims) follow(repo, victim, other);
   setImmediate(probe);
 
-  service.updateFeedSettings(author, READING_ON);
+  service.updateFeedSettings(author, READING_ON, true);
   const turnOfRequest = turns;
   await settled().finally(() => {
     running = false;
@@ -298,7 +298,7 @@ test("an author erased between two batches is left with no inbox row, the first 
   bookEvent(repo, author, "erase-1", daysAgo(1));
   for (let i = 0; i < 120; i++) follow(repo, `erase-fan-${String(i).padStart(3, "0")}`, author);
 
-  service.updateFeedSettings(author, READING_ON);
+  service.updateFeedSettings(author, READING_ON, true);
   await settled();
 
   assert.equal(authoredRows(db, author), 0);
@@ -320,7 +320,7 @@ test("a follower erased before their batch gets no row, and the other followers 
   for (let i = 0; i < 120; i++) follow(repo, `gone-fan-${String(i).padStart(3, "0")}`, author);
   erased = repo.listFollowerIds(author)[60]!;
 
-  service.updateFeedSettings(author, READING_ON);
+  service.updateFeedSettings(author, READING_ON, true);
   await settled();
 
   assert.deepEqual(inboxEventIds(db, erased), []);
@@ -336,7 +336,7 @@ test("a backfill that fails is logged as an error by the plugin, after the setti
   db.exec("CREATE TRIGGER backfill_refuses BEFORE INSERT ON feed_inbox WHEN NEW.viewer_id = 'log-fan' BEGIN SELECT RAISE(ABORT, 'inbox refuses'); END");
   t.after(() => db.exec("DROP TRIGGER IF EXISTS backfill_refuses"));
   const { app, logged } = build(t);
-  await app.register(communityPlugin, { ...baseDeps, ...topShelfDeps });
+  await app.register(communityPlugin, { ...baseDeps, ...topShelfDeps, isEmailVerified: () => true });
 
   const res = await app.inject({ method: "PUT", url: "/community/profile/feed-settings", headers: { authorization: `Bearer ${author}` }, payload: READING_ON });
 
@@ -356,7 +356,7 @@ test("the plugin runs a backfill after answering 204, and logs no failure when i
   bookEvent(repo, author, "plugin-1", daysAgo(2));
   follow(repo, "plugin-fan", author);
   const { app, logged } = build(t);
-  await app.register(communityPlugin, { ...baseDeps, ...topShelfDeps });
+  await app.register(communityPlugin, { ...baseDeps, ...topShelfDeps, isEmailVerified: () => true });
 
   const res = await app.inject({ method: "PUT", url: "/community/profile/feed-settings", headers: { authorization: `Bearer ${author}` }, payload: READING_ON });
 

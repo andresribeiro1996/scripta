@@ -4,6 +4,7 @@ import { saveFailureMessage } from "@scripta/shared";
 import { DEFAULT_FEED_SETTINGS, type OwnProfile } from "@scripta/shared/community";
 import { fetchOwnProfile, updateFeedSettings } from "../community/api";
 import { useLocale } from "../../i18n";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 
 const OWN_PROFILE_KEY = ["community", "own-profile"] as const;
 const FEED_SETTINGS_MUTATION_KEY = ["community", "feed-settings"] as const;
@@ -11,6 +12,7 @@ const FEED_SETTINGS_MUTATION_KEY = ["community", "feed-settings"] as const;
 export function useFeedSettingToggle(key: "readerGlyph" | "supporterMark", username: string, failureMessage: string) {
   const locale = useLocale();
   const client = useQueryClient();
+  const promptVerify = useVerifyEmailPrompt();
   const { data: profile } = useQuery({ queryKey: OWN_PROFILE_KEY, queryFn: fetchOwnProfile });
   const save = useMutation({
     mutationKey: FEED_SETTINGS_MUTATION_KEY,
@@ -42,6 +44,7 @@ export function useFeedSettingToggle(key: "readerGlyph" | "supporterMark", usern
       await save.mutateAsync({ ...client.getQueryData<OwnProfile>(OWN_PROFILE_KEY)!.feedSettings, [key]: !previous });
     } catch (reason) {
       setKey(previous);
+      if (promptVerify(reason)) return;
       setError(saveFailureMessage(reason, failureMessage, locale));
     } finally {
       void client.invalidateQueries({ queryKey: ["community", "profile", username] });

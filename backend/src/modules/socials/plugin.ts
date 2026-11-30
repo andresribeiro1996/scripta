@@ -131,7 +131,7 @@ async function registerOAuthProvider(app: FastifyInstance, config: OAuthProvider
   });
 }
 
-export async function socialsPlugin(app: FastifyInstance) {
+export async function socialsPlugin(app: FastifyInstance, opts: { isEmailVerified: (userId: string) => boolean }) {
   // --- composition: swap this block to change storage technology ---
   const db = openSocialsDb();
   const socialsRepository = createSqliteSocialsRepository(db);
@@ -144,7 +144,7 @@ export async function socialsPlugin(app: FastifyInstance) {
 
   await app.register(fastifyRateLimit, { max: 30, timeWindow: "1 minute" });
 
-  await app.register(buildSocialsRoutes(socialsService));
+  await app.register(buildSocialsRoutes(socialsService, opts.isEmailVerified));
 
   for (const config of OAUTH_PROVIDERS) {
     await registerOAuthProvider(app, config, socialsService);

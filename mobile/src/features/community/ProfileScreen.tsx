@@ -256,6 +256,7 @@ export function MuralPicker({
   actionLabel,
   error,
   onClose,
+  onDismiss,
   onPick,
 }: {
   visible: boolean;
@@ -265,6 +266,7 @@ export function MuralPicker({
   actionLabel: string;
   error?: string | null;
   onClose: () => void;
+  onDismiss?: () => void;
   onPick: (muralId: string) => void;
 }) {
   const t = useT();
@@ -297,7 +299,7 @@ export function MuralPicker({
     }
   }
   return (
-    <Dialog visible={visible} title={title} onClose={onClose}>
+    <Dialog visible={visible} title={title} onClose={onClose} onDismiss={onDismiss}>
       <View style={styles.dialogGap}>
         <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>
           {description}

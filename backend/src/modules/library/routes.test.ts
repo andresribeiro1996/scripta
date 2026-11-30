@@ -53,7 +53,7 @@ async function setup() {
   const service = createLibraryService(createSqliteLibraryRepository(db), () => "", env.LIBRARY_BODY_LIMIT_BYTES, undefined, undefined, () => undefined);
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildLibraryRoutes(service));
+  await app.register(buildLibraryRoutes(service, () => true));
   await app.ready();
   const merge = (payload: unknown, token: string | null = "u1") =>
     app.inject({ method: "POST", url: "/library/books/merge", headers: token ? { authorization: `Bearer ${token}` } : {}, payload: payload as object });
@@ -373,7 +373,7 @@ test("a change that would push the library past the limit answers 413 with the s
   const service = createLibraryService(createSqliteLibraryRepository(db), () => "", LIBRARY_PUT_HEADROOM_BYTES + 200);
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildLibraryRoutes(service));
+  await app.register(buildLibraryRoutes(service, () => true));
   const res = await app.inject({ method: "POST", url: "/library/books/add", headers: { authorization: "Bearer u1" }, payload: { book: { Title: "Dune", Attribution: "x".repeat(1000) } } });
   assert.equal(res.statusCode, 413);
   const body = res.json() as { code: string };
@@ -390,7 +390,7 @@ test("an unreadable stored document answers 500 and is left alone", async () => 
   db.prepare("UPDATE library_documents SET data = ? WHERE user_id = ?").run("{broken", "u1");
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildLibraryRoutes(service));
+  await app.register(buildLibraryRoutes(service, () => true));
   const res = await app.inject({ method: "PATCH", url: "/library/books", headers: { authorization: "Bearer u1" }, payload: { bookKey: bookKey(kobo), rating: 3 } });
   assert.equal(res.statusCode, 500);
   assert.equal(repo.getDocument("u1")!.data, "{broken");
@@ -435,7 +435,7 @@ test("a change that loses a race for the document answers 409", async () => {
   const service = createLibraryService({ ...repo, updateDocumentData: () => undefined }, () => "", env.LIBRARY_BODY_LIMIT_BYTES);
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildLibraryRoutes(service));
+  await app.register(buildLibraryRoutes(service, () => true));
   const res = await app.inject({ method: "PATCH", url: "/library/books", headers: { authorization: "Bearer u1" }, payload: { bookKey: bookKey(kobo), rating: 3 } });
   assert.equal(res.statusCode, 409);
   assert.ok((res.json() as { error: string }).error);

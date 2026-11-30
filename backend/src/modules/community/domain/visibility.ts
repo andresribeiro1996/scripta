@@ -22,6 +22,9 @@ export const showsSupporterMark = (s: Standing): boolean => s.published && s.set
 export const canNameAsParticipant = (s: Standing): boolean => s.published && s.settings.votes;
 export const canFollow = (s: Standing, followsViewer: boolean): boolean => s.published || followsViewer;
 
+export const turnsOnAny = (before: FeedSettings, after: FeedSettings): boolean =>
+  (Object.keys(after) as (keyof FeedSettings)[]).some((key) => !(before[key] ?? false) && (after[key] ?? false));
+
 export function readerListing(s: Standing): ReaderListing | undefined {
   const followed = s.followedByViewer && (s.published || s.settings.reading);
   if (!s.published && !followed) return undefined;

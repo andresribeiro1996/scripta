@@ -7,6 +7,7 @@ interface CachedStatements {
   db: DatabaseSync;
   find: ReturnType<DatabaseSync["prepare"]>;
   findIdByUsername: ReturnType<DatabaseSync["prepare"]>;
+  getVerified: ReturnType<DatabaseSync["prepare"]>;
   usernameTaken: ReturnType<DatabaseSync["prepare"]>;
   search: ReturnType<DatabaseSync["prepare"]>;
   getSeen: ReturnType<DatabaseSync["prepare"]>;
@@ -30,6 +31,7 @@ function statements(): CachedStatements {
       db,
       find: db.prepare("SELECT username, avatar_id FROM users WHERE id = ?"),
       findIdByUsername: db.prepare("SELECT id FROM users WHERE username = ?"),
+      getVerified: db.prepare("SELECT email_verified_at FROM users WHERE id = ?"),
       usernameTaken: db.prepare("SELECT 1 FROM users WHERE username = ? COLLATE NOCASE LIMIT 1"),
       search: db.prepare("SELECT id FROM users WHERE username LIKE ? ESCAPE '\\' ORDER BY username LIMIT ?"),
       getSeen: db.prepare("SELECT dashboard_seen_at FROM users WHERE id = ?"),
@@ -64,6 +66,10 @@ export function resolvePublicReaderProfiles(userIds: string[]): Map<string, Read
 
 export function userHasUsername(userId: string): boolean {
   return Boolean((statements().find.get(userId) as { username: string | null } | undefined)?.username);
+}
+
+export function isEmailVerified(userId: string): boolean {
+  return Boolean((statements().getVerified.get(userId) as { email_verified_at: string | null } | undefined)?.email_verified_at);
 }
 
 export function userExists(userId: string): boolean {

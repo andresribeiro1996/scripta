@@ -18,10 +18,11 @@ process.env.X_CLIENT_SECRET = "secret";
 process.env.X_CALLBACK_URL = "http://localhost/socials/x/callback";
 
 const { SocialNotConnectedError, SocialPostRejectedError, BlueskyAuthError, SocialsNotConfiguredError } = await import("./domain/errors.js");
+const { handleError } = await import("../../app.js");
 const { buildSocialsRoutes } = await import("./routes.js");
 const { createPendingConnection } = await import("./linkSessions.js");
 
-async function socialsApp(overrides: Partial<SocialsService> = {}) {
+async function socialsApp(overrides: Partial<SocialsService> = {}, isEmailVerified = () => true) {
   const service = {
     listStatuses: () => [],
     connectBluesky: async () => {},
@@ -30,8 +31,9 @@ async function socialsApp(overrides: Partial<SocialsService> = {}) {
     ...overrides
   } as unknown as SocialsService;
   const app = Fastify();
+  app.setErrorHandler(handleError);
   app.decorate("authenticateAccessToken", () => ({ id: "viewer", email: "v@example.test", username: "v", avatarId: null }));
-  await app.register(buildSocialsRoutes(service));
+  await app.register(buildSocialsRoutes(service, isEmailVerified));
   return app;
 }
 
@@ -81,6 +83,27 @@ test("domain errors are translated at the route", async () => {
   assert.deepEqual(rejected.json(), { error: "Threads rejeitou esta publicação (HTTP 500) — tente voltar a ligar Threads em Definições." });
   const english = await app.inject({ method: "POST", url: "/socials/threads/post", headers: auth, payload: { text: "hi" } });
   assert.deepEqual(english.json(), { error: "Threads rejected this post (HTTP 500) — try reconnecting Threads in Settings." });
+  await app.close();
+});
+
+test("an unverified account cannot start or confirm a connection but can still disconnect and post", async () => {
+  const saved: unknown[] = [];
+  const app = await socialsApp({ disconnect: () => {}, saveConnection: (connection: unknown) => { saved.push(connection); } } as Partial<SocialsService>, () => false);
+  const link = await app.inject({ method: "POST", url: "/socials/x/link-session", headers: auth });
+  assert.equal(link.statusCode, 403);
+  assert.equal(link.json().code, "email_unverified");
+  const pendingId = createPendingConnection("viewer", "x", { provider: "x", accessToken: "a", refreshToken: null, expiresAt: null, accountId: null, handle: null });
+  const confirm = await app.inject({ method: "POST", url: "/socials/x/confirm", headers: auth, payload: { pendingId } });
+  assert.equal(confirm.statusCode, 403);
+  assert.equal(confirm.json().code, "email_unverified");
+  assert.deepEqual(saved, []);
+  const bluesky = await app.inject({ method: "POST", url: "/socials/bluesky/connect", headers: auth, payload: { handle: "a", appPassword: "b" } });
+  assert.equal(bluesky.statusCode, 403);
+  assert.equal(bluesky.json().code, "email_unverified");
+  const disconnect = await app.inject({ method: "DELETE", url: "/socials/bluesky", headers: auth });
+  assert.notEqual(disconnect.statusCode, 403);
+  const post = await app.inject({ method: "POST", url: "/socials/x/post", headers: auth, payload: { text: "hi" } });
+  assert.notEqual(post.statusCode, 403);
   await app.close();
 });
 

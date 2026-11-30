@@ -85,8 +85,8 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
         const token = db.prepare("SELECT * FROM account_tokens WHERE token_hash = ? AND purpose = 'reset' AND expires_at > ?")
           .get(hash, new Date().toISOString()) as AccountToken | undefined;
         if (!token) return false;
-        const result = db.prepare("UPDATE users SET password_hash = ? WHERE id = ? AND email = ? AND password_hash IS NOT NULL")
-          .run(passwordHash, token.user_id, token.email);
+        const result = db.prepare("UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ? AND email = ? AND password_hash IS NOT NULL")
+          .run(passwordHash, new Date().toISOString(), token.user_id, token.email);
         if (!result.changes) return false;
         revokeSessions(token.user_id);
         return true;

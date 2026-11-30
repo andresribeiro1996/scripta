@@ -8,6 +8,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "../core/auth";
+import { VerifyEmailProvider } from "../features/auth/VerifyEmailDialog";
 import { isExpoGo } from "../core/expoGo";
 import { createAccountLibrarySaver, LibrarySaverContext } from "../features/library/hooks/useLibrary";
 import { submitPlayPurchase, SUPPORTER_STATUS_KEY } from "../features/supporters/api";
@@ -61,7 +62,9 @@ function AccountRoutes() {
     <QueryClientProvider key={userId ?? "public"} client={queryClient}>
       <LibrarySaverContext.Provider value={saver}>
         <ThemedStatusBar />
-        <RootStack />
+        <VerifyEmailProvider>
+          <RootStack />
+        </VerifyEmailProvider>
       </LibrarySaverContext.Provider>
     </QueryClientProvider>
   );

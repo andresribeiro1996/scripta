@@ -4,6 +4,7 @@
 
 import { createHash, randomUUID } from "node:crypto";
 import { applyLibraryChange, bookKey, bookMatchKeys, buildManualBook, calculateShelfTheme, eligiblePassages, isCertainMatch, isFinishedBook, isGroup, localDay, mergeDuplicateBooks, normalizeIsbn, normalizeReaderCardStyle, publicReaderCardOf, readerIdentity, rekeyReaderCardStyle, seedCoverLookup, setReadStatus, type CoverLookupParams, type IdentityKey, type LibraryChange, type LibraryChangeAnswer, type LibraryData, type ReaderCardStyle, type ReaderCardStylePatch, type WorkGenres } from "@scripta/shared";
+import { EmailUnverifiedError } from "../../emailUnverified.js";
 import type { BookRecommendationInput } from "@scripta/shared/community";
 import { BOOK_EVENTS_PER_SAVE, DISPLAY_TEXT_MAX_LENGTH, LIBRARY_MATCH_BOOK_CAP, LIBRARY_PUT_HEADROOM_BYTES, LIBRARY_ROWS_VERSION, MATCH_KEY_MAX_LENGTH } from "./domain/constants.js";
 import { InvalidReaderCardChoiceError, LibraryChangeNotFoundError, LibraryConflictError, LibraryTooLargeError, NoLibraryDocumentError } from "./domain/errors.js";
@@ -292,7 +293,7 @@ export interface LibraryService {
    *  a retried request) never invalidates a link someone already has.
    *  Throws NoLibraryDocumentError if this user has no library document
    *  yet — there's nothing to share. */
-  share(userId: string): LibraryDocument;
+  share(userId: string, emailVerified: boolean): LibraryDocument;
   unshare(userId: string): void;
   /** Backs the public GET /library/shared/:token route. Returns null for
    *  an unknown OR no-longer-shared token — routes.ts turns that into a
@@ -547,10 +548,11 @@ export function createLibraryService(repo: LibraryRepository, publicUrlFor: (tok
       return { updatedAt, baseUpdatedAt: row?.updated_at ?? null };
     },
 
-    share(userId) {
+    share(userId, emailVerified) {
       const existing = repo.getDocument(userId);
       if (!existing) throw new NoLibraryDocumentError();
       if (existing.share_token) return toLibraryDocument(existing, publicUrlFor, catalogOf(userId));
+      if (!emailVerified) throw new EmailUnverifiedError();
 
       const row = repo.setShareToken(userId, randomUUID());
       // Can only be undefined if the row vanished between the getDocument

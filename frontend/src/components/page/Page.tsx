@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { VerifyEmailBadge } from "../../auth/VerifyEmailDialog";
 import { useT } from "../../i18n";
 import { activeTabTo, type AreaTab } from "../../lib/areas";
 import { ChevronLeftIcon } from "../Toolbar";
@@ -47,6 +48,7 @@ export function Page({ title, subtitle, back, actions, tabs, sideTabs, reserveSu
       <div className="mx-auto" style={{ maxWidth: maxWidth ?? PAGE_WIDTHS[width] }}>
         {title != null || back ? (
           <header className="pt-8 lg:pt-10">
+            <div className="mb-3 flex justify-end empty:hidden lg:hidden"><VerifyEmailBadge /></div>
             {back ? (
               <Link to={back.to} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-(--color-text-dim) hover:text-(--color-text)">
                 <ChevronLeftIcon />{back.label}

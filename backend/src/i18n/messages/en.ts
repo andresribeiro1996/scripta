@@ -5,6 +5,7 @@ export const en = {
   "common.requestFailed": "Request failed.",
   "common.internalError": "Internal server error",
   "auth.invalidCredentials": "Invalid email or password.",
+  "auth.emailUnverified": "Verify your email before sharing.",
   "auth.emailInUse": "An account with email \"{email}\" already exists.",
   "auth.usernameInUse": "Username \"{username}\" is already taken.",
   "auth.invalidRefreshToken": "Refresh token is invalid, expired, or already used.",

@@ -23,7 +23,9 @@ Object.assign(process.env, {
   R2_IMAGES_BUCKET: ""
 });
 
-const { buildApp } = await import("./app.js");
+const { buildApp, handleError } = await import("./app.js");
+const { EmailUnverifiedError } = await import("./emailUnverified.js");
+const { default: Fastify } = await import("fastify");
 const { WorkResolutionError } = await import("./modules/library/index.js");
 const { env } = await import("./config/env.js");
 
@@ -56,4 +58,16 @@ test("the app answers a catalog outage in the request's language", async (t) => 
   assert.equal(down.json().error, "O catálogo de livros não está disponível. Tente novamente dentro de momentos.");
   const english = await app.inject({ url: "/catalog-down" });
   assert.equal(english.json().error, "The book catalog is unavailable. Try again in a moment.");
+});
+
+test("handleError answers an unverified account with 403 in the request's language", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  app.setErrorHandler(handleError);
+  app.get("/share", async () => {
+    throw new EmailUnverifiedError();
+  });
+  const res = await app.inject({ url: "/share", headers: { "accept-language": "pt-PT" } });
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.json(), { error: "Verifique o seu email antes de partilhar.", code: "email_unverified" });
 });

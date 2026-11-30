@@ -6,6 +6,7 @@ import { SocialIcon } from "./icons/SocialIcons";
 import { BUTTON_DANGER_OUTLINE, BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "./page/buttonClasses";
 import { ShareLinkRow } from "./ShareLinkRow";
 import { Sheet } from "./Sheet";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useT } from "../i18n";
 
 type Platform = Extract<SocialProvider, "x" | "threads">;
@@ -51,6 +52,7 @@ export function ShareModal({
   onClose: () => void;
 }) {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { data: socials } = useSocials();
   const confirm = useConfirm();
 
@@ -85,6 +87,7 @@ export function ShareModal({
       const result = await onShare();
       setCurrent(result);
     } catch (err) {
+      if (promptVerify(err)) return;
       setShareError(err instanceof Error ? err.message : t("addBook.shareCreateFailed"));
     } finally {
       setSharing(false);
