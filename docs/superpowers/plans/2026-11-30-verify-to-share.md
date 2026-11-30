@@ -315,6 +315,8 @@ Entry points: each `catch` first does `if (promptVerify(err)) return;`, keeping 
 - Modify: `mobile/src/features/community/FeedSettingsDialog.tsx`
 - Modify: `mobile/src/features/readerCard/ReaderGlyphSetting.tsx`
 - Modify: `mobile/src/features/socials/SocialsSection.tsx`
+- Create: `mobile/src/features/auth/useAccountSecurity.ts`
+- Modify: `mobile/src/app/account-security.tsx`
 
 **Interfaces:**
 - Consumes: as in Task 7.
@@ -357,6 +359,15 @@ When the refusal comes from inside a sheet or dialog, close that parent before p
 - Modify: `frontend/src/layouts/DashboardLayout.tsx`
 - Modify: `frontend/src/components/page/Page.tsx`
 - Create: `frontend/scripts/test-verify-email-badge.mts`
+- Create: `frontend/src/auth/useAccountSecurity.ts`
+- Modify: `frontend/src/auth/AccountSecuritySection.tsx`
+- Modify: `frontend/src/auth/DeleteAccountSection.tsx`
+- Modify: `frontend/src/components/OwnShelfView.tsx`
+- Modify: `frontend/src/components/ShareModal.tsx`
+- Modify: `frontend/src/components/SocialsSection.tsx`
+- Modify: `frontend/src/components/readerCard/ReaderGlyphSetting.tsx`
+- Modify: `frontend/src/i18n/messages/en/shell.ts`
+- Modify: `frontend/src/i18n/messages/pt-PT/shell.ts`
 
 **Interfaces:**
 - Consumes: `VerifyEmailProvider` from Task 7, and `AccountSecurity` from `@scripta/shared`.
