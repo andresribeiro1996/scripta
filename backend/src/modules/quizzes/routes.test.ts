@@ -27,6 +27,10 @@ const { buildPublicQuizRoutes, buildQuizRoutes } = await import("./routes.js");
 const { openLibraryDb } = await import("../library/adapters/sqlite/connection.js");
 const { applyBooksMigrations, openBooksDb } = await import("../books/adapters/sqlite/connection.js");
 const { resolveWorks } = await import("../books/index.js");
+const { createSqliteBooksRepository } = await import("../books/adapters/sqlite/sqliteBooksRepository.js");
+const { resolveWorksWith } = await import("../books/works.js");
+const { createUserDailyQuota } = await import("../books/userQuota.js");
+const { resolveTitleWorks } = await import("../library/index.js");
 
 type Service = ReturnType<typeof createQuizzesService>;
 type QuizInput = Parameters<Service["createQuiz"]>[2];
@@ -642,4 +646,22 @@ test("quiz coverUrl data: URL is stored as null", async () => {
   const stored = (res.json() as { data: { books: Array<{ coverUrl: string | null }> } }).data.books.map((b) => b.coverUrl);
   assert.deepEqual(stored, [null, null, "https://covers.test/Cover%20Https%20Three.jpg"]);
   await app.close();
+});
+
+test("quiz create counts title resolution against the owner's quota", () => {
+  const booksDb = new DatabaseSync(":memory:");
+  applyBooksMigrations(booksDb);
+  const repo = { ...createSqliteBooksRepository(booksDb), takeCatalogRow: createUserDailyQuota(booksDb, "catalog-rows", 2).take };
+  const works = { ...quizWorks, resolveTitleWorks: (books: Array<{ title: string; author: string }>, ownerId: string) => resolveTitleWorks(books, ownerId, (lookups, owner) => resolveWorksWith(repo, lookups, owner)) };
+  const quizDb = new DatabaseSync(":memory:");
+  applyQuizzesMigrations(quizDb);
+  const service = createQuizzesService(createSqliteQuizzesRepository(quizDb), works);
+  const rows = () => (booksDb.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n;
+  const titles = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => worksBook(`${prefix} ${i}`));
+  const over = service.createQuiz("u1", "Over", quizInput({ books: titles("Over", 3) }));
+  assert.equal(over.ok, false);
+  assert.equal(rows(), 2);
+  const under = created(service.createQuiz("u2", "Under", quizInput({ books: titles("Under", 2) })));
+  assert.equal(under.id.length > 0, true);
+  assert.equal(rows(), 4);
 });
