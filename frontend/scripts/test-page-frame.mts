@@ -315,7 +315,7 @@ test("Admin import and editor groups are PANEL surfaces, not bordered grey boxes
 
 test("the Admin tabs use a tighter gap below sm and short labels", () => {
   assert.match(readFileSync(new URL("../src/components/page/surfaceClasses.ts", import.meta.url), "utf8"), /TAB_NAV = "flex gap-5 sm:gap-7 /);
-  assert.deepEqual(area("admin").tabs.map((t) => t.label), ["Daily", "Genres", "Synopses", "Translations", "Bugs"]);
+  assert.deepEqual(area("admin").tabs.map((t) => t.label), ["Daily", "Genres", "Synopses", "Translations", "Inbox"]);
 });
 
 test("Series and Collections use the Library's toolbar: SearchField and a More actions menu holding Select", () => {
