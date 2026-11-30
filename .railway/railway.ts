@@ -61,6 +61,7 @@ export default defineRailway(() => {
       R2_SECRET_ACCESS_KEY: preserve(),
       RESEND_API_KEY: preserve(),
       SOCIALS_DB_PATH: preserve(),
+      SOCIALS_ENCRYPTION_KEY: preserve(),
       SOCIALS_SUCCESS_REDIRECT_URL: preserve(),
       STRIPE_SECRET_KEY: preserve(),
       STRIPE_WEBHOOK_SECRET: preserve(),
