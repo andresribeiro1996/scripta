@@ -371,7 +371,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
   return {
     resolveCover(lookup, front = false, ownerId) {
       const book = findOrCreateBook(deps.repo, lookup, now().toISOString(), ownerId);
-      if (!book) return NO_COVER;
+      if (!book) return lookupIdentity(lookup) ? { ...NO_COVER, upgrading: true } : NO_COVER;
       const due = lookupDue(book);
       if (due) schedule(book.id, front ? "front" : "normal");
       if (book.cover_image_id) return coverOf(book.cover_image_id, book.cover_upgrade_wanted_at !== null);
@@ -484,7 +484,10 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
           if (error.partial && error.partial.metadata.genres.length > 0) return unsavedDetails(book, error.partial);
           throw error;
         }
-        if (error instanceof SourceUnavailableError && book.summary) return detailsOf(book);
+        if (error instanceof SourceUnavailableError && book.summary) {
+          const stored = detailsOf(book);
+          if (stored.genres.length > 0) return stored;
+        }
         throw error;
       }
       const latest = deps.repo.getBook(book.id) ?? book;

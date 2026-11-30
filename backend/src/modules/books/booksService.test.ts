@@ -687,12 +687,16 @@ test("a facts-only answer still stores the work key it carries", async () => {
   assert.deepEqual([row.details_status, row.pages, row.ol_work_key, row.source_url], ["missing", 300, "OL6W", null]);
 });
 
-test("a stored synopsis is returned when every source is unavailable, other rows still throw", async () => {
+test("a stored synopsis with genres is returned when every source is unavailable, other rows still throw", async () => {
   const h = harness({ catalog: recordingCatalog({ fetchDetails: async () => { throw new SourceUnavailableError("openlibrary", "HTTP 503"); } }).catalog });
   h.service.resolveCover(dune);
   await assert.rejects(h.service.getDetails(dune), SourceUnavailableError);
   h.repo.mergeDetails(h.bookId("isbn:9780441013593"), { summary: "Sinopse da editora.", pages: null, year: null, publisher: null, translator: null }, "publisher");
-  assert.equal((await h.service.getDetails(dune))?.summary, "Sinopse da editora.");
+  await assert.rejects(h.service.getDetails(dune), SourceUnavailableError);
+  h.db.prepare("UPDATE books SET genres = ? WHERE id = ?").run(JSON.stringify(["Science Fiction"]), h.bookId("isbn:9780441013593"));
+  const stored = await h.service.getDetails(dune);
+  assert.equal(stored?.summary, "Sinopse da editora.");
+  assert.deepEqual(stored?.genres, ["Science Fiction"]);
   assert.equal(h.repo.findBookByKey("isbn:9780441013593")!.details_status, null);
 });
 
@@ -3993,6 +3997,27 @@ test("an owned lookup with an oversized title creates no row, an unowned one doe
   const unowned = findOrCreateBook(repo, long, NOW_ISO);
   assert.ok(unowned);
   assert.equal(findOrCreateBook(repo, long, NOW_ISO, "u1")?.id, unowned.id);
+});
+
+test("an owned fill with an oversized title leaves a blank row unchanged, a normal-length one fills it", () => {
+  const { repo } = harness();
+  const long = { isbn: null, title: "T".repeat(501), author: "Someone" };
+  const normal = { isbn: null, title: "Normal", author: "Someone" };
+  const blankLong = repo.createBook({ title: "", author: "", isbn: null }, [lookupIdentity(long)!.key], NOW_ISO);
+  assert.equal(findOrCreateBook(repo, long, NOW_ISO, "u1")?.id, blankLong.id);
+  assert.equal(repo.getBook(blankLong.id)!.title, "");
+  const blankNormal = repo.createBook({ title: "", author: "", isbn: null }, [lookupIdentity(normal)!.key], NOW_ISO);
+  assert.equal(findOrCreateBook(repo, normal, NOW_ISO, "u1")?.title, "Normal");
+  assert.equal(repo.getBook(blankNormal.id)!.title, "Normal");
+});
+
+test("a quota-refused cover resolve is marked upgrading, an invalid lookup is not", () => {
+  const { db, repo } = harness();
+  const limited = limitedRepo(db, repo, 1);
+  assert.ok(findOrCreateBook(limited, titled(1), NOW_ISO, "u1"));
+  const service = harness({ repo: limited }).service;
+  assert.deepEqual(service.resolveCover(titled(2), false, "u1"), { url: null, fullUrl: null, pending: false, upgrading: true });
+  assert.deepEqual(service.resolveCover({ isbn: null, title: "", author: "" }, false, "u1"), { url: null, fullUrl: null, pending: false, upgrading: false });
 });
 
 test("details for a lookup the catalog refuses to store answer with the daily limit, and an unusable lookup answers null", async () => {

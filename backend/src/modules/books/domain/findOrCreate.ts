@@ -38,7 +38,9 @@ export function findOrCreateBook(repo: BooksRepository, lookup: BookLookup, crea
   const identity = lookupIdentity(lookup);
   if (!identity) return null;
   const existing = findExisting(repo, identity, ownerId);
-  if (!existing && ownerId !== undefined && ((lookup.title?.length ?? 0) > MAX_LOOKUP_TEXT || (lookup.author?.length ?? 0) > MAX_LOOKUP_TEXT)) return null;
+  const oversized = ownerId !== undefined && ((lookup.title?.length ?? 0) > MAX_LOOKUP_TEXT || (lookup.author?.length ?? 0) > MAX_LOOKUP_TEXT);
+  if (!existing && oversized) return null;
   if (!existing) return ownerId !== undefined && !repo.takeCatalogRow(ownerId) ? null : repo.createBook({ title: identity.title, author: identity.author, isbn: identity.isbn }, keysOf(repo, identity), createdAt);
+  if (oversized) return existing;
   return fillMissingIdentity(repo, existing, identity.title, identity.author) ? (repo.getBook(existing.id) ?? existing) : existing;
 }
