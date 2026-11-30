@@ -5,7 +5,9 @@ import { GoogleSignInCancelledError, startGoogleSignIn } from "../features/auth/
 import { apiClient, logout, refreshAccessToken, setSessionExpiredHandler } from "./api";
 import { recoverDevSession } from "./devSession";
 import { getAccessToken, secureTokenStore, setAccessToken } from "./tokenStore";
-import devAccount from "../../../scripts/fixtures/account.json";
+const devAccount: { email: string; password: string } | null = __DEV__
+  ? require("../../../scripts/fixtures/account.json")
+  : null;
 
 interface AuthUser {
   id: string;
@@ -78,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let refreshed = await refreshAccessToken();
       if (!refreshed) refreshed = await recoverDevSession(secureTokenStore,
         { isDev: __DEV__, enabled: process.env.EXPO_PUBLIC_DEV_AUTO_LOGIN === "true" },
-        () => signIn(devAccount.email, devAccount.password));
+        () => signIn(devAccount!.email, devAccount!.password));
       if (refreshed) {
         // /auth/refresh returns tokens only — the user has to come from
         // a separate /auth/me call (found during Task 2's own on-device

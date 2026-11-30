@@ -27,6 +27,7 @@
     },
     "android": {
       "package": "com.atmyshelf.app",
+      "allowBackup": false,
       "intentFilters": [
         {
           "action": "VIEW",
