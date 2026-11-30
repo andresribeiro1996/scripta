@@ -6,6 +6,7 @@ import { useFocusEffect } from "expo-router";
 import { Button, ConfirmDialog, Input, Sheet, ToggleSwitch } from "../../ui";
 import { minimumTouchTarget, spacing, typography, useTheme } from "../../ui/theme";
 import { useT } from "../../i18n";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { startSocialConnect, type SocialProvider, type SocialStatus } from "./api";
 import { PROVIDER_MARKS } from "./providerMark";
 import { useSocials } from "./useSocials";
@@ -14,6 +15,7 @@ const LABELS: Record<SocialProvider, string> = { x: "X", instagram: "Instagram",
 
 export function SocialsSection() {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { colors } = useTheme();
   const { data = [], isPending, refetch, connectBluesky, disconnect } = useSocials();
   const sorted = useMemo(() => [...data].sort((a, b) => Number(b.connected) - Number(a.connected)), [data]);
@@ -36,6 +38,7 @@ export function SocialsSection() {
     try {
       await startSocialConnect(provider);
     } catch (reason) {
+      if (promptVerify(reason)) return;
       setError(reason instanceof Error ? reason.message : t("sharing.startConnectionFailed"));
     } finally {
       setBusy(null);
@@ -56,6 +59,10 @@ export function SocialsSection() {
       setBlueskyOpen(false);
       setAppPassword("");
     } catch (reason) {
+      if (promptVerify(reason)) {
+        setBlueskyOpen(false);
+        return;
+      }
       setError(reason instanceof Error ? reason.message : t("sharing.blueskyConnectFailed"));
     } finally {
       setBusy(null);

@@ -27,6 +27,7 @@ import { ShelfPreview } from "./ShelfPreview";
 import { fetchCardShare, fetchOwnProfile, publishProfile, setShelfMural, shareCard, unpublishProfile, unshareCard } from "./api";
 import { MuralPicker } from "./ProfileScreen";
 import { useLocale, useT, type MessageKey } from "../../i18n";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 
 const MY_SHELF_TABS = [
   { value: "shelf", labelKey: "community.tabShelf" },
@@ -49,6 +50,7 @@ const SHARE_SHEET_CHROME_WIDTH = 72;
 export function MyShelfScreen() {
   const locale = useLocale();
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { colors, id: theme } = useTheme();
   const { user } = useAuth();
   const { width, height } = useWindowDimensions();
@@ -109,8 +111,11 @@ export function MyShelfScreen() {
       await action();
       for (const queryKey of afterShelfPublish(user?.username ?? null)) await queryClient.invalidateQueries({ queryKey });
       return true;
-    } catch {
-      setError(t("community.somethingWentWrongRetry"));
+    } catch (reason) {
+      if (promptVerify(reason)) {
+        setConfirmingPublish(false);
+        setSwitchingMural(false);
+      } else setError(t("community.somethingWentWrongRetry"));
       for (const queryKey of AFTER_SHELF_PUBLISH_FAILED) await queryClient.invalidateQueries({ queryKey });
       return false;
     } finally {

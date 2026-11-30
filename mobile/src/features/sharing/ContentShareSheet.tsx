@@ -9,6 +9,7 @@ import { requestPermissionsAsync, saveToLibraryAsync } from "expo-media-library/
 import QRCode from "react-native-qrcode-svg";
 import { Button, Icon, IconButton, type IconName, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { useT } from "../../i18n";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { snapshotSize } from "./shareImage";
 
 type Props = {
@@ -32,6 +33,7 @@ type Props = {
 
 export function ContentShareSheet({ visible, onClose, title, description, url, children, previewControls, linkActions, imageReady = true, onEnableLink, enableLinkLabel, onDisableLink, linkError, onRetryLink, onExportVideo, textMessage }: Props) {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -58,7 +60,10 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
     setError(null);
     setNotice(null);
     try { await action(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : t("sharing.sharingFailed")); }
+    catch (reason) {
+      if (promptVerify(reason)) { onClose(); return; }
+      setError(reason instanceof Error ? reason.message : t("sharing.sharingFailed"));
+    }
     finally { setBusy(false); }
   }
 

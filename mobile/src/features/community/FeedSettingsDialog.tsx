@@ -5,6 +5,7 @@ import { DEFAULT_FEED_SETTINGS, type FeedCategory, type FeedSettings } from "@sc
 import { Button, Dialog, Toast, ToggleSwitch, minimumTouchTarget, spacing, typography, useTheme } from "../../ui";
 import { updateFeedSettings } from "./api";
 import { useT, type MessageKey } from "../../i18n";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 
 const FEED_SETTING_ROWS: Array<{ key: FeedCategory; labelKey: MessageKey; captionKey: MessageKey }> = [
   { key: "publications", labelKey: "community.feedPublications", captionKey: "community.feedPublicationsCaption" },
@@ -28,6 +29,7 @@ function SettingRow({ label, caption, value, onValueChange }: { label: string; c
 
 export function FeedSettingsDialog({ visible, settings, onClose }: { visible: boolean; settings: FeedSettings; onClose: () => void }) {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { colors } = useTheme();
   const [local, setLocal] = useState<FeedSettings>(DEFAULT_FEED_SETTINGS);
   const [busy, setBusy] = useState(false);
@@ -47,6 +49,10 @@ export function FeedSettingsDialog({ visible, settings, onClose }: { visible: bo
       await updateFeedSettings(local);
       onClose();
     } catch (reason) {
+      if (promptVerify(reason)) {
+        onClose();
+        return;
+      }
       setError(reason instanceof Error ? reason.message : t("community.feedSettingsSaveFailed"));
     } finally {
       setBusy(false);

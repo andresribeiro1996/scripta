@@ -8,12 +8,14 @@ import { Text } from "../../ui/Text";
 import { fetchOwnProfile, updateFeedSettings } from "../community/api";
 import { ReaderGlyph } from "../community/ReaderGlyph";
 import { useLocale, useT } from "../../i18n";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 
 const OWN_PROFILE_KEY = ["community", "own-profile"] as const;
 
 export function ReaderGlyphSetting({ username, books, groups }: { username: string; books: Array<Record<string, unknown>>; groups: Group[] }) {
   const locale = useLocale();
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { colors } = useTheme();
   const client = useQueryClient();
   const { data: profile } = useQuery({ queryKey: OWN_PROFILE_KEY, queryFn: fetchOwnProfile });
@@ -33,6 +35,7 @@ export function ReaderGlyphSetting({ username, books, groups }: { username: stri
       void client.invalidateQueries({ queryKey: ["community", "profile", username] });
     } catch (reason) {
       client.setQueryData<OwnProfile>(OWN_PROFILE_KEY, profile);
+      if (promptVerify(reason)) return;
       setError(saveFailureMessage(reason, t("readerCard.glyphSaveFailed"), locale));
     } finally {
       setBusy(false);
