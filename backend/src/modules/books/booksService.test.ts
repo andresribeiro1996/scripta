@@ -3739,3 +3739,30 @@ test("enqueueCovers, cover lookups and details for a user count against that use
   service.enqueueCovers([titled(6)]);
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 3);
 });
+
+test("an over-quota user's title match returns the row without adding a key; another user still adopts", () => {
+  const { db, repo } = harness();
+  const limited = limitedRepo(db, repo, 1);
+  const row = findOrCreateBook(repo, { isbn: null, title: "Quiet Title", author: "Someone" }, NOW_ISO)!;
+  assert.equal(limited.takeCatalogRow("u1"), true);
+  const keys = () => (db.prepare("SELECT COUNT(*) AS n FROM book_keys").get() as { n: number }).n;
+  const before = keys();
+  assert.equal(findOrCreateBook(limited, { isbn: "9780441013593", title: "Quiet Title", author: "Someone" }, NOW_ISO, "u1")?.id, row.id);
+  assert.equal(keys(), before);
+  assert.equal(findOrCreateBook(limited, { isbn: "9780441013593", title: "Quiet Title", author: "Someone" }, NOW_ISO, "u2")?.id, row.id);
+  assert.equal(keys(), before + 1);
+});
+
+test("an over-quota user's Portuguese ISBN search does not ask the BNP or create a row", async () => {
+  const db = new DatabaseSync(":memory:");
+  applyBooksMigrations(db);
+  const base = createSqliteBooksRepository(db);
+  const repo = limitedRepo(db, base, 1);
+  assert.equal(repo.takeCatalogRow("u1"), true);
+  const { calls, catalog } = recordingCatalog();
+  const { h, asked } = withBnp(async (r) => saveBnpBook(r), { repo, catalog });
+  await h.service.searchExternal(allende, "u1");
+  assert.deepEqual(asked, []);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 0);
+  assert.deepEqual(calls, [`search-isbn:${allende}`]);
+});

@@ -269,10 +269,11 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
     return resultsOf(catalogHits(deps.repo, tokens, byWork));
   }
 
-  async function nationalBibliographyBook(query: string, isbn: string): Promise<BookRow | null> {
+  async function nationalBibliographyBook(query: string, isbn: string, ownerId?: string): Promise<BookRow | null> {
     if (!deps.bnpLookup || !isPortugalIsbn(isbn) || !isValidIsbn(query)) return null;
     const held = deps.repo.findBookByKey(`isbn:${isbn}`);
     if (held?.created_by === "bnp") return held;
+    if (!held && ownerId !== undefined && !deps.repo.takeCatalogRow(ownerId)) return null;
     try {
       return await deps.bnpLookup(isbn);
     } catch (error) {
@@ -549,7 +550,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       if (!trimmed) return [];
       if (looksLikeIsbnQuery(trimmed)) {
         const isbn = canonicalIsbn(trimmed);
-        const national = await nationalBibliographyBook(trimmed, isbn);
+        const national = await nationalBibliographyBook(trimmed, isbn, ownerId);
         return national ? withWorkIds([national]) : saveHits(await deps.catalog.search({ isbn }), ownerId);
       }
       if (searchTokens(trimmed).length === 0) return [];

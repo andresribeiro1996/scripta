@@ -8,7 +8,7 @@ export function keysOf(repo: BooksRepository, identity: BookIdentity): string[] 
   return identity.author && titleKey && titleKey !== identity.key && !repo.findBookByKey(titleKey) ? [...own, titleKey] : own;
 }
 
-export function findExisting(repo: BooksRepository, identity: BookIdentity): BookRow | undefined {
+export function findExisting(repo: BooksRepository, identity: BookIdentity, ownerId?: string): BookRow | undefined {
   const direct = repo.findBookByKey(identity.key);
   if (direct) return direct;
   for (const alias of identity.aliasKeys) {
@@ -20,7 +20,7 @@ export function findExisting(repo: BooksRepository, identity: BookIdentity): Boo
   }
   const byTitle = findByIdentity(repo, identity);
   if (!byTitle || byTitle.isbn) return undefined;
-  repo.addKey(identity.key, byTitle.id);
+  if (ownerId === undefined || repo.takeCatalogRow(ownerId)) repo.addKey(identity.key, byTitle.id);
   return byTitle;
 }
 
@@ -36,7 +36,7 @@ export function fillMissingIdentity(repo: Pick<BooksRepository, "findBookByKey" 
 export function findOrCreateBook(repo: BooksRepository, lookup: BookLookup, createdAt: string, ownerId?: string): BookRow | null {
   const identity = lookupIdentity(lookup);
   if (!identity) return null;
-  const existing = findExisting(repo, identity);
+  const existing = findExisting(repo, identity, ownerId);
   if (!existing) return ownerId !== undefined && !repo.takeCatalogRow(ownerId) ? null : repo.createBook({ title: identity.title, author: identity.author, isbn: identity.isbn }, keysOf(repo, identity), createdAt);
   return fillMissingIdentity(repo, existing, identity.title, identity.author) ? (repo.getBook(existing.id) ?? existing) : existing;
 }

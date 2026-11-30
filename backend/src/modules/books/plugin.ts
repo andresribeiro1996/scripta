@@ -77,6 +77,12 @@ export function enqueueBookCovers(lookups: BookLookup[], ownerId?: string) {
   activeService.enqueueCovers(lookups, ownerId);
 }
 
+let erasingBooks: ReturnType<typeof createSqliteBooksRepository> | undefined;
+
+export function deleteBooksUserData(userId: string) {
+  (erasingBooks ??= createSqliteBooksRepository(openBooksDb())).deleteUserData(userId);
+}
+
 export interface BooksPluginOptions {
   alert?: (subject: string, text: string) => Promise<void>;
   heldWorks?: () => HeldWork[];

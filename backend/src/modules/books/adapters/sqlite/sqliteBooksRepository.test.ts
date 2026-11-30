@@ -3466,3 +3466,12 @@ test("winner and rated-work statements keep their planned shape", () => {
   assert.equal(planOf(db, AWARD_WINNERS_SQL), "SCAN a USING INDEX idx_work_awards_recent | SEARCH w USING INDEX sqlite_autoindex_works_1 (id=?) LEFT-JOIN | USE TEMP B-TREE FOR LAST TERM OF ORDER BY");
   assert.equal(planOf(db, RATED_WORKS_SQL, 50), "CO-ROUTINE (subquery-1) | CO-ROUTINE (subquery-3) | SCAN b | SEARCH w USING INDEX sqlite_autoindex_works_1 (id=?) | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-3) | SCAN (subquery-1) | USE TEMP B-TREE FOR ORDER BY");
 });
+
+test("deleteUserData removes that user's quota rows only", () => {
+  const { db, repo } = freshRepo();
+  repo.takeCatalogRow("leaver");
+  repo.takeCatalogRow("stayer");
+  repo.deleteUserData("leaver");
+  const owners = (db.prepare("SELECT user_id FROM user_daily_quota").all() as Array<{ user_id: string }>).map((row) => row.user_id);
+  assert.deepEqual(owners, ["stayer"]);
+});

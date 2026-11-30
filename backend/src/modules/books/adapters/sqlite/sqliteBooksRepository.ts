@@ -327,6 +327,7 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
     INSERT INTO typesafe_usage (day, source, requests) VALUES (?, ?, 1)
     ON CONFLICT (day, source) DO UPDATE SET requests = requests + 1 WHERE requests < ?
   `);
+  const deleteQuotaStmt = db.prepare(`DELETE FROM user_daily_quota WHERE user_id = ?`);
   const catalogRowQuota = createUserDailyQuota(db, "catalog-rows", CATALOG_ROWS_PER_DAY);
   const typesafeUsageStmt = db.prepare(`SELECT requests FROM typesafe_usage WHERE day = ? AND source = ?`);
   const synopsisJudgmentsStmt = db.prepare(`SELECT text_hash, model, usable, kind, asked_at FROM synopsis_judgments WHERE text_hash IN (SELECT value FROM json_each(?))`);
@@ -1088,6 +1089,9 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
         if (!covers.has(row.work_id)) covers.set(row.work_id, row.cover_image_id);
       }
       return covers;
+    },
+    deleteUserData(userId) {
+      deleteQuotaStmt.run(userId);
     },
     takeCatalogRow(userId) {
       return catalogRowQuota.take(userId);
