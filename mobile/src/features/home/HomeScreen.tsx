@@ -14,6 +14,7 @@ import { RecapHomeCard } from "../topShelf/RecapHomeCard";
 import { AwardHomeCard, RECENT_AWARDS_QUERY_KEY } from "../awards/AwardHomeCard";
 import { ENGAGEMENT_QUERY_KEY, SAVED_STATE_QUERY_KEY, useHomeActions } from "./useHomeActions";
 import { HomeNewGames, NEW_GAMES_QUERY_KEY } from "./HomeNewGames";
+import { TOP_SHELF_ALL_KEY, TOP_SHELF_MONTH_KEY, TopShelfHomeTeaser } from "../topShelf/TopShelfHomeTeaser";
 import { HomeReadingRow } from "./HomeReadingRow";
 import { HomeSectionHeader } from "./HomeSectionHeader";
 import { useLocale, useT } from "../../i18n";
@@ -42,11 +43,13 @@ export function HomeScreen() {
     void queryClient.invalidateQueries({ queryKey: SAVED_STATE_QUERY_KEY });
     void queryClient.invalidateQueries({ queryKey: RECENT_AWARDS_QUERY_KEY });
     void queryClient.invalidateQueries({ queryKey: NEW_GAMES_QUERY_KEY });
+    void queryClient.invalidateQueries({ queryKey: TOP_SHELF_MONTH_KEY, exact: true });
+    void queryClient.invalidateQueries({ queryKey: TOP_SHELF_ALL_KEY, exact: true });
   }, [actions.library.refetch, dashboard.refetch, activity.refetch, queryClient]));
 
   async function onRefresh() {
     setPulling(true);
-    try { await Promise.all([actions.library.refetch(), dashboard.refetch(), activity.refetch(), queryClient.invalidateQueries({ queryKey: ENGAGEMENT_QUERY_KEY }), queryClient.invalidateQueries({ queryKey: SAVED_STATE_QUERY_KEY }), queryClient.invalidateQueries({ queryKey: RECENT_AWARDS_QUERY_KEY }), queryClient.invalidateQueries({ queryKey: NEW_GAMES_QUERY_KEY })]); }
+    try { await Promise.all([actions.library.refetch(), dashboard.refetch(), activity.refetch(), queryClient.invalidateQueries({ queryKey: ENGAGEMENT_QUERY_KEY }), queryClient.invalidateQueries({ queryKey: SAVED_STATE_QUERY_KEY }), queryClient.invalidateQueries({ queryKey: RECENT_AWARDS_QUERY_KEY }), queryClient.invalidateQueries({ queryKey: NEW_GAMES_QUERY_KEY }), queryClient.invalidateQueries({ queryKey: TOP_SHELF_MONTH_KEY, exact: true }), queryClient.invalidateQueries({ queryKey: TOP_SHELF_ALL_KEY, exact: true })]); }
     finally { setPulling(false); }
   }
   const findReaders = () => router.push("/people" as never);
@@ -63,6 +66,7 @@ export function HomeScreen() {
         <AwardHomeCard />
         {noLibrary ? <View style={styles.onboarding}><EmptyState title={t("library.startTitle")} body={t("community.startLibraryBody")} actionLabel={t("shell.importLibrary")} onAction={() => router.push("/import" as never)} secondaryActionLabel={t("shell.addBook")} onSecondaryAction={() => router.push("/add-book" as never)} /></View> : null}
         <HomeNewGames />
+        <TopShelfHomeTeaser />
         <HomeReadingRow books={actions.library.data?.data.books} />
       </>}
       renderSectionHeader={({ section }) => <HomeSectionHeader title={section.title} linkLabel={t("community.findPeopleArrow")} onLink={findReaders} />}
