@@ -5,7 +5,7 @@ import { Redirect, router, Stack } from "expo-router";
 import { passwordHint } from "@scripta/shared";
 import { apiClient } from "../core/api";
 import { useAuth } from "../core/auth";
-import { useAccountSecurity } from "../features/auth/useAccountSecurity";
+import { useAccountSecurity, useRequestErrorMessage } from "../features/auth/useAccountSecurity";
 import { Button, Input, Screen, useToast } from "../ui";
 import { spacing, typography, useTheme } from "../ui/theme";
 import { useLocale, useT } from "../i18n";
@@ -17,6 +17,7 @@ export default function AccountSecurityPage() {
   const { colors } = useTheme();
   const { show } = useToast();
   const account = useAccountSecurity({ enabled: Boolean(user) });
+  const errorMessage = useRequestErrorMessage();
   const [mode, setMode] = useState<"password" | "email" | null>(null);
   const [email, setEmail] = useState("");
   const [current, setCurrent] = useState("");
@@ -43,7 +44,7 @@ export default function AccountSecurityPage() {
       if (action === "password") { await signOut(); router.replace({ pathname: "/login", params: { notice: "password-changed" } }); }
       else { setMessage(action === "email" ? t("shell.checkNewAddress") : t("shell.checkInbox")); setMode(null); }
       setCurrent(""); setPassword(""); setConfirm("");
-    } catch (reason) { setError(reason instanceof TypeError ? t("shell.connectFailedShort") : reason instanceof Error ? reason.message : t("shell.pleaseTryAgain")); }
+    } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
 
@@ -55,7 +56,7 @@ export default function AccountSecurityPage() {
       await signOut();
       router.replace("/login");
       show(t("shell.accountDeleted"), "success");
-    } catch (reason) { setDeleteError(reason instanceof TypeError ? t("shell.connectFailedShort") : reason instanceof Error ? reason.message : t("shell.pleaseTryAgain")); }
+    } catch (reason) { setDeleteError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
 

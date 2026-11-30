@@ -5,7 +5,7 @@ import { apiClient } from "../../core/api";
 import { useT } from "../../i18n";
 import { Button, Dialog, Toast, spacing, typography, useTheme } from "../../ui";
 import { Text } from "../../ui/Text";
-import { useAccountSecurity } from "./useAccountSecurity";
+import { useAccountSecurity, useRequestErrorMessage } from "./useAccountSecurity";
 
 interface VerifyEmailContextValue {
   open: () => void;
@@ -18,6 +18,7 @@ function VerifyEmailDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   const { colors } = useTheme();
   const account = useAccountSecurity();
+  const errorMessage = useRequestErrorMessage();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -28,7 +29,7 @@ function VerifyEmailDialog({ onClose }: { onClose: () => void }) {
     try {
       await apiClient.request("/auth/verification-email", { method: "POST", auth: true, body: {} });
       setMessage(t("shell.checkInbox"));
-    } catch (reason) { setError(reason instanceof TypeError ? t("shell.connectFailedShort") : reason instanceof Error ? reason.message : t("shell.pleaseTryAgain")); }
+    } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
 

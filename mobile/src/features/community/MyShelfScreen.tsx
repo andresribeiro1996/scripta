@@ -4,10 +4,10 @@ import { Stack, router } from "expo-router";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "../../ui/Text";
 import { AFTER_SHELF_PUBLISH_FAILED, afterShelfPublish } from "@scripta/shared/community";
-import { buildMuralPreset, ensureBookBlockHeights, fitHeroProfileBlocks, orderLibraryBooks, ownProfileCard, readerCardInputOf, shelfPresetSummary, type Mural } from "@scripta/shared";
+import { buildMuralPreset, ensureBookBlockHeights, fitHeroProfileBlocks, isEmailUnverified, orderLibraryBooks, ownProfileCard, readerCardInputOf, shelfPresetSummary, type Mural } from "@scripta/shared";
 import { useAuth } from "../../core/auth";
 import { API_URL } from "../../core/config";
-import { ActionSheet, Button, Dialog, dynamicType, EmptyState, ErrorState, HeaderActions, IconButton, Screen, Skeleton, spacing, Toast, typography, useTheme, type ActionItem } from "../../ui";
+import { ActionSheet, Button, Dialog, dynamicType, EmptyState, ErrorState, HeaderActions, IconButton, Screen, Skeleton, spacing, Toast, typography, useDismissThen, useTheme, type ActionItem } from "../../ui";
 import { fetchGalleryImages, type GalleryImage } from "../gallery/api";
 import { useLibrary } from "../library/hooks/useLibrary";
 import { MuralCanvas } from "../murals";
@@ -81,6 +81,8 @@ export function MyShelfScreen() {
   const [confirmingUnpublish, setConfirmingUnpublish] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sharingCard, setSharingCard] = useState(false);
+  const publishDialog = useDismissThen(confirmingPublish, () => setConfirmingPublish(false));
+  const muralPicker = useDismissThen(switchingMural, () => setSwitchingMural(false));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,9 +114,10 @@ export function MyShelfScreen() {
       for (const queryKey of afterShelfPublish(user?.username ?? null)) await queryClient.invalidateQueries({ queryKey });
       return true;
     } catch (reason) {
-      if (promptVerify(reason)) {
-        setConfirmingPublish(false);
-        setSwitchingMural(false);
+      if (isEmailUnverified(reason)) {
+        const parent = confirmingPublish ? publishDialog : switchingMural ? muralPicker : null;
+        if (parent) parent.then(() => promptVerify(reason));
+        else promptVerify(reason);
       } else setError(t("community.somethingWentWrongRetry"));
       for (const queryKey of AFTER_SHELF_PUBLISH_FAILED) await queryClient.invalidateQueries({ queryKey });
       return false;
@@ -334,13 +337,14 @@ export function MyShelfScreen() {
         actionLabel={t("community.useThisMural")}
         error={error}
         onClose={() => setSwitchingMural(false)}
+        onDismiss={muralPicker.onDismiss}
         onPick={(muralId) => void run(async () => {
           await setShelfMural(muralId);
           setSwitchingMural(false);
         })}
       />
       {tab === "daily" ? <OwnDailyChapterFooter /> : null}
-      <Dialog visible={confirmingPublish} title={t("community.publishShelfTitle")} onClose={() => setConfirmingPublish(false)}>
+      <Dialog visible={confirmingPublish} title={t("community.publishShelfTitle")} onClose={() => setConfirmingPublish(false)} onDismiss={publishDialog.onDismiss}>
         <View style={styles.dialogGap}>
           <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>
             {t("community.publishShelfBody", { username })}
