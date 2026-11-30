@@ -117,10 +117,42 @@ test("a bad message or platform is 400 with its field", async () => {
   await app.close();
 });
 
+test("a report without a kind is a bug and an idea keeps its kind", async () => {
+  const app = await reportsApp();
+  const bug = await send(app, "tester", fieldParts());
+  const idea = await send(app, "tester", fieldParts({ kind: "idea" }));
+  assert.equal(bug.statusCode, 201);
+  assert.equal(idea.statusCode, 201);
+  const list = (await app.inject({ method: "GET", url: "/reports", ...as("admin") })).json() as { id: string; kind: string }[];
+  assert.equal(list.find((report) => report.id === bug.json().id)?.kind, "bug");
+  assert.equal(list.find((report) => report.id === idea.json().id)?.kind, "idea");
+  await app.close();
+});
+
+test("an unknown kind is 400 with its field", async () => {
+  const app = await reportsApp();
+  for (const kind of ["feature", ""]) {
+    const res = await send(app, "tester", fieldParts({ kind }));
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.json().field, "kind");
+    assert.equal(res.json().error, "Unknown report type.");
+  }
+  const pt = await send(app, "tester", fieldParts({ kind: "feature" }), { "accept-language": "pt-PT" });
+  assert.equal(pt.json().error, "Tipo de comunicação desconhecido.");
+  await app.close();
+});
+
+test("an idea with every field and a screenshot is saved", async () => {
+  const app = await reportsApp();
+  const res = await send(app, "tester", [...fieldParts({ kind: "idea" }), { name: "screenshot", file: await png(), type: "image/png" }]);
+  assert.equal(res.statusCode, 201);
+  await app.close();
+});
+
 test("a validation error answers in Portuguese for a Portuguese request", async () => {
   const app = await reportsApp();
   const res = await send(app, "tester", fieldParts({ message: "" }), { "accept-language": "pt-PT" });
-  assert.equal(res.json().error, "Descreva o que correu mal, com no máximo 4000 caracteres.");
+  assert.equal(res.json().error, "Escreva uma mensagem com no máximo 4000 caracteres.");
   await app.close();
 });
 
@@ -150,8 +182,8 @@ test("a non-image screenshot is 400 and a screenshot over 10 MiB is 413", async 
 
 test("the 11th report in an hour is 429 and the admin's GET /reports is not rate limited", async () => {
   const app = await reportsApp();
-  for (let i = 0; i < 10; i++) assert.equal((await send(app, "spammer", fieldParts())).statusCode, 201);
-  assert.equal((await send(app, "spammer", fieldParts())).statusCode, 429);
+  for (let i = 0; i < 10; i++) assert.equal((await send(app, "spammer", fieldParts({ kind: i % 2 ? "idea" : "bug" }))).statusCode, 201);
+  assert.equal((await send(app, "spammer", fieldParts({ kind: "idea" }))).statusCode, 429);
   assert.equal((await send(app, "tester", fieldParts())).statusCode, 201);
   for (let i = 0; i < 12; i++) assert.equal((await app.inject({ method: "GET", url: "/reports", ...as("admin") })).statusCode, 200);
   await app.close();
@@ -206,6 +238,8 @@ test("the alert gets the report after it is saved", async () => {
   assert.ok(calls[0]!.text.includes(reportBuildLine({ platform: "android", os: "Android 15", runtimeVersion: "1.0.0", updateId: "abcdef12", webCommit: null })));
   assert.ok(calls[0]!.text.includes("/admin/reports"));
   assert.equal(calls[1]!.subject, "Bug report from n@x.test");
+  await send(app, "tester", fieldParts({ kind: "idea" }));
+  assert.equal(calls[2]!.subject, "Idea from @tester");
   await app.close();
 });
 
@@ -259,7 +293,7 @@ test("too many fields or an oversized field is rejected and nothing is saved", a
   const app = await reportsApp();
   const count = async () => (await app.inject({ method: "GET", url: "/reports", ...as("admin") })).json().length;
   const before = await count();
-  const manyFields = await send(app, "tester", [...fieldParts(), { name: "extra", value: "x" }]);
+  const manyFields = await send(app, "tester", [...fieldParts({ kind: "bug" }), { name: "extra", value: "x" }]);
   assert.equal(manyFields.statusCode, 413);
   const bigField = await send(app, "tester", fieldParts({ message: "x".repeat(20 * 1024) }));
   assert.equal(bigField.statusCode, 400);

@@ -7,11 +7,18 @@ import { openSqlite } from "../../../../db/openSqlite.js";
 
 const adapterDir = dirname(fileURLToPath(import.meta.url));
 
-export function openReportsDb(): DatabaseSync {
-  const db = openSqlite(env.REPORTS_DB_PATH);
-
+export function applyReportsMigrations(db: DatabaseSync): void {
   const schema = readFileSync(`${adapterDir}/schema.sql`, "utf8");
   db.exec(schema);
 
+  const columns = db.prepare(`PRAGMA table_info(bug_reports)`).all() as { name: string }[];
+  if (!columns.some((column) => column.name === "kind")) {
+    db.exec(`ALTER TABLE bug_reports ADD COLUMN kind TEXT NOT NULL DEFAULT 'bug' CHECK (kind IN ('bug','idea'))`);
+  }
+}
+
+export function openReportsDb(): DatabaseSync {
+  const db = openSqlite(env.REPORTS_DB_PATH);
+  applyReportsMigrations(db);
   return db;
 }

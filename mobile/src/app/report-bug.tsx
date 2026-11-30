@@ -56,7 +56,7 @@ export default function ReportBugPage() {
     setError(""); setBusy(true);
     try {
       const form = new FormData();
-      for (const [name, value] of reportFieldEntries({ ...build, message: message.trim() })) form.append(name, value);
+      for (const [name, value] of reportFieldEntries({ ...build, kind: "bug", message: message.trim() })) form.append(name, value);
       if (screenshot) form.append("screenshot", new File(screenshot));
       await apiClient.request<{ id: string }>("/reports", { method: "POST", body: form, auth: true });
       show(t("shell.reportBugSent"), "success");

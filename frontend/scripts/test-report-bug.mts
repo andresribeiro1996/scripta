@@ -48,8 +48,9 @@ const withFetch = async <T,>(stub: typeof fetch, run: () => Promise<T>): Promise
 };
 
 test("webReportFields describes the browser and has no commit under the test runner", () => {
-  assert.deepEqual(webReportFields("It broke", "Mozilla/5.0 X"), {
+  assert.deepEqual(webReportFields("idea", "It broke", "Mozilla/5.0 X"), {
     message: "It broke",
+    kind: "idea",
     platform: "web",
     os: "Mozilla/5.0 X",
     runtimeVersion: null,
@@ -65,12 +66,13 @@ test("submitReport sends the field entries and the screenshot as multipart witho
     return new Response(JSON.stringify({ id: "r1" }), { status: 201, headers: { "Content-Type": "application/json" } });
   }) as typeof fetch;
   const shot = new File([new Uint8Array([1, 2, 3])], "shot.png", { type: "image/png" });
-  const result = await withFetch(stub, () => submitReport(webReportFields("Hello", "UA"), shot));
+  const result = await withFetch(stub, () => submitReport(webReportFields("bug", "Hello", "UA"), shot));
   assert.deepEqual(result, { id: "r1" });
   assert.equal(captured?.method, "POST");
   const body = captured?.body as FormData;
   assert.ok(body instanceof FormData);
   assert.deepEqual(body.getAll("message"), ["Hello"]);
+  assert.equal(body.get("kind"), "bug");
   assert.equal(body.get("platform"), "web");
   assert.equal(body.get("os"), "UA");
   assert.equal(body.has("webCommit"), false);
@@ -84,7 +86,7 @@ test("submitReport without a screenshot sends no screenshot part", async () => {
     captured = init;
     return new Response(JSON.stringify({ id: "r2" }), { status: 201 });
   }) as typeof fetch;
-  await withFetch(stub, () => submitReport(webReportFields("Hello", "UA"), null));
+  await withFetch(stub, () => submitReport(webReportFields("bug", "Hello", "UA"), null));
   const body = captured?.body as FormData;
   assert.equal(body.has("screenshot"), false);
 });

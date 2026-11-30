@@ -40,7 +40,7 @@ export function ReportBugSection() {
     setError(null);
     setSending(true);
     try {
-      await submitReport(webReportFields(message.trim(), navigator.userAgent), screenshot);
+      await submitReport(webReportFields("bug", message.trim(), navigator.userAgent), screenshot);
       toast({ message: t("settings.reportBugSent") });
       setMessage("");
       changeScreenshot(null);

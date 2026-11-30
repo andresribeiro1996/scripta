@@ -19,6 +19,7 @@ export const REPORT_BUILD_WORDS_EN: ReportBuildWords = {
 export function reportFieldEntries(fields: ReportFields): [string, string][] {
   const entries: [string, string | null][] = [
     ["message", fields.message],
+    ["kind", fields.kind],
     ["platform", fields.platform],
     ["os", fields.os],
     ["runtimeVersion", fields.runtimeVersion],
