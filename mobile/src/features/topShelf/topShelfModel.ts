@@ -1,4 +1,4 @@
-import { genreLabel, isBookGenre, tierBand, type TopShelf, type TopShelfBoard, type TopShelfBook, type TopShelfGame, type TopShelfPeriod, type TopShelfView } from "@scripta/shared";
+import { genreLabel, isBookGenre, recapMonthName, tierBand, type TopShelf, type TopShelfBoard, type TopShelfBook, type TopShelfGame, type TopShelfPeriod, type TopShelfView } from "@scripta/shared";
 import { sharedT, type Locale } from "@scripta/shared/i18n";
 import type { RowStat } from "../community/DiscoverRow";
 import { translatorFor, type MessageKey } from "../../i18n";
@@ -79,15 +79,24 @@ export function gameStats(game: TopShelfGame, locale: Locale): RowStat[] {
   ];
 }
 
-export type TopShelfTeaser = { champion: TopShelfBook | null; game: TopShelfGame | null; period: TopShelfPeriod };
+export type TopShelfTeaser = { champion: TopShelfBook | null; game: TopShelfGame | null; period: TopShelfPeriod; podium: TopShelfBook[] };
 
 const teaserOf = (data: TopShelf, period: TopShelfPeriod): TopShelfTeaser | null => {
   const champion = data.boards.champions?.[0] ?? null;
   const game = data.games[0] ?? null;
-  return champion || game ? { champion, game, period } : null;
+  return champion || game ? { champion, game, period, podium: (data.boards.champions ?? []).slice(0, 3) } : null;
 };
 
 export function topShelfTeaser(month: TopShelf | undefined, all: TopShelf | undefined): TopShelfTeaser | null {
   if (!month) return null;
   return teaserOf(month, "month") ?? (all ? teaserOf(all, "all") : null);
+}
+
+export function bannerLines(teaser: TopShelfTeaser | null, locale: Locale, month: string): { caption: string; body: string } {
+  const t = translatorFor(locale);
+  if (!teaser?.champion) return { caption: t("sharing.topShelf"), body: t("sharing.topShelfBannerBody") };
+  return {
+    caption: teaser.period === "month" ? t("sharing.topShelfBannerMonth", { month: recapMonthName(month, locale) }) : t("sharing.topShelfBannerAllTime"),
+    body: t("sharing.topShelfBannerLeads", { title: teaser.champion.title })
+  };
 }

@@ -91,6 +91,17 @@ test("off Railway, a bucket without the other R2 variables fails the boot and na
   assert.doesNotMatch(result.stderr, /R2_ENDPOINT/);
 });
 
+test("a METRICS_TOKEN shorter than 32 characters fails the boot and names the variable", () => {
+  const result = bootWithVolume({ ...volumeDatabases, ...r2Env, METRICS_TOKEN: "short" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /METRICS_TOKEN: /);
+});
+
+test("a 32-character METRICS_TOKEN boots", () => {
+  const result = bootWithVolume({ ...volumeDatabases, ...r2Env, METRICS_TOKEN: "m".repeat(32) });
+  assert.equal(result.status, 0, result.stderr);
+});
+
 function bootOffVolume(extra: Record<string, string>) {
   return spawnSync(process.execPath, ["--import", "tsx", "-e", `await import(${JSON.stringify(import.meta.resolve("./env.js"))})`], {
     env: { PATH: process.env.PATH, ...requiredEnv, ...extra },
