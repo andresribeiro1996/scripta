@@ -84,7 +84,7 @@ export function deleteBooksUserData(userId: string) {
 export interface BooksPluginOptions {
   alert?: (subject: string, text: string) => Promise<void>;
   heldWorks?: () => HeldWork[];
-  koboCoverLookups?: () => BookLookup[];
+  koboCoverLookups?: () => Array<BookLookup & { ownerId: string }>;
   worksShareAnArena?: (aIds: string[], bIds: string[]) => boolean;
 }
 

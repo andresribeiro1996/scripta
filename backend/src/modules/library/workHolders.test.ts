@@ -81,8 +81,9 @@ test("Kobo cover lookups are one per distinct book, with real image ids only", (
   row.run("cy", 0, "ta:other|b", "Other", "B", null, ` ${other} `);
   const { koboCoverLookups } = createWorkHolders(db);
   assert.deepEqual(koboCoverLookups().sort((a, b) => a.imageId.localeCompare(b.imageId)), [
-    { isbn: "111", title: "Stoner", author: "John Williams", imageId: id },
-    { isbn: null, title: "Other", author: "B", imageId: other }
+    { isbn: "111", title: "Stoner", author: "John Williams", imageId: id, ownerId: "ana" },
+    { isbn: "111", title: "Stoner", author: "John Williams", imageId: id, ownerId: "bo" },
+    { isbn: null, title: "Other", author: "B", imageId: other, ownerId: "cy" }
   ]);
 });
 

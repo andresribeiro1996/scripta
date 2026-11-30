@@ -3186,6 +3186,21 @@ test("recordKoboImageIds ignores a junk id before touching the catalog's keys", 
   assert.ok(keys().some((row) => (row as { key: string }).key === "isbn:9780141184272"));
 });
 
+test("recordKoboImageIds spends the owner's quota before adopting an ISBN key onto a title match", () => {
+  const { db, repo } = harness();
+  const row = findOrCreateBook(repo, { isbn: null, title: "Orlando", author: "Virginia Woolf" }, NOW_ISO)!;
+  const limited = limitedRepo(db, repo, 1);
+  assert.equal(limited.takeCatalogRow("full"), true);
+  const service = harness({ repo: limited }).service;
+  const keys = () => (db.prepare("SELECT COUNT(*) AS n FROM book_keys").get() as { n: number }).n;
+  const before = keys();
+  service.recordKoboImageIds([{ ...withId(orlando), ownerId: "full" }]);
+  assert.equal(keys(), before);
+  service.recordKoboImageIds([{ ...withId(orlando), ownerId: "fresh" }]);
+  assert.equal(keys(), before + 1);
+  assert.equal(repo.findBookByKey("isbn:9780141184272")?.id, row.id);
+});
+
 test("a BNP book from before 2002 is looked up by ISBN only, in every lane", async () => {
   const lookups = async (book: { year: number | null; createdBy: "bnp" | "seed" }, lane: CoverPriority) => {
     const calls: string[] = [];

@@ -79,7 +79,7 @@ export interface BooksServiceDeps {
 export interface BooksService {
   resolveCover(lookup: BookLookup, front?: boolean, ownerId?: string): ResolvedCover;
   enqueueCovers(lookups: BookLookup[], ownerId?: string): void;
-  recordKoboImageIds(lookups: BookLookup[]): void;
+  recordKoboImageIds(lookups: Array<BookLookup & { ownerId?: string }>): void;
   enqueueUnchecked(): void;
   processBook(bookId: string, lane: CoverPriority): Promise<void>;
   getDetails(lookup: BookLookup, ownerId?: string): Promise<BookMetadata | null>;
@@ -387,7 +387,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
           const imageId = normalizeImageId(lookup.imageId);
           if (imageId === "") continue;
           const identity = lookupIdentity(lookup);
-          const book = identity ? findExisting(deps.repo, identity) : undefined;
+          const book = identity ? findExisting(deps.repo, identity, lookup.ownerId) : undefined;
           if (!book || !recordKoboId(book, imageId) || !koboUpgradeWanted(book)) continue;
           deps.repo.setUpgradeWanted(book.id, now().toISOString());
           ids.push(book.id);
