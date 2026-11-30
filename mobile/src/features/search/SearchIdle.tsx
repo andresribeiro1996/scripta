@@ -64,7 +64,7 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
           {!readers.data && readers.isError ? (
             <View style={styles.pad}><ErrorState body={t("book.readersLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void readers.refetch()} /></View>
           ) : readers.isPending ? (
-            <View style={styles.readers}><Skeleton width={readerWidth} height={NARROW_CARD_HEIGHT} /></View>
+            <View style={styles.skeleton}><Skeleton width={readerWidth} height={NARROW_CARD_HEIGHT} /></View>
           ) : (
             <FlatList
               horizontal
@@ -87,7 +87,7 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
           {!games.data && games.isError ? (
             <View style={styles.pad}><ErrorState body={t("book.gamesLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void games.refetch()} /></View>
           ) : games.isPending ? (
-            <View style={styles.pad}><Skeleton height={120} /></View>
+            <View style={styles.skeleton}><Skeleton height={120} /></View>
           ) : (
             newGames.map((item) => <DiscoverRow key={`${item.content.kind}:${item.content.id}`} item={item} linkAuthor />)
           )}
@@ -103,4 +103,5 @@ const styles = StyleSheet.create({
   list: { paddingBottom: searchDockClearance },
   recent: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44, paddingHorizontal: spacing.lg },
   readers: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  skeleton: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
 });
