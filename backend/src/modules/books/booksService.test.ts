@@ -3820,7 +3820,7 @@ test("details lookups that reach ISBNdb stop for one user after the daily limit,
     for (let i = 1; i <= EXTERNAL_DETAILS_PER_DAY; i++) await h.service.getDetails({ isbn: isbn13(i), title: `Book ${i}`, author: "A" }, "u1");
     assert.equal(shared(), EXTERNAL_DETAILS_PER_DAY);
     const next = { isbn: isbn13(EXTERNAL_DETAILS_PER_DAY + 1), title: "Next", author: "A" };
-    assert.equal(await h.service.getDetails(next, "u1"), null);
+    await assert.rejects(h.service.getDetails(next, "u1"), DailyLimitError);
     assert.equal(shared(), EXTERNAL_DETAILS_PER_DAY);
     assert.equal(requests.length, EXTERNAL_DETAILS_PER_DAY);
     assert.equal(h.repo.findBookByKey(`isbn:${next.isbn}`)!.details_status, null);
@@ -3842,7 +3842,7 @@ test("the cover picker draws on the same daily limit as details lookups", async 
     await h.service.listCoverCandidates("u1", { isbn: isbn13(2), title: "", author: "" }, "quick");
     assert.equal(requests.length, 2);
     await assert.rejects(h.service.listCoverCandidates("u1", { isbn: isbn13(3), title: "", author: "" }, "quick"), DailyLimitError);
-    assert.equal(await h.service.getDetails({ isbn: isbn13(4), title: "Four", author: "A" }, "u1"), null);
+    await assert.rejects(h.service.getDetails({ isbn: isbn13(4), title: "Four", author: "A" }, "u1"), DailyLimitError);
     assert.equal(requests.length, 2);
     await h.service.listCoverCandidates("u2", { isbn: isbn13(3), title: "", author: "" }, "quick");
     assert.equal(requests.length, 3);
@@ -3870,20 +3870,88 @@ test("answers that do not reach ISBNdb, and background lookups, take nothing fro
   assert.deepEqual(taken, []);
 });
 
-test("a partial Open Library answer is returned but not saved when the daily limit skips ISBNdb", async () => {
-  const partial: CatalogDetails = { metadata: { summary: "Spice.", rating: null, ratingCount: 0, sourceUrl: "https://openlibrary.org/works/OL1W", genres: [], pages: null, publisher: null, year: null, translator: null }, sources: ["openlibrary"], summarySource: "openlibrary" };
+function refusedDetails(primary: () => Promise<CatalogDetails | null>) {
   const original = globalThis.fetch;
-  let requests = 0;
-  globalThis.fetch = (async () => { requests++; return Response.json({}); }) as typeof fetch;
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: string | URL | Request) => { requests.push(String(input)); return Response.json({}); }) as typeof fetch;
+  const isbndb = createIsbndbCatalog("k", <T>(task: () => Promise<T>) => task(), createIsbndbGate({ onPause: () => {} }));
+  const catalog = createCompositeCatalog({ fetchDetails: primary, search: async () => [] }, isbndb);
+  const h = harness({ externalDetailsQuota: { take: () => false }, catalog });
+  return { h, requests, status: () => h.repo.findBookByKey(`isbn:${dune.isbn}`)?.details_status, restore: () => { globalThis.fetch = original; } };
+}
+
+const olDetails = (overrides: Partial<CatalogDetails["metadata"]> = {}, extra: Partial<CatalogDetails> = {}): CatalogDetails => ({
+  metadata: { summary: "Spice.", rating: null, ratingCount: 0, sourceUrl: "https://openlibrary.org/works/OL1W", genres: ["Science Fiction"], pages: null, publisher: null, year: null, translator: null, ...overrides },
+  sources: ["openlibrary"],
+  summarySource: "openlibrary",
+  ...extra
+});
+
+test("when the daily limit skips ISBNdb, details with no stored summary and no genres from Open Library are refused and nothing is saved", async () => {
+  for (const primary of [async () => null, async () => olDetails({ genres: [] })]) {
+    const { h, requests, status, restore } = refusedDetails(primary);
+    try {
+      await assert.rejects(h.service.getDetails(dune, "u1"), DailyLimitError);
+      assert.equal(requests.length, 0);
+      assert.equal(status(), null);
+    } finally {
+      restore();
+    }
+  }
+});
+
+test("when the daily limit skips ISBNdb, an Open Library answer with genres is returned without being saved", async () => {
+  const { h, requests, status, restore } = refusedDetails(async () => olDetails({ summary: null, pages: 544 }));
   try {
-    const isbndb = createIsbndbCatalog("k", <T>(task: () => Promise<T>) => task(), createIsbndbGate({ onPause: () => {} }));
-    const catalog = createCompositeCatalog({ fetchDetails: async () => partial, search: async () => [] }, isbndb);
-    const h = harness({ externalDetailsQuota: { take: () => false }, catalog });
-    assert.equal((await h.service.getDetails(dune, "u1"))?.summary, "Spice.");
-    assert.equal(requests, 0);
-    assert.equal(h.repo.findBookByKey(`isbn:${dune.isbn}`)!.details_status, null);
+    const details = await h.service.getDetails(dune, "u1");
+    assert.equal(details?.summary, null);
+    assert.equal(details?.pages, 544);
+    assert.deepEqual(details?.genres, ["Science Fiction"]);
+    assert.equal(requests.length, 0);
+    assert.equal(status(), null);
+    assert.equal(h.repo.findBookByKey(`isbn:${dune.isbn}`)!.summary, null);
   } finally {
-    globalThis.fetch = original;
+    restore();
+  }
+});
+
+test("when the daily limit skips ISBNdb, a stored summary answers and a hidden or missing partial summary is not returned", async () => {
+  const stored = refusedDetails(async () => null);
+  try {
+    const row = findOrCreateBook(stored.h.repo, dune, NOW_ISO)!;
+    stored.h.repo.mergeDetails(row.id, olDetails().metadata, "openlibrary");
+    assert.equal((await stored.h.service.getDetails(dune, "u1"))?.summary, "Spice.");
+  } finally {
+    stored.restore();
+  }
+  const hiddenText = "Praise for the book, in quotes.";
+  const hidden = refusedDetails(async () => olDetails({ summary: hiddenText }));
+  try {
+    hidden.h.repo.saveSynopsisJudgment(summaryHashOf(hiddenText)!, { model: "jev-1.13.0", usable: 0.1, kind: "praise", askedAt: "2026-10-02T00:00:00.000Z" });
+    assert.equal((await hidden.h.service.getDetails(dune, "u1"))?.summary, null);
+  } finally {
+    hidden.restore();
+  }
+});
+
+test("when the daily limit skips ISBNdb, the work summary stands in for a missing edition summary", async () => {
+  const { h, restore } = refusedDetails(async () => olDetails({ summary: null }, { workKey: "/works/OL1W", workSummary: "The whole work in a sentence." }));
+  try {
+    const details = await h.service.getDetails(dune, "u1");
+    assert.equal(details?.summary, "The whole work in a sentence.");
+    assert.equal(details?.sourceUrl, "https://openlibrary.org/works/OL1W");
+    assert.equal(details?.summarySource, "openlibrary");
+  } finally {
+    restore();
+  }
+});
+
+test("an Open Library failure with the daily limit spent is still a source failure", async () => {
+  const { h, restore } = refusedDetails(async () => { throw new SourceUnavailableError("openlibrary", "down"); });
+  try {
+    await assert.rejects(h.service.getDetails(dune, "u1"), (error: unknown) => error instanceof SourceUnavailableError && error.source === "openlibrary");
+  } finally {
+    restore();
   }
 });
 

@@ -5,7 +5,7 @@ import { coverSteps, findBestCover, offerable, type CoverSources, type FetchCove
 import { MIN_GOOD_WIDTH } from "./domain/constants.js";
 import { BookNotFoundError, CoverOfferExpiredError, DailyLimitError, FileTooLargeError, InvalidImageError, SourcePausedError, SourceUnavailableError, UnusableCoverError, WorkMergeError } from "./domain/errors.js";
 import { coverColor, encodeCover, type EncodedCover } from "./domain/images.js";
-import { hiddenSynopsisHashes } from "./domain/synopsis.js";
+import { hiddenSynopsisHashes, summaryHashOf } from "./domain/synopsis.js";
 import { findExisting, findOrCreateBook } from "./domain/findOrCreate.js";
 import { siblingCoverImageIds } from "./domain/siblingCover.js";
 import { coveredFirst, workIdsOf } from "./domain/workSearch.js";
@@ -242,6 +242,20 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
     };
   }
 
+  function unsavedDetails(book: BookRow, partial: CatalogDetails): BookMetadata {
+    const visible = (text: string | null | undefined) => (text && hiddenSynopsisHashes(deps.repo, [summaryHashOf(text)]).size === 0 ? text : null);
+    const own = visible(partial.metadata.summary);
+    const workKey = normalizeWorkKey(partial.workKey);
+    const workSummary = own || workKey === null ? null : visible(partial.workSummary);
+    const fromWork = workSummary && summaryMatchesLanguage(workSummary, book.language ?? (isPortugueseIsbn(book.isbn) ? "pt" : null)) ? { summary: workSummary, sourceUrl: `https://openlibrary.org/works/${workKey}` } : null;
+    return {
+      ...partial.metadata,
+      summary: fromWork?.summary ?? own,
+      sourceUrl: fromWork?.sourceUrl ?? partial.metadata.sourceUrl,
+      summarySource: fromWork ? "openlibrary" : own ? partial.summarySource : null
+    };
+  }
+
   function toSearchResult(book: BookRow, workId: string | null): BookSearchResult {
     return {
       title: book.title,
@@ -461,7 +475,11 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       try {
         await lookupDetails(book, deps.catalog, ownerId === undefined ? undefined : userSpend(ownerId));
       } catch (error) {
-        if (error instanceof DailyLimitError) return error.partial ? { ...error.partial.metadata, summarySource: error.partial.summarySource } : book.summary ? detailsOf(book) : null;
+        if (error instanceof DailyLimitError) {
+          if (book.summary) return detailsOf(book);
+          if (error.partial && error.partial.metadata.genres.length > 0) return unsavedDetails(book, error.partial);
+          throw error;
+        }
         if (error instanceof SourceUnavailableError && book.summary) return detailsOf(book);
         throw error;
       }

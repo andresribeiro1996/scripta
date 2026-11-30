@@ -70,7 +70,7 @@ export function createCompositeCatalog(primary: BookCatalog, secondary: BookCata
       }
       if (strict && !first.ok) throw first.error;
       const second = await attempt(secondary.fetchDetails(lookup, spend).catch((error: unknown) => {
-        throw error instanceof DailyLimitError ? new DailyLimitError(found) : error;
+        throw error instanceof DailyLimitError ? (first.ok ? new DailyLimitError(found) : first.error) : error;
       }));
       if (!second.ok) {
         if (found && !strict) return found;

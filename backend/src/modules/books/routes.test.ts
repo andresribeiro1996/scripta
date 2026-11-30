@@ -511,15 +511,15 @@ test("the 101st external search for one user in a day returns 429", async () => 
   await app.close();
 });
 
-test("details answer 200 and cover candidates 429 once the daily limit is spent", async () => {
+test("details and cover candidates answer 429 once the daily limit is spent", async () => {
   const { service } = makeService({
     externalDetailsQuota: { take: () => false },
     catalog: { fetchDetails: async (_lookup, spend) => { spend?.(); return null; }, search: async () => [] },
     pickerSources: { isbndb: { byIsbn: async (_isbn, spend) => { spend?.(); return []; }, byTitle: async () => [] }, apple: empty, openlibrary: empty }
   });
   const details = await call(service, { method: "GET", url: "/books/details?isbn=9780441013593" }, "u1");
-  assert.equal(details.statusCode, 200);
-  assert.deepEqual(details.json(), { metadata: null });
+  assert.equal(details.statusCode, 429);
+  assert.deepEqual(details.json(), { error: "You have reached today's lookup limit. Try again tomorrow." });
   const candidates = await call(service, { method: "GET", url: `/covers/candidates?${orlandoQuery}`, headers: { "accept-language": "pt-PT" } }, "u1");
   assert.equal(candidates.statusCode, 429);
   assert.deepEqual(candidates.json(), { error: "Atingiu o limite de consultas de hoje. Tente novamente amanhã." });
