@@ -8,7 +8,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useQuery } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { buildMuralPreset, muralColors, muralThemeId, muralPresets, presetAvailability, type Mural, type MuralFolder, type MuralPresetId } from "@scripta/shared";
-import { ActionSheet, Button, ConfirmDialog, dynamicType, EmptyState, ErrorState, Fab, Icon, IconButton, Input, minimumTouchTarget, ModalBody, Screen, Sheet, Toast } from "../../ui";
+import { ActionSheet, Button, ConfirmDialog, dynamicType, EmptyState, ErrorState, Fab, Icon, IconButton, Input, minimumTouchTarget, ModalBody, Screen, Sheet, SheetHeader, Toast } from "../../ui";
 import { radii, spacing, typography, useTheme } from "../../ui/theme";
 import { MuralThumbnail } from "./MuralCanvas";
 import { fetchGalleryImages } from "../gallery/api";
@@ -299,7 +299,7 @@ export function MuralsScreen() {
       <FolderSheet visible={folderPicker} onClose={() => setFolderPicker(false)}>
         <RNHostView matchContents={Platform.OS === "android" ? true : undefined}>
           <View style={{ width, height: Platform.OS === "android" ? height * 0.7 - spacing.huge : 0, flexGrow: Platform.OS === "android" ? 0 : 1, paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.lg), gap: spacing.md }}>
-            <Text accessibilityRole="header" {...dynamicType} style={[typography.title, { color: colors.text }]}>{t("murals.folders")}</Text>
+            <SheetHeader title={t("murals.folders")} onClose={() => setFolderPicker(false)} />
             <ScrollView style={styles.grow} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.folderList}>
               {folders.isError ? <ErrorState body={folders.error.message} actionLabel={t("shell.retry")} onAction={() => void folders.refetch()} /> : folderChoices.map((choice) => {
                 const selected = search.trim() ? choice.id === undefined : folderId === choice.id;

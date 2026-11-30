@@ -1,9 +1,11 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import { cardRatio, readerCardGround, readerCardShine, renderReaderCard, resolvePrint, type IdentityKey, type ReaderCardBase } from "@scripta/shared";
 import { cardFontFamily, dynamicType, Skeleton, spacing, typography, useTheme } from "../../ui";
 import { Text } from "../../ui/Text";
+import { isExpoGo } from "../../core/expoGo";
 import { useT } from "../../i18n";
 import { AuthorAvatar } from "../community/AuthorAvatar";
 import { ReaderGlyph } from "../community/ReaderGlyph";
@@ -103,7 +105,7 @@ export function ProfileHeroIdentity({ username, avatarUrl, glyph, supporter, own
         <ReaderGlyph identity={glyph} />
         {supporter ? <SupporterGlyph size={20} /> : null}
       </View>
-      {supporter || ownSupporter ? <SupporterChip /> : null}
+      {supporter || ownSupporter ? <SupporterChip onPress={isExpoGo ? undefined : () => router.push("/support")} /> : null}
       {finished === undefined ? null : <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("readerCard.booksRead", { count: finished })}</Text>}
     </View>
   );

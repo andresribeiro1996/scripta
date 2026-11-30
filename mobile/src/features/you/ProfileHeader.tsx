@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useQuery } from "@tanstack/react-query";
 import { Text } from "../../ui/Text";
+import { router } from "expo-router";
 import { useAuth } from "../../core/auth";
+import { isExpoGo } from "../../core/expoGo";
 import { API_URL } from "../../core/config";
 import { ActionSheet, Button, Icon, IconButton, Input, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { AuthorAvatar } from "../community/AuthorAvatar";
@@ -96,7 +98,7 @@ export function ProfileHeader() {
           <IconButton name="edit" accessibilityLabel={t("shell.changeUsername")} onPress={() => { setDraft(username); setEditing(true); }} />
         </View>
       )}
-      {supporter.data?.supporterUntil ? <SupporterChip /> : null}
+      {supporter.data?.supporterUntil ? <SupporterChip onPress={isExpoGo ? undefined : () => router.push("/support")} /> : null}
       <Text {...dynamicType} style={[typography.caption, styles.center, { color: colors.textDim }]}>{status}</Text>
       {error ? <Text accessibilityRole="alert" style={[typography.caption, styles.center, { color: colors.danger }]}>{error}</Text> : null}
     </View>

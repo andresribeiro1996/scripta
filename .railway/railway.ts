@@ -37,6 +37,8 @@ export default defineRailway(() => {
       GOOGLE_CALLBACK_URL: preserve(),
       GOOGLE_CLIENT_ID: preserve(),
       GOOGLE_CLIENT_SECRET: preserve(),
+      GOOGLE_PLAY_PACKAGE_NAME: preserve(),
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: preserve(),
       HARDCOVER_API_TOKEN: preserve(),
       ISBNDB_API_KEY: preserve(),
       JWT_ACCESS_SECRET: preserve(),
