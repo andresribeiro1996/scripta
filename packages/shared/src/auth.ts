@@ -5,6 +5,12 @@ export const passwordHint = (locale: Locale): string => sharedT(locale)("shared.
 export const usernameHint = (locale: Locale): string => sharedT(locale)("shared.auth.usernameHint");
 export const recoveryMessage = (locale: Locale): string => sharedT(locale)("shared.auth.recoveryMessage");
 
+export const EMAIL_UNVERIFIED = "email_unverified";
+
+export function isEmailUnverified(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === EMAIL_UNVERIFIED;
+}
+
 export const isValidUsername = (username: string): boolean => /^[a-zA-Z0-9_.]{3,30}$/.test(username.trim());
 
 export function authFieldErrors(mode: "login" | "signup", identifier: string, username: string, password: string, locale: Locale): Record<string, string> {

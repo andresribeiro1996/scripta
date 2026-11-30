@@ -9,7 +9,7 @@
 // imports between modules at all."
 
 import fastifyCors from "@fastify/cors";
-import type { CoverLookupParams } from "@scripta/shared";
+import { EMAIL_UNVERIFIED, type CoverLookupParams } from "@scripta/shared";
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { STATUS_CODES } from "node:http";
@@ -17,6 +17,7 @@ import { isAllowedOrigin } from "./config/corsOrigin.js";
 import { env } from "./config/env.js";
 import { devHttps } from "./config/devCerts.js";
 import { TRUSTED_PROXIES } from "./config/trustedProxies.js";
+import { EmailUnverifiedError } from "./emailUnverified.js";
 import { localeOf, t } from "./i18n/index.js";
 import { assertObjectKey } from "./storage/objectStore.js";
 import { createObjectStore } from "./storage/createObjectStore.js";
@@ -58,6 +59,9 @@ export function handleError(error: FastifyError, request: FastifyRequest, reply:
   if (error instanceof WorkResolutionError) {
     request.log.error(error);
     return reply.code(503).send({ error: t(localeOf(request), error.key, error.vars) });
+  }
+  if (error instanceof EmailUnverifiedError) {
+    return reply.code(403).send({ error: t(localeOf(request), "auth.emailUnverified"), code: EMAIL_UNVERIFIED });
   }
   const locale = localeOf(request);
   const statusCode = typeof error.statusCode === "number" && error.statusCode >= 400 && error.statusCode < 500 ? error.statusCode : 500;

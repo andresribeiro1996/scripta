@@ -22,7 +22,7 @@ insertUser.run("u3", "bob@test.dev", "bobby");
 insertUser.run("u4", "alina@test.dev", "alina");
 db.prepare(`INSERT INTO users (id, email, username, auth_version, created_at) VALUES (?, ?, ?, 0, ?)`).run("u0", "first@test.dev", "first", "2020-01-01T00:00:00.000Z");
 
-const { setAvatarUrlFor, getUserTheme, resolvePublicReaderProfile, resolvePublicReaderProfiles, userHasUsername, findUserIdByUsername, searchUsernameOwners, readerNumberOf } = await import("./publicProfile.js");
+const { setAvatarUrlFor, getUserTheme, resolvePublicReaderProfile, resolvePublicReaderProfiles, userHasUsername, findUserIdByUsername, searchUsernameOwners, readerNumberOf, isEmailVerified } = await import("./publicProfile.js");
 
 test("resolvePublicReaderProfile keeps its existing shape", () => {
   assert.deepEqual(resolvePublicReaderProfile("u1"), { username: "alice", avatarUrl: null });
@@ -81,4 +81,13 @@ test("readerNumberOf ranks accounts by creation, ties by insertion, and knows no
   assert.equal(readerNumberOf("u0"), 1);
   assert.deepEqual(["u1", "u2", "u3", "u4"].map(readerNumberOf), [2, 3, 4, 5]);
   assert.equal(readerNumberOf("missing"), undefined);
+});
+
+test("isEmailVerified reads the stored verification stamp", () => {
+  insertUser.run("ev-no", "ev-no@test.dev", "evno");
+  insertUser.run("ev-yes", "ev-yes@test.dev", "evyes");
+  db.prepare("UPDATE users SET email_verified_at = ? WHERE id = ?").run("2026-11-30T00:00:00.000Z", "ev-yes");
+  assert.equal(isEmailVerified("ev-no"), false);
+  assert.equal(isEmailVerified("ev-yes"), true);
+  assert.equal(isEmailVerified("missing"), false);
 });

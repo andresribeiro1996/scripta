@@ -5,6 +5,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "common.invalidRequest": "Pedido inválido.",
   "common.requestFailed": "Não foi possível concluir o pedido.",
   "common.internalError": "Erro interno do servidor",
+  "auth.emailUnverified": "Verifique o seu email antes de partilhar.",
   "auth.invalidCredentials": "Email ou palavra-passe inválidos.",
   "auth.emailInUse": "Já existe uma conta com o email \"{email}\".",
   "auth.usernameInUse": "O nome de utilizador \"{username}\" já está a ser utilizado.",
