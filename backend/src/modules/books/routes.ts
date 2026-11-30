@@ -5,12 +5,13 @@ import { localeOf, t } from "../../i18n/index.js";
 import { authGuard } from "../auth/index.js";
 import { MAX_UPLOAD_BYTES, type BooksService, type CoverFileSize } from "./booksService.js";
 import { BookNotFoundError, CoverOfferExpiredError, DailyLimitError, FileTooLargeError, InvalidImageError, SourceUnavailableError, UnusableCoverError, WorkMergeError } from "./domain/errors.js";
+import { MAX_LOOKUP_TEXT } from "./domain/constants.js";
 import { labelProblem } from "./genrePass.js";
 
 const lookupSchema = z.object({
   isbn: z.string().max(64).optional(),
-  title: z.string().max(500).optional(),
-  author: z.string().max(500).optional()
+  title: z.string().max(MAX_LOOKUP_TEXT).optional(),
+  author: z.string().max(MAX_LOOKUP_TEXT).optional()
 });
 const searchSchema = z.object({ q: z.string().max(200) });
 const catalogSearchSchema = searchSchema.extend({ by: z.literal("work").optional() });

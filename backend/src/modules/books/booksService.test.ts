@@ -20,6 +20,7 @@ const { createSqliteBooksRepository } = await import("./adapters/sqlite/sqliteBo
 const { createBooksService, storeCoverImage, COVER_ENQUEUE_BATCH } = await import("./booksService.js");
 const { summaryHashOf } = await import("./domain/synopsis.js");
 const { findOrCreateBook } = await import("./domain/findOrCreate.js");
+const { lookupIdentity } = await import("./domain/normalize.js");
 const { resolveWorksWith } = await import("./works.js");
 const { createUserDailyQuota, EXTERNAL_DETAILS_PER_DAY } = await import("./userQuota.js");
 const { default: sharp } = await import("sharp");
@@ -3756,7 +3757,7 @@ test("enqueueCovers, cover lookups and details for a user count against that use
   });
   limitedService.enqueueCovers([titled(1), titled(2), titled(3)], "u1");
   limitedService.resolveCover(titled(4), false, "u1");
-  await limitedService.getDetails(titled(5), "u1");
+  await assert.rejects(limitedService.getDetails(titled(5), "u1"), DailyLimitError);
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 2);
   service.enqueueCovers([titled(6)]);
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 3);
@@ -3920,9 +3921,24 @@ test("when the daily limit skips ISBNdb, a stored summary answers and a hidden o
   try {
     const row = findOrCreateBook(stored.h.repo, dune, NOW_ISO)!;
     stored.h.repo.mergeDetails(row.id, olDetails().metadata, "openlibrary");
-    assert.equal((await stored.h.service.getDetails(dune, "u1"))?.summary, "Spice.");
+    stored.h.db.prepare("UPDATE books SET genres = ? WHERE id = ?").run('["Science Fiction"]', row.id);
+    const answered = await stored.h.service.getDetails(dune, "u1");
+    assert.equal(answered?.summary, "Spice.");
+    assert.deepEqual(answered?.genres, ["Science Fiction"]);
   } finally {
     stored.restore();
+  }
+  for (const [primary, outcome] of [[async () => olDetails({ summary: null, genres: ["Mystery"] }), ["Mystery"]], [async () => null, null]] as const) {
+    const bare = refusedDetails(primary);
+    try {
+      const row = findOrCreateBook(bare.h.repo, dune, NOW_ISO)!;
+      bare.h.repo.mergeDetails(row.id, olDetails({ genres: [] }).metadata, "openlibrary");
+      if (outcome) assert.deepEqual((await bare.h.service.getDetails(dune, "u1"))?.genres, outcome);
+      else await assert.rejects(bare.h.service.getDetails(dune, "u1"), DailyLimitError);
+      assert.equal(bare.status(), null);
+    } finally {
+      bare.restore();
+    }
   }
   const hiddenText = "Praise for the book, in quotes.";
   const hidden = refusedDetails(async () => olDetails({ summary: hiddenText }));
@@ -3967,4 +3983,24 @@ test("a quick candidates lookup with an ISBN and a title spends one unit for eac
   } finally {
     restore();
   }
+});
+
+test("an owned lookup with an oversized title creates no row, an unowned one does, and an existing row still resolves", () => {
+  const { repo } = harness();
+  const long = { isbn: null, title: "T".repeat(501), author: "Someone" };
+  assert.equal(findOrCreateBook(repo, long, NOW_ISO, "u1"), null);
+  assert.equal(repo.findBookByKey(lookupIdentity(long)!.key), undefined);
+  const unowned = findOrCreateBook(repo, long, NOW_ISO);
+  assert.ok(unowned);
+  assert.equal(findOrCreateBook(repo, long, NOW_ISO, "u1")?.id, unowned.id);
+});
+
+test("details for a lookup the catalog refuses to store answer with the daily limit, and an unusable lookup answers null", async () => {
+  const { db, repo } = harness();
+  const limited = limitedRepo(db, repo, 1);
+  assert.equal(limited.takeCatalogRow("u1"), true);
+  await assert.rejects(harness({ repo: limited }).service.getDetails(titled(1), "u1"), DailyLimitError);
+  const { service } = harness();
+  await assert.rejects(service.getDetails({ isbn: null, title: "T".repeat(501), author: "A" }, "u1"), DailyLimitError);
+  assert.equal(await service.getDetails({ isbn: null, title: "", author: "" }, "u1"), null);
 });

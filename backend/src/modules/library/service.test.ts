@@ -2212,3 +2212,10 @@ test("a library save with source import counts against the owner's quota", () =>
   assert.equal(repo.takeCatalogRow("user-2"), true);
   assert.equal(count("SELECT COUNT(*) AS n FROM books"), 3);
 });
+
+test("a library save with an oversized title creates no catalog row and leaves the entry without a work", () => {
+  const { libraryDb, service, count } = catalogBackedService(5);
+  service.saveLibrary("user-1", { books: [{ Title: "T".repeat(501), Attribution: "Someone" }] });
+  assert.equal(count("SELECT COUNT(*) AS n FROM books"), 0);
+  assert.equal((libraryDb.prepare("SELECT COUNT(*) AS n FROM library_books WHERE user_id = 'user-1' AND work_id IS NULL").get() as { n: number }).n, 1);
+});

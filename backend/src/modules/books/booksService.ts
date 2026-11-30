@@ -469,14 +469,18 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
 
     async getDetails(lookup, ownerId) {
       const book = findOrCreateBook(deps.repo, lookup, now().toISOString(), ownerId);
-      if (!book) return null;
+      if (!book) {
+        if (lookupIdentity(lookup)) throw new DailyLimitError();
+        return null;
+      }
       if (book.details_status === "found") return detailsOf(book);
       if (book.details_status === "missing" && !olderThan(book.details_checked_at, RETRY_AFTER_MS)) return book.summary ? detailsOf(book) : null;
       try {
         await lookupDetails(book, deps.catalog, ownerId === undefined ? undefined : userSpend(ownerId));
       } catch (error) {
         if (error instanceof DailyLimitError) {
-          if (book.summary) return detailsOf(book);
+          const stored = book.summary ? detailsOf(book) : null;
+          if (stored && stored.genres.length > 0) return stored;
           if (error.partial && error.partial.metadata.genres.length > 0) return unsavedDetails(book, error.partial);
           throw error;
         }

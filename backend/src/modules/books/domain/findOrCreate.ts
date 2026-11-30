@@ -1,3 +1,4 @@
+import { MAX_LOOKUP_TEXT } from "./constants.js";
 import { catalogTitleKey, findByIdentity, lookupIdentity, type BookIdentity, type BookLookup } from "./normalize.js";
 import type { BooksRepository } from "./ports.js";
 import type { BookRow } from "./types.js";
@@ -37,6 +38,7 @@ export function findOrCreateBook(repo: BooksRepository, lookup: BookLookup, crea
   const identity = lookupIdentity(lookup);
   if (!identity) return null;
   const existing = findExisting(repo, identity, ownerId);
+  if (!existing && ownerId !== undefined && ((lookup.title?.length ?? 0) > MAX_LOOKUP_TEXT || (lookup.author?.length ?? 0) > MAX_LOOKUP_TEXT)) return null;
   if (!existing) return ownerId !== undefined && !repo.takeCatalogRow(ownerId) ? null : repo.createBook({ title: identity.title, author: identity.author, isbn: identity.isbn }, keysOf(repo, identity), createdAt);
   return fillMissingIdentity(repo, existing, identity.title, identity.author) ? (repo.getBook(existing.id) ?? existing) : existing;
 }
