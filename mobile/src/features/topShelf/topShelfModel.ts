@@ -1,4 +1,4 @@
-import { genreLabel, isBookGenre, tierBand, type TopShelf, type TopShelfBoard, type TopShelfGame, type TopShelfPeriod, type TopShelfView } from "@scripta/shared";
+import { genreLabel, isBookGenre, tierBand, type TopShelf, type TopShelfBoard, type TopShelfBook, type TopShelfGame, type TopShelfPeriod, type TopShelfView } from "@scripta/shared";
 import { sharedT, type Locale } from "@scripta/shared/i18n";
 import type { RowStat } from "../community/DiscoverRow";
 import { translatorFor, type MessageKey } from "../../i18n";
@@ -77,4 +77,17 @@ export function gameStats(game: TopShelfGame, locale: Locale): RowStat[] {
     ...people,
     { icon: "comment", value: String(game.comments), label: t("sharing.statComments", { count: game.comments }) },
   ];
+}
+
+export type TopShelfTeaser = { champion: TopShelfBook | null; game: TopShelfGame | null; period: TopShelfPeriod };
+
+const teaserOf = (data: TopShelf, period: TopShelfPeriod): TopShelfTeaser | null => {
+  const champion = data.boards.champions?.[0] ?? null;
+  const game = data.games[0] ?? null;
+  return champion || game ? { champion, game, period } : null;
+};
+
+export function topShelfTeaser(month: TopShelf | undefined, all: TopShelf | undefined): TopShelfTeaser | null {
+  if (!month) return null;
+  return teaserOf(month, "month") ?? (all ? teaserOf(all, "all") : null);
 }
