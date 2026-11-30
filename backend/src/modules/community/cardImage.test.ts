@@ -60,7 +60,7 @@ async function cardApp() {
   const service = createCommunityService(deps, (token) => `https://app.test/shared/cards/${token}`);
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildCommunityRoutes(service));
+  await app.register(buildCommunityRoutes(service, () => true));
   await app.register(buildPublicCommunityRoutes(service));
   const as = (method: "GET" | "POST", url: string) => app.inject({ method, url, headers: { authorization: "Bearer alice" } });
   return { app, as };

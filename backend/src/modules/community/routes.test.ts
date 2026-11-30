@@ -15,6 +15,8 @@ process.env.JWT_ACCESS_SECRET = "a".repeat(64);
 process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 process.env.NODE_ENV = "test";
 
+const { handleError } = await import("../../app.js");
+const { EmailUnverifiedError } = await import("../../emailUnverified.js");
 const { FollowLimitError, MuralNotOwnedError, ProfileNotFoundError } = await import("./domain/errors.js");
 const { buildCommunityRoutes, buildDiscoverRoutes, buildPublicCommunityRoutes } = await import("./routes.js");
 
@@ -228,7 +230,8 @@ test("feed-settings PUT validates the body and records the update", async () => 
         updateFeedSettings: (userId, settings) => {
           calls.push({ userId, settings });
         }
-      })
+      }),
+      () => true
     )
   );
   const auth = { authorization: "Bearer x" };
@@ -257,7 +260,8 @@ test("feed-settings PUT accepts an optional readerGlyph flag", async () => {
         updateFeedSettings: (userId, settings) => {
           calls.push({ userId, settings });
         }
-      })
+      }),
+      () => true
     )
   );
   const auth = { authorization: "Bearer x" };
@@ -292,7 +296,8 @@ test("publish PUT takes a muralId, a shareReading flag, both or neither, and rej
         publishProfile: (userId, input) => {
           calls.push({ userId, input });
         }
-      })
+      }),
+      () => true
     )
   );
   const noAuth = await app.inject({ method: "PUT", url: "/community/profile/publish", payload: {} });
@@ -327,7 +332,8 @@ test("publish PUT reports a mural the user doesn't own as a 400", async () => {
         publishProfile: () => {
           throw new MuralNotOwnedError();
         }
-      })
+      }),
+      () => true
     )
   );
   const res = await app.inject({ method: "PUT", url: "/community/profile/publish", headers: { authorization: "Bearer x" }, payload: { muralId: "theirs" } });
@@ -346,7 +352,8 @@ test("follow POST passes both ids through, and answers 404 for a reader who can'
           if (followeeId === "private") throw new ProfileNotFoundError();
           followed.push([followerId, followeeId]);
         }
-      })
+      }),
+      () => true
     )
   );
   const auth = { authorization: "Bearer x" };
@@ -368,7 +375,8 @@ test("follow POST answers 409 with the limit in plain words when the reader alre
         follow: () => {
           throw new FollowLimitError();
         }
-      })
+      }),
+      () => true
     )
   );
   const res = await app.inject({ method: "POST", url: "/community/follows", headers: { authorization: "Bearer x" }, payload: { userId: "alice" } });
@@ -389,7 +397,8 @@ test("suggested people GET is authed, defaults the limit to 20, and validates it
           seen.push({ viewerId, limit, previews });
           return [suggestion];
         }
-      })
+      }),
+      () => true
     )
   );
   const noAuth = await app.inject({ method: "GET", url: "/community/people/suggested" });
@@ -410,7 +419,7 @@ test("suggested people GET is authed, defaults the limit to 20, and validates it
 test("suggested people GET allows 30 requests a minute, and no other authed route shares that limit", async () => {
   const app = Fastify();
   app.decorate("authenticateAccessToken", () => ({ id: "viewer", email: "v@example.test", username: "v", avatarId: null }));
-  await app.register(buildCommunityRoutes(fakeService()));
+  await app.register(buildCommunityRoutes(fakeService(), () => true));
   const auth = { authorization: "Bearer x" };
   const suggested = () => app.inject({ method: "GET", url: "/community/people/suggested", headers: auth });
   for (let request = 1; request <= 30; request++) assert.equal((await suggested()).statusCode, 200);
@@ -422,7 +431,7 @@ test("suggested people GET allows 30 requests a minute, and no other authed rout
 async function appWithAccounts() {
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildCommunityRoutes(fakeService()));
+  await app.register(buildCommunityRoutes(fakeService(), () => true));
   const get = (url: string, token: string) => app.inject({ method: "GET", url, headers: { authorization: `Bearer ${token}` } });
   return { app, get };
 }
@@ -493,7 +502,8 @@ test("own profile GET and shelf mural PUT are authed and validate the body", asy
           if (muralId === "not-owned") throw new MuralNotOwnedError();
           calls.push({ userId, muralId });
         }
-      })
+      }),
+      () => true
     )
   );
   const noAuth = await app.inject({ method: "GET", url: "/community/profile" });
@@ -527,7 +537,8 @@ test("dashboard routes pass cursor/limit through and mark seen", async () => {
         markDashboardSeen: () => {
           marked += 1;
         }
-      })
+      }),
+      () => true
     )
   );
   const auth = { authorization: "Bearer x" };
@@ -552,7 +563,8 @@ test("dashboard forwards the kinds the client lists, and nothing when it lists n
           seen.push(kinds);
           return { items: [], nextCursor: null, seenAt: null, personalNewCount: 0, followingNewCount: 0, newCount: 0 };
         }
-      })
+      }),
+      () => true
     )
   );
   const auth = { authorization: "Bearer x" };
@@ -567,7 +579,7 @@ test("dashboard forwards the kinds the client lists, and nothing when it lists n
 test("dashboard rejects an empty, malformed or oversized kinds, and an oversized cursor, with 400", async () => {
   const app = Fastify();
   app.decorate("authenticateAccessToken", () => ({ id: "viewer", email: "v@example.test", username: "v", avatarId: null }));
-  await app.register(buildCommunityRoutes(fakeService()));
+  await app.register(buildCommunityRoutes(fakeService(), () => true));
   const auth = { authorization: "Bearer x" };
   for (const query of ["kinds=", "kinds=Pub!", `kinds=${"a".repeat(201)}`, `cursor=${"a".repeat(201)}`]) {
     const res = await app.inject({ method: "GET", url: `/community/dashboard?${query}`, headers: auth });
@@ -639,7 +651,8 @@ test("community errors and route messages come back in Portuguese for a Portugue
         follow: () => {
           throw new FollowLimitError();
         }
-      })
+      }),
+      () => true
     )
   );
   const headers = { authorization: "Bearer x", "accept-language": "pt-PT" };
@@ -657,4 +670,29 @@ test("community errors and route messages come back in Portuguese for a Portugue
   assert.equal(missing.statusCode, 404);
   assert.deepEqual(missing.json(), { error: "Não existe nenhum perfil publicado nesse endereço." });
   await hidden.close();
+});
+
+test("feed-settings PUT answers an unverified account with 403 email_unverified", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  app.setErrorHandler(handleError);
+  app.decorate("authenticateAccessToken", () => ({ id: "viewer", email: "v@example.test", username: "v", avatarId: null }));
+  await app.register(
+    buildCommunityRoutes(
+      fakeService({
+        updateFeedSettings: () => {
+          throw new EmailUnverifiedError();
+        }
+      }),
+      () => false
+    )
+  );
+  const res = await app.inject({
+    method: "PUT",
+    url: "/community/profile/feed-settings",
+    headers: { authorization: "Bearer x" },
+    payload: { publications: true, reading: true, votes: true, follows: true }
+  });
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.json().code, "email_unverified");
 });

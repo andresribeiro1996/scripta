@@ -25,7 +25,7 @@ export function freezeTopShelfRecap(month: string): void {
   recapService.freezeMonth(month);
 }
 
-export async function communityPlugin(app: FastifyInstance, opts: Omit<CommunityDeps, "repo" | "background"> & TopShelfDeps) {
+export async function communityPlugin(app: FastifyInstance, opts: Omit<CommunityDeps, "repo" | "background"> & TopShelfDeps & { isEmailVerified: (userId: string) => boolean }) {
   const db = openCommunityDb();
   const repo = createSqliteCommunityRepository(db);
   const background = (task: () => Promise<void>): void => {
@@ -54,7 +54,7 @@ export async function communityPlugin(app: FastifyInstance, opts: Omit<Community
     done();
   });
 
-  await app.register(buildCommunityRoutes(service));
+  await app.register(buildCommunityRoutes(service, opts.isEmailVerified));
   await app.register(buildEngagementRoutes(engagement));
   await app.register(buildDiscoverRoutes(service));
   await app.register(buildTopShelfRoutes(topShelf, recaps));

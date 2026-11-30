@@ -203,6 +203,7 @@ export function buildApp() {
     getTierlistData: getTierlistsPublicApi().getTierlistData
   });
   app.register(registerCommunityModule, {
+    isEmailVerified,
     resolveProfile: resolvePublicReaderProfile,
     resolveProfiles: resolvePublicReaderProfiles,
     resolveLibrary: resolvePublicLibrary,

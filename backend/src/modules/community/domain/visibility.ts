@@ -20,6 +20,11 @@ export const showsGlyph = (s: Standing): boolean => s.published && s.settings.re
 export const canNameAsParticipant = (s: Standing): boolean => s.published && s.settings.votes;
 export const canFollow = (s: Standing, followsViewer: boolean): boolean => s.published || followsViewer;
 
+const FEED_SETTING_KEYS = ["publications", "reading", "votes", "follows", "readerGlyph"] as const;
+
+export const turnsOnAny = (before: FeedSettings, after: FeedSettings): boolean =>
+  FEED_SETTING_KEYS.some((key) => !(before[key] ?? false) && (after[key] ?? false));
+
 export function readerListing(s: Standing): ReaderListing | undefined {
   const followed = s.followedByViewer && (s.published || s.settings.reading);
   if (!s.published && !followed) return undefined;

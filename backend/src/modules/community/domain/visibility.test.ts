@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { DEFAULT_FEED_SETTINGS, type FeedSettings } from "@scripta/shared/community";
 import type { CommunityRepository, VisibilityRow } from "./ports.js";
 import type { ProfileRow } from "./types.js";
-import { canFollow, canNameAsParticipant, canViewContent, createVisibility, isPrivate, readerListing, showsGlyph, type Standing } from "./visibility.js";
+import { canFollow, canNameAsParticipant, canViewContent, createVisibility, isPrivate, readerListing, showsGlyph, turnsOnAny, type Standing } from "./visibility.js";
 
 const standing = (over: Partial<Standing> = {}): Standing => ({ published: false, isViewer: false, followedByViewer: false, settings: DEFAULT_FEED_SETTINGS, ...over });
 const on = (over: Partial<FeedSettings>): FeedSettings => ({ ...DEFAULT_FEED_SETTINGS, ...over });
@@ -118,4 +118,12 @@ test("standings batch one rows query and skip users without a profile row", () =
   assert.equal(calls.visibilityRows, 1);
   assert.equal(calls.getProfileRow, 0);
   assert.equal(createVisibility(repo, "viewer").standings([]).size, 0);
+});
+
+test("turnsOnAny is true only when a switch goes from off to on, undefined counting as off", () => {
+  assert.equal(turnsOnAny(DEFAULT_FEED_SETTINGS, DEFAULT_FEED_SETTINGS), false);
+  assert.equal(turnsOnAny(on({ readerGlyph: undefined }), on({ readerGlyph: false })), false);
+  assert.equal(turnsOnAny(on({ reading: false }), on({ reading: true })), true);
+  assert.equal(turnsOnAny(on({ readerGlyph: undefined }), on({ readerGlyph: true })), true);
+  assert.equal(turnsOnAny(on({ votes: true }), on({ votes: false })), false);
 });

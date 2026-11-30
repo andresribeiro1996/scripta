@@ -136,7 +136,7 @@ test("registering the plugin runs nothing, and 100 seconds later moves events ol
   event("job-recent", "2026-09-20T00:00:00.000Z");
   const { app, logged } = build(t);
 
-  await app.register(communityPlugin, { ...inertDeps, ...topShelfDeps });
+  await app.register(communityPlugin, { ...inertDeps, ...topShelfDeps, isEmailVerified: () => true });
   await app.ready();
   assert.equal(logged(ARCHIVED).length, 0);
   assert.equal(countRows(db, "events", "user_id = 'job-author'"), 2503);
@@ -156,7 +156,7 @@ test("the plugin runs again every 24 hours, and stops when the app closes", asyn
   const { db, repo } = openRepo();
   const event = (id: string) => repo.insertEvent({ id, user_id: "tick-author", type: "book_added", ref_type: "book", ref_id: id, payload: null, created_at: "2026-08-15T00:00:00.000Z" });
   const { app, logged } = build(t);
-  await app.register(communityPlugin, { ...inertDeps, ...topShelfDeps });
+  await app.register(communityPlugin, { ...inertDeps, ...topShelfDeps, isEmailVerified: () => true });
   t.mock.timers.tick(100_000);
   await until(() => logged(ARCHIVED).length === 1);
   event("tick-1");
@@ -179,7 +179,7 @@ test("a recap freeze that throws is logged after 110 seconds, does not fail regi
   const { app, logged } = build(t);
   const refusing = { ...emptyShelfGame, shelfFacts: () => { throw new Error("freeze refuses"); } };
   const failing = { ...topShelfDeps, games: { tierlist: refusing, tournament: emptyShelfGame, quiz: emptyShelfGame } };
-  await app.register(communityPlugin, { ...inertDeps, ...failing });
+  await app.register(communityPlugin, { ...inertDeps, ...failing, isEmailVerified: () => true });
   await app.ready();
   assert.equal(logged("top shelf recap freeze failed").length, 0);
   t.mock.timers.tick(110_000);
@@ -197,7 +197,7 @@ test("a failed run is logged as an error, leaves the events where they were, thr
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { db, repo } = openRepo();
   const { app, logged } = build(t);
-  await app.register(communityPlugin, { ...inertDeps, ...topShelfDeps });
+  await app.register(communityPlugin, { ...inertDeps, ...topShelfDeps, isEmailVerified: () => true });
   repo.insertEvent({ id: "fail-1", user_id: "fail-author", type: "book_added", ref_type: "book", ref_id: "fail-1", payload: null, created_at: "2026-08-15T00:00:00.000Z" });
   db.exec("CREATE TRIGGER history_refuses BEFORE INSERT ON events_history BEGIN SELECT RAISE(ABORT, 'history refuses'); END");
   t.after(() => db.exec("DROP TRIGGER IF EXISTS history_refuses"));

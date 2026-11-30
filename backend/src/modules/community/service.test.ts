@@ -9,6 +9,7 @@ import type { MuralPublicPayload } from "../murals/index.js";
 import { GAME_KINDS, type GameCard, type GameContent, type GameKind, type GameSource } from "./domain/games.js";
 import type { CommunityRepository, CursorKeyset } from "./domain/ports.js";
 import type { EventRow, FollowRow, ProfileRow } from "./domain/types.js";
+import { EmailUnverifiedError } from "../../emailUnverified.js";
 import { FollowLimitError, InvalidCursorError, MuralNotOwnedError, NotFollowingError, ProfileNotFoundError, SelfFollowError, UsernameRequiredError } from "./domain/errors.js";
 import { ACTIVITY_EVENT_TYPES, FEED_EVENT_TYPES } from "./domain/feed.js";
 import { registerTrace } from "../../trace.js";
@@ -548,7 +549,7 @@ test("events the service records itself use the injected clock, uncapped, whatev
   ownedMurals.add("bob:m1");
 
   service.follow("bob", "alice");
-  service.publishProfile("bob", { muralId: "m1" });
+  service.publishProfile("bob", { muralId: "m1" }, true);
 
   const own = events.filter((event) => event.type === "following" || event.type === "mural_published");
   assert.deepEqual(own.map((event) => event.type).sort(), ["following", "mural_published"]);
@@ -632,11 +633,11 @@ test("publish requires a username, then an owned mural", () => {
   const { deps, usernames, ownedMurals } = createDeps(repo);
   const service = createCommunityService(deps);
   profiles.set("alice", profileRow("alice", { published: 0 }));
-  assert.throws(() => service.publishProfile("alice", { muralId: "m1" }), UsernameRequiredError);
+  assert.throws(() => service.publishProfile("alice", { muralId: "m1" }, true), UsernameRequiredError);
   usernames.set("alice", "alice");
-  assert.throws(() => service.publishProfile("alice", { muralId: "m1" }), MuralNotOwnedError);
+  assert.throws(() => service.publishProfile("alice", { muralId: "m1" }, true), MuralNotOwnedError);
   ownedMurals.add("alice:m1");
-  service.publishProfile("alice", { muralId: "m1" });
+  service.publishProfile("alice", { muralId: "m1" }, true);
   const row = repo.getProfileRow("alice")!;
   assert.equal(row.published, 1);
   assert.equal(row.mural_id, "m1");
@@ -649,9 +650,9 @@ test("republish swaps the mural and keeps the original published_at", () => {
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
   ownedMurals.add("alice:m2");
-  service.publishProfile("alice", { muralId: "m1" });
+  service.publishProfile("alice", { muralId: "m1" }, true);
   const first = repo.getProfileRow("alice")!;
-  service.publishProfile("alice", { muralId: "m2" });
+  service.publishProfile("alice", { muralId: "m2" }, true);
   const second = repo.getProfileRow("alice")!;
   assert.equal(second.mural_id, "m2");
   assert.equal(second.published_at, first.published_at);
@@ -661,10 +662,10 @@ test("publishing without a mural needs a username, then publishes with none and 
   const { repo, events } = createRepoFake();
   const { deps, usernames } = createDeps(repo);
   const service = createCommunityService(deps);
-  assert.throws(() => service.publishProfile("alice", {}), UsernameRequiredError);
+  assert.throws(() => service.publishProfile("alice", {}, true), UsernameRequiredError);
   assert.equal(repo.getProfileRow("alice"), undefined);
   usernames.set("alice", "alice");
-  service.publishProfile("alice", {});
+  service.publishProfile("alice", {}, true);
   const row = repo.getProfileRow("alice")!;
   assert.equal(row.published, 1);
   assert.equal(row.mural_id, null);
@@ -677,8 +678,8 @@ test("publishing without a mural keeps the shelf mural already chosen and announ
   const service = createCommunityService(deps);
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
-  service.setShelfMural("alice", "m1");
-  service.publishProfile("alice", {});
+  service.setShelfMural("alice", "m1", true);
+  service.publishProfile("alice", {}, true);
   const row = repo.getProfileRow("alice")!;
   assert.equal(row.published, 1);
   assert.equal(row.mural_id, "m1");
@@ -691,9 +692,9 @@ test("publishing without a mural drops a shelf mural that has since been deleted
   const service = createCommunityService(deps);
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
-  service.setShelfMural("alice", "m1");
+  service.setShelfMural("alice", "m1", true);
   ownedMurals.delete("alice:m1");
-  service.publishProfile("alice", {});
+  service.publishProfile("alice", {}, true);
   const row = repo.getProfileRow("alice")!;
   assert.equal(row.published, 1);
   assert.equal(row.mural_id, null);
@@ -706,8 +707,8 @@ test("publishing a mural the user doesn't own fails and changes nothing, even wi
   const service = createCommunityService(deps);
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
-  service.setShelfMural("alice", "m1");
-  assert.throws(() => service.publishProfile("alice", { muralId: "theirs", shareReading: true }), MuralNotOwnedError);
+  service.setShelfMural("alice", "m1", true);
+  assert.throws(() => service.publishProfile("alice", { muralId: "theirs", shareReading: true }, true), MuralNotOwnedError);
   const row = repo.getProfileRow("alice")!;
   assert.equal(row.published, 0);
   assert.equal(row.mural_id, "m1");
@@ -719,10 +720,10 @@ test("a first publish can choose to share reading, and can later choose not to",
   const { deps, usernames } = createDeps(repo);
   const service = createCommunityService(deps);
   usernames.set("alice", "alice");
-  service.publishProfile("alice", { shareReading: true });
+  service.publishProfile("alice", { shareReading: true }, true);
   assert.equal(repo.getProfileRow("alice")!.published, 1);
   assert.deepEqual(service.getFeedSettings("alice"), { ...DEFAULT_FEED_SETTINGS, reading: true });
-  service.publishProfile("alice", { shareReading: false });
+  service.publishProfile("alice", { shareReading: false }, true);
   assert.deepEqual(service.getFeedSettings("alice"), { ...DEFAULT_FEED_SETTINGS, reading: false });
 });
 
@@ -733,9 +734,9 @@ test("publishing changes only the reading switch, and only when asked to", () =>
   usernames.set("alice", "alice");
   repo.upsertProfile(profileRow("alice", { published: 0 }));
   repo.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, votes: false, follows: false });
-  service.publishProfile("alice", { shareReading: true });
+  service.publishProfile("alice", { shareReading: true }, true);
   assert.deepEqual(service.getFeedSettings("alice"), { ...DEFAULT_FEED_SETTINGS, votes: false, follows: false, reading: true });
-  service.publishProfile("alice", {});
+  service.publishProfile("alice", {}, true);
   assert.deepEqual(service.getFeedSettings("alice"), { ...DEFAULT_FEED_SETTINGS, votes: false, follows: false, reading: true });
 });
 
@@ -747,7 +748,7 @@ test("unpublish clears published, keeps the row, and is a no-op when never publi
   profiles.set("alice", profileRow("alice"));
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
-  service.publishProfile("alice", { muralId: "m1" });
+  service.publishProfile("alice", { muralId: "m1" }, true);
   service.unpublishProfile("alice");
   const row = repo.getProfileRow("alice")!;
   assert.equal(row.published, 0);
@@ -1929,9 +1930,9 @@ test("publishProfile emits mural_published only when the mural changes", () => {
   ownedMurals.add("alice:m1");
   ownedMurals.add("alice:m2");
   repo.upsertProfile(profileRow("alice", { mural_id: "m1" }));
-  service.publishProfile("alice", { muralId: "m1" });
+  service.publishProfile("alice", { muralId: "m1" }, true);
   assert.equal(events.filter((e) => e.type === "mural_published").length, 0);
-  service.publishProfile("alice", { muralId: "m2" });
+  service.publishProfile("alice", { muralId: "m2" }, true);
   const murals = events.filter((e) => e.type === "mural_published");
   assert.equal(murals.length, 1);
   assert.equal(murals[0]?.ref_type, "mural");
@@ -1944,8 +1945,8 @@ test("publishing a privately chosen shelf for the first time announces it", () =
   const service = createCommunityService(deps);
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
-  service.setShelfMural("alice", "m1");
-  service.publishProfile("alice", { muralId: "m1" });
+  service.setShelfMural("alice", "m1", true);
+  service.publishProfile("alice", { muralId: "m1" }, true);
   const announcements = events.filter((event) => event.type === "mural_published");
   assert.equal(announcements.length, 1);
   assert.equal(announcements[0]?.ref_id, "m1");
@@ -1958,9 +1959,9 @@ test("choosing a mural on a later publish announces it, though the first publish
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
   const announced = () => events.filter((event) => event.type === "mural_published").map((event) => event.ref_id);
-  service.publishProfile("alice", {});
+  service.publishProfile("alice", {}, true);
   assert.deepEqual(announced(), []);
-  service.publishProfile("alice", { muralId: "m1" });
+  service.publishProfile("alice", { muralId: "m1" }, true);
   assert.deepEqual(announced(), ["m1"]);
 });
 
@@ -1970,10 +1971,10 @@ test("republishing the same mural after unpublish stays silent", () => {
   const service = createCommunityService(deps);
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
-  service.publishProfile("alice", { muralId: "m1" });
+  service.publishProfile("alice", { muralId: "m1" }, true);
   service.unpublishProfile("alice");
   const before = events.filter((event) => event.type === "mural_published").length;
-  service.publishProfile("alice", { muralId: "m1" });
+  service.publishProfile("alice", { muralId: "m1" }, true);
   assert.equal(events.filter((event) => event.type === "mural_published").length, before);
 });
 
@@ -2272,7 +2273,7 @@ test("feed settings round-trip and reach only the owner's profile view", () => {
   profiles.set("alice", profileRow("alice"));
   assert.deepEqual(service.getFeedSettings("alice"), DEFAULT_FEED_SETTINGS);
   const settings = { publications: false, reading: true, votes: false, follows: true };
-  service.updateFeedSettings("alice", settings);
+  service.updateFeedSettings("alice", settings, true);
   assert.deepEqual(service.getFeedSettings("alice"), settings);
   assert.deepEqual(service.getProfileByUsername("alice", "en", "alice").feedSettings, settings);
   assert.equal(service.getProfileByUsername("alice", "en", "bob").feedSettings, undefined);
@@ -2297,7 +2298,7 @@ test("turning a category on backfills the feed types of that category from the 3
   repo.upsertProfile(profileRow("alice"));
   repo.insertFollow({ follower_id: "bob", followee_id: "alice", created_at: at(1) });
 
-  service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, reading: true });
+  service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, reading: true }, true);
 
   assert.equal(tasks.length, 1);
   assert.deepEqual(backfills, []);
@@ -2313,15 +2314,15 @@ test("only the categories that came on are backfilled, each turn-on in its own t
   repo.upsertProfile(profileRow("alice"));
   repo.insertFollow({ follower_id: "bob", followee_id: "alice", created_at: at(1) });
 
-  service.updateFeedSettings("alice", ALL_OFF);
+  service.updateFeedSettings("alice", ALL_OFF, true);
   assert.equal(tasks.length, 0);
-  service.updateFeedSettings("alice", { ...ALL_OFF, publications: true, votes: true });
-  service.updateFeedSettings("alice", { ...ALL_OFF, publications: true, votes: true, reading: true });
+  service.updateFeedSettings("alice", { ...ALL_OFF, publications: true, votes: true }, true);
+  service.updateFeedSettings("alice", { ...ALL_OFF, publications: true, votes: true, reading: true }, true);
   await Promise.all(tasks);
   assert.deepEqual(backfills.map((backfill) => backfill.types), [["tierlist_published", "tournament_published", "quiz_published", "voted_on", "mural_published"], READING_TYPES]);
 
-  service.updateFeedSettings("alice", ALL_OFF);
-  service.updateFeedSettings("alice", { publications: true, reading: true, votes: true, follows: true });
+  service.updateFeedSettings("alice", ALL_OFF, true);
+  service.updateFeedSettings("alice", { publications: true, reading: true, votes: true, follows: true }, true);
   await Promise.all(tasks);
   assert.equal(tasks.length, 3);
   assert.deepEqual(backfills[2]?.types, FEED_EVENT_TYPES);
@@ -2338,18 +2339,18 @@ test("saving settings that turn nothing on starts no backfill: a category alread
   const withoutPublications = { ...DEFAULT_FEED_SETTINGS, publications: false, votes: false };
   const readingOnly = { ...withoutPublications, reading: true };
 
-  service.updateFeedSettings("zed", DEFAULT_FEED_SETTINGS);
-  service.updateFeedSettings("alice", DEFAULT_FEED_SETTINGS);
-  service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, follows: false, readerGlyph: true });
-  service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, follows: true, readerGlyph: true });
-  service.publishProfile("alice", {});
-  service.publishProfile("alice", { shareReading: false });
-  service.updateFeedSettings("alice", withoutPublications);
-  service.updateFeedSettings("alice", withoutPublications);
+  service.updateFeedSettings("zed", DEFAULT_FEED_SETTINGS, true);
+  service.updateFeedSettings("alice", DEFAULT_FEED_SETTINGS, true);
+  service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, follows: false, readerGlyph: true }, true);
+  service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, follows: true, readerGlyph: true }, true);
+  service.publishProfile("alice", {}, true);
+  service.publishProfile("alice", { shareReading: false }, true);
+  service.updateFeedSettings("alice", withoutPublications, true);
+  service.updateFeedSettings("alice", withoutPublications, true);
   repo.updateFeedSettings("alice", readingOnly);
-  service.updateFeedSettings("alice", readingOnly);
-  service.publishProfile("alice", { shareReading: true });
-  service.updateFeedSettings("alice", withoutPublications);
+  service.updateFeedSettings("alice", readingOnly, true);
+  service.publishProfile("alice", { shareReading: true }, true);
+  service.updateFeedSettings("alice", withoutPublications, true);
 
   assert.equal(tasks.length, 0);
   assert.deepEqual(backfills, []);
@@ -2363,15 +2364,15 @@ test("publishing with shareReading backfills reading when it turns reading on, f
   usernames.set("alice", "alice");
   repo.insertFollow({ follower_id: "bob", followee_id: "alice", created_at: at(1) });
 
-  service.publishProfile("alice", { shareReading: true });
+  service.publishProfile("alice", { shareReading: true }, true);
   assert.equal(tasks.length, 1);
   await Promise.all(tasks);
   assert.deepEqual(backfills.map((backfill) => [backfill.authorId, backfill.types]), [["alice", READING_TYPES]]);
 
-  service.publishProfile("alice", { shareReading: true });
-  service.publishProfile("alice", { shareReading: false });
+  service.publishProfile("alice", { shareReading: true }, true);
+  service.publishProfile("alice", { shareReading: false }, true);
   assert.equal(tasks.length, 1);
-  service.publishProfile("alice", { shareReading: true });
+  service.publishProfile("alice", { shareReading: true }, true);
   assert.equal(tasks.length, 2);
 });
 
@@ -2385,7 +2386,7 @@ test("a failing backfill rejects its task naming the author and carrying the fai
   repo.upsertProfile(profileRow("alice"));
   repo.insertFollow({ follower_id: "bob", followee_id: "alice", created_at: at(1) });
 
-  service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, reading: true });
+  service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, reading: true }, true);
 
   await assert.rejects(Promise.all(tasks), (error: Error) => {
     assert.equal(error.message, "feed backfill for alice failed");
@@ -2432,8 +2433,8 @@ test("choosing the shelf mural keeps the profile private and checks ownership", 
   const { deps, ownedMurals } = createDeps(repo);
   const service = createCommunityService(deps);
   ownedMurals.add("alice:m1");
-  assert.throws(() => service.setShelfMural("alice", "m2"), MuralNotOwnedError);
-  service.setShelfMural("alice", "m1");
+  assert.throws(() => service.setShelfMural("alice", "m2", true), MuralNotOwnedError);
+  service.setShelfMural("alice", "m1", true);
   const row = repo.getProfileRow("alice")!;
   assert.equal(row.published, 0);
   assert.equal(row.mural_id, "m1");
@@ -2446,7 +2447,7 @@ test("getOwnProfile clears a dangling muralId once the mural is gone", () => {
   const { deps, ownedMurals } = createDeps(repo);
   const service = createCommunityService(deps);
   ownedMurals.add("alice:m1");
-  service.setShelfMural("alice", "m1");
+  service.setShelfMural("alice", "m1", true);
   ownedMurals.delete("alice:m1");
   assert.deepEqual(service.getOwnProfile("alice"), { muralId: null, published: false, feedSettings: DEFAULT_FEED_SETTINGS });
 });
@@ -2458,11 +2459,11 @@ test("switching a published shelf announces the new mural once", () => {
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
   ownedMurals.add("alice:m2");
-  service.publishProfile("alice", { muralId: "m1" });
+  service.publishProfile("alice", { muralId: "m1" }, true);
   const announcements = () => events.filter((event) => event.type === "mural_published").length;
   const before = announcements();
-  service.setShelfMural("alice", "m2");
-  service.setShelfMural("alice", "m2");
+  service.setShelfMural("alice", "m2", true);
+  service.setShelfMural("alice", "m2", true);
   assert.equal(announcements(), before + 1);
   assert.equal(repo.getProfileRow("alice")!.published, 1);
 });
@@ -2473,7 +2474,7 @@ test("owners read their own activity before publishing; visitors still get 404",
   const service = createCommunityService(deps);
   usernames.set("alice", "alice");
   ownedMurals.add("alice:m1");
-  service.setShelfMural("alice", "m1");
+  service.setShelfMural("alice", "m1", true);
   assert.doesNotThrow(() => service.getActivity("alice", "alice", undefined, 20, "en"));
   assert.throws(() => service.getActivity("alice", "bob", undefined, 20, "en"), ProfileNotFoundError);
   assert.throws(() => service.getActivity("alice", undefined, undefined, 20, "en"), ProfileNotFoundError);
@@ -2997,4 +2998,60 @@ test("a voted_on ranking with a null cover is filled through the tierlists API",
   const item = service.getDashboard("viewer", undefined, 20).items.find((entry) => entry.id === "e-vote") as { ranking?: typeof ranking } | undefined;
 
   assert.deepEqual(item?.ranking?.[0]?.books, [{ title: "Dune", coverUrl: "https://covers.test/Dune.jpg" }, { title: "Emma", coverUrl: "https://stored.test/emma.jpg" }]);
+});
+
+function unverifiedFixture() {
+  const { repo, profiles } = createRepoFake();
+  const { deps, usernames, ownedMurals } = createDeps(repo);
+  const service = createCommunityService(deps);
+  usernames.set("alice", "alice");
+  ownedMurals.add("alice:m1");
+  ownedMurals.add("alice:m2");
+  return { repo, profiles, service };
+}
+
+test("an unverified account cannot publish an unpublished profile", () => {
+  const { repo, service } = unverifiedFixture();
+  assert.throws(() => service.publishProfile("alice", {}, false), EmailUnverifiedError);
+  assert.throws(() => service.publishProfile("alice", { muralId: "m1" }, false), EmailUnverifiedError);
+  assert.equal(repo.getProfileRow("alice"), undefined);
+  service.publishProfile("alice", { muralId: "m1" }, true);
+  assert.equal(repo.getProfileRow("alice")!.published, 1);
+});
+
+test("an unverified account with a published profile may republish but not widen it", () => {
+  const { repo, service } = unverifiedFixture();
+  service.publishProfile("alice", { muralId: "m1" }, true);
+  assert.doesNotThrow(() => service.publishProfile("alice", {}, false));
+  assert.doesNotThrow(() => service.publishProfile("alice", { muralId: "m1" }, false));
+  assert.throws(() => service.publishProfile("alice", { muralId: "m2" }, false), EmailUnverifiedError);
+  assert.equal(repo.getProfileRow("alice")!.mural_id, "m1");
+  assert.throws(() => service.publishProfile("alice", { shareReading: true }, false), EmailUnverifiedError);
+  assert.equal(repo.getFeedSettings("alice")?.reading ?? false, false);
+  assert.doesNotThrow(() => service.publishProfile("alice", { shareReading: false }, false));
+  service.publishProfile("alice", { muralId: "m2", shareReading: true }, true);
+  assert.equal(repo.getProfileRow("alice")!.mural_id, "m2");
+  assert.equal(repo.getFeedSettings("alice")?.reading, true);
+});
+
+test("an unverified account cannot turn a feed setting on but can turn one off", () => {
+  const { repo, profiles, service } = unverifiedFixture();
+  profiles.set("alice", profileRow("alice", { published: 0 }));
+  assert.throws(() => service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, reading: true }, false), EmailUnverifiedError);
+  assert.equal(repo.getFeedSettings("alice"), null);
+  assert.doesNotThrow(() => service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, votes: false }, false));
+  assert.equal(repo.getFeedSettings("alice")?.votes, false);
+  assert.doesNotThrow(() => service.updateFeedSettings("alice", DEFAULT_FEED_SETTINGS, true));
+});
+
+test("an unverified account cannot swap the mural of a published shelf", () => {
+  const { repo, service } = unverifiedFixture();
+  assert.doesNotThrow(() => service.setShelfMural("alice", "m1", false));
+  assert.equal(repo.getProfileRow("alice")!.mural_id, "m1");
+  service.publishProfile("alice", {}, true);
+  assert.doesNotThrow(() => service.setShelfMural("alice", "m1", false));
+  assert.throws(() => service.setShelfMural("alice", "m2", false), EmailUnverifiedError);
+  assert.equal(repo.getProfileRow("alice")!.mural_id, "m1");
+  service.setShelfMural("alice", "m2", true);
+  assert.equal(repo.getProfileRow("alice")!.mural_id, "m2");
 });
