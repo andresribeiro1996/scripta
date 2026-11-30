@@ -13,6 +13,7 @@ import type { CoverLookupParams } from "@scripta/shared";
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { STATUS_CODES } from "node:http";
+import { dirname } from "node:path";
 import { isAllowedOrigin } from "./config/corsOrigin.js";
 import { env } from "./config/env.js";
 import { devHttps } from "./config/devCerts.js";
@@ -24,6 +25,7 @@ import { IMMUTABLE_CACHE_CONTROL } from "./storage/r2ObjectStore.js";
 import { runStartupMigrations } from "./migrations/runStartupMigrations.js";
 import { createJobs, type Jobs } from "./jobs.js";
 import { registerStallLog, timeSync } from "./stallLog.js";
+import { registerMetrics } from "./metrics.js";
 import { registerTrace } from "./trace.js";
 import {
   emailEnabled,
@@ -43,7 +45,7 @@ import {
 import { deleteArenaUserData, getArenaPublicApi, getCompletedTournaments, getTournamentGameSource, registerArenaModule } from "./modules/arena/index.js";
 import { createBestEffortRecorder, deleteCommunityUserData, getCommunityPublicApi, registerCommunityModule } from "./modules/community/index.js";
 import type { RankingTierPreview } from "@scripta/shared/community";
-import { canonicalWorks, catalogGenres, enqueueBookCovers, getRecentAwards, getWorkCast, getWorkCharacters, getWorkPage, matchWorks, registerBooksModule } from "./modules/books/index.js";
+import { canonicalWorks, catalogGenres, enqueueBookCovers, getRecentAwards, getWorkCast, getWorkCharacters, getWorkPage, ISBNDB_DAILY_BUDGET, isbndbBudgetUsedToday, matchWorks, registerBooksModule } from "./modules/books/index.js";
 import { deleteGalleryUserData, registerGalleryModule } from "./modules/gallery/index.js";
 import { communityRatings, copyOfWork, deleteLibraryUserData, heldWorks, holdersOfWorks, koboCoverLookups, registerLibraryModule, resolvePublicLibrary, resolveProfileReaderCard, readerGlyphFor, resolveEntryWorks, WorkResolutionError, sharedBookCounts, sharedBooks, sweepLibraryWorks, sweepWorks, WORKS_SWEEP_INTERVAL_MS, type BookEvent } from "./modules/library/index.js";
 import { deleteMuralsUserData, getMuralsPublicApi, registerMuralsModule, rekeyMuralsBooks, sweepMuralsWorks } from "./modules/murals/index.js";
@@ -92,6 +94,25 @@ export function buildApp() {
 
   registerStallLog(app);
   registerTrace(app);
+  registerMetrics(app, {
+    token: env.METRICS_TOKEN,
+    dataDir: dirname(env.AUTH_DB_PATH),
+    dbFiles: {
+      auth: env.AUTH_DB_PATH,
+      library: env.LIBRARY_DB_PATH,
+      gallery: env.GALLERY_DB_PATH,
+      murals: env.MURALS_DB_PATH,
+      covers: env.COVERS_DB_PATH,
+      socials: env.SOCIALS_DB_PATH,
+      arena: env.ARENA_DB_PATH,
+      tierlists: env.TIERLISTS_DB_PATH,
+      quizzes: env.QUIZZES_DB_PATH,
+      community: env.COMMUNITY_DB_PATH,
+      waitlist: env.WAITLIST_DB_PATH
+    },
+    isbndbBudgetUsedToday: () => isbndbBudgetUsedToday(),
+    isbndbDailyBudget: ISBNDB_DAILY_BUDGET
+  });
 
   // Genuinely app-wide (unlike each module's own rate limiter) — the
   // frontend is a separate origin from this API in dev (Vite on 5173,
