@@ -82,6 +82,8 @@ export const sharing = {
   "sharing.nothingGamesAll": "Nothing here yet.",
   "sharing.bookOfTheMonth": "Book of the month",
   "sharing.allTimeChampions": "All-time champions",
+  "sharing.allTimeChampion": "All-time champion",
+  "sharing.hottestGame": "Hottest game",
   "sharing.records": "Records",
   "sharing.championsByGenre": "Champions by genre",
   "sharing.hottestGames": "Hottest games",

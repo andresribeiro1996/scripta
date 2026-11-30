@@ -83,6 +83,8 @@ export const sharing: CatalogOf<typeof en> = {
   "sharing.nothingGamesAll": "Ainda nada por aqui.",
   "sharing.bookOfTheMonth": "Livro do mês",
   "sharing.allTimeChampions": "Campeões de sempre",
+  "sharing.allTimeChampion": "Campeão de sempre",
+  "sharing.hottestGame": "Jogo mais popular",
   "sharing.records": "Recordes",
   "sharing.championsByGenre": "Campeões por género",
   "sharing.hottestGames": "Jogos mais populares",
