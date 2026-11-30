@@ -149,7 +149,7 @@ The web route tree has a native equivalent. The native tab shell uses shorter in
 | `/dashboard/arena` | Games tab `/my-arena` |
 | `/dashboard/arena/tierlist/:id`, `/dashboard/arena/:id/seed` | Guarded native editor routes |
 | `/welcome-avatar` | Native skippable avatar onboarding |
-| `/oauth-success` | Native OAuth returns on the verified App Link `https://atmyshelf.com/oauth-redirect` (the web fallback page at that path offers a "Return to the app" tap); the web callback path returns to login |
+| `/oauth-success`, `/oauth-redirect` | Native OAuth returns on the verified App Link `https://atmyshelf.com/oauth-redirect` (the web fallback page at that path offers a "Return to the app" tap); both paths redirect to login |
 
 `/daily`, `/arena`, `/arena/:id`, `/vote/:code`, `/play/:code`, `/shared/library/:token`, `/shared/murals/:token`, and `/shared/cards/:token` remain public and never pass through the app auth guard.
 
