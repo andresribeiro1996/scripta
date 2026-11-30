@@ -16,6 +16,7 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { createSqliteGalleryRepository } = await import("./adapters/sqlite/sqliteGalleryRepository.js");
 const { createGalleryService, deleteAllGalleryImages } = await import("./service.js");
+const { InvalidImageError } = await import("./domain/errors.js");
 
 const schema = readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8");
 const publicUrlFor = (id: string) => `https://images.test/gallery/${id}.webp`;
@@ -41,6 +42,11 @@ function makeService(blobs: Partial<Parameters<typeof createGalleryService>[1]> 
 }
 
 const png = () => sharp({ create: { width: 20, height: 20, channels: 3, background: { r: 1, g: 2, b: 3 } } }).png().toBuffer();
+
+test("rejects an SVG upload", async () => {
+  const { service } = makeService();
+  await assert.rejects(service.uploadImage("u1", Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'), "a.svg"), InvalidImageError);
+});
 
 test("an upload stores the blob under the image id and returns the public url", async () => {
   const { service, saved } = makeService();

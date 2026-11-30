@@ -14,6 +14,7 @@
 
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { isAcceptedUploadFormat } from "../../storage/uploadFormats.js";
 import { FileTooLargeError, ImageDimensionsTooLargeError, InvalidImageError, QuotaExceededError } from "./domain/errors.js";
 import type { GalleryRepository, ImageBlobStore } from "./domain/ports.js";
 import type { GalleryImage, GalleryImageRow } from "./domain/types.js";
@@ -76,11 +77,11 @@ export function createGalleryService(repo: GalleryRepository, blobStore: ImageBl
       // fighting that.)
       let metadata;
       try {
-        metadata = await sharp(buffer).metadata();
+        metadata = await sharp(buffer, { limitInputPixels: MAX_INPUT_DIMENSION * MAX_INPUT_DIMENSION }).metadata();
       } catch {
         throw new InvalidImageError();
       }
-      if (!metadata.width || !metadata.height || !metadata.format) throw new InvalidImageError();
+      if (!metadata.width || !metadata.height || !isAcceptedUploadFormat(metadata.format)) throw new InvalidImageError();
       if (metadata.width > MAX_INPUT_DIMENSION || metadata.height > MAX_INPUT_DIMENSION) {
         throw new ImageDimensionsTooLargeError(MAX_INPUT_DIMENSION);
       }
