@@ -518,9 +518,9 @@ test("participation shows up to three of the quiz's book covers", () => {
   assert.deepEqual(rows.map((row) => [row.id, row.covers]), [[id, ["https://covers.test/c1.jpg", "https://covers.test/c2.jpg", "https://covers.test/c3.jpg"]]]);
 });
 
-function namedPlaysFixture(names: Map<string, string>) {
+function namedPlaysFixture(names: Map<string, string>, supporters: string[] = []) {
   const repo = createInMemoryRepo();
-  const service = createQuizzesService(repo, fakeWorks(), undefined, undefined, (userIds) => new Map(userIds.flatMap((id) => (names.has(id) ? [[id, { username: names.get(id)!, avatarUrl: "/a.jpg" }] as const] : []))));
+  const service = createQuizzesService(repo, fakeWorks(), undefined, undefined, (userIds) => new Map(userIds.flatMap((id) => (names.has(id) ? [[id, { username: names.get(id)!, avatarUrl: "/a.jpg" }] as const] : []))), (userIds) => new Set(userIds.filter((id) => supporters.includes(id))));
   const made = created(service.createQuiz("u1", "My quiz", {
     sourceLabel: "Shelf",
     questionCount: 3,
@@ -630,4 +630,20 @@ test("a stored draft without allowedTypes reads as the four original types", () 
   const types = new Set(((outcome.ok ? outcome.quiz.data : {}) as { questions: Array<{ type: string }> }).questions.map((q) => q.type));
   assert.equal(types.has("characters_title"), false);
   assert.deepEqual((outcome.ok ? (outcome.quiz.data as { allowedTypes: string[] }).allowedTypes : []), ["cover_title", "title_cover", "quote_title", "blurb_title"]);
+});
+
+test("a supporter's play carries supporter true in owner and public results, and an anonymous play lacks the key", () => {
+  const { service, code, quizId, answers } = namedPlaysFixture(new Map([["sup", "sup"]]), ["sup"]);
+  service.submitPlay(code, answers, 1000, null, { kind: "user", userId: "sup" });
+  service.submitPlay(code, answers, 2000, "Gus", { kind: "anonymous", playId: null });
+  for (const plays of [service.getResults("u1", quizId)!.plays, service.getPublicResults(code, { kind: "anonymous", playId: null })!.plays]) {
+    assert.equal(plays[0]!.supporter, true);
+    assert.equal("supporter" in plays[1]!, false);
+  }
+});
+
+test("no visible supporters leaves no supporter key on any play", () => {
+  const { service, code, quizId, answers } = namedPlaysFixture(new Map([["sup", "sup"]]));
+  service.submitPlay(code, answers, 1000, null, { kind: "user", userId: "sup" });
+  assert.ok(service.getResults("u1", quizId)!.plays.every((play) => !("supporter" in play)));
 });

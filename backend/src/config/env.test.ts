@@ -8,12 +8,17 @@ process.env.GALLERY_DB_PATH = "/srv/volume/gallery.sqlite";
 process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
 process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 delete process.env.WAITLIST_DB_PATH;
+delete process.env.SUPPORTERS_DB_PATH;
 delete process.env.REPORTS_DB_PATH;
 
 const { env } = await import("./env.js");
 
 test("the waitlist database defaults to the directory that holds the accounts database", () => {
   assert.equal(env.WAITLIST_DB_PATH, "/srv/volume/waitlist.sqlite");
+});
+
+test("the supporters database defaults to the directory that holds the accounts database", () => {
+  assert.equal(env.SUPPORTERS_DB_PATH, "/srv/volume/supporters.sqlite");
 });
 
 test("the reports database defaults to the directory that holds the accounts database", () => {

@@ -44,6 +44,7 @@ import { PeoplePage } from "./pages/PeoplePage";
 import { ReaderCardPage } from "./pages/ReaderCardPage";
 import { SeriesPage } from "./pages/SeriesPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SupportPage } from "./pages/SupportPage";
 import { SharedCardPage } from "./pages/SharedCardPage";
 import { SharedLibraryPage } from "./pages/SharedLibraryPage";
 import { SharedMuralPage } from "./pages/SharedMuralPage";
@@ -99,6 +100,7 @@ export function App() {
               <Route path="/dashboard/style" element={<LibraryStylePage />} />
               <Route path="/dashboard/settings" element={<SettingsPage />} />
               <Route path="/dashboard/settings/appearance" element={<SettingsAppearancePage />} />
+              <Route path="/dashboard/support" element={<SupportPage />} />
               <Route path="/dashboard/reader-card" element={<ReaderCardPage />} />
               <Route path="/admin/daily-chapter" element={<AdminDailyChapterPage />} />
               <Route path="/admin/genres" element={<AdminGenresPage />} />

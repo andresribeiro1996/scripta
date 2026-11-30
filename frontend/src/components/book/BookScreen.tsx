@@ -33,6 +33,7 @@ import { FinishSheet } from "../FinishSheet";
 import { OptionsMenu } from "../OptionsMenu";
 import { PerCardStylePanel } from "../PerCardStylePanel";
 import { ReaderGlyph } from "../ReaderGlyph";
+import { SupporterGlyph } from "../SupporterGlyph";
 import { ArenaIcon } from "../NavIcons";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "../page/buttonClasses";
 import { LIST_PANEL, LIST_ROW, SECTION_HEADING, TAB_NAV, tabClass } from "../page/surfaceClasses";
@@ -484,6 +485,7 @@ export function ReaderList({ title, rows, signedIn }: { title: string | null; ro
               <span className="flex min-w-0 flex-1 items-center gap-1 text-sm font-semibold">
                 <span className="truncate">{row.username}</span>
                 <ReaderGlyph identity={row.readerGlyph} />
+                {row.supporter ? <SupporterGlyph /> : null}
               </span>
               <span className="shrink-0 text-xs text-(--color-text-dim)">{row.status}</span>
             </>

@@ -44,12 +44,12 @@ test("desktop-only hides below lg; the public bar has no area nav", () => {
 
 test("account menu: shelf, settings, admin only for admins, log out last and danger", () => {
   const items = (isAdmin: boolean) => accountMenuItems({ username: "ana", isAdmin, navigate: () => {}, logout: () => {} });
-  assert.deepEqual(items(false).map((i) => i.label), ["My shelf", "Settings", "Log out"]);
-  assert.deepEqual(items(true).map((i) => i.label), ["My shelf", "Settings", "Admin", "Log out"]);
+  assert.deepEqual(items(false).map((i) => i.label), ["My shelf", "Settings", "Support Atmyshelf", "Log out"]);
+  assert.deepEqual(items(true).map((i) => i.label), ["My shelf", "Settings", "Admin", "Support Atmyshelf", "Log out"]);
   assert.equal(items(true).at(-1)!.danger, true);
   const went: string[] = [];
-  accountMenuItems({ username: "ana", isAdmin: true, navigate: (to) => went.push(to), logout: () => {} }).slice(0, 3).forEach((i) => i.onClick());
-  assert.deepEqual(went, ["/community/u/ana", "/dashboard/settings", "/admin/daily-chapter"]);
+  accountMenuItems({ username: "ana", isAdmin: true, navigate: (to) => went.push(to), logout: () => {} }).slice(0, 4).forEach((i) => i.onClick());
+  assert.deepEqual(went, ["/community/u/ana", "/dashboard/settings", "/admin/daily-chapter", "/dashboard/support"]);
 });
 
 test("the account trigger is named, and a long username truncates in the menu heading", () => {

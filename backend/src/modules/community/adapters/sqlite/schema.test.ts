@@ -412,3 +412,16 @@ test("a profile row's column defaults are the shared feed defaults", () => {
   assert.deepEqual(createSqliteCommunityRepository(db).getFeedSettings("fresh"), DEFAULT_FEED_SETTINGS);
   db.close();
 });
+
+test("a database that has the feed setting columns but not the supporter mark column gains it from the feed settings JSON", () => {
+  removeDatabase();
+  const db = openCommunityDb();
+  db.exec("ALTER TABLE profiles DROP COLUMN show_supporter_mark");
+  db.exec(`INSERT INTO profiles (user_id, updated_at, feed_settings) VALUES ('u1', '2026-09-01T00:00:00.000Z', '{"publications":true,"reading":false,"votes":true,"follows":true,"readerGlyph":false,"supporterMark":true}'), ('u2', '2026-09-01T00:00:00.000Z', '{"publications":true,"reading":false,"votes":true,"follows":true}')`);
+  db.close();
+
+  const reopened = openCommunityDb();
+
+  assert.deepEqual(reopened.prepare("SELECT user_id, show_supporter_mark AS mark FROM profiles ORDER BY user_id").all().map((row) => ({ ...row })), [{ user_id: "u1", mark: 1 }, { user_id: "u2", mark: 0 }]);
+  reopened.close();
+});

@@ -5,6 +5,7 @@ import { ApiError } from "../../api/client";
 import { addActivityComment, deleteActivityComment, fetchActivityComments } from "../../api/community";
 import { ENGAGEMENT_KEY } from "../../hooks/useFeedActions";
 import { AuthorAvatar } from "../CommunityAuthorAvatar";
+import { SupporterGlyph } from "../SupporterGlyph";
 import { useConfirm } from "../ConfirmDialog";
 import { Sheet } from "../Sheet";
 import { Skeleton } from "../Skeleton";
@@ -112,7 +113,7 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
             <li key={comment.id} className="flex items-start gap-3 px-2 py-3">
               <AuthorAvatar author={comment.author} size={32} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm break-words text-(--color-text-dim)">{comment.author.username} · {relativeTime(comment.createdAt, locale)}</p>
+                <p className="text-sm break-words text-(--color-text-dim)">{comment.author.username}{comment.author.supporter ? <>{" "}<SupporterGlyph size={14} /></> : null} · {relativeTime(comment.createdAt, locale)}</p>
                 <p className="break-words whitespace-pre-wrap">{comment.text}</p>
               </div>
               {comment.own ? (

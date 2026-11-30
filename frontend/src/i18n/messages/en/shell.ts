@@ -11,6 +11,7 @@ export const shell = {
   "shell.accountMenu": "Account menu",
   "shell.logIn": "Log in",
   "shell.logOut": "Log out",
+  "shell.support": "Support Atmyshelf",
   "shell.openMyLibrary": "Open my library",
   "shell.areaHome": "Home",
   "shell.areaLibrary": "Library",

@@ -19,7 +19,7 @@ export interface TopShelfService {
   getTopShelf(query: TopShelfQuery): TopShelf;
 }
 
-export type DiscoverDeps = Pick<CommunityDeps, "repo" | "games" | "resolveProfiles" | "readerGlyphFor">;
+export type DiscoverDeps = Pick<CommunityDeps, "repo" | "games" | "resolveProfiles" | "readerGlyphFor" | "supporterIds">;
 
 const CACHE_MS = 60_000;
 const PODIUM = 3;

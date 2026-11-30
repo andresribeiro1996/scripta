@@ -24,6 +24,7 @@ export {
   resolvePublicReaderProfile,
   resolvePublicReaderProfiles,
   userHasUsername,
+  userExists,
   findUserIdByUsername,
   searchUsernameOwners,
   getDashboardSeenAt,

@@ -64,6 +64,10 @@ export function userHasUsername(userId: string): boolean {
   return Boolean((statements().find.get(userId) as { username: string | null } | undefined)?.username);
 }
 
+export function userExists(userId: string): boolean {
+  return statements().find.get(userId) !== undefined;
+}
+
 export function findUserIdByUsername(username: string): string | undefined {
   const row = statements().findIdByUsername.get(username) as { id: string } | undefined;
   return row?.id;

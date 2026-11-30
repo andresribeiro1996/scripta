@@ -9,6 +9,7 @@ import { useAuth } from "../../core/auth";
 import { API_URL } from "../../core/config";
 import { ActionSheet, Button, Dialog, dynamicType, EmptyState, ErrorState, HeaderActions, IconButton, Screen, Skeleton, spacing, Toast, typography, useTheme, type ActionItem } from "../../ui";
 import { fetchGalleryImages, type GalleryImage } from "../gallery/api";
+import { fetchSupporterStatus, SUPPORTER_STATUS_KEY } from "../supporters/api";
 import { useLibrary } from "../library/hooks/useLibrary";
 import { MuralCanvas } from "../murals";
 import { NO_GROUPS } from "../murals/MuralCanvas";
@@ -56,6 +57,7 @@ export function MyShelfScreen() {
   const username = user?.username ?? "";
 
   const own = useQuery({ queryKey: ["community", "own-profile"], queryFn: fetchOwnProfile });
+  const supporter = useQuery({ queryKey: SUPPORTER_STATUS_KEY, queryFn: fetchSupporterStatus });
   const mural = useQuery({
     queryKey: ["murals", own.data?.muralId],
     queryFn: () => fetchMural(own.data!.muralId!),
@@ -241,7 +243,7 @@ export function MyShelfScreen() {
   const glyph = ownData.published && ownData.feedSettings.readerGlyph && card?.input.card.state === "settled" ? card.input.card.identity ?? undefined : undefined;
   const cardActions = card ? (
     <>
-      <ProfileHeroIdentity username={username} avatarUrl={profile?.avatarUrl ?? null} glyph={glyph} finished={card.input.card.facts?.finished} />
+      <ProfileHeroIdentity username={username} avatarUrl={profile?.avatarUrl ?? null} glyph={glyph} ownSupporter={supporter.data?.supporterUntil != null} finished={card.input.card.facts?.finished} />
       {card.progress ? <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{card.progress}</Text> : null}
       {cardShare.isError ? <Text accessibilityRole="alert" {...dynamicType} style={[typography.caption, { color: colors.danger }]}>{t("community.somethingWentWrongRetry")}</Text> : null}
       {cardShare.isError ? <Button label={t("shell.retry")} variant="secondary" onPress={() => void cardShare.refetch()} /> : null}
