@@ -113,6 +113,20 @@ test("setSession awaits cache deletion before notifying", async () => {
   await store.setSession(null);
 });
 
+test("a failing cache deletion still notifies listeners and rejects", async () => {
+  const failing = { delete: async () => { throw new Error("cache unavailable"); } };
+  const original = globalThis.caches;
+  Object.defineProperty(globalThis, "caches", { value: failing, configurable: true });
+  let notified = 0;
+  const unsubscribe = store.subscribeToSession(() => { notified += 1; });
+  await assert.rejects(store.setSession(legacy, true), /cache unavailable/);
+  unsubscribe();
+  Object.defineProperty(globalThis, "caches", { value: original, configurable: true });
+  assert.equal(notified, 1);
+  assert.deepEqual(store.getSession(), legacy);
+  await store.setSession(null);
+});
+
 test("module load with no stored session clears account caches", async () => {
   local.clear();
   temporary.clear();

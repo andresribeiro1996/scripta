@@ -71,7 +71,7 @@ export function OAuthSuccessPage() {
           method: "POST",
           body: JSON.stringify({ code })
         })) as ExchangeResponse;
-        setSession({ user: body.user, accessToken: body.accessToken, refreshToken: body.refreshToken }, sessionStorage.getItem("scripta_auth_remember") === "true");
+        await setSession({ user: body.user, accessToken: body.accessToken, refreshToken: body.refreshToken }, sessionStorage.getItem("scripta_auth_remember") === "true");
         sessionStorage.removeItem("scripta_auth_remember");
 
         setStatus("done");

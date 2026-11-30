@@ -63,8 +63,11 @@ export async function setSession(next: Session | null, remember = persistent): P
   if (next) (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(next));
   persistent = remember;
   session = next;
-  if (changedAccount) await clearAccountScopedCaches();
-  listeners.forEach((listener) => listener());
+  try {
+    if (changedAccount) await clearAccountScopedCaches();
+  } finally {
+    listeners.forEach((listener) => listener());
+  }
 }
 
 export function subscribeToSession(listener: () => void): () => void {
