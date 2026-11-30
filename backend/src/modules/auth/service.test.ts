@@ -221,6 +221,13 @@ test("setAvatar rejects bytes that are not an image", async () => {
   await assert.rejects(service.setAvatar(user.id, Buffer.from("definitely not an image")), InvalidAvatarError);
 });
 
+test("setAvatar rejects an SVG", async () => {
+  const { service, repo } = makeService();
+  const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
+
+  await assert.rejects(service.setAvatar(user.id, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>')), InvalidAvatarError);
+});
+
 test("setAvatar rejects a buffer over the size cap before doing any work", async () => {
   const { service, repo } = makeService();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
