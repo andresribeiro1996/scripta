@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-process.env.EXPO_PUBLIC_API_URL ??= "https://api.example.com";
+process.env.EXPO_PUBLIC_API_URL = "https://api.example.com";
 const { parseApiUrl } = require("./config") as typeof import("./config");
 
 test("https is accepted in both modes", () => {
