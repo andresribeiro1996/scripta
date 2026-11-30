@@ -7,9 +7,16 @@ import { Text } from "../../ui/Text";
 import { BookCover } from "../arena/BookCover";
 import { ReaderCardImage } from "../murals/ReaderCardImage";
 import { AuthorAvatar, openProfile } from "./AuthorAvatar";
+import { ReaderGlyph } from "./ReaderGlyph";
 import { useLocale, useT } from "../../i18n";
 
 const SIZES = { narrow: { card: 72, cover: 40 }, wide: { card: 88, cover: 48 } };
+const AVATAR = 36;
+const NARROW_SHELF = 140;
+const BUTTON_HEIGHT = 44;
+
+export const NARROW_CARD_HEIGHT = NARROW_SHELF + AVATAR + spacing.md * 2 + BUTTON_HEIGHT + spacing.md;
+export const NARROW_CARD_MIN_WIDTH = spacing.sm * 3 + SIZES.narrow.card + SIZES.narrow.cover * 2.5;
 
 export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: { person: SuggestedReader; layout: "narrow" | "wide"; width?: number; busy: boolean; onToggleFollow: () => void }) {
   const locale = useLocale();
@@ -35,7 +42,7 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
       <Pressable
         accessible={false}
         onPress={() => openProfile(username)}
-        style={[styles.shelf, layout === "narrow" ? styles.shelfNarrow : styles.shelfWide, { height: layout === "narrow" ? 140 : 156, backgroundColor: colors.surfacePressed, borderBottomColor: colors.border }]}
+        style={[styles.shelf, layout === "narrow" ? styles.shelfNarrow : styles.shelfWide, { height: layout === "narrow" ? NARROW_SHELF : 156, backgroundColor: colors.surfacePressed, borderBottomColor: colors.border }]}
       >
         {input ? <ReaderCardImage input={input} width={size.card} /> : null}
         {covers.length ? (
@@ -57,9 +64,12 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
           onPress={() => openProfile(username)}
           style={styles.who}
         >
-          <AuthorAvatar username={username} avatarUrl={person.user.avatarUrl} size={36} />
+          <AuthorAvatar username={username} avatarUrl={person.user.avatarUrl} size={AVATAR} />
           <View style={styles.text}>
-            <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.name, { color: colors.text }]}>{username}</Text>
+            <View style={styles.nameLine}>
+              <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.name, { color: colors.text }]}>{username}</Text>
+              <ReaderGlyph identity={person.private ? undefined : person.user.readerGlyph} />
+            </View>
             <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{suggestionReason(person, locale)}</Text>
           </View>
         </Pressable>
@@ -80,6 +90,7 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
   who: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   text: { flex: 1 },
-  name: { fontWeight: "700" },
+  nameLine: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  name: { fontWeight: "700", flexShrink: 1 },
   full: { alignSelf: "stretch", paddingHorizontal: spacing.md, paddingBottom: spacing.md },
 });

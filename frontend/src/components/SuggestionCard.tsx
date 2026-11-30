@@ -5,7 +5,7 @@ import { sharedT } from "@scripta/shared/i18n";
 import { AuthorAvatar } from "./CommunityAuthorAvatar";
 import { ReaderGlyph } from "./ReaderGlyph";
 import { ReaderCardImage } from "./readerCard/ReaderCardImage";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "./page/buttonClasses";
+import { BUTTON_SECONDARY } from "./page/buttonClasses";
 import { PANEL } from "./page/surfaceClasses";
 import { useLocale, useT } from "../i18n";
 
@@ -57,7 +57,7 @@ export function SuggestionCard({ person, busy, onToggleFollow }: { person: Sugge
             aria-label={t("community.followPerson", { label, username })}
             onClick={onToggleFollow}
             disabled={busy}
-            className={`${person.viewerFollows ? BUTTON_SECONDARY : BUTTON_PRIMARY} shrink-0`}
+            className={`${BUTTON_SECONDARY} shrink-0`}
           >
             {busy ? "…" : label}
           </button>

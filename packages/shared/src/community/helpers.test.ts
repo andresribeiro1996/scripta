@@ -25,6 +25,10 @@ test("suggestionReason counts the shared books, singular or plural", () => {
   assert.equal(suggestionReason({ sharedCount: 1 }, "en"), "You share 1 book");
 });
 
+test("suggestionReason is localized for pt-PT", () => {
+  assert.equal(suggestionReason({ sharedCount: 2 }, "pt-PT"), "Partilha 2 livros consigo");
+});
+
 test("suggestionReason says Recently active when no books are shared", () => {
   assert.equal(suggestionReason({ sharedCount: 0 }, "en"), "Recently active");
 });

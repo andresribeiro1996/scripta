@@ -8,9 +8,7 @@ import type { useFollowToggle } from "../community/useFollowToggle";
 import { useT } from "../../i18n";
 import { NEW_GAMES, idleSections, type SearchScope } from "./searchModel";
 import { SectionTitle } from "./SearchResultRow";
-import { SuggestionCard } from "../community/SuggestionCard";
-
-const READER_CARD_HEIGHT = 140 + 60 + 52;
+import { NARROW_CARD_HEIGHT, NARROW_CARD_MIN_WIDTH, SuggestionCard } from "../community/SuggestionCard";
 
 export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scrollProps }: {
   scope: SearchScope;
@@ -23,7 +21,7 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
   const t = useT();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const readerWidth = Math.min(220, (width - spacing.lg * 2) * 0.6);
+  const readerWidth = Math.max(NARROW_CARD_MIN_WIDTH, Math.min(220, (width - spacing.lg * 2) * 0.6));
   const show = idleSections(scope);
   const readers = useQuery({ queryKey: ["community", "people", "suggested"], queryFn: fetchSuggestedPeople, enabled: show.readers, retry: false });
   const games = useInfiniteQuery({
@@ -66,7 +64,7 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
           {!readers.data && readers.isError ? (
             <View style={styles.pad}><ErrorState body={t("book.readersLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void readers.refetch()} /></View>
           ) : readers.isPending ? (
-            <View style={styles.pad}><Skeleton width={readerWidth} height={READER_CARD_HEIGHT} /></View>
+            <View style={styles.pad}><Skeleton width={readerWidth} height={NARROW_CARD_HEIGHT} /></View>
           ) : (
             <FlatList
               horizontal
