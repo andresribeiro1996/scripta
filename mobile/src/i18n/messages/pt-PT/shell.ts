@@ -160,6 +160,11 @@ export const shell: CatalogOf<typeof en> = {
   "shell.reportBugWordUnknown": "desconhecido",
   "shell.reportBugSend": "Enviar",
   "shell.reportBugSent": "Obrigado — o seu relatório foi enviado.",
+  "shell.youSuggestIdea": "Sugerir uma ideia",
+  "shell.suggestIdeaTitle": "Sugerir uma ideia",
+  "shell.suggestIdeaIntro": "O que tornaria o Atmyshelf melhor para si? Um esboço ou captura de ecrã ajuda.",
+  "shell.suggestIdeaPlaceholder": "A sua ideia",
+  "shell.suggestIdeaSent": "Obrigado — a sua ideia foi enviada.",
   "shell.signOut": "Terminar sessão",
   "shell.signOutConfirm": "Terminar sessão no Atmyshelf neste dispositivo?",
 };

@@ -159,6 +159,11 @@ export const shell = {
   "shell.reportBugWordUnknown": "unknown",
   "shell.reportBugSend": "Send",
   "shell.reportBugSent": "Thanks — your report was sent.",
+  "shell.youSuggestIdea": "Suggest an idea",
+  "shell.suggestIdeaTitle": "Suggest an idea",
+  "shell.suggestIdeaIntro": "What would make Atmyshelf better for you? A sketch or screenshot helps.",
+  "shell.suggestIdeaPlaceholder": "Your idea",
+  "shell.suggestIdeaSent": "Thanks — your idea was sent.",
   "shell.signOut": "Sign out",
   "shell.signOutConfirm": "Sign out of Atmyshelf on this device?",
 } satisfies Messages;
