@@ -79,3 +79,7 @@ let erasingCommunity: ReturnType<typeof createSqliteCommunityRepository> | undef
 export function deleteCommunityUserData(userId: string) {
   (erasingCommunity ??= createSqliteCommunityRepository(openCommunityDb())).deleteUserData(userId);
 }
+
+export function revokeCommunitySharing(userId: string) {
+  (erasingCommunity ??= createSqliteCommunityRepository(openCommunityDb())).setCardShareToken(userId, null);
+}

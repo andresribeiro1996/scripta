@@ -73,3 +73,7 @@ let erasingMurals: ReturnType<typeof createSqliteMuralsRepository> | undefined;
 export function deleteMuralsUserData(userId: string) {
   (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).deleteUserData(userId);
 }
+
+export function revokeMuralsSharing(userId: string) {
+  (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).clearShareTokens(userId);
+}

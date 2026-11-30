@@ -26,14 +26,19 @@ function setup(enabled = true) {
   const repo = createSqliteAuthRepository(db);
   const emails: { to: string; subject: string; text: string; html?: string }[] = [];
   const erased: string[] = [];
+  const revoked: string[] = [];
   let eraseFails = false;
+  let revokeFails = false;
   const security = createAccountSecurity(repo, async (to, subject, text, html) => { emails.push({ to, subject, text, html }); }, "https://scripta.example", enabled, async (userId) => {
     if (eraseFails) throw new Error("erase failed");
     erased.push(userId);
   });
-  const auth = createAuthService(repo, { save: async () => {}, delete: async () => {} });
+  const auth = createAuthService(repo, { save: async () => {}, delete: async () => {} }, async (userId) => {
+    if (revokeFails) throw new Error("revoke failed");
+    revoked.push(userId);
+  });
   const token = () => new URLSearchParams(new URL(emails.at(-1)!.text.match(/https:\/\/\S+/)![0]).hash.slice(1)).get("token")!;
-  return { db, repo, emails, erased, security, auth, token, failErase: () => { eraseFails = true; } };
+  return { db, repo, emails, erased, revoked, security, auth, token, failErase: () => { eraseFails = true; }, failRevoke: () => { revokeFails = true; } };
 }
 
 test("reset revokes required and optional access, refresh rotation grace, and reused links", async () => {
@@ -347,13 +352,14 @@ test("auth errors follow the request's language and English is unchanged", async
 });
 
 test("Google claiming an unverified password account drops its password, sessions and pending links", async () => {
-  const { db, repo, auth, security, token } = setup();
+  const { db, repo, auth, security, token, revoked } = setup();
   try {
     const attacker = await auth.signup("victim@example.com", "attacker", "attacker password");
     await security.forgotPassword("victim@example.com", "en");
     const resetToken = token();
     const google = await auth.loginWithGoogle({ googleId: "g-1", email: "victim@example.com" });
     assert.equal(google.user.id, attacker.user.id);
+    assert.deepEqual(revoked, [attacker.user.id]);
     assert.equal(security.status(google.user.id).hasPassword, false);
     assert.equal(security.status(google.user.id).emailVerified, true);
     assert.equal(getAuthenticatedUserFromAccessToken(google.tokens.accessToken, repo.findUserById)?.id, google.user.id);
@@ -366,13 +372,14 @@ test("Google claiming an unverified password account drops its password, session
 });
 
 test("Google linking to a verified password account keeps its password and sessions", async () => {
-  const { db, repo, auth, security, token } = setup();
+  const { db, repo, auth, security, token, revoked } = setup();
   try {
     const session = await auth.signup("reader@example.com", "reader", "reader password");
     await security.requestVerification(session.user.id, undefined, undefined, "en");
     security.verifyEmail(token());
     const verifiedSession = await auth.login("reader", "reader password");
     await auth.loginWithGoogle({ googleId: "g-2", email: "reader@example.com" });
+    assert.deepEqual(revoked, []);
     assert.equal(security.status(session.user.id).hasPassword, true);
     assert.equal(getAuthenticatedUserFromAccessToken(verifiedSession.tokens.accessToken, repo.findUserById)?.id, session.user.id);
     await auth.refresh(verifiedSession.tokens.refreshToken);
@@ -388,5 +395,26 @@ test("completing a password reset marks the email verified", async () => {
     await security.forgotPassword("reader@example.com", "en");
     await security.resetPassword(token(), "new password", "en");
     assert.equal(security.status(session.user.id).emailVerified, true);
+  } finally { db.close(); }
+});
+
+test("Google sign-in does not revoke sharing for a new Google account or one already linked", async () => {
+  const { db, auth, revoked } = setup();
+  try {
+    await auth.loginWithGoogle({ googleId: "g-3", email: "fresh@example.com" });
+    await auth.loginWithGoogle({ googleId: "g-3", email: "fresh@example.com" });
+    assert.deepEqual(revoked, []);
+  } finally { db.close(); }
+});
+
+test("a failed sharing revocation fails the Google claim and leaves the account unclaimed", async () => {
+  const { db, auth, security, failRevoke } = setup();
+  try {
+    const attacker = await auth.signup("victim@example.com", "attacker", "attacker password");
+    failRevoke();
+    await assert.rejects(auth.loginWithGoogle({ googleId: "g-4", email: "victim@example.com" }), /revoke failed/);
+    assert.equal(security.status(attacker.user.id).hasPassword, true);
+    assert.equal(security.status(attacker.user.id).emailVerified, false);
+    await auth.login("attacker", "attacker password");
   } finally { db.close(); }
 });

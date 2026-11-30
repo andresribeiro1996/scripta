@@ -22,6 +22,7 @@ function createInMemoryRepo(): MuralsRepository {
 
   return {
     deleteUserData() {},
+    clearShareTokens() {},
     rekeyBooks() {},
     listByUser(userId) {
       return [...murals.values()].filter((m) => m.user_id === userId);

@@ -154,7 +154,7 @@ function createInMemoryBlobStore(): AvatarBlobStore & { saved: Map<string, Buffe
 function makeService() {
   const repo = createInMemoryRepo();
   const blobStore = createInMemoryBlobStore();
-  return { service: createAuthService(repo, blobStore), repo, blobStore };
+  return { service: createAuthService(repo, blobStore, async () => {}), repo, blobStore };
 }
 
 async function pngBuffer(width: number, height: number): Promise<Buffer> {
@@ -238,7 +238,7 @@ test("setAvatar rejects decompression-bomb-sized dimensions", async () => {
 test("setAvatar whose save rejects leaves avatar_id unchanged", async () => {
   const repo = createInMemoryRepo();
   const failing = { ...createInMemoryBlobStore(), save: async () => { throw new Error("r2 down"); } };
-  const service = createAuthService(repo, failing);
+  const service = createAuthService(repo, failing, async () => {});
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
 
   await assert.rejects(service.setAvatar(user.id, await pngBuffer(100, 100)), /r2 down/);
@@ -250,8 +250,8 @@ test("removeAvatar whose delete rejects propagates the error", async () => {
   const repo = createInMemoryRepo();
   const store = createInMemoryBlobStore();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
-  await createAuthService(repo, store).setAvatar(user.id, await pngBuffer(100, 100));
-  const service = createAuthService(repo, { ...store, delete: async () => { throw new Error("r2 down"); } });
+  await createAuthService(repo, store, async () => {}).setAvatar(user.id, await pngBuffer(100, 100));
+  const service = createAuthService(repo, { ...store, delete: async () => { throw new Error("r2 down"); } }, async () => {});
 
   await assert.rejects(service.removeAvatar(user.id), /r2 down/);
 });
@@ -260,7 +260,7 @@ test("erasing an account deletes its avatar blob before the other modules' data"
   const repo = createInMemoryRepo();
   const store = createInMemoryBlobStore();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
-  const { avatarId } = await createAuthService(repo, store).setAvatar(user.id, await pngBuffer(100, 100));
+  const { avatarId } = await createAuthService(repo, store, async () => {}).setAvatar(user.id, await pngBuffer(100, 100));
   const events: string[] = [];
 
   await createUserDataEraser(repo, { ...store, delete: async (id) => { events.push(`delete ${id}`); } }, async (id) => { await Promise.resolve(); events.push(`erase ${id}`); })(user.id);
@@ -280,7 +280,7 @@ test("erasing an account whose avatar delete rejects propagates the error", asyn
   const repo = createInMemoryRepo();
   const store = createInMemoryBlobStore();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
-  await createAuthService(repo, store).setAvatar(user.id, await pngBuffer(100, 100));
+  await createAuthService(repo, store, async () => {}).setAvatar(user.id, await pngBuffer(100, 100));
 
   await assert.rejects(createUserDataEraser(repo, { ...store, delete: async () => { throw new Error("r2 down"); } }, async () => {})(user.id), /r2 down/);
 });
@@ -289,7 +289,7 @@ test("erasing an account whose avatar delete rejects leaves the other modules' d
   const repo = createInMemoryRepo();
   const store = createInMemoryBlobStore();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
-  await createAuthService(repo, store).setAvatar(user.id, await pngBuffer(100, 100));
+  await createAuthService(repo, store, async () => {}).setAvatar(user.id, await pngBuffer(100, 100));
   let erased = false;
 
   await assert.rejects(createUserDataEraser(repo, { ...store, delete: async () => { throw new Error("r2 down"); } }, async () => { erased = true; })(user.id), /r2 down/);

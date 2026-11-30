@@ -81,7 +81,7 @@ function normalizeUsername(username: string): string {
   return username.trim().toLowerCase();
 }
 
-export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobStore): AuthService {
+export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobStore, revokeSharing: (userId: string) => Promise<void>): AuthService {
   async function issueTokenPair(user: UserRow): Promise<TokenPair> {
     const accessToken = signAccessToken(user);
     const refreshToken = generateRefreshToken();
@@ -220,7 +220,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
      *  first-time Google login; if a *different* google_id is already
      *  linked elsewhere for that email, something's inconsistent and we
      *  refuse rather than guess. An unverified account's password and
-     *  sessions are dropped when Google claims it. A brand-new account gets no username
+     *  sessions, share links and social connections are dropped when Google claims it. A brand-new account gets no username
      *  yet — the frontend routes a user in that state to a
      *  choose-a-username screen before letting them any further in. */
     async loginWithGoogle(profile) {
@@ -234,6 +234,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
           if (byEmail.google_id && byEmail.google_id !== profile.googleId) {
             throw new OAuthAccountConflictError(normalizedEmail);
           }
+          if (!byEmail.email_verified_at) await revokeSharing(byEmail.id);
           repo.linkGoogleId(byEmail.id, profile.googleId);
           const linked = repo.findUserById(byEmail.id);
           if (!linked) throw new Error(`loginWithGoogle: user ${byEmail.id} vanished mid-request.`);

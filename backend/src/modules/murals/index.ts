@@ -2,7 +2,7 @@
 // modules/murals/ is private implementation — same convention as
 // modules/library/index.ts and modules/gallery/index.ts.
 
-export { muralsPlugin as registerMuralsModule, deleteMuralsUserData, rekeyMuralsBooks } from "./plugin.js";
+export { muralsPlugin as registerMuralsModule, deleteMuralsUserData, revokeMuralsSharing, rekeyMuralsBooks } from "./plugin.js";
 export { getMuralsPublicApi } from "./plugin.js";
 export { sweepMuralsWorks } from "./worksSweep.js";
 export { createMuralsPublicApi, type MuralsPublicApi } from "./publicApi.js";

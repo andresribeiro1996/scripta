@@ -46,3 +46,7 @@ let erasingLibrary: ReturnType<typeof createSqliteLibraryRepository> | undefined
 export function deleteLibraryUserData(userId: string) {
   (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).deleteUserData(userId);
 }
+
+export function revokeLibrarySharing(userId: string) {
+  (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).setShareToken(userId, null);
+}

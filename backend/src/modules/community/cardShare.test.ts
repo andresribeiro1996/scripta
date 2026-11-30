@@ -154,3 +154,13 @@ test("deleteUserData removes the card share", async (t) => {
   assert.equal(repo.getCardShareToken("dave"), null);
   assert.equal(repo.getCardShareOwner(shareToken), null);
 });
+
+test("setCardShareToken(null) clears only that user's card share", async (t) => {
+  const { app, repo, as } = await cardApp();
+  t.after(() => app.close());
+  const mine = (await as("erin", "POST", "/community/card/share")).json().shareToken;
+  const other = (await as("frank", "POST", "/community/card/share")).json().shareToken;
+  repo.setCardShareToken("erin", null);
+  assert.equal(repo.getCardShareOwner(mine), null);
+  assert.equal(repo.getCardShareOwner(other), "frank");
+});

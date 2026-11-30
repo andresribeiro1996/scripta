@@ -80,6 +80,9 @@ export function createSqliteMuralsRepository(db: DatabaseSync): MuralsRepository
         throw error;
       }
     },
+    clearShareTokens(userId) {
+      db.prepare("UPDATE murals SET share_token = NULL WHERE user_id = ?").run(userId);
+    },
     rekeyBooks(userId, fromKeys, toKey, toWork) {
       const from = new Set(fromKeys);
       const now = new Date().toISOString();
