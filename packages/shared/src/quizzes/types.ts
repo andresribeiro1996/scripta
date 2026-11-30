@@ -91,6 +91,7 @@ export interface ResultPlay {
   durationMs: number;
   createdAt: string;
   isYou?: boolean;
+  supporter?: true;
 }
 
 export interface Quiz {
@@ -126,4 +127,5 @@ export interface PlaySubmission {
   answers: Array<{ questionId: string; choiceIndex: number }>;
   durationMs: number;
   playerName?: string;
+  startId?: string;
 }

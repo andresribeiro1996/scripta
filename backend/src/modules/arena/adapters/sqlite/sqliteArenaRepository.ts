@@ -33,7 +33,9 @@ export function createSqliteArenaRepository(db: DatabaseSync): ArenaRepository {
       (SELECT COUNT(DISTINCT COALESCE(v.voter_user_id, v.voter_token)) FROM votes v JOIN duels d ON d.id = v.duel_id
         WHERE d.tournament_id = t.id AND (v.voter_user_id IS NULL OR v.voter_user_id != t.owner_user_id) AND ($until IS NULL OR v.created_at < $until)) AS voters,
       (SELECT COUNT(*) FROM votes v JOIN duels d ON d.id = v.duel_id
-        WHERE d.tournament_id = t.id AND (v.voter_user_id IS NULL OR v.voter_user_id != t.owner_user_id) AND ($since IS NULL OR v.created_at >= $since) AND ($until IS NULL OR v.created_at < $until)) AS votes_since
+        WHERE d.tournament_id = t.id AND (v.voter_user_id IS NULL OR v.voter_user_id != t.owner_user_id) AND ($since IS NULL OR v.created_at >= $since) AND ($until IS NULL OR v.created_at < $until)) AS votes_since,
+      (SELECT COUNT(*) FROM votes v JOIN duels d ON d.id = v.duel_id
+        WHERE d.tournament_id = t.id AND v.voter_user_id IS NOT NULL AND v.voter_user_id != t.owner_user_id AND ($since IS NULL OR v.created_at >= $since) AND ($until IS NULL OR v.created_at < $until)) AS signed_in_votes_since
     FROM tournaments t WHERE t.status != 'seeding' AND t.subject IS NULL
   `);
   const shelfWorksStmt = db.prepare(`
@@ -133,6 +135,7 @@ export function createSqliteArenaRepository(db: DatabaseSync): ArenaRepository {
       `AND NOT EXISTS (SELECT 1 FROM votes v2 WHERE v2.duel_id = votes.duel_id AND v2.voter_user_id = $user)`
   );
   const countVotesStmt = db.prepare(`SELECT side, COUNT(*) AS n FROM votes WHERE duel_id = ? GROUP BY side`);
+  const countSignedInVotesStmt = db.prepare(`SELECT side, COUNT(*) AS n FROM votes WHERE duel_id = ? AND voter_user_id IS NOT NULL GROUP BY side`);
   // Token match OR account match: "" and NULL binds can never equal a
   // stored value, so each dimension simply doesn't constrain when absent.
   const hasVotedStmt = db.prepare(
@@ -301,13 +304,14 @@ export function createSqliteArenaRepository(db: DatabaseSync): ArenaRepository {
       for (const row of shelfFinalsStmt.all() as unknown as Array<{ tournament_id: string; work_id: string | null; settled_at: string }>) {
         if (row.work_id) champions.set(row.tournament_id, { workId: row.work_id, settledAt: row.settled_at });
       }
-      return (shelfTournamentsStmt.all({ since, until }) as unknown as Array<{ id: string; owner_user_id: string; created_at: string; open: number; voters: number; votes_since: number }>).map((row) => ({
+      return (shelfTournamentsStmt.all({ since, until }) as unknown as Array<{ id: string; owner_user_id: string; created_at: string; open: number; voters: number; votes_since: number; signed_in_votes_since: number }>).map((row) => ({
         id: row.id,
         ownerUserId: row.owner_user_id,
         createdAt: row.created_at,
         open: row.open === 1,
         voters: Number(row.voters),
         votesSince: Number(row.votes_since),
+        signedInVotesSince: Number(row.signed_in_votes_since),
         workIds: works.get(row.id) ?? [],
         champion: champions.get(row.id) ?? null
       }));
@@ -414,8 +418,8 @@ export function createSqliteArenaRepository(db: DatabaseSync): ArenaRepository {
     linkVotesToUser(voterToken, voterUserId) {
       linkVotesStmt.run({ $token: voterToken, $user: voterUserId });
     },
-    countVotesBySide(duelId) {
-      const rows = countVotesStmt.all(duelId) as unknown as Array<{ side: "a" | "b"; n: number }>;
+    countVotesBySide(duelId, signedInOnly = false) {
+      const rows = (signedInOnly ? countSignedInVotesStmt : countVotesStmt).all(duelId) as unknown as Array<{ side: "a" | "b"; n: number }>;
       const counts = { a: 0, b: 0 };
       for (const row of rows) counts[row.side] = Number(row.n);
       return counts;

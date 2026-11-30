@@ -83,6 +83,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-iap",
       [
         "expo-camera",
         {

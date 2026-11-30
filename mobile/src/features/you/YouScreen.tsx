@@ -4,6 +4,7 @@ import { Stack, router } from "expo-router";
 import { REPORT_KINDS } from "@scripta/shared";
 import { Text } from "../../ui/Text";
 import { useAuth } from "../../core/auth";
+import { isExpoGo } from "../../core/expoGo";
 import { ConfirmDialog, Icon, Screen, Sheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme, type IconName } from "../../ui";
 import { FontPicker } from "../settings/FontPicker";
 import { LanguagePicker } from "../settings/LanguagePicker";
@@ -65,6 +66,12 @@ export function YouScreen() {
           ))}
         </View>
         <View style={[styles.rows, { borderColor: colors.border }]}>
+          {isExpoGo ? null : (
+            <Pressable accessibilityRole="button" onPress={() => router.push("/support")} style={({ pressed }) => [styles.row, { borderColor: colors.border, backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}>
+              <Text {...dynamicType} style={[typography.body, styles.grow, { color: colors.accent }]}>{t("supporters.title")}</Text>
+              <Icon name="chevronRight" size={18} color={colors.textDim} />
+            </Pressable>
+          )}
           <Pressable accessibilityRole="button" onPress={() => router.push("/account-security")} style={({ pressed }) => [styles.row, { borderColor: colors.border, backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}>
             <Text {...dynamicType} style={[typography.body, styles.grow, { color: colors.text }]}>{t("shell.youAccountSecurity")}</Text>
             <Icon name="chevronRight" size={18} color={colors.textDim} />

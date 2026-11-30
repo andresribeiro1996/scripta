@@ -7,7 +7,7 @@ import { createObjectStore } from "../../storage/createObjectStore.js";
 import { createCompositeCatalog } from "./adapters/catalog/compositeCatalog.js";
 import { onlyMatchingLanguage } from "./adapters/catalog/languageFilter.js";
 import { createThrottle, fetchBytes, fetchJson, urgentLane, type Throttle } from "./adapters/http/http.js";
-import { createIsbndbBudget, ISBNDB_DAILY_QUOTA, ISBNDB_SEARCH_RESERVE } from "./adapters/isbndb/isbndbBudget.js";
+import { createIsbndbBudget, ISBNDB_DAILY_BUDGET } from "./adapters/isbndb/isbndbBudget.js";
 import { createIsbndbCatalog } from "./adapters/isbndb/isbndbCatalog.js";
 import { capDailyCalls } from "./adapters/isbndb/isbndbDailyCap.js";
 import { createIsbndbGate } from "./adapters/isbndb/isbndbGate.js";
@@ -96,7 +96,7 @@ export async function booksPlugin(app: FastifyInstance, options: BooksPluginOpti
   const booksDb = timeStep(app.log, "startup:books-open", openBooksDb);
   const repo = timedMethods(createSqliteBooksRepository(booksDb), app.log, "books");
   useBooksRepository(repo);
-  const isbndbSpend = createIsbndbBudget(repo, ISBNDB_DAILY_QUOTA - ISBNDB_SEARCH_RESERVE, (message) => app.log.warn(message));
+  const isbndbSpend = createIsbndbBudget(repo, ISBNDB_DAILY_BUDGET, (message) => app.log.warn(message));
   const heldWorks = options.heldWorks;
   const koboCoverLookups = options.koboCoverLookups;
   const alertTypesafe = (subject: string, text: string) => {

@@ -10,19 +10,23 @@ import { HomeSectionHeader } from "../home/HomeSectionHeader";
 import { workPath } from "../works/workPath";
 import { useT } from "../../i18n";
 import { fetchTopShelf } from "./api";
-import { topShelfTeaser } from "./topShelfModel";
+import { topShelfTeaser, type TopShelfTeaser } from "./topShelfModel";
 
 export const TOP_SHELF_MONTH_KEY = ["topShelf", "month", null] as const;
 export const TOP_SHELF_ALL_KEY = ["topShelf", "all", null] as const;
+
+export function useTopShelfTeaser(): TopShelfTeaser | null {
+  const month = useQuery({ queryKey: TOP_SHELF_MONTH_KEY, queryFn: () => fetchTopShelf({ period: "month", genre: null }), retry: false });
+  const all = useQuery({ queryKey: TOP_SHELF_ALL_KEY, queryFn: () => fetchTopShelf({ period: "all", genre: null }), retry: false, enabled: month.isSuccess && topShelfTeaser(month.data, undefined) === null });
+  return topShelfTeaser(month.data, all.data);
+}
 
 export function TopShelfHomeTeaser() {
   const t = useT();
   const { colors } = useTheme();
   const router = useRouter();
   const segments = useSegments();
-  const month = useQuery({ queryKey: TOP_SHELF_MONTH_KEY, queryFn: () => fetchTopShelf({ period: "month", genre: null }), retry: false });
-  const all = useQuery({ queryKey: TOP_SHELF_ALL_KEY, queryFn: () => fetchTopShelf({ period: "all", genre: null }), retry: false, enabled: month.isSuccess && topShelfTeaser(month.data, undefined) === null });
-  const teaser = topShelfTeaser(month.data, all.data);
+  const teaser = useTopShelfTeaser();
   if (!teaser) return null;
   const { champion, game } = teaser;
   const covers = game?.item.content.covers.slice(0, FAN_SIZE) ?? [];

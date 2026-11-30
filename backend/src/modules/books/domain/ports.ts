@@ -163,6 +163,12 @@ export interface BooksRepository extends WorkMerges {
   seriesMemberKind(nameKey: string, workId: string): "series" | "collection" | null;
   seriesPositionsOf(workId: string): Array<{ nameKey: string; position: string | null }>;
   bestSeriesOf(workIds: string[]): Map<string, SeriesEntry>;
+  seriesOf(workIds: string[]): Map<string, SeriesEntry & { nameKey: string }>;
+  seriesMembers(nameKey: string): Array<{ workId: string; position: string | null }>;
+  authorWorks(authorKey: string, limit: number): string[];
+  workCards(workIds: string[]): Array<{ id: string; title: string; author: string; cover_image_id: string | null; cover_color: string | null }>;
+  awardWinners(): Array<{ work_id: string; prize: string; year: number }>;
+  ratedWorks(minCount: number): Array<{ work_id: string; rating: number; rating_count: number }>;
   castRows(workId: string): CastRows | undefined;
   collectionsOf(bookIds: string[]): Map<string, SeriesEntry>;
   searchSeries(tokens: string[]): { workIds: string[]; matches: SeriesMatch[] };

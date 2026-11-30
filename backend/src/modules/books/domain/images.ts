@@ -1,5 +1,6 @@
 import { COVER_MAX_ASPECT_RATIO, COVER_MIN_ASPECT_RATIO } from "@scripta/shared";
 import sharp, { type OutputInfo } from "sharp";
+import { isAcceptedUploadFormat } from "../../../storage/uploadFormats.js";
 
 const MAX_INPUT_DIMENSION = 8000;
 const FULL_MAX_DIMENSION = 1600;
@@ -40,7 +41,7 @@ export interface EncodedCover {
 async function decodedSize(input: Buffer): Promise<{ width: number; height: number } | null> {
   try {
     const metadata = await sharp(input).metadata();
-    return metadata.width && metadata.height && metadata.format ? { width: metadata.width, height: metadata.height } : null;
+    return metadata.width && metadata.height && isAcceptedUploadFormat(metadata.format) ? { width: metadata.width, height: metadata.height } : null;
   } catch {
     return null;
   }

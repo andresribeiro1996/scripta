@@ -279,5 +279,12 @@ export const ptPT: CatalogOf<typeof en> = {
   "quizzes.dailyNoEdition": "Não existe nenhuma edição diária nessa ligação.",
   "quizzes.dailyPlayFirst": "Jogue este capítulo para ver como se saíram os outros.",
   "quizzes.dailyClosed": "Esta edição diária já fechou. Volte para o capítulo de hoje.",
-  "quizzes.dailyAnswerAll": "Responda a cada uma das cinco perguntas exatamente uma vez."
+  "quizzes.dailyAnswerAll": "Responda a cada uma das cinco perguntas exatamente uma vez.",
+  "supporters.invalidAmount": "Escolha um dos valores indicados.",
+  "supporters.badSignature": "Assinatura do webhook inválida.",
+  "supporters.checkoutUnavailable": "O pagamento não está disponível neste momento. Tente novamente mais tarde.",
+  "supporters.invalidProduct": "Produto desconhecido.",
+  "supporters.playNotCompleted": "Esta compra não está concluída.",
+  "supporters.playAccountMismatch": "Esta compra pertence a outra conta.",
+  "supporters.playUnavailable": "O Google Play não está disponível neste momento. Tente novamente mais tarde."
 };

@@ -8,12 +8,17 @@ process.env.GALLERY_DB_PATH = "/srv/volume/gallery.sqlite";
 process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
 process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 delete process.env.WAITLIST_DB_PATH;
+delete process.env.SUPPORTERS_DB_PATH;
 delete process.env.REPORTS_DB_PATH;
 
 const { env } = await import("./env.js");
 
 test("the waitlist database defaults to the directory that holds the accounts database", () => {
   assert.equal(env.WAITLIST_DB_PATH, "/srv/volume/waitlist.sqlite");
+});
+
+test("the supporters database defaults to the directory that holds the accounts database", () => {
+  assert.equal(env.SUPPORTERS_DB_PATH, "/srv/volume/supporters.sqlite");
 });
 
 test("the reports database defaults to the directory that holds the accounts database", () => {
@@ -84,6 +89,17 @@ test("off Railway, a bucket without the other R2 variables fails the boot and na
   assert.equal(result.status, 1);
   assert.match(result.stderr, /missing R2_IMAGES_PUBLIC_URL/);
   assert.doesNotMatch(result.stderr, /R2_ENDPOINT/);
+});
+
+test("a METRICS_TOKEN shorter than 32 characters fails the boot and names the variable", () => {
+  const result = bootWithVolume({ ...volumeDatabases, ...r2Env, METRICS_TOKEN: "short" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /METRICS_TOKEN: /);
+});
+
+test("a 32-character METRICS_TOKEN boots", () => {
+  const result = bootWithVolume({ ...volumeDatabases, ...r2Env, METRICS_TOKEN: "m".repeat(32) });
+  assert.equal(result.status, 0, result.stderr);
 });
 
 function bootOffVolume(extra: Record<string, string>) {

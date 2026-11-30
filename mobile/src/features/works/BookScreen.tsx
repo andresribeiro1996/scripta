@@ -15,6 +15,7 @@ import { StatsTiles } from "./BookStats";
 import { bookToolPath, seriesSearchHref, seriesSearchMethod, workCharactersPath, workStatsPath } from "./workPath";
 import { AuthorAvatar, openProfile } from "../community/AuthorAvatar";
 import { ReaderGlyph } from "../community/ReaderGlyph";
+import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { statusBadgeLabel } from "./bookPage";
 import { CharactersSheet } from "./CharactersSheet";
 import { EditionsSheet } from "./EditionsSheet";
@@ -294,12 +295,13 @@ export function BookScreen({ page, book, model, signedIn, onSelectEdition, scrol
                       <View style={styles.nameRow}>
                         <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, styles.name, { color: colors.text }]}>{row.username}</Text>
                         <ReaderGlyph identity={row.readerGlyph} />
+                        {row.supporter ? <SupporterGlyph /> : null}
                       </View>
                       <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{row.status}</Text>
                     </>
                   );
                   return row.linksToProfile && signedIn ? (
-                    <Pressable key={row.username} accessibilityRole="button" accessibilityLabel={t("book.openProfileStatus", { username: row.username, status: row.status })} onPress={() => openProfile(row.username)} style={[card, styles.row]}>
+                    <Pressable key={row.username} accessibilityRole="button" accessibilityLabel={t("book.openProfileStatus", { username: row.username, status: row.supporter ? `${row.status}, ${t("supporters.label")}` : row.status })} onPress={() => openProfile(row.username)} style={[card, styles.row]}>
                       {body}
                     </Pressable>
                   ) : (

@@ -4,6 +4,7 @@ import { nextUtcMidnight, utcDay, type Spend } from "../../typesafe.js";
 
 export const ISBNDB_DAILY_QUOTA = 5000;
 export const ISBNDB_SEARCH_RESERVE = 200;
+export const ISBNDB_DAILY_BUDGET = ISBNDB_DAILY_QUOTA - ISBNDB_SEARCH_RESERVE;
 
 export function createIsbndbBudget(
   repo: Pick<BooksRepository, "spendTypesafe">,

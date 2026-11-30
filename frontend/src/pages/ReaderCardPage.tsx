@@ -7,6 +7,7 @@ import { HighlightChoice, SignatureChoice } from "../components/readerCard/Reade
 import { ReaderCardOptions, Segmented } from "../components/readerCard/ReaderCardOptions";
 import { ReaderCardTurner } from "../components/readerCard/ReaderCardTurner";
 import { ReaderGlyphSetting } from "../components/readerCard/ReaderGlyphSetting";
+import { SupporterMarkSetting } from "../components/readerCard/SupporterMarkSetting";
 import { SaveStatus, useSaveState } from "../components/SaveStatus";
 import { useToast } from "../components/Toaster";
 import { useLibrary } from "../hooks/useLibrary";
@@ -72,6 +73,7 @@ export function ReaderCardPage() {
           <SignatureChoice books={books} signature={style.signature} chosen={input.card.chosen?.signature} onChange={change} />
           <HighlightChoice books={books} highlight={style.highlight} chosen={input.card.chosen?.highlight} onChange={change} />
           <ReaderGlyphSetting username={readerName} books={books} groups={groups} />
+          <SupporterMarkSetting username={readerName} />
         </div>
       </div>
     </Page>

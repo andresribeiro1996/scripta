@@ -67,10 +67,10 @@ test("a loading or failed section keeps its heading", () => {
 });
 
 test("before typing, readers and new games follow the chip", () => {
-  assert.deepEqual(idleSections("all"), { readers: true, newGames: true });
-  assert.deepEqual(idleSections("books"), { readers: false, newGames: false });
-  assert.deepEqual(idleSections("people"), { readers: true, newGames: false });
-  assert.deepEqual(idleSections("games"), { readers: false, newGames: true });
+  assert.deepEqual(idleSections("all"), { readers: true, newGames: true, readNext: false });
+  assert.deepEqual(idleSections("books"), { readers: false, newGames: false, readNext: true });
+  assert.deepEqual(idleSections("people"), { readers: true, newGames: false, readNext: false });
+  assert.deepEqual(idleSections("games"), { readers: false, newGames: true, readNext: false });
 });
 
 test("a library row's chip reads its shelf", () => {

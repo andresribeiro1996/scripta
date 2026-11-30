@@ -43,11 +43,15 @@ The backend is a **modular monolith**: one running server, divided into departme
 | `auth` | Accounts, login, and sessions |
 | `library` | Your saved library and its public share link |
 | `gallery` | Uploaded images |
-| `covers` | Finding and caching book covers |
+| `books` | The shared book catalog: details, search, and finding and caching book covers |
+| `works` | Grouping editions of the same book into one work |
 | `socials` | Connecting social accounts |
 | `arena` | Book tournaments and votes |
 | `murals` | Freeform dashboards and sharing |
 | `tierlists` | Book rankings and community voting |
+| `quizzes` | Book quizzes and challenges |
+| `community` | Public profiles, follows, and the feed |
+| `waitlist` | Pre-launch email signups |
 
 Modules use each other through public entry points rather than importing internal files. For example, the library module uses the auth module's public login guard to check requests.
 
@@ -87,12 +91,12 @@ Here is what happens when you change your library in the web app. The native app
 
 ### What if two devices save at once
 
-The save includes a version timestamp. If another device has already changed the library, the server rejects the outdated save with a `409` conflict response. The web save helper can fetch the latest document, apply the change again, and retry once. This helps prevent an old copy from overwriting newer changes.
+The save includes a version timestamp. If another device has already changed the library, the server rejects the outdated save with a `409` conflict response. The shared library saver can fetch the latest document, apply the change again, and retry once. This helps prevent an old copy from overwriting newer changes.
 
 To follow this in code, read:
 
 - [`frontend/src/api/library.ts`](../frontend/src/api/library.ts) — sends the library request.
-- [`frontend/src/lib/saveLibraryUpdate.ts`](../frontend/src/lib/saveLibraryUpdate.ts) — reapplies an update after a conflict.
+- [`packages/shared/src/library/librarySaver.ts`](../packages/shared/src/library/librarySaver.ts) — reapplies an update after a conflict.
 - [`backend/src/modules/library/routes.ts`](../backend/src/modules/library/routes.ts) — checks the request and calls the service.
 - [`backend/src/modules/library/service.ts`](../backend/src/modules/library/service.ts) — asks storage to save the document.
 - [`sqliteLibraryRepository.ts`](../backend/src/modules/library/adapters/sqlite/sqliteLibraryRepository.ts) — performs the database write and checks the version.

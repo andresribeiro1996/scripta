@@ -93,6 +93,7 @@ const envSchema = z.object({
   QUIZZES_DB_PATH: z.string().min(1).default("./data/quizzes.sqlite"),
   COMMUNITY_DB_PATH: z.string().min(1).default("./data/community.sqlite"),
   WAITLIST_DB_PATH: z.string().min(1).optional(),
+  SUPPORTERS_DB_PATH: z.string().min(1).optional(),
   REPORTS_DB_PATH: z.string().min(1).optional(),
   // This API's own externally-reachable base URL — needed to build
   // absolute URLs (the filesystem object store's GET /files/*, shared
@@ -136,6 +137,11 @@ const envSchema = z.object({
   TYPESAFE_API_KEY: z.string().optional().default(""),
   ALERT_EMAIL: z.string().optional().default(""),
   ADMIN_USER_ID: z.string().optional().default(""),
+  METRICS_TOKEN: z
+    .string()
+    .optional()
+    .default("")
+    .refine((v) => v === "" || v.length >= 32, "must be blank, or at least 32 characters — generate with openssl rand -hex 32"),
 
   // modules/socials — one client id/secret/callback triple per platform,
   // same "optional, quietly skipped if blank" shape as Google above.
@@ -169,6 +175,12 @@ const envSchema = z.object({
   // land back on Settings and re-fetch the list.
   SOCIALS_SUCCESS_REDIRECT_URL: z.string().optional().default(""),
 
+  STRIPE_SECRET_KEY: z.string().optional().default(""),
+  STRIPE_WEBHOOK_SECRET: z.string().optional().default(""),
+
+  GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: z.string().optional().default(""),
+  GOOGLE_PLAY_PACKAGE_NAME: z.string().default("com.atmyshelf.app"),
+
   // Symmetric key (AES-256-GCM) used to encrypt every social platform's
   // access/refresh token at rest — see modules/socials/crypto.ts. Blank
   // by default like the other optional integrations above, but unlike
@@ -187,7 +199,7 @@ const envSchema = z.object({
 });
 
 const parsed = envSchema
-  .transform((e) => ({ ...e, WAITLIST_DB_PATH: e.WAITLIST_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "waitlist.sqlite"), REPORTS_DB_PATH: e.REPORTS_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "reports.sqlite") }))
+  .transform((e) => ({ ...e, WAITLIST_DB_PATH: e.WAITLIST_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "waitlist.sqlite"), REPORTS_DB_PATH: e.REPORTS_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "reports.sqlite"), SUPPORTERS_DB_PATH: e.SUPPORTERS_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "supporters.sqlite") }))
   .superRefine((e, ctx) => {
     const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
     if (volume || e.R2_IMAGES_BUCKET) {
@@ -244,3 +256,7 @@ export const tiktokOAuthConfigured =
 // Gates every write endpoint in modules/socials, Bluesky included — see
 // SOCIALS_ENCRYPTION_KEY's own comment above for why.
 export const socialsEncryptionConfigured = env.SOCIALS_ENCRYPTION_KEY !== "";
+
+export const stripeConfigured = env.STRIPE_SECRET_KEY !== "" && env.STRIPE_WEBHOOK_SECRET !== "";
+
+export const playConfigured = env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON !== "";

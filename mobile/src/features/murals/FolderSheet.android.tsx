@@ -17,5 +17,5 @@ export function FolderSheet({ visible, onClose, children }: FolderSheetProps) {
     return () => { cancelled = true; };
   }, [visible]);
   if (!mounted) return null;
-  return <Host style={{ position: "absolute" }} pointerEvents="none"><ModalBottomSheet ref={sheet} onDismissRequest={onClose} skipPartiallyExpanded containerColor={colors.surface} scrimColor={colors.scrim}>{children}</ModalBottomSheet></Host>;
+  return <Host style={{ position: "absolute" }} pointerEvents="none"><ModalBottomSheet ref={sheet} onDismissRequest={onClose} skipPartiallyExpanded sheetGesturesEnabled={false} showDragHandle={false} containerColor={colors.surface} scrimColor={colors.scrim}>{children}</ModalBottomSheet></Host>;
 }

@@ -94,6 +94,7 @@ const PREFIXES: ReadonlyArray<[string, AreaId]> = [
   ["/community", "community"],
   ["/dashboard/settings", "settings"],
   ["/dashboard/style", "settings"],
+  ["/dashboard/support", "settings"],
   ["/admin", "admin"]
 ];
 

@@ -118,3 +118,24 @@ export function seedDailyChapter(log) {
   const result = spawnSync("node", ["--import", "tsx", "scripts/dev-daily-chapter.mjs"], { cwd: repoRoot, env, stdio: "inherit" });
   if (result.status !== 0) throw new Error("scripts/dev-daily-chapter.mjs failed — see output above.");
 }
+
+/** Adds the unowned catalog works behind the read-next rows on Search -> Books:
+ *  series positions for the Martin books the dev account owns, books by the
+ *  authors it loves and prize winners. Runs right after seedEditionWorks,
+ *  before anything boots the backend. */
+export function seedReadNextCatalog(log) {
+  log("Seeding catalog works for the read-next rows...");
+  const env = { ...process.env, ...devDataDirEnv() };
+  const result = spawnSync("node", ["--import", "tsx", "scripts/dev-read-next.mjs", "catalog"], { cwd: repoRoot, env, stdio: "inherit" });
+  if (result.status !== 0) throw new Error("scripts/dev-read-next.mjs catalog failed — see output above.");
+}
+
+/** Opens three voted tier lists by fixture_alice whose top tier holds books the
+ *  dev account does not own, so the read-next tier row has something to show.
+ *  Runs after the community graph and the read-next catalog. */
+export function seedReadNextTierLists(log) {
+  log("Seeding tier lists for the read-next tier row...");
+  const env = { ...process.env, ...devDataDirEnv() };
+  const result = spawnSync("node", ["--import", "tsx", "scripts/dev-read-next.mjs", "tierlists"], { cwd: repoRoot, env, stdio: "inherit" });
+  if (result.status !== 0) throw new Error("scripts/dev-read-next.mjs tierlists failed — see output above.");
+}

@@ -43,6 +43,37 @@ export const HELD_BNP_DETAILS_SQL = `
   WHERE work_id IN (SELECT value FROM json_each(?)) AND created_by = 'bnp' AND details_status IS NULL
   ORDER BY details_checked_at IS NOT NULL, details_checked_at, created_at, rowid LIMIT ?
 `;
+export const SERIES_WORK_IDS_SQL = `SELECT DISTINCT work_id FROM work_series WHERE name_key = ?`;
+export const AUTHOR_WORKS_SQL = `
+  SELECT COALESCE(w.merged_into, w.id) AS id
+  FROM books b JOIN works w ON w.id = b.work_id
+  WHERE substr(b.title_key, instr(b.title_key, '|') + 1) GLOB ?
+  GROUP BY COALESCE(w.merged_into, w.id)
+  ORDER BY MAX(b.rating_count) DESC, id
+  LIMIT ?
+`;
+export const WORK_CARDS_SQL = `
+  SELECT w.id, w.title, w.author, b.cover_image_id, ci.color AS cover_color
+  FROM works w
+  LEFT JOIN books b ON b.id = (SELECT id FROM books WHERE work_id = w.id AND cover_image_id IS NOT NULL ORDER BY rating_count DESC, created_at, rowid LIMIT 1)
+  LEFT JOIN cover_images ci ON ci.id = b.cover_image_id
+  WHERE w.id IN (SELECT value FROM json_each(?))
+`;
+export const AWARD_WINNERS_SQL = `
+  SELECT COALESCE(w.merged_into, a.work_id) AS work_id, a.prize, a.year
+  FROM work_awards a LEFT JOIN works w ON w.id = a.work_id
+  WHERE a.won = 1
+  ORDER BY a.year DESC, a.prize
+`;
+export const RATED_WORKS_SQL = `
+  SELECT work_id, rating, rating_count FROM (
+    SELECT COALESCE(w.merged_into, b.work_id) AS work_id, b.rating, b.rating_count,
+      ROW_NUMBER() OVER (PARTITION BY COALESCE(w.merged_into, b.work_id) ORDER BY b.rating_count DESC, b.created_at, b.rowid) AS rn
+    FROM books b JOIN works w ON w.id = b.work_id
+    WHERE b.rating_count >= ? AND b.rating IS NOT NULL
+  ) WHERE rn = 1
+  ORDER BY work_id
+`;
 export const WORK_LOOKUP_SQL = `
   SELECT id FROM books
   WHERE ol_work_key IS NULL AND isbn IS NOT NULL AND details_status IS NOT NULL
@@ -532,7 +563,11 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
     GROUP BY members.root
   `);
   const setWikipediaSitesStmt = db.prepare(`UPDATE works SET wikipedia_sites = ? WHERE ol_work_key = ? AND wikipedia_sites IS NOT ?`);
-  const seriesWorkIdsStmt = db.prepare(`SELECT DISTINCT work_id FROM work_series WHERE name_key = ?`);
+  const seriesWorkIdsStmt = db.prepare(SERIES_WORK_IDS_SQL);
+  const authorWorksStmt = db.prepare(AUTHOR_WORKS_SQL);
+  const workCardsStmt = db.prepare(WORK_CARDS_SQL);
+  const awardWinnersStmt = db.prepare(AWARD_WINNERS_SQL);
+  const ratedWorksStmt = db.prepare(RATED_WORKS_SQL);
   const seriesMembersStmt = db.prepare(`SELECT work_id, name_key, position, source FROM work_series WHERE name_key IN (SELECT value FROM json_each(?)) ORDER BY rowid`);
   const searchCollectionsStmt = db.prepare(`
     SELECT hits.book_id AS book_id, hits.name AS name, (
@@ -1328,6 +1363,35 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
 
     bestSeriesOf(workIds) {
       return new Map([...bestSeriesWithKey(workIds)].map(([id, { name, position }]) => [id, { name, position }]));
+    },
+
+    seriesOf(workIds) {
+      return bestSeriesWithKey(workIds);
+    },
+
+    seriesMembers(nameKey) {
+      const roots = [...new Set(canonicalWorkIds((seriesWorkIdsStmt.all(nameKey) as Array<{ work_id: string }>).map((row) => row.work_id)).values())];
+      const best = bestSeriesWithKey(roots);
+      return roots.flatMap((workId) => {
+        const entry = best.get(workId);
+        return entry?.nameKey === nameKey ? [{ workId, position: entry.position }] : [];
+      });
+    },
+
+    authorWorks(authorKey, limit) {
+      return (authorWorksStmt.all(`${authorKey}|*`, limit) as Array<{ id: string }>).map((row) => row.id);
+    },
+
+    workCards(workIds) {
+      return workIds.length === 0 ? [] : (workCardsStmt.all(JSON.stringify(workIds)) as ReturnType<BooksRepository["workCards"]>);
+    },
+
+    awardWinners() {
+      return awardWinnersStmt.all() as ReturnType<BooksRepository["awardWinners"]>;
+    },
+
+    ratedWorks(minCount) {
+      return ratedWorksStmt.all(minCount) as ReturnType<BooksRepository["ratedWorks"]>;
     },
 
     castRows(id) {
