@@ -717,6 +717,13 @@ test("anonymous playerName equal to an existing username, case-insensitive, is s
   assert.deepEqual(names.sort(), ["Bob", null]);
 });
 
+test("a signed-in player's typed name equal to an existing username is stored as null", () => {
+  const taken = (name: string) => name.toLowerCase() === "alice";
+  const { service, quizId, code, answers } = publishedPlay({ usernameTaken: taken });
+  assert.ok(service.submitPlay(code, answers, "Alice", { kind: "user", userId: "mallory-id" }).ok);
+  assert.deepEqual(service.getResults("u1", quizId)!.plays.map((p) => p.playerName), ["Reader"]);
+});
+
 test("private reader is shown as \"Reader\" with no avatar on the public quiz leaderboard", () => {
   const { service, code } = namedPlaysFixture(new Map([["alice-id", "alice"], ["bob-id", "bob"]]), [], ["bob-id"]);
   const answers = answerFirst(service, code);
