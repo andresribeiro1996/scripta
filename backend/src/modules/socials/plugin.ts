@@ -16,7 +16,7 @@ import { t } from "../../i18n/index.js";
 import { openSocialsDb } from "./adapters/sqlite/connection.js";
 import { createSqliteSocialsRepository } from "./adapters/sqlite/sqliteSocialsRepository.js";
 import { OAUTH_PROVIDERS, type OAuthProviderConfig } from "./providerConfig.js";
-import { consumeLinkSession, peekLinkSession } from "./linkSessions.js";
+import { consumeLinkSession, createPendingConnection, peekLinkSession } from "./linkSessions.js";
 import { buildSocialsRoutes } from "./routes.js";
 import { createSocialsService } from "./service.js";
 
@@ -37,11 +37,12 @@ function successRedirectBase(): string {
  *  fixed, code-controlled string, never interpolated from a request, so
  *  building the redirect URL this way carries no injection risk despite
  *  the string concatenation. */
-function redirectWithResult(reply: import("fastify").FastifyReply, provider: string, outcome: "connected" | "error", detail?: string) {
-  const url = new URL(successRedirectBase());
+function redirectWithResult(reply: import("fastify").FastifyReply, provider: string, outcome: "pending" | "error", detail?: string, redirectTarget: string | null = null) {
+  const url = new URL(redirectTarget ?? successRedirectBase());
   url.searchParams.set("social", provider);
   url.searchParams.set("social_status", outcome);
-  if (detail) url.searchParams.set("social_message", detail);
+  if (outcome === "pending" && detail) url.searchParams.set("social_pending", detail);
+  else if (detail) url.searchParams.set("social_message", detail);
   return reply.redirect(url.toString());
 }
 
@@ -106,14 +107,14 @@ async function registerOAuthProvider(app: FastifyInstance, config: OAuthProvider
     if (!link) {
       return redirectWithResult(reply, config.provider, "error", t("en", "socials.linkExpired"));
     }
-    const { userId, locale } = link;
+    const { userId, locale, redirectTarget } = link;
 
+    let pendingId: string;
     try {
       const { token } = await oauthNamespace.getAccessTokenFromAuthorizationCodeFlow(request, reply);
       const profile = await config.fetchProfile(token.access_token);
 
-      service.saveConnection({
-        userId,
+      pendingId = createPendingConnection(userId, config.provider, {
         provider: config.provider,
         accessToken: token.access_token,
         refreshToken: token.refresh_token ?? null,
@@ -123,10 +124,10 @@ async function registerOAuthProvider(app: FastifyInstance, config: OAuthProvider
       });
     } catch (err) {
       request.log.error(err, `[socials] ${config.provider} connect failed`);
-      return redirectWithResult(reply, config.provider, "error", t(locale, "socials.connectFailed", { provider: config.displayName }));
+      return redirectWithResult(reply, config.provider, "error", t(locale, "socials.connectFailed", { provider: config.displayName }), redirectTarget);
     }
 
-    return redirectWithResult(reply, config.provider, "connected");
+    return redirectWithResult(reply, config.provider, "pending", pendingId, redirectTarget);
   });
 }
 

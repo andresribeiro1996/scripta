@@ -126,6 +126,8 @@ export const ptPT: CatalogOf<typeof en> = {
   "socials.appPasswordRequired": "A palavra-passe de aplicação é obrigatória.",
   "socials.linkExpired": "Esta ligação expirou — tente novamente.",
   "socials.connectFailed": "Não foi possível concluir a ligação a {provider}.",
+  "socials.invalidRedirectTarget": "Destino de redirecionamento inválido.",
+  "socials.confirmForbidden": "Esta ligação pertence a outra conta.",
   "arena.tournamentNotFound": "Não existe nenhum torneio com esse identificador, ou não é seu.",
   "arena.alreadyStarted": "Este torneio já começou ou terminou.",
   "arena.invalidBracketSize": "O tamanho da chave tem de ser uma potência de dois, no mínimo 2 (por exemplo, 4, 8, 16, 32).",

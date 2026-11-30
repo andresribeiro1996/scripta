@@ -125,6 +125,8 @@ export const en = {
   "socials.appPasswordRequired": "App password is required.",
   "socials.linkExpired": "This connection link expired — please try again.",
   "socials.connectFailed": "Couldn't finish connecting {provider}.",
+  "socials.invalidRedirectTarget": "Invalid redirect target.",
+  "socials.confirmForbidden": "This connection belongs to a different account.",
   "arena.tournamentNotFound": "No tournament with that id, or you don't own it.",
   "arena.alreadyStarted": "This tournament has already started or completed.",
   "arena.invalidBracketSize": "Bracket size must be a power of two, at least 2 (e.g. 4, 8, 16, 32).",

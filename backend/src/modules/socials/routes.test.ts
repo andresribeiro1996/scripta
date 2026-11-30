@@ -13,6 +13,10 @@ process.env.GALLERY_DB_PATH ??= join(scratch, "gallery.sqlite");
 process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
 process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 
+process.env.X_CLIENT_ID = "client";
+process.env.X_CLIENT_SECRET = "secret";
+process.env.X_CALLBACK_URL = "http://localhost/socials/x/callback";
+
 const { SocialNotConnectedError, SocialPostRejectedError, BlueskyAuthError } = await import("./domain/errors.js");
 const { buildSocialsRoutes } = await import("./routes.js");
 
@@ -76,5 +80,20 @@ test("domain errors are translated at the route", async () => {
   assert.deepEqual(rejected.json(), { error: "Threads rejeitou esta publicação (HTTP 500) — tente voltar a ligar Threads em Definições." });
   const english = await app.inject({ method: "POST", url: "/socials/threads/post", headers: auth, payload: { text: "hi" } });
   assert.deepEqual(english.json(), { error: "Threads rejected this post (HTTP 500) — try reconnecting Threads in Settings." });
+  await app.close();
+});
+
+test("link-session with a redirectTarget other than MOBILE_SOCIALS_REDIRECT returns 400", async () => {
+  const app = await socialsApp();
+  const res = await app.inject({ method: "POST", url: "/socials/x/link-session", headers: auth, payload: { redirectTarget: "https://evil.example/cb" } });
+  assert.equal(res.statusCode, 400);
+  await app.close();
+});
+
+test("link-session without redirectTarget still works", async () => {
+  const app = await socialsApp();
+  const res = await app.inject({ method: "POST", url: "/socials/x/link-session", headers: auth });
+  assert.equal(res.statusCode, 200);
+  assert.ok(res.json().linkId);
   await app.close();
 });
