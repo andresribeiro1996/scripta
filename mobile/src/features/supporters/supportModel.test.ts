@@ -5,12 +5,12 @@ import { recheckUntilRecorded, shouldRetry, submitUnfinished, supportButtons } f
 
 test("supportButtons orders by amount, drops unknown and missing products, and keeps Play's labels", () => {
   const buttons = supportButtons([
-    { productId: "support_eur_10", localizedPrice: "10,00 €" },
-    { productId: "support_eur_3", localizedPrice: "3,00 €" },
+    { productId: "support_eur_20", localizedPrice: "20,00 €" },
+    { productId: "support_eur_2", localizedPrice: "2,00 €" },
     { productId: "other", localizedPrice: "1 €" },
   ]);
-  assert.deepEqual(buttons.map((button) => button.amount), [300, 1000]);
-  assert.deepEqual(buttons.map((button) => button.label), ["3,00 €", "10,00 €"]);
+  assert.deepEqual(buttons.map((button) => button.amount), [200, 2000]);
+  assert.deepEqual(buttons.map((button) => button.label), ["2,00 €", "20,00 €"]);
   assert.deepEqual(supportButtons([]), []);
 });
 

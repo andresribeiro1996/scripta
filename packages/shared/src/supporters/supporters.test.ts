@@ -11,11 +11,12 @@ test("formatEuros prints whole euros", () => {
   assert.match(formatEuros(500, "en"), /€\s?5/);
 });
 
-test("glyph is an evenodd bookmark in the given colour and size", () => {
+test("glyph is an evenodd coffee mug in the given colour and size", () => {
   const svg = supporterGlyphSvg("#97532d", 16);
   assert.ok(svg.includes('width="16"'));
   assert.ok(svg.includes('fill="#97532d"'));
   assert.ok(svg.includes('fill-rule="evenodd"'));
+  assert.ok(svg.includes("M4 9h12v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"));
 });
 
 test("supporters api calls the server routes", async () => {

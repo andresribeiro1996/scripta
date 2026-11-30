@@ -30,11 +30,12 @@ function render(status: Partial<SupporterStatus>, { paid = false, before }: { pa
   return renderToString(createElement(QueryClientProvider, { client }, createElement(AuthProvider, null, createElement(ToastProvider, null, createElement(MemoryRouter, { initialEntries: [entry] }, createElement(SupportPage))))));
 }
 
-test("a non-supporter sees the three amounts and the default give button", () => {
+test("a non-supporter sees the five amounts and the default give button", () => {
   const html = render({});
   assert.ok(html.includes("Give €5"));
-  assert.ok(html.includes("€3"));
-  assert.ok(html.includes("€10"));
+  for (const label of ["€2", "€5", "€10", "€20", "€50"]) assert.ok(html.includes(label));
+  assert.ok(html.includes("grid-cols-5"));
+  assert.ok(html.includes("min-h-11"));
   assert.ok(!html.includes("supporter until"));
 });
 

@@ -33,7 +33,7 @@ test("a gift older than a year no longer counts", () => {
 
 test("recording the same external id twice stores one row", () => {
   const { db, service } = setup();
-  const input = { userId: "u1", source: "stripe", externalId: "pi_1", amountCents: 300, currency: "eur" } as const;
+  const input = { userId: "u1", source: "stripe", externalId: "pi_1", amountCents: 200, currency: "eur" } as const;
   assert.equal(service.recordGift(input), true);
   assert.equal(service.recordGift(input), false);
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM gifts").get() as { n: number }).n, 1);
