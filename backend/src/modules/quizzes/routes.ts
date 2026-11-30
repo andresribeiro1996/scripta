@@ -51,7 +51,8 @@ const playStateSchema = z.object({ open: z.boolean() });
 const playSchema = z.object({
   answers: z.array(z.object({ questionId: z.string().min(1), choiceIndex: z.number().int().min(0).max(3) })).min(1).max(20),
   durationMs: z.number().int().min(0).max(MAX_PLAY_DURATION_MS),
-  playerName: z.string().trim().max(40).optional()
+  playerName: z.string().trim().max(40).optional(),
+  startId: z.string().uuid().optional()
 });
 
 function sendWriteFailure(request: FastifyRequest, reply: FastifyReply, outcome: Exclude<QuizWriteOutcome, { ok: true }>) {
@@ -167,13 +168,20 @@ export function buildPublicQuizRoutes(service: QuizzesService) {
       return reply.send({ board });
     });
 
+    app.post("/quizzes/voting/:code/start", async (request, reply) => {
+      const params = codeParamSchema.safeParse(request.params);
+      const started = params.success ? service.startPlay(params.data.code) : undefined;
+      if (!started) return reply.code(404).send({ error: t(localeOf(request), "quizzes.noQuizAtLink") });
+      return reply.send(started);
+    });
+
     app.post("/quizzes/voting/:code/play", async (request, reply) => {
       const params = codeParamSchema.safeParse(request.params);
       const body = playSchema.safeParse(request.body);
       if (!params.success || !body.success) {
         return reply.code(400).send({ error: t(localeOf(request), "quizzes.invalidPlay") });
       }
-      const outcome = service.submitPlay(params.data.code, body.data.answers, body.data.durationMs, body.data.playerName ?? null, playerFor(request, null));
+      const outcome = service.submitPlay(params.data.code, body.data.answers, body.data.durationMs, body.data.playerName ?? null, playerFor(request, null), body.data.startId);
       return sendPlayOutcome(request, reply, outcome);
     });
 

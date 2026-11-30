@@ -37,6 +37,7 @@ import {
   renderEmail,
   resolvePublicReaderProfile,
   resolvePublicReaderProfiles,
+  usernameTaken,
   searchUsernameOwners,
   sendAccountEmail,
   setDashboardSeenAt,
@@ -268,7 +269,8 @@ export function buildApp() {
       visibleSupporters
     },
     visibleSupporters,
-    nameable: (userIds: string[]) => getCommunityPublicApi().nameable(userIds)
+    nameable: (userIds: string[]) => getCommunityPublicApi().nameable(userIds),
+    usernameTaken
   });
   app.register(registerWorksModule, {
     getWorkPage,

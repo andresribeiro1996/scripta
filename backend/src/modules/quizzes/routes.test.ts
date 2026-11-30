@@ -125,7 +125,10 @@ test("the public leaderboard lists plays best-first and hides ids", async () => 
   const { service, code, answerKey } = publishedQuiz();
   const answers = answerKey.map((q) => ({ questionId: q.id, choiceIndex: q.answerIndex }));
   await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 9000, playerName: "Slow" } });
-  await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1000, playerName: "Fast" } });
+  const started = await call(service, { method: "POST", url: `/quizzes/voting/${code}/start` });
+  assert.equal(started.status, 200);
+  const { startId } = started.body as unknown as { startId: string };
+  await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1000, playerName: "Fast", startId } });
   const { status, body } = await call(service, { method: "GET", url: `/quizzes/voting/${code}/results` });
   assert.equal(status, 200);
   const plays = (body as unknown as { plays: Array<{ playerName: string; score: number; durationMs: number }> }).plays;
@@ -134,6 +137,14 @@ test("the public leaderboard lists plays best-first and hides ids", async () => 
     assert.equal("playId" in play, false);
     assert.equal("voter_user_id" in play, false);
   }
+});
+
+test("starting a play on an unknown code is a 404 and a malformed startId is a 400", async () => {
+  const { service, code, answerKey } = publishedQuiz();
+  assert.equal((await call(service, { method: "POST", url: `/quizzes/voting/nope/start` })).status, 404);
+  const answers = answerKey.map((q) => ({ questionId: q.id, choiceIndex: q.answerIndex }));
+  const bad = await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1, startId: "x" } });
+  assert.equal(bad.status, 400);
 });
 
 type PublicPlay = Record<string, unknown> & { isYou: boolean };

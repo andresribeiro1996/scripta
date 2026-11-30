@@ -127,4 +127,5 @@ export interface PlaySubmission {
   answers: Array<{ questionId: string; choiceIndex: number }>;
   durationMs: number;
   playerName?: string;
+  startId?: string;
 }

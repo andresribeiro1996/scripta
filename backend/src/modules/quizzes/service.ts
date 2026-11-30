@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import type { BackendKey } from "../../i18n/index.js";
 import { generateVoteCode } from "../../voteCode.js";
 import type { GameByWork } from "../works/index.js";
-import { generateQuizQuestions, gradeAnswers, quizPreview, quizQuestionPrompt, type PlayBoard, type PublicBookData, type PublicQuizQuestion, type PublicResultPlay, type QuestionStat, type QuizBook, type QuizPreview, type QuizQuestion, type QuizQuestionType, type ReaderProfile, type ResultPlay, type SubmittedAnswer } from "@scripta/shared";
+import { generateQuizQuestions, gradeAnswers, MAX_PLAY_DURATION_MS, quizPreview, quizQuestionPrompt, type PlayBoard, type PublicBookData, type PublicQuizQuestion, type PublicResultPlay, type QuestionStat, type QuizBook, type QuizPreview, type QuizQuestion, type QuizQuestionType, type ReaderProfile, type ResultPlay, type SubmittedAnswer } from "@scripta/shared";
 import type { GameParticipation } from "@scripta/shared/community";
 import type { QuizWorks, QuizzesRepository } from "./domain/ports.js";
 import { storedIds } from "./domain/quizWorks.js";
@@ -75,6 +75,8 @@ export interface QuizResults {
 
 export type ResolveProfiles = (userIds: string[]) => Map<string, ReaderProfile>;
 export type VisibleSupporters = (userIds: string[]) => Set<string>;
+export type UsernameTaken = (name: string) => boolean;
+
 export type Nameable = (userIds: string[]) => Set<string>;
 
 function toResultPlay(row: PlayRow, profiles: Map<string, ReaderProfile>, supporters: Set<string>, viewerId: string | null): ResultPlay {
@@ -157,7 +159,8 @@ export interface QuizzesService {
   publishQuiz(userId: string, id: string): PublishOutcome;
   setPlayState(userId: string, id: string, open: boolean): Quiz | undefined;
   getPlayBoard(code: string): PlayBoard | undefined;
-  submitPlay(code: string, answers: SubmittedAnswer[], durationMs: number, playerName: string | null, player: Player): PlayOutcome;
+  startPlay(code: string): { startId: string } | undefined;
+  submitPlay(code: string, answers: SubmittedAnswer[], durationMs: number, playerName: string | null, player: Player, startId?: string): PlayOutcome;
   getPlay(code: string, player: Player): PlayOutcome;
   getResults(userId: string, id: string): QuizResults | undefined;
   getPublicResults(code: string, player: Player): { plays: PublicResultPlay[]; questionCount: number } | undefined;
@@ -183,7 +186,7 @@ function quizBookWorks(works: QuizWorks, books: QuizInputBook[]): Array<string |
   return books.map((book) => (book.workId ? known.get(book.workId)! : byBook.get(book) ?? null));
 }
 
-export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, emitPublished?: EmitPublished, emitPlayed?: EmitPlayed, resolveProfiles?: ResolveProfiles, visibleSupporters?: VisibleSupporters, nameable?: Nameable): QuizzesService {
+export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, emitPublished?: EmitPublished, emitPlayed?: EmitPlayed, resolveProfiles?: ResolveProfiles, visibleSupporters?: VisibleSupporters, nameable?: Nameable, usernameTaken?: UsernameTaken, clock: () => number = Date.now): QuizzesService {
   const profilesFor = (rows: PlayRow[]) => {
     const ids = [...new Set(rows.flatMap((row) => (row.voter_user_id === null ? [] : [row.voter_user_id])))];
     const named = nameable ? [...nameable(ids)] : ids;
@@ -300,7 +303,16 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       };
     },
 
-    submitPlay(code, answers, durationMs, playerName, player) {
+    startPlay(code) {
+      const row = repo.getByVoteCode(code);
+      if (!row) return undefined;
+      const startId = randomUUID();
+      const at = clock();
+      repo.savePlayStart(startId, row.id, new Date(at).toISOString(), new Date(at - MAX_PLAY_DURATION_MS).toISOString());
+      return { startId };
+    },
+
+    submitPlay(code, answers, _clientDurationMs, playerName, player, startId) {
       const row = repo.getByVoteCode(code);
       if (!row) return { ok: false, reason: "not-found" };
       if (row.play_open !== 1) return { ok: false, reason: "closed" };
@@ -326,12 +338,14 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       if (existing) return { ok: false, reason: "already-played" };
 
       const { score, correct } = gradeAnswers(questions, answers);
+      const startedAt = startId ? repo.takePlayStart(startId, row.id) : undefined;
+      const durationMs = startedAt ? Math.min(Math.max(0, clock() - Date.parse(startedAt)), MAX_PLAY_DURATION_MS) : MAX_PLAY_DURATION_MS;
       const now = new Date().toISOString();
       const play: PlayRow = {
         id: randomUUID(),
         quiz_id: row.id,
         voter_user_id: player.kind === "user" ? player.userId : null,
-        player_name: playerName,
+        player_name: player.kind === "anonymous" && playerName && usernameTaken?.(playerName) ? null : playerName,
         score,
         duration_ms: durationMs,
         created_at: now,

@@ -7,6 +7,7 @@ import type { QuizWorks, QuizzesRepository } from "./domain/ports.js";
 import type { PublicBookData, QuizBook } from "@scripta/shared";
 import type { AnswerRow, PlayRow, QuizRow } from "./domain/types.js";
 import { normalizeWords } from "@scripta/shared";
+import { MAX_PLAY_DURATION_MS } from "@scripta/shared";
 import { createQuizzesPublicApi, createQuizzesService, type QuizWriteOutcome } from "./service.js";
 
 function fakeWorks(options: { aliases?: Record<string, string>; titles?: Record<string, string>; covers?: Record<string, string>; characters?: Map<string, string[]> } = {}): QuizWorks {
@@ -30,6 +31,7 @@ function createInMemoryRepo(): QuizzesRepository {
   const quizzes = new Map<string, QuizRow>();
   const plays = new Map<string, PlayRow>();
   const answers = new Map<string, AnswerRow[]>();
+  const starts = new Map<string, { quizId: string; startedAt: string }>();
   return {
     listByUser: (userId) => [...quizzes.values()].filter((q) => q.owner_user_id === userId),
     getOwned: (id, userId) => {
@@ -66,6 +68,16 @@ function createInMemoryRepo(): QuizzesRepository {
       const merged = { ...existing, play_open: open };
       quizzes.set(id, merged);
       return merged;
+    },
+    savePlayStart: (id, quizId, startedAt, staleBefore) => {
+      for (const [key, start] of starts) if (start.startedAt < staleBefore) starts.delete(key);
+      starts.set(id, { quizId, startedAt });
+    },
+    takePlayStart: (id, quizId) => {
+      const start = starts.get(id);
+      if (!start || start.quizId !== quizId) return undefined;
+      starts.delete(id);
+      return start.startedAt;
     },
     getPlayById: (quizId, playId) => {
       const p = plays.get(playId);
@@ -135,9 +147,9 @@ const book = (workId: string, extra: Partial<QuizBook> = {}): QuizBook => ({
   ...extra
 });
 
-function makeService() {
+function makeService(options: { clock?: () => number; usernameTaken?: (name: string) => boolean } = {}) {
   const repo = createInMemoryRepo();
-  const service = createQuizzesService(repo, fakeWorks());
+  const service = createQuizzesService(repo, fakeWorks(), undefined, undefined, undefined, undefined, undefined, options.usernameTaken, options.clock);
   const made = created(service.createQuiz("u1", "My quiz", {
     sourceLabel: "Shelf",
     questionCount: 3,
@@ -320,14 +332,14 @@ test("anonymous players recover their play by the id handle", () => {
 });
 
 test("results order plays score-then-speed and include per-question stats", () => {
-  const { service, quizId } = makeService();
-  const published = service.publishQuiz("u1", quizId);
-  assert.ok(published.ok);
-  const code = published.ok ? published.quiz.voteCode! : "";
-  const board = service.getPlayBoard(code)!;
-  const answers = board.questions.map((q) => ({ questionId: q.id, choiceIndex: 0 }));
-  service.submitPlay(code, answers, 9000, "Slow", { kind: "anonymous", playId: null });
-  service.submitPlay(code, answers, 1000, "Fast", { kind: "anonymous", playId: null });
+  let now = Date.parse("2026-01-01T00:00:00Z");
+  const { service, quizId, code, answers } = publishedPlay({ clock: () => now });
+  const slow = service.startPlay(code)!;
+  const fast = service.startPlay(code)!;
+  now += 1000;
+  service.submitPlay(code, answers, 0, "Fast", { kind: "anonymous", playId: null }, fast.startId);
+  now += 8000;
+  service.submitPlay(code, answers, 0, "Slow", { kind: "anonymous", playId: null }, slow.startId);
   const results = service.getResults("u1", quizId);
   assert.ok(results);
   assert.deepEqual(results!.plays.map((p) => p.playerName), ["Fast", "Slow"]);
@@ -630,6 +642,79 @@ test("a stored draft without allowedTypes reads as the four original types", () 
   const types = new Set(((outcome.ok ? outcome.quiz.data : {}) as { questions: Array<{ type: string }> }).questions.map((q) => q.type));
   assert.equal(types.has("characters_title"), false);
   assert.deepEqual((outcome.ok ? (outcome.quiz.data as { allowedTypes: string[] }).allowedTypes : []), ["cover_title", "title_cover", "quote_title", "blurb_title"]);
+});
+
+function publishedPlay(options: Parameters<typeof makeService>[0] = {}) {
+  const made = makeService(options);
+  const published = made.service.publishQuiz("u1", made.quizId);
+  assert.ok(published.ok);
+  const code = published.ok ? published.quiz.voteCode! : "";
+  const answers = made.service.getPlayBoard(code)!.questions.map((q) => ({ questionId: q.id, choiceIndex: 0 }));
+  return { ...made, code, answers };
+}
+
+const anonymous = { kind: "anonymous", playId: null } as const;
+
+test("play duration comes from the start row, not the client", () => {
+  let now = Date.parse("2026-01-01T00:00:00Z");
+  const { service, quizId, code, answers } = publishedPlay({ clock: () => now });
+  const started = service.startPlay(code)!;
+  now += 12_000;
+  const outcome = service.submitPlay(code, answers, 0, null, anonymous, started.startId);
+  assert.ok(outcome.ok);
+  assert.equal(service.getResults("u1", quizId)!.plays[0]!.durationMs, 12_000);
+});
+
+test("play without startId still succeeds and ranks as slowest", () => {
+  let now = Date.parse("2026-01-01T00:00:00Z");
+  const { service, quizId, code, answers } = publishedPlay({ clock: () => now });
+  const started = service.startPlay(code)!;
+  now += 5_000;
+  assert.ok(service.submitPlay(code, answers, 0, "Slow", anonymous).ok);
+  assert.ok(service.submitPlay(code, answers, 0, "Fast", anonymous, started.startId).ok);
+  const plays = service.getResults("u1", quizId)!.plays;
+  assert.deepEqual(plays.map((p) => p.playerName), ["Fast", "Slow"]);
+  assert.equal(plays[1]!.durationMs, MAX_PLAY_DURATION_MS);
+});
+
+test("a startId works once", () => {
+  const { service, quizId, code, answers } = publishedPlay({ clock: () => 1_800_000_000_000 });
+  const started = service.startPlay(code)!;
+  assert.ok(service.submitPlay(code, answers, 0, null, { kind: "user", userId: "u8" }, started.startId).ok);
+  assert.ok(service.submitPlay(code, answers, 0, null, { kind: "user", userId: "u9" }, started.startId).ok);
+  const durations = service.getResults("u1", quizId)!.plays.map((p) => p.durationMs);
+  assert.deepEqual(durations, [0, MAX_PLAY_DURATION_MS]);
+});
+
+test("a startId from another quiz ranks as slowest", () => {
+  const a = publishedPlay({ clock: () => 1_800_000_000_000 });
+  const b = publishedPlay({ clock: () => 1_800_000_000_000 });
+  const foreign = a.service.startPlay(a.code)!;
+  assert.ok(b.service.submitPlay(b.code, b.answers, 0, null, anonymous, foreign.startId).ok);
+  assert.equal(b.service.getResults("u1", b.quizId)!.plays[0]!.durationMs, MAX_PLAY_DURATION_MS);
+});
+
+test("a stale start row is pruned when a new start is made", () => {
+  let now = Date.parse("2026-01-01T00:00:00Z");
+  const { service, quizId, code, answers } = publishedPlay({ clock: () => now });
+  const stale = service.startPlay(code)!;
+  now += MAX_PLAY_DURATION_MS + 1;
+  service.startPlay(code);
+  assert.ok(service.submitPlay(code, answers, 0, null, anonymous, stale.startId).ok);
+  assert.equal(service.getResults("u1", quizId)!.plays[0]!.durationMs, MAX_PLAY_DURATION_MS);
+});
+
+test("startPlay on an unknown code finds nothing", () => {
+  assert.equal(makeService().service.startPlay("nope"), undefined);
+});
+
+test("anonymous playerName equal to an existing username, case-insensitive, is stored as null", () => {
+  const taken = (name: string) => name.toLowerCase() === "alice";
+  const { service, quizId, code, answers } = publishedPlay({ usernameTaken: taken });
+  assert.ok(service.submitPlay(code, answers, 0, "ALICE", anonymous).ok);
+  assert.ok(service.submitPlay(code, answers, 0, "Bob", anonymous).ok);
+  const names = service.getResults("u1", quizId)!.plays.map((p) => p.playerName);
+  assert.deepEqual(names.sort(), ["Bob", null]);
 });
 
 test("private reader is shown as \"Reader\" with no avatar on the public quiz leaderboard", () => {

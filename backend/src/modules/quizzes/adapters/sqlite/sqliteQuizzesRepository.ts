@@ -58,6 +58,9 @@ export function createSqliteQuizzesRepository(db: DatabaseSync): QuizzesReposito
     INSERT INTO quiz_play_answers (play_id, quiz_id, question_id, choice_index, correct)
     VALUES ($play_id, $quiz_id, $question_id, $choice_index, $correct)
   `);
+  const insertStartStmt = db.prepare(`INSERT INTO quiz_play_starts (id, quiz_id, started_at) VALUES (?, ?, ?)`);
+  const pruneStartsStmt = db.prepare(`DELETE FROM quiz_play_starts WHERE started_at < ?`);
+  const takeStartStmt = db.prepare(`DELETE FROM quiz_play_starts WHERE id = ? AND quiz_id = ? RETURNING started_at`);
   const getPlayByIdStmt = db.prepare(`SELECT * FROM quiz_plays WHERE quiz_id = ? AND id = ?`);
   const getPlayByVoterStmt = db.prepare(`SELECT * FROM quiz_plays WHERE quiz_id = ? AND voter_user_id = ?`);
   const getAnswersStmt = db.prepare(`SELECT * FROM quiz_play_answers WHERE play_id = ? ORDER BY question_id ASC`);
@@ -206,6 +209,15 @@ export function createSqliteQuizzesRepository(db: DatabaseSync): QuizzesReposito
 
     getPlayByVoter(quizId, voterUserId) {
       return getPlayByVoterStmt.get(quizId, voterUserId) as PlayRow | undefined;
+    },
+
+    savePlayStart(id, quizId, startedAt, staleBefore) {
+      pruneStartsStmt.run(staleBefore);
+      insertStartStmt.run(id, quizId, startedAt);
+    },
+
+    takePlayStart(id, quizId) {
+      return (takeStartStmt.get(id, quizId) as { started_at: string } | undefined)?.started_at;
     },
 
     savePlay(play, answers) {
