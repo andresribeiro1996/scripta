@@ -353,6 +353,26 @@ test("reviewed imports promote matching raw candidates, retain later reviews and
   }
 });
 
+const classicsPack = () => JSON.parse(readFileSync(new URL("../../../../docs/daily-chapter/classics-three-weeks.json", import.meta.url), "utf8"));
+
+test("the classics pack follows the fortnight on top of the bank and plays through 21 more UTC releases", () => {
+  const { service, on } = setup(); service.importBank(candidateBank());
+  const launch = reviewedLaunchPack(); const pack = classicsPack();
+  service.importPack({ pack: launch, startDate: "2030-01-02" }, "editor");
+  service.importPack({ pack, startDate: "2030-01-16" }, "editor");
+  assert.equal(service.editorial().coverage.readyQuestions, 175);
+  for (const edition of [...launch.editions, ...pack.editions]) service.publish(edition.id);
+  assert.equal(service.editorial().coverage.readyQuestions, 0);
+  for (const edition of pack.editions) {
+    const date = new Date("2030-01-15T00:00:00.000Z"); date.setUTCDate(date.getUTCDate() + edition.day);
+    on(date.toISOString());
+    assert.equal(service.today().board!.id, edition.id);
+    const answers = edition.questions.map((q: { id: string; answerIndex: number }) => ({ questionId: q.id, choiceIndex: q.answerIndex }));
+    assert.equal(service.play(edition.id, "classics-reader", answers).score, 5);
+  }
+  assert.equal(service.history("classics-reader").streak, 21);
+});
+
 test("reviewed imports reject repeated passages within the incoming pack atomically", () => {
   const { service } = setup(); const pack = reviewedLaunchPack();
   const original = pack.editions[0].questions[0];

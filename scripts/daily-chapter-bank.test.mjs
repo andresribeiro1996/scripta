@@ -60,6 +60,29 @@ test('reviewed launch contains 70 distinct books, balanced choices and matching 
   assert.equal(new Set(questions.map((question) => question.book.title + '\0' + question.book.author)).size, 70);
   assert.equal(questions.filter((question) => question.type === 'quote_title').length, 21);
   assert.deepEqual([0, 1, 2, 3].map((choice) => questions.filter((question) => question.answerIndex === choice).length), [18, 18, 17, 17]);
+  assertReviewedEditions(pack, bank);
+});
+
+test('classics pack reuses unscheduled bank passages, balances choices and spaces repeated books a week apart', () => {
+  const pack = JSON.parse(readFileSync('docs/daily-chapter/classics-three-weeks.json', 'utf8'));
+  const launch = JSON.parse(readFileSync('docs/daily-chapter/launch-fortnight.json', 'utf8'));
+  const bank = JSON.parse(readFileSync('docs/daily-chapter/candidate-bank.json', 'utf8'));
+  const questions = pack.editions.flatMap((edition) => edition.questions);
+  const launchIds = new Set(launch.editions.flatMap((edition) => edition.questions.map((question) => question.id)));
+  assert.equal(pack.status, 'editorial-reviewed');
+  assert.deepEqual(pack.editions.map((edition) => edition.day), Array.from({ length: 21 }, (_, index) => index + 1));
+  assert.equal(new Set(questions.map((question) => question.id)).size, 105);
+  assert.ok(questions.every((question) => question.type === 'quote_title' && !launchIds.has(question.id)));
+  assert.deepEqual([0, 1, 2, 3].map((choice) => questions.filter((question) => question.answerIndex === choice).length), [27, 26, 26, 26]);
+  const lastDay = new Map();
+  for (const edition of pack.editions) for (const question of edition.questions) {
+    if (lastDay.has(question.book.title)) assert.ok(edition.day - lastDay.get(question.book.title) >= 7, question.book.title);
+    lastDay.set(question.book.title, edition.day);
+  }
+  assertReviewedEditions(pack, bank);
+});
+
+function assertReviewedEditions(pack, bank) {
   for (const edition of pack.editions) {
     assert.equal(edition.questions.length, 5);
     assert.equal(new Set(edition.questions.map((question) => question.answerIndex)).size, 4);
@@ -76,4 +99,4 @@ test('reviewed launch contains 70 distinct books, balanced choices and matching 
       else assert.equal(bank.questions.find((candidate) => candidate.id === question.id)?.prompt, question.prompt);
     }
   }
-});
+}
