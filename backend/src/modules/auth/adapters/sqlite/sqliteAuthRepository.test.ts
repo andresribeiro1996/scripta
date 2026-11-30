@@ -78,6 +78,27 @@ test("applyAuthMigrations is idempotent", () => {
   assert.doesNotThrow(() => applyAuthMigrations(db));
 });
 
+test("applyAuthMigrations backfills verified state for Google and pre-cutoff accounts", () => {
+  const db = freshDb();
+  const insert = db.prepare("INSERT INTO users (id, email, google_id, email_verified_at, created_at) VALUES (?, ?, ?, ?, ?)");
+  insert.run("old", "old@example.com", null, null, "2026-09-15T23:59:59.000Z");
+  insert.run("new", "new@example.com", null, null, "2026-09-16T00:00:00.000Z");
+  insert.run("google", "google@example.com", "g-1", null, "2026-11-01T00:00:00.000Z");
+  insert.run("done", "done@example.com", null, "2026-10-01T00:00:00.000Z", "2026-09-01T00:00:00.000Z");
+
+  applyAuthMigrations(db);
+  const verified = () => db.prepare("SELECT id, email_verified_at FROM users ORDER BY id").all() as { id: string; email_verified_at: string | null }[];
+  const byId = Object.fromEntries(verified().map((row) => [row.id, row.email_verified_at]));
+  assert.notEqual(byId.old, null);
+  assert.notEqual(byId.google, null);
+  assert.equal(byId.new, null);
+  assert.equal(byId.done, "2026-10-01T00:00:00.000Z");
+
+  const before = verified();
+  applyAuthMigrations(db);
+  assert.deepEqual(verified(), before);
+});
+
 test("rotateRefreshToken revokes the old row and records rotated_at/replaced_by", () => {
   const db = freshDb();
   const repo = createSqliteAuthRepository(db);
