@@ -41,7 +41,7 @@ npm run dev
 
 **`node scripts/test-auth-flow.mjs`** — runs the full auth flow (signup → duplicate rejection → login → wrong-password rejection → `/auth/me` → refresh rotation → replay detection → logout) against a running server and prints pass/fail for each step. Safe to re-run; it uses a fresh timestamped email every time.
 
-`/library` doesn't have a UI yet (see "Not built") — exercise it with a bearer token from the console or the script above, e.g.:
+To exercise `/library` without the app, use a bearer token from the console or the script above, e.g.:
 
 ```bash
 curl -X PUT http://localhost:3000/library \
