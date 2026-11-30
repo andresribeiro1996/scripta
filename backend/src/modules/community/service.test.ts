@@ -29,6 +29,7 @@ function createRepoFake() {
     events.filter((e) => follows.has(key(viewerId, e.user_id)) && types.includes(e.type) && (repo.getFeedSettings(e.user_id) ?? DEFAULT_FEED_SETTINGS)[categoryFor(e.type)]);
   const repo: CommunityRepository = {
     deleteUserData() {},
+    revokePublicAccess() {},
     getCardShareToken: () => null,
     setCardShareToken() {},
     getCardShareOwner: () => null,

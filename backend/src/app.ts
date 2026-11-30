@@ -45,7 +45,7 @@ import {
   userHasUsername
 } from "./modules/auth/index.js";
 import { deleteArenaUserData, getArenaPublicApi, getCompletedTournaments, getTournamentGameSource, registerArenaModule } from "./modules/arena/index.js";
-import { createBestEffortRecorder, deleteCommunityUserData, revokeCommunityShares, getCommunityPublicApi, registerCommunityModule } from "./modules/community/index.js";
+import { createBestEffortRecorder, deleteCommunityUserData, revokeCommunityPublicAccess, getCommunityPublicApi, registerCommunityModule } from "./modules/community/index.js";
 import type { RankingTierPreview } from "@scripta/shared/community";
 import { awardWinners, canonicalWorks, catalogGenres, enqueueBookCovers, getRecentAwards, getWorkCast, getWorkCharacters, getWorkPage, ISBNDB_DAILY_BUDGET, isbndbBudgetUsedToday, matchWorks, ratedGenreWorks, readNextCards, registerBooksModule, seriesOfWorks, worksByAuthor } from "./modules/books/index.js";
 import { deleteGalleryUserData, galleryImageUrl, registerGalleryModule } from "./modules/gallery/index.js";
@@ -171,7 +171,7 @@ export function buildApp() {
       for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData]) await erase(userId);
     },
     revokePublicShares: (userId: string) => {
-      for (const revoke of [revokeLibraryShares, revokeMuralsShares, revokeCommunityShares]) revoke(userId);
+      for (const revoke of [revokeLibraryShares, revokeMuralsShares, revokeCommunityPublicAccess]) revoke(userId);
     }
   });
   const alertOwner =

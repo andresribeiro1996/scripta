@@ -76,8 +76,8 @@ export function getCommunityPublicApi(): CommunityPublicApi {
 
 let erasingCommunity: ReturnType<typeof createSqliteCommunityRepository> | undefined;
 
-export function revokeCommunityShares(userId: string) {
-  (erasingCommunity ??= createSqliteCommunityRepository(openCommunityDb())).setCardShareToken(userId, null);
+export function revokeCommunityPublicAccess(userId: string) {
+  (erasingCommunity ??= createSqliteCommunityRepository(openCommunityDb())).revokePublicAccess(userId);
 }
 
 export function deleteCommunityUserData(userId: string) {
