@@ -3854,3 +3854,34 @@ test("answers that do not reach ISBNdb, and background lookups, take nothing fro
   assert.deepEqual(seen, [undefined]);
   assert.deepEqual(taken, []);
 });
+
+test("a partial Open Library answer is not saved when the ISBNdb lookup is refused by the daily limit", async () => {
+  const partial: CatalogDetails = { metadata: { summary: "Spice.", rating: null, ratingCount: 0, sourceUrl: "https://openlibrary.org/works/OL1W", genres: [], pages: null, publisher: null, year: null, translator: null }, sources: ["openlibrary"], summarySource: "openlibrary" };
+  const original = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = (async () => { requests++; return Response.json({}); }) as typeof fetch;
+  try {
+    const isbndb = createIsbndbCatalog("k", <T>(task: () => Promise<T>) => task(), createIsbndbGate({ onPause: () => {} }));
+    const catalog = createCompositeCatalog({ fetchDetails: async () => partial, search: async () => [] }, isbndb);
+    const h = harness({ externalDetailsQuota: { take: () => false }, catalog });
+    await assert.rejects(h.service.getDetails(dune, "u1"), DailyLimitError);
+    assert.equal(requests, 0);
+    assert.equal(h.repo.findBookByKey(`isbn:${dune.isbn}`)!.details_status, null);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("a quick candidates lookup with an ISBN and a title spends one unit for each ISBNdb request", async () => {
+  const db = new DatabaseSync(":memory:");
+  applyBooksMigrations(db);
+  const { h, requests, restore } = isbndbDetailsHarness(createUserDailyQuota(db, "external-details", 2));
+  try {
+    await h.service.listCoverCandidates("u1", { isbn: isbn13(1), title: "One", author: "A" }, "quick");
+    assert.equal(requests.length, 2);
+    await assert.rejects(h.service.listCoverCandidates("u1", { isbn: isbn13(2), title: "Two", author: "A" }, "quick"), DailyLimitError);
+    assert.equal(requests.length, 2);
+  } finally {
+    restore();
+  }
+});
