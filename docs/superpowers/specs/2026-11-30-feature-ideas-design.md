@@ -67,7 +67,8 @@ Success means two things:
 - Account deletion already erases every report a user has; ideas are covered with no change.
 - **Mobile ships by OTA.** No native dependency is added, and `mobile/package.json` and `app.json` stay untouched.
 - **Deploy order.**
-  - A backend from before this change rejects the 7-field multipart with a 413, so the backend must be live before the new web build and the OTA.
+  - A backend from before this change accepts a report from the new clients but ignores `kind`. Real clients send at most 6 fields, because null build fields are skipped, and the old schema drops unknown fields. So an idea sent before the backend is live is silently filed as a bug, with a "Bug report from …" alert. Nothing fails, and nothing is logged.
+  - So the backend must be live before the new web build and the OTA.
   - #465 isn't deployed yet. If this change goes out in the same Deploy run, nothing old ever sees the new clients.
   - If #465 has been deployed by then, the backend must finish deploying before Pages and the OTA.
 - **Play Data safety needs no change.** The message, screenshot and diagnostics an idea carries are already declared as "Other user-generated content", "Photos" and "Diagnostics", all optional.
