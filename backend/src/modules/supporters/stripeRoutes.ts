@@ -7,7 +7,7 @@ import { authGuard } from "../auth/index.js";
 import type { SupportersService } from "./service.js";
 
 const checkoutSchema = z.object({
-  amount: z.union([z.literal(300), z.literal(500), z.literal(1000)])
+  amount: z.number().refine((amount): amount is SupportAmount => SUPPORT_AMOUNTS.some((listed) => listed === amount))
 });
 
 function supportAmount(cents: number | null): SupportAmount | undefined {

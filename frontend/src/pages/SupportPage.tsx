@@ -86,7 +86,7 @@ export function SupportPage() {
         {status?.supporterUntil && username ? <SupporterMarkSetting username={username} /> : null}
         {status?.stripe ? (
           <div className="space-y-3">
-            <div role="radiogroup" aria-label={t("supporters.amounts")} className="grid grid-cols-3 gap-2">
+            <div role="radiogroup" aria-label={t("supporters.amounts")} className="grid grid-cols-5 gap-2">
               {SUPPORT_AMOUNTS.map((cents) => (
                 <button
                   key={cents}

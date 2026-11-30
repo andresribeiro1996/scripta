@@ -37,37 +37,37 @@ function fakeIap(overrides: Record<string, unknown> = {}) {
   return { iap: iap as unknown as Iap, state };
 }
 
-const purchase = (overrides: Record<string, unknown> = {}) => ({ productId: "support_eur_3", purchaseToken: "tok", purchaseState: "purchased", ...overrides });
+const purchase = (overrides: Record<string, unknown> = {}) => ({ productId: "support_eur_2", purchaseToken: "tok", purchaseState: "purchased", ...overrides });
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 test("buy resolves the purchase delivered through the listener", async () => {
   const { iap, state } = fakeIap();
-  const result = createBilling(iap).buy("support_eur_3", "acct");
+  const result = createBilling(iap).buy("support_eur_2", "acct");
   await tick();
   state.updated!(purchase() as never);
-  assert.deepEqual(await result, { productId: "support_eur_3", purchaseToken: "tok" });
+  assert.deepEqual(await result, { productId: "support_eur_2", purchaseToken: "tok" });
   assert.equal(state.removed, 2);
 });
 
 test("buy calls requestPurchase with the product and the obfuscated account id", async () => {
   const { iap, state } = fakeIap();
-  const result = createBilling(iap).buy("support_eur_3", "acct");
+  const result = createBilling(iap).buy("support_eur_2", "acct");
   await tick();
   state.updated!(purchase() as never);
   await result;
-  assert.deepEqual(state.requests, [{ request: { google: { skus: ["support_eur_3"], obfuscatedAccountId: "acct" } }, type: "in-app" }]);
+  assert.deepEqual(state.requests, [{ request: { google: { skus: ["support_eur_2"], obfuscatedAccountId: "acct" } }, type: "in-app" }]);
 });
 
 test("buy resolves the purchase returned by requestPurchase", async () => {
   const { iap, state } = fakeIap({ requestPurchase: async () => [purchase()] });
-  assert.deepEqual(await createBilling(iap).buy("support_eur_3", "acct"), { productId: "support_eur_3", purchaseToken: "tok" });
+  assert.deepEqual(await createBilling(iap).buy("support_eur_2", "acct"), { productId: "support_eur_2", purchaseToken: "tok" });
   assert.equal(state.removed, 2);
 });
 
 test("buy ignores a listener event for another product and still resolves the right one", async () => {
   const { iap, state } = fakeIap();
   let settled = false;
-  const result = createBilling(iap).buy("support_eur_3", "acct").then((value) => {
+  const result = createBilling(iap).buy("support_eur_2", "acct").then((value) => {
     settled = true;
     return value;
   });
@@ -77,12 +77,12 @@ test("buy ignores a listener event for another product and still resolves the ri
   assert.equal(settled, false);
   assert.equal(state.removed, 0);
   state.updated!(purchase() as never);
-  assert.deepEqual(await result, { productId: "support_eur_3", purchaseToken: "tok" });
+  assert.deepEqual(await result, { productId: "support_eur_2", purchaseToken: "tok" });
 });
 
 test("buy resolves null for a purchase that is not in the purchased state", async () => {
   const { iap, state } = fakeIap();
-  const result = createBilling(iap).buy("support_eur_3", "acct");
+  const result = createBilling(iap).buy("support_eur_2", "acct");
   await tick();
   state.updated!(purchase({ purchaseState: "pending" }) as never);
   assert.equal(await result, null);
@@ -90,7 +90,7 @@ test("buy resolves null for a purchase that is not in the purchased state", asyn
 
 test("buy resolves null on a user-cancelled error and rejects on another", async () => {
   const first = fakeIap();
-  const cancelled = createBilling(first.iap).buy("support_eur_3", "acct");
+  const cancelled = createBilling(first.iap).buy("support_eur_2", "acct");
   await tick();
   first.state.errored!({ code: "user-cancelled" } as never);
   assert.equal(await cancelled, null);
@@ -98,7 +98,7 @@ test("buy resolves null on a user-cancelled error and rejects on another", async
 
   const second = fakeIap();
   const failure = { code: "network-error" };
-  const failed = createBilling(second.iap).buy("support_eur_3", "acct");
+  const failed = createBilling(second.iap).buy("support_eur_2", "acct");
   await tick();
   second.state.errored!(failure as never);
   await assert.rejects(failed, (error) => error === failure);
@@ -107,12 +107,12 @@ test("buy resolves null on a user-cancelled error and rejects on another", async
 
 test("buy treats a rejected requestPurchase like a purchase error", async () => {
   const cancelled = fakeIap({ requestPurchase: async () => Promise.reject({ code: "user-cancelled" }) });
-  assert.equal(await createBilling(cancelled.iap).buy("support_eur_3", "acct"), null);
+  assert.equal(await createBilling(cancelled.iap).buy("support_eur_2", "acct"), null);
   assert.equal(cancelled.state.removed, 2);
 
   const failure = { code: "network-error" };
   const failed = fakeIap({ requestPurchase: async () => Promise.reject(failure) });
-  await assert.rejects(createBilling(failed.iap).buy("support_eur_3", "acct"), (error) => error === failure);
+  await assert.rejects(createBilling(failed.iap).buy("support_eur_2", "acct"), (error) => error === failure);
   assert.equal(failed.state.removed, 2);
 });
 
@@ -129,7 +129,7 @@ test("unfinished keeps purchased, known, tokened purchases for this account", as
     ],
   });
   assert.deepEqual(await createBilling(iap).unfinished("acct"), [
-    { productId: "support_eur_3", purchaseToken: "tok" },
+    { productId: "support_eur_2", purchaseToken: "tok" },
     { productId: "support_eur_10", purchaseToken: "tok2" },
   ]);
 });

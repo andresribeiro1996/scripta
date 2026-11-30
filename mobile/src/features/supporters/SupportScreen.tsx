@@ -96,7 +96,7 @@ export function SupportScreen() {
         {status.data?.supporterUntil && user?.username ? <SupporterMarkSetting username={user.username} /> : null}
         {available && selected ? (
           <View style={styles.buy}>
-            <View accessibilityRole="radiogroup" accessibilityLabel={t("supporters.amounts")} style={styles.row}>
+            <View accessibilityRole="radiogroup" accessibilityLabel={t("supporters.amounts")} style={styles.amounts}>
               {buttons.map((button) => {
                 const on = button.amount === selected.amount;
                 return (
@@ -126,9 +126,10 @@ export function SupportScreen() {
 const styles = StyleSheet.create({
   page: { padding: spacing.xl, gap: spacing.lg },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  amounts: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   grow: { flex: 1 },
   buy: { gap: spacing.md },
-  amount: { flex: 1, minHeight: minimumTouchTarget, borderRadius: radii.md, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  amount: { flexGrow: 1, flexBasis: 88, minHeight: minimumTouchTarget, borderRadius: radii.md, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   strong: { fontWeight: "600" },
   center: { textAlign: "center" },
 });
