@@ -28,6 +28,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "auth.verificationSent": "Verifique a sua caixa de entrada. Pode pedir outro email dentro de um minuto.",
   "auth.verifyLinkInvalid": "Esta ligação de verificação é inválida. Peça uma nova.",
   "auth.emailAlreadyUsed": "Já existe uma conta com este email. Inicie sessão ou recupere a sua palavra-passe.",
+  "auth.tooManyLoginAttempts": "Demasiadas tentativas de início de sessão falhadas. Tenta novamente mais tarde.",
   "auth.loginRequired": "O email ou nome de utilizador e a palavra-passe são obrigatórios.",
   "auth.refreshTokenRequired": "O refreshToken é obrigatório.",
   "auth.codeRequired": "O código é obrigatório.",

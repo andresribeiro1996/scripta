@@ -16,7 +16,7 @@ const { applyAuthMigrations } = await import("./adapters/sqlite/connection.js");
 const { createSqliteAuthRepository } = await import("./adapters/sqlite/sqliteAuthRepository.js");
 const { createAuthService } = await import("./service.js");
 const { createAccountSecurity } = await import("./accountSecurity.js");
-const { InvalidCredentialsError } = await import("./domain/errors.js");
+const { InvalidCredentialsError, TooManyLoginAttemptsError } = await import("./domain/errors.js");
 const { getAuthenticatedUserFromAccessToken, hashRefreshToken } = await import("./tokens.js");
 const { buildAuthRoutes } = await import("./routes.js");
 const { authGuard, getOptionalAuthenticatedUser, rateLimitKey } = await import("./guard.js");
@@ -399,5 +399,52 @@ test("refresh replay invalidates live access tokens", async () => {
     db.exec(`UPDATE refresh_tokens SET rotated_at = '2000-01-01T00:00:00.000Z' WHERE token_hash = '${hashRefreshToken(session.tokens.refreshToken)}'`);
     await assert.rejects(auth.refresh(session.tokens.refreshToken));
     assert.equal(getAuthenticatedUserFromAccessToken(live.tokens.accessToken, repo.findUserById), null);
+  } finally { db.close(); }
+});
+
+test("X-Forwarded-For from a Workers address is not trusted", async () => {
+  const app = Fastify({ trustProxy: TRUSTED_PROXIES });
+  app.get("/ip", async (request) => request.ip);
+  try {
+    const response = await app.inject({ url: "/ip", remoteAddress: "2a06:98c0::1", headers: { "x-forwarded-for": "203.0.113.9" } });
+    assert.notEqual(response.payload, "203.0.113.9");
+  } finally { await app.close(); }
+});
+
+test("eleventh failed login for one account in 15 minutes returns 429 across IPs", async () => {
+  const { db, auth } = setup();
+  const app = Fastify({ trustProxy: TRUSTED_PROXIES });
+  try {
+    await auth.signup("limited@example.com", "limited", "a password");
+    await app.register(buildAuthRoutes(auth, () => ""));
+    const login = (identifier: string, password: string, ip: number) =>
+      app.inject({ method: "POST", url: "/auth/login", payload: { identifier, password }, remoteAddress: "100.64.0.9", headers: { "x-forwarded-for": `203.0.113.${ip}` } });
+    for (let attempt = 0; attempt < 10; attempt++) {
+      assert.equal((await login(attempt % 2 ? "limited@example.com" : "limited", "wrong password", attempt + 1)).statusCode, 401);
+    }
+    assert.equal((await login("limited", "a password", 99)).statusCode, 429);
+    assert.equal((await login("limited@example.com", "a password", 98)).statusCode, 429);
+  } finally { await app.close(); db.close(); }
+});
+
+test("a successful login resets the failure count", async () => {
+  const { db, auth } = setup();
+  try {
+    await auth.signup("resets@example.com", "resets", "a password");
+    for (let round = 0; round < 3; round++) {
+      for (let attempt = 0; attempt < 9; attempt++) await assert.rejects(auth.login("resets", "wrong password"));
+      await auth.login("resets@example.com", "a password");
+    }
+  } finally { db.close(); }
+});
+
+test("parallel failed logins for one account cannot exceed the limit", async () => {
+  const { db, auth } = setup();
+  try {
+    await auth.signup("parallel@example.com", "parallel", "a password");
+    const results = await Promise.allSettled(Array.from({ length: 20 }, () => auth.login("parallel", "wrong")));
+    const reasons = results.map((r) => (r.status === "rejected" ? r.reason : null));
+    assert.equal(reasons.filter((r) => r instanceof InvalidCredentialsError).length, 10);
+    assert.equal(reasons.filter((r) => r instanceof TooManyLoginAttemptsError).length, 10);
   } finally { db.close(); }
 });

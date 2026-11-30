@@ -27,6 +27,7 @@ export const en = {
   "auth.verificationSent": "Check your inbox. You can request another email in a minute.",
   "auth.verifyLinkInvalid": "This verification link is invalid. Request a new one.",
   "auth.emailAlreadyUsed": "An account already uses this email. Log in or recover your password.",
+  "auth.tooManyLoginAttempts": "Too many failed sign-in attempts. Try again later.",
   "auth.loginRequired": "Email/username and password are required.",
   "auth.refreshTokenRequired": "refreshToken is required.",
   "auth.codeRequired": "code is required.",

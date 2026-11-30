@@ -18,6 +18,7 @@ import {
   InvalidCredentialsError,
   InvalidRefreshTokenError,
   OAuthAccountConflictError,
+  TooManyLoginAttemptsError,
   UsernameInUseError
 } from "./domain/errors.js";
 import type { AuthRepository, AvatarBlobStore } from "./domain/ports.js";
@@ -74,6 +75,10 @@ const AVATAR_QUALITY = 85;
 // first unknown-identifier login, and then only once per process.
 let dummyHashPromise: Promise<string> | undefined;
 
+const LOGIN_FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_FAILURE_LIMIT = 10;
+const LOGIN_FAILURE_SWEEP_SIZE = 1000;
+
 function toAuthenticatedUser(row: UserRow): AuthenticatedUser {
   return { id: row.id, email: row.email, username: row.username, avatarId: row.avatar_id };
 }
@@ -83,6 +88,22 @@ function normalizeUsername(username: string): string {
 }
 
 export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobStore): AuthService {
+  const loginFailures = new Map<string, { count: number; resetAt: number }>();
+
+  function reserveLoginAttempt(key: string): void {
+    const now = Date.now();
+    if (loginFailures.size >= LOGIN_FAILURE_SWEEP_SIZE) {
+      for (const [k, entry] of loginFailures) if (entry.resetAt <= now) loginFailures.delete(k);
+    }
+    const entry = loginFailures.get(key);
+    if (!entry || entry.resetAt <= now) {
+      loginFailures.set(key, { count: 1, resetAt: now + LOGIN_FAILURE_WINDOW_MS });
+      return;
+    }
+    if (entry.count >= LOGIN_FAILURE_LIMIT) throw new TooManyLoginAttemptsError();
+    entry.count += 1;
+  }
+
   async function issueTokenPair(user: UserRow): Promise<TokenPair> {
     const accessToken = signAccessToken(user);
     const refreshToken = generateRefreshToken();
@@ -132,6 +153,8 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
     async login(identifier, password) {
       const normalized = identifier.trim().toLowerCase();
       const user = repo.findUserByEmail(normalized) ?? repo.findUserByUsername(normalized);
+      const failureKey = user ? `user:${user.id}` : `identifier:${normalized}`;
+      reserveLoginAttempt(failureKey);
       // Same error for "no such user" and "wrong password" — don't leak
       // which one it was, that's an account-enumeration side channel. The
       // message alone isn't enough: a missing account returns in ~0ms while
@@ -146,6 +169,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
       if (!valid || repo.findUserById(user.id)?.password_hash !== user.password_hash) {
         throw new InvalidCredentialsError();
       }
+      loginFailures.delete(failureKey);
       const tokens = await issueTokenPair(user);
       return { user: toAuthenticatedUser(user), tokens };
     },
