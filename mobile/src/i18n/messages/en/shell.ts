@@ -114,6 +114,7 @@ export const shell = {
   "shell.accountEmailNotVerified": "{email} · Not verified",
   "shell.emailDeliveryUnavailable": "Email delivery is temporarily unavailable.",
   "shell.sendVerificationEmail": "Send verification email",
+  "shell.verifyEmailBadge": "Verify email",
   "shell.verifyToShareTitle": "Verify your email to share",
   "shell.verifyToShareBody": "Share links, a published shelf and connected accounts need a verified email. We'll send a link to {email}.",
   "shell.changePassword": "Change password",

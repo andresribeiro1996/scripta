@@ -1,10 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState, Pressable, StyleSheet, View } from "react-native";
 import { isEmailUnverified } from "@scripta/shared";
 import { apiClient } from "../../core/api";
+import { useAuth } from "../../core/auth";
 import { useT } from "../../i18n";
-import { Button, Dialog, Toast, spacing, typography, useTheme } from "../../ui";
+import { Button, Dialog, Toast, radii, spacing, typography, useTheme } from "../../ui";
 import { Text } from "../../ui/Text";
+import { showVerifyBadge } from "./verifyBadge";
 import { useAccountSecurity, useRequestErrorMessage } from "./useAccountSecurity";
 
 interface VerifyEmailContextValue {
@@ -76,3 +78,34 @@ export function useVerifyEmailPrompt(): (error: unknown) => boolean {
 export function useOpenVerifyEmail(): () => void {
   return useContext(VerifyEmailContext)?.open ?? NOOP;
 }
+
+export function useVerifyEmailBadge(): { visible: boolean; open: () => void } {
+  const { user } = useAuth();
+  const { data, refetch } = useAccountSecurity({ enabled: Boolean(user) });
+  const open = useOpenVerifyEmail();
+  useEffect(() => {
+    if (!user) return;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refetch();
+    });
+    return () => subscription.remove();
+  }, [user, refetch]);
+  return { visible: showVerifyBadge(data), open };
+}
+
+export function VerifyEmailBadge() {
+  const t = useT();
+  const { colors } = useTheme();
+  const { visible, open } = useVerifyEmailBadge();
+  if (!visible) return null;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t("shell.verifyEmailBadge")} hitSlop={spacing.sm} onPress={open} style={({ pressed }) => [styles.badge, { borderColor: colors.border, backgroundColor: pressed ? colors.surfacePressed : colors.surface }]}>
+      <Text numberOfLines={1} style={[typography.caption, styles.badgeLabel, { color: colors.text }]}>{t("shell.verifyEmailBadge")}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  badge: { minHeight: 32, paddingHorizontal: spacing.md, borderRadius: radii.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  badgeLabel: { fontWeight: "600" }
+});
