@@ -64,7 +64,7 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
           {!readers.data && readers.isError ? (
             <View style={styles.pad}><ErrorState body={t("book.readersLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void readers.refetch()} /></View>
           ) : readers.isPending ? (
-            <View style={styles.pad}><Skeleton width={readerWidth} height={NARROW_CARD_HEIGHT} /></View>
+            <View style={styles.readers}><Skeleton width={readerWidth} height={NARROW_CARD_HEIGHT} /></View>
           ) : (
             <FlatList
               horizontal

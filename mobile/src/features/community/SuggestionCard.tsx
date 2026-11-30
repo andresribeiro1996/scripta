@@ -41,6 +41,8 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
     <View style={[styles.card, layout === "narrow" ? { width } : null, { backgroundColor: colors.surface }]}>
       <Pressable
         accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
         onPress={() => openProfile(username)}
         style={[styles.shelf, layout === "narrow" ? styles.shelfNarrow : styles.shelfWide, { height: layout === "narrow" ? NARROW_SHELF : 156, backgroundColor: colors.surfacePressed, borderBottomColor: colors.border }]}
       >
