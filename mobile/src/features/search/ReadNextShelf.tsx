@@ -20,7 +20,7 @@ export function ReadNextShelf({ row, onOpen, onSeeAll }: { row: ReadNextRow; onO
           <Pressable key={book.workId} accessibilityRole="button" accessibilityLabel={book.caption ? `${book.title}, ${book.caption}` : book.title} onPress={() => onOpen(book.workId)} style={styles.card}>
             <BookCover cover={book.coverUrl} title={book.title} width={96} height={144} />
             <Text numberOfLines={2} {...dynamicType} style={[typography.caption, { color: colors.text }]}>{book.title}</Text>
-            {book.caption ? <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{book.caption}</Text> : null}
+            {book.caption ? <Text numberOfLines={2} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{book.caption}</Text> : null}
           </Pressable>
         ))}
       </ScrollView>
