@@ -6,7 +6,8 @@ class MemoryStorage {
   private values = new Map<string, string>();
   getItem(key: string) { return this.values.get(key) ?? null; }
   setItem(key: string, value: string) { this.values.set(key, value); }
-  removeItem(key: string) { this.values.delete(key); }
+  removed: string[] = [];
+  removeItem(key: string) { this.removed.push(key); this.values.delete(key); }
   clear() { this.values.clear(); }
 }
 
@@ -124,6 +125,28 @@ test("a failing cache deletion still notifies listeners and rejects", async () =
   Object.defineProperty(globalThis, "caches", { value: original, configurable: true });
   assert.equal(notified, 1);
   assert.deepEqual(store.getSession(), legacy);
+  await store.setSession(null);
+});
+
+test("a refresh in a remembered tab never empties localStorage", async () => {
+  await store.setSession(legacy, true);
+  local.removed.length = 0;
+  await store.setSession({ ...legacy, accessToken: "rotated-again" });
+  assert.deepEqual(local.removed, []);
+  assert.equal(JSON.parse(local.getItem("kobo_session")!).accessToken, "rotated-again");
+  await store.setSession(null);
+});
+
+test("a SecurityError from Cache Storage does not fail setSession", async () => {
+  const blocked = { delete: async () => { throw new DOMException("denied", "SecurityError"); } };
+  const original = globalThis.caches;
+  Object.defineProperty(globalThis, "caches", { value: blocked, configurable: true });
+  let notified = 0;
+  const unsubscribe = store.subscribeToSession(() => { notified += 1; });
+  await store.setSession({ ...legacy, user: { ...legacy.user, id: "private" } }, true);
+  unsubscribe();
+  Object.defineProperty(globalThis, "caches", { value: original, configurable: true });
+  assert.equal(notified, 1);
   await store.setSession(null);
 });
 

@@ -37,9 +37,13 @@ const listeners = new Set<() => void>();
 
 const ACCOUNT_SCOPED_SW_CACHES = ["api-library", "media-covers"];
 
-function clearAccountScopedCaches(): Promise<unknown> {
-  if (typeof caches === "undefined") return Promise.resolve();
-  return Promise.all(ACCOUNT_SCOPED_SW_CACHES.map((name) => caches.delete(name)));
+async function clearAccountScopedCaches(): Promise<void> {
+  if (typeof caches === "undefined") return;
+  try {
+    await Promise.all(ACCOUNT_SCOPED_SW_CACHES.map((name) => caches.delete(name)));
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "SecurityError")) throw error;
+  }
 }
 
 if (!session) void clearAccountScopedCaches();
@@ -58,9 +62,15 @@ export function getSession(): Session | null {
 
 export async function setSession(next: Session | null, remember = persistent): Promise<void> {
   const changedAccount = (session?.user.id ?? null) !== (next?.user.id ?? null);
-  localStorage.removeItem(STORAGE_KEY);
-  sessionStorage.removeItem(STORAGE_KEY);
-  if (next) (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(next));
+  const target = remember ? localStorage : sessionStorage;
+  const other = remember ? sessionStorage : localStorage;
+  if (next) {
+    target.setItem(STORAGE_KEY, JSON.stringify(next));
+    other.removeItem(STORAGE_KEY);
+  } else {
+    localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
+  }
   persistent = remember;
   session = next;
   try {
