@@ -157,6 +157,7 @@ export interface DailyChapterPerson {
   score: number;
   marks: boolean[];
   you: boolean;
+  supporter?: true;
 }
 
 export interface DailyChapterMonthFacts {

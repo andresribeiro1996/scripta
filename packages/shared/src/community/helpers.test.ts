@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { activityDay, formatDate, ownedTierlistStatus, parseRankingPreview, relativeTime } from "./helpers.js";
+import { DEFAULT_FEED_SETTINGS, activityDay, formatDate, normalizeFeedSettings, ownedTierlistStatus, parseRankingPreview, relativeTime } from "./helpers.js";
 import { publicReaderCard, readerIdentity } from "../library/readerIdentity.js";
 import { test } from "node:test";
 import { DEFAULT_TIER_PRESET } from "../tierlists/tierlist.js";
@@ -199,4 +199,9 @@ test("suggestionCardInput draws public readers' cards and nothing for private or
   assert.equal(drawn?.view, "visitor");
   assert.equal(suggestionCardInput({ ...base, private: true, readerCard: card }, "en"), null);
   assert.equal(suggestionCardInput({ ...base, private: false }, "en"), null);
+});
+
+test("supporterMark defaults off and survives normalisation", () => {
+  assert.equal(DEFAULT_FEED_SETTINGS.supporterMark, false);
+  assert.equal(normalizeFeedSettings({ ...DEFAULT_FEED_SETTINGS, supporterMark: true })!.supporterMark, true);
 });

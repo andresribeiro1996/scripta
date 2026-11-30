@@ -38,6 +38,7 @@ function deps(overrides: Partial<WorksDeps> = {}): WorksDeps {
       return [];
     })),
     resolveProfiles: (ids) => new Map(ids.filter((id) => id !== "nameless" && id !== "deleted").map((id) => [id, profile(id)])),
+    visibleSupporters: () => new Set(),
     readerGlyphFor: (userId) => (userId === "bo" ? "lamp" : null),
     tierlists: () => [{ id: "t1", name: "Best SF", path: "/vote/abc", ownerUserId: null }, { id: "t2", name: "Gone", path: "/vote/def", ownerUserId: "deleted" }],
     arenas: () => [{ id: "a1", name: "SF bracket", path: "/arena/a1", ownerUserId: "bo" }],
@@ -273,4 +274,16 @@ test("cast reads through the dependency", () => {
   const cast = { scope: { kind: "work" as const, key: "w", label: "Dune", coverUrl: null, workCount: 1 }, characters: [] };
   assert.equal(createWorksService(deps({ getWorkCast: (id) => (id === "w" ? cast : undefined) })).cast("w"), cast);
   assert.equal(createWorksService(deps()).cast("w"), undefined);
+});
+
+test("a reader in the visible supporter set carries supporter true, and the others lack the key", () => {
+  const page = createWorksService(deps({ visibleSupporters: () => new Set(["bo"]) })).getPage("w", "viewer")!;
+  const readers = [...page.readers.followed, ...page.readers.others];
+  assert.equal(readers.find((reader) => reader.username === "bo")!.supporter, true);
+  assert.ok(readers.filter((reader) => reader.username !== "bo").every((reader) => !("supporter" in reader)));
+});
+
+test("no visible supporters leaves no supporter key on any reader", () => {
+  const page = createWorksService(deps({ visibleSupporters: () => new Set() })).getPage("w", "viewer")!;
+  assert.ok([...page.readers.followed, ...page.readers.others].every((reader) => !("supporter" in reader)));
 });

@@ -7,10 +7,11 @@ Index of third-party services Scripta depends on. Plan and price columns marked 
 | Service | Used for | Where | Plan | Cost risk |
 |---|---|---|---|---|
 | Railway | Fastify API at api.atmyshelf.com, 5 GB `/data` volume | `.railway/railway.ts`, `backend/scripts/*litestream.sh` | ? | Paid, usage-based. Volume growth (SQLite + uploads) and always-on compute |
-| Cloudflare R2 | `atmyshelf-images` (public, images.atmyshelf.com), `atmyshelf-backups` (Litestream, 14 day retention) | `backend/src/storage/`, `backend/litestream.yml` | ? (pay-as-you-go with free allowance) | Free while under the monthly storage and operation allowance; egress is free. Grows with covers, gallery uploads and daily snapshots of 11 DBs |
+| Cloudflare R2 | `atmyshelf-images` (public, images.atmyshelf.com), `atmyshelf-reports` (private, bug report screenshots), `atmyshelf-backups` (Litestream, 14 day retention) | `backend/src/storage/`, `backend/litestream.yml` | ? (pay-as-you-go with free allowance) | Free while under the monthly storage and operation allowance; egress is free. Grows with covers, gallery uploads and daily snapshots of 12 DBs |
 | Cloudflare Pages | Web PWA at atmyshelf.com, `assetlinks.json` | dashboard only, no wrangler config | ? (presumably free) | Free tier is generous; builds per month are the only limit |
 | Cloudflare DNS | atmyshelf.com, api., images. | dashboard | Free | none. Registrar unknown, renewal is a yearly cost |
 | Resend | Auth emails, waitlist, ISBNdb alert | `backend/src/modules/auth/email.ts` (emails listed in `docs/emails.md`) | ? | Free tier has daily and monthly send caps; signups past that need a paid plan |
+| Stripe | Supporter donations: Checkout (card, MB WAY) and a signed webhook at `https://api.atmyshelf.com/supporters/stripe/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded` and `charge.dispute.created` | `backend/src/modules/supporters/stripeRoutes.ts` | Pay per transaction, no monthly fee | Per-payment fees. Without `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` the buy button is hidden |
 | Google OAuth | Sign-in (web and mobile) | `backend/src/modules/auth/plugin.ts` | Free | none. Consent screen verification may be needed as users grow |
 | ISBNdb | Edition metadata, covers, search | `backend/src/modules/books/adapters/isbndb/` | Basic (paid) | Already paid, about 1 req/s and 5,000/day. Data must be deleted if the subscription lapses |
 | Apple iTunes Search API | Best free cover source | `adapters/sources/apple.ts` | Free, keyless | Rate limited (about 20/min), can be throttled or changed |
@@ -18,6 +19,7 @@ Index of third-party services Scripta depends on. Plan and price columns marked 
 | Wikidata (SPARQL) | Book prizes: a daily server refresh of the last two years, plus `fill-awards.mjs`, `fill-series.mjs` and `import-award-books.mjs` run by hand | `backend/src/modules/books/adapters/wikidata/sparql.ts` | Free, keyless | Rate limited: the client waits 5 s before every page and retries a 429, 5xx or timeout after 60 s, three attempts, sending a User-Agent. The daily job calls it in production, so a block or outage means no new prizes until it clears and logs `awards refresh failed`; nothing else depends on it |
 | Hardcover | Series, synopses and genres, filled by the owner-run `fill-hardcover.mjs` | `backend/src/modules/books/adapters/hardcover/` | Free: 5,000 requests a day, 60 a minute, burst 10, one request per top-level field | None. The token expires and Hardcover may reset tokens during the API beta; nothing at runtime depends on it |
 | PT publisher sites | Cover scraping | `seed/publishers.ts` | Free | Legal/robots risk, not cost |
+| Grafana Cloud | Metrics dashboard, uptime check, email alerts | `docs/grafana.md`, `backend/src/metrics.ts` | Free | Free while under 10k active series and the synthetic-check allowance |
 | Litestream 0.5.17 | SQLite replication to R2 | `backend/scripts/install-litestream.sh` | OSS | Build depends on GitHub Releases |
 
 ## Mobile
@@ -45,7 +47,7 @@ Index of third-party services Scripta depends on. Plan and price columns marked 
 
 ## Not present
 
-No Sentry, analytics, push notifications, crash reporting or Google Fonts.
+No Sentry, analytics, push notifications, crash reporting or Google Fonts. Server metrics, an uptime check and email alerts now run in Grafana Cloud.
 
 ## Env vars by service
 
@@ -55,6 +57,7 @@ No Sentry, analytics, push notifications, crash reporting or Google Fonts.
 - ISBNdb: `ISBNDB_API_KEY` (also a GitHub Actions secret)
 - TypeSafe (Jev genre classification): `TYPESAFE_API_KEY`
 - Socials: `SOCIALS_ENCRYPTION_KEY`, `X_*`, `INSTAGRAM_*`, `THREADS_*`, `TIKTOK_*`
+- Grafana Cloud: `METRICS_TOKEN` (also pasted into the scrape job in Grafana)
 - Web build: `VITE_API_URL`, `VITE_IMAGES_URL`
 - Mobile: `EXPO_PUBLIC_API_URL`
 

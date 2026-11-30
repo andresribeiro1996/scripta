@@ -35,6 +35,7 @@ import { MuralsListPage } from "./pages/MuralsListPage";
 import { AdminGenresPage } from "./pages/AdminGenresPage";
 import { AdminSynopsesPage } from "./pages/AdminSynopsesPage";
 import { AdminTranslationsPage } from "./pages/AdminTranslationsPage";
+import { AdminReportsPage } from "./pages/AdminReportsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PlayQuizPage } from "./pages/PlayQuizPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
@@ -43,6 +44,7 @@ import { PeoplePage } from "./pages/PeoplePage";
 import { ReaderCardPage } from "./pages/ReaderCardPage";
 import { SeriesPage } from "./pages/SeriesPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SupportPage } from "./pages/SupportPage";
 import { SharedCardPage } from "./pages/SharedCardPage";
 import { SharedLibraryPage } from "./pages/SharedLibraryPage";
 import { SharedMuralPage } from "./pages/SharedMuralPage";
@@ -98,11 +100,13 @@ export function App() {
               <Route path="/dashboard/style" element={<LibraryStylePage />} />
               <Route path="/dashboard/settings" element={<SettingsPage />} />
               <Route path="/dashboard/settings/appearance" element={<SettingsAppearancePage />} />
+              <Route path="/dashboard/support" element={<SupportPage />} />
               <Route path="/dashboard/reader-card" element={<ReaderCardPage />} />
               <Route path="/admin/daily-chapter" element={<AdminDailyChapterPage />} />
               <Route path="/admin/genres" element={<AdminGenresPage />} />
               <Route path="/admin/synopses" element={<AdminSynopsesPage />} />
               <Route path="/admin/translations" element={<AdminTranslationsPage />} />
+              <Route path="/admin/reports" element={<AdminReportsPage />} />
               <Route path="/community" element={<Navigate to="/dashboard" replace />} />
               <Route path="/community/discover" element={<DiscoverPage />} />
               <Route path="/community/people" element={<PeoplePage />} />

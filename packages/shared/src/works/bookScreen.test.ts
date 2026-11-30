@@ -323,3 +323,10 @@ test("add book falls back to the first edition with an isbn when the displayed e
   assert.equal(bookScreenModel(page({ editions: noIsbn, coverUrl: "cover:3" }), null, viewer, "en").addBook!.isbn, "isbn3");
   assert.equal(bookScreenModel(page({ editions: noIsbn, coverUrl: "cover:2" }), null, viewer, "en", "e2").addBook!.isbn, null);
 });
+
+test("reader rows carry the supporter flag", () => {
+  const base = page();
+  const withSupporter = { ...base, readers: { ...base.readers, others: [{ ...base.readers.others[0]!, supporter: true as const }] } };
+  const model = bookScreenModel(withSupporter, null, { isAdmin: false }, "en");
+  assert.equal(model.community!.groups.flatMap((g) => g.rows).find((r) => r.username === "bo")!.supporter, true);
+});

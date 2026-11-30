@@ -15,6 +15,7 @@ export function accountMenuItems({ username, isAdmin, navigate, logout }: {
   return [
     { label: t("shell.myShelf"), onClick: () => navigate(`/community/u/${username}`) },
     ...[area("settings"), ...footerAreas(isAdmin)].map((item) => ({ label: item.label, onClick: () => navigate(item.to) })),
+    { label: t("shell.support"), onClick: () => navigate("/dashboard/support") },
     { label: t("shell.logOut"), onClick: logout, danger: true }
   ];
 }

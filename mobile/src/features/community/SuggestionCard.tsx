@@ -8,6 +8,7 @@ import { BookCover } from "../arena/BookCover";
 import { ReaderCardImage } from "../murals/ReaderCardImage";
 import { AuthorAvatar, openProfile } from "./AuthorAvatar";
 import { ReaderGlyph } from "./ReaderGlyph";
+import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { useLocale, useT } from "../../i18n";
 
 const SIZES = { narrow: { card: 72, cover: 40 }, wide: { card: 88, cover: 48 } };
@@ -27,6 +28,7 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
   const input = suggestionCardInput(person, locale);
   const covers = person.sharedBooks.slice(0, 3);
   const glyphLabel = readerGlyphLabel(person.private ? undefined : person.user.readerGlyph, locale);
+  const supporter = !person.private && person.user.supporter;
   const caption = suggestionReason(person, locale);
   const follow = person.private ? null : (
     <Button
@@ -62,7 +64,7 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
       <View style={styles.nameRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={[t("book.openProfile", { username }), glyphLabel, caption].filter(Boolean).join(", ")}
+          accessibilityLabel={[t("book.openProfile", { username }), glyphLabel, supporter ? t("supporters.label") : null, caption].filter(Boolean).join(", ")}
           onPress={() => openProfile(username)}
           style={styles.who}
         >
@@ -71,6 +73,7 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
             <View style={styles.nameLine}>
               <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.name, { color: colors.text }]}>{username}</Text>
               <ReaderGlyph identity={person.private ? undefined : person.user.readerGlyph} />
+              {supporter ? <SupporterGlyph /> : null}
             </View>
             <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{suggestionReason(person, locale)}</Text>
           </View>

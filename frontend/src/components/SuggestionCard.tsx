@@ -4,6 +4,7 @@ import { suggestionCardInput, suggestionReason, type SuggestedReader } from "@sc
 import { sharedT } from "@scripta/shared/i18n";
 import { AuthorAvatar } from "./CommunityAuthorAvatar";
 import { ReaderGlyph } from "./ReaderGlyph";
+import { SupporterGlyph } from "./SupporterGlyph";
 import { ReaderCardImage } from "./readerCard/ReaderCardImage";
 import { BUTTON_SECONDARY } from "./page/buttonClasses";
 import { PANEL } from "./page/surfaceClasses";
@@ -47,6 +48,7 @@ export function SuggestionCard({ person, busy, onToggleFollow }: { person: Sugge
             <span className="flex items-center gap-1 font-bold">
               <span className="truncate">{username}</span>
               <ReaderGlyph identity={person.user.readerGlyph} />
+              {person.user.supporter ? <SupporterGlyph /> : null}
             </span>
             <span className="block truncate text-xs text-(--color-text-dim)">{suggestionReason(person, locale)}</span>
           </span>

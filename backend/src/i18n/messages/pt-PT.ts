@@ -204,6 +204,11 @@ export const ptPT: CatalogOf<typeof en> = {
   "gallery.quotaExceeded": "Isto ultrapassaria o seu limite de {mb} MB de armazenamento de imagens — elimine algo primeiro.",
   "gallery.invalidId": "Identificador de imagem inválido.",
   "gallery.notFound": "Não existe nenhuma imagem com esse identificador na sua galeria.",
+  "reports.invalidMessage": "Descreva o que correu mal, com no máximo {max} caracteres.",
+  "reports.invalidPlatform": "Plataforma desconhecida.",
+  "reports.invalidScreenshot": "Use uma imagem JPEG, PNG ou WebP.",
+  "reports.screenshotTooLarge": "As capturas de ecrã podem ter no máximo {px} píxeis de lado.",
+  "reports.screenshotTooBig": "As capturas de ecrã podem ter no máximo {mb} MB.",
   "works.catalogUnavailable": "O catálogo de livros não está disponível. Tente novamente dentro de momentos.",
   "works.unknownBook": "Esse livro não está no catálogo.",
   "works.duplicateEdition": "{title} já está aqui como outra edição.",
@@ -273,5 +278,8 @@ export const ptPT: CatalogOf<typeof en> = {
   "quizzes.dailyNoEdition": "Não existe nenhuma edição diária nessa ligação.",
   "quizzes.dailyPlayFirst": "Jogue este capítulo para ver como se saíram os outros.",
   "quizzes.dailyClosed": "Esta edição diária já fechou. Volte para o capítulo de hoje.",
-  "quizzes.dailyAnswerAll": "Responda a cada uma das cinco perguntas exatamente uma vez."
+  "quizzes.dailyAnswerAll": "Responda a cada uma das cinco perguntas exatamente uma vez.",
+  "supporters.invalidAmount": "Escolha um dos valores indicados.",
+  "supporters.badSignature": "Assinatura do webhook inválida.",
+  "supporters.checkoutUnavailable": "O pagamento não está disponível neste momento. Tente novamente mais tarde."
 };

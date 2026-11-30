@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FlatList, StyleSheet, View } from "react-native";
 import { EmptyState, ErrorState, SearchDock, Skeleton, Toast, searchDockClearance, searchDockFabClearance, spacing, type IconName } from "../../ui";
@@ -12,7 +12,7 @@ import { useT } from "../../i18n";
 
 const FILTER_ICONS: Record<DiscoverFilter, IconName> = { all: "filter", tierlist: "tierlist", tournament: "bracket", quiz: "champion" };
 
-export function DiscoverPane({ linkAuthors = true, fab }: { linkAuthors?: boolean; fab?: ReactNode }) {
+export function DiscoverPane({ linkAuthors = true, fab, header }: { linkAuthors?: boolean; fab?: ReactNode; header?: ReactElement }) {
   const t = useT();
   const [filter, setFilter] = useState<DiscoverFilter>("all");
   const [search, setSearch] = useState("");
@@ -64,6 +64,7 @@ export function DiscoverPane({ linkAuthors = true, fab }: { linkAuthors?: boolea
             contentContainerStyle={[styles.list, fab ? styles.fabClearance : null]}
             refreshing={discover.isRefetching}
             onRefresh={() => void discover.refetch()}
+            ListHeaderComponent={filter === "all" && !needle ? header : undefined}
             ListEmptyComponent={
               <View style={styles.page}>
                 {needle ? (

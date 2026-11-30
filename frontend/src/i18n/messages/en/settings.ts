@@ -99,5 +99,15 @@ export const settings = {
   "settings.alignment": "Alignment",
   "settings.codeStyle": "Code style",
   "settings.codeStyleHint": "Renders in monospace, like inline code — overrides the font choice above regardless of what it's set to.",
-  "settings.blockTextNote": "Applies to the block's main text — captions, labels, and quote attributions stay their own muted color."
+  "settings.blockTextNote": "Applies to the block's main text — captions, labels, and quote attributions stay their own muted color.",
+  "settings.helpGroup": "Help",
+  "settings.reportBug": "Report a bug",
+  "settings.reportBugHint": "Something broken? Tell us.",
+  "settings.reportBugButton": "Report",
+  "settings.reportBugIntro": "Tell us what went wrong and what you were doing. A screenshot helps.",
+  "settings.reportBugAddScreenshot": "Add screenshot",
+  "settings.reportBugRemoveScreenshot": "Remove",
+  "settings.reportBugAlsoSent": "Also sent: your browser and device type, and the site version.",
+  "settings.reportBugSend": "Send",
+  "settings.reportBugSent": "Thanks — your report was sent."
 } satisfies Messages;

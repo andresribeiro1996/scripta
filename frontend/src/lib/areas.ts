@@ -56,7 +56,8 @@ export const AREAS: readonly Area[] = [
     tabs: [
       { label: "Daily", to: "/admin/daily-chapter" }, { label: "Genres", to: "/admin/genres" },
       { label: "Synopses", to: "/admin/synopses" },
-      { label: "Translations", to: "/admin/translations" }
+      { label: "Translations", to: "/admin/translations" },
+      { label: "Bugs", to: "/admin/reports" }
     ]
   }
 ];
@@ -93,6 +94,7 @@ const PREFIXES: ReadonlyArray<[string, AreaId]> = [
   ["/community", "community"],
   ["/dashboard/settings", "settings"],
   ["/dashboard/style", "settings"],
+  ["/dashboard/support", "settings"],
   ["/admin", "admin"]
 ];
 

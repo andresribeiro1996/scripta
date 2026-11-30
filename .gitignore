@@ -75,3 +75,6 @@ packages/*/dist/
 
 /beta-tests/
 /ui-reviews/
+
+# Brainstorming companion mockups (superpowers)
+.superpowers/

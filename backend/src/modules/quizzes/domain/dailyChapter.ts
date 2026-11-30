@@ -25,9 +25,10 @@ export interface DailyChapterPeople {
   followees(userId: string): string[];
   published(userIds: string[]): Set<string>;
   profiles(userIds: string[]): Map<string, ReaderProfile>;
+  visibleSupporters(userIds: string[]): Set<string>;
 }
 
-export const NO_DAILY_PEOPLE: DailyChapterPeople = { followees: () => [], published: () => new Set(), profiles: () => new Map() };
+export const NO_DAILY_PEOPLE: DailyChapterPeople = { followees: () => [], published: () => new Set(), profiles: () => new Map(), visibleSupporters: () => new Set() };
 
 export class DailyChapterError extends Error {
   constructor(public readonly status: number, message: string, public readonly key?: BackendKey) { super(message); }

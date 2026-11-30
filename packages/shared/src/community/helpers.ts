@@ -167,7 +167,8 @@ export const DEFAULT_FEED_SETTINGS: FeedSettings = {
   reading: false,
   votes: true,
   follows: true,
-  readerGlyph: false
+  readerGlyph: false,
+  supporterMark: false
 };
 
 export function normalizeFeedSettings(value: unknown): FeedSettings | null {
@@ -180,6 +181,7 @@ export function normalizeFeedSettings(value: unknown): FeedSettings | null {
     out[k] = v[k] as boolean;
   }
   if (typeof v.readerGlyph === "boolean") out.readerGlyph = v.readerGlyph;
+  if (typeof v.supporterMark === "boolean") out.supporterMark = v.supporterMark;
   return out as FeedSettings;
 }
 

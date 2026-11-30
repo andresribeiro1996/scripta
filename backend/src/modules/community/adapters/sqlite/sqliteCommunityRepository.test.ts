@@ -266,7 +266,7 @@ test("feed settings are absent without a profile, default for a profile that nev
   r.upsertProfile({ user_id: "chooser", published: 1, mural_id: "m1", published_at: at, updated_at: at, feed_settings: null });
   assert.deepEqual(r.getFeedSettings("chooser"), DEFAULT_FEED_SETTINGS);
 
-  const chosen = { publications: false, reading: true, votes: false, follows: true, readerGlyph: true };
+  const chosen = { publications: false, reading: true, votes: false, follows: true, readerGlyph: true, supporterMark: true };
   r.updateFeedSettings("chooser", chosen);
   assert.deepEqual(r.getFeedSettings("chooser"), chosen);
   assert.equal(r.getProfileRow("chooser")?.feed_settings, JSON.stringify(chosen));
@@ -274,12 +274,12 @@ test("feed settings are absent without a profile, default for a profile that nev
   assert.equal(r.getProfileRow("chooser")?.mural_id, "m1");
 
   r.updateFeedSettings("chooser", { publications: true, reading: false, votes: true, follows: false });
-  assert.deepEqual(r.getFeedSettings("chooser"), { publications: true, reading: false, votes: true, follows: false, readerGlyph: false });
+  assert.deepEqual(r.getFeedSettings("chooser"), { publications: true, reading: false, votes: true, follows: false, readerGlyph: false, supporterMark: false });
 });
 
 test("choosing feed settings before publishing creates a private profile that keeps them", () => {
   const r = repo();
-  const chosen = { publications: false, reading: true, votes: false, follows: false, readerGlyph: true };
+  const chosen = { publications: false, reading: true, votes: false, follows: false, readerGlyph: true, supporterMark: true };
   r.updateFeedSettings("private-chooser", chosen);
   assert.deepEqual(r.getFeedSettings("private-chooser"), chosen);
   assert.equal(r.getProfileRow("private-chooser")?.published, 0);
@@ -892,9 +892,9 @@ test("readers visible to a viewer follow publication, follows and reading sharin
 
   const signedIn = api.readerVisibility("v", ["pub", "share", "hidden", "glyph", "noprofile"]);
   assert.deepEqual(Object.fromEntries(signedIn), {
-    pub: { followed: true, published: true, showGlyph: false },
-    share: { followed: true, published: false, showGlyph: false },
-    glyph: { followed: false, published: true, showGlyph: true }
+    pub: { followed: true, published: true, showGlyph: false, showSupporterMark: false },
+    share: { followed: true, published: false, showGlyph: false, showSupporterMark: false },
+    glyph: { followed: false, published: true, showGlyph: true, showSupporterMark: false }
   });
   const signedOut = api.readerVisibility(null, ["pub", "share", "hidden", "glyph"]);
   assert.deepEqual([...signedOut.keys()].sort(), ["glyph", "pub"]);

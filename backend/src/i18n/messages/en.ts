@@ -203,6 +203,11 @@ export const en = {
   "gallery.quotaExceeded": "This would put you over your {mb} MB image storage limit — delete something first.",
   "gallery.invalidId": "Invalid image id.",
   "gallery.notFound": "No image with that id in your gallery.",
+  "reports.invalidMessage": "Describe what went wrong, in up to {max} characters.",
+  "reports.invalidPlatform": "Unknown platform.",
+  "reports.invalidScreenshot": "Use a JPEG, PNG or WebP image.",
+  "reports.screenshotTooLarge": "Screenshots can be at most {px} pixels on a side.",
+  "reports.screenshotTooBig": "Screenshots can be at most {mb} MB.",
   "works.catalogUnavailable": "The book catalog is unavailable. Try again in a moment.",
   "works.unknownBook": "That book isn't in the catalog.",
   "works.duplicateEdition": "{title} is already here as another edition.",
@@ -272,5 +277,8 @@ export const en = {
   "quizzes.dailyNoEdition": "No daily edition at that link.",
   "quizzes.dailyPlayFirst": "Play this chapter to see how others did.",
   "quizzes.dailyClosed": "This daily edition has closed. Come back for today's chapter.",
-  "quizzes.dailyAnswerAll": "Answer each of the five questions exactly once."
+  "quizzes.dailyAnswerAll": "Answer each of the five questions exactly once.",
+  "supporters.invalidAmount": "Choose one of the listed amounts.",
+  "supporters.badSignature": "Invalid webhook signature.",
+  "supporters.checkoutUnavailable": "Checkout is unavailable right now. Try again later."
 } satisfies Messages;
