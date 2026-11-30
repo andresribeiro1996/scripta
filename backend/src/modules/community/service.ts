@@ -567,6 +567,7 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
           sharedCount: entry.shared,
           sharedBooks: entry.shared > 0 ? deps.sharedBooks(viewerId, entry.id, SHARED_BOOKS_SHOWN) : []
         };
+        if (!person.private) person.readerCard = deps.readerCardFor(entry.id);
         if (previews) {
           const muralId = !person.private ? repo.getProfileRow(entry.id)?.mural_id : null;
           person.mural = muralId ? deps.murals.getMuralPublicPayload(entry.id, muralId, locale) : null;

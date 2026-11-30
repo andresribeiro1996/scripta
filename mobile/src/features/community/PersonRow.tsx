@@ -2,19 +2,17 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { readerGlyphLabel } from "@scripta/shared";
 import { Button, dynamicType, radii, spacing, typography, useTheme } from "../../ui";
-import { personCaption, type PersonResult, type SuggestedReader } from "@scripta/shared/community";
-import { BookCover } from "../arena/BookCover";
+import { personCaption, type PersonResult } from "@scripta/shared/community";
 import { AuthorAvatar, openProfile } from "./AuthorAvatar";
 import { ReaderGlyph } from "./ReaderGlyph";
 import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { useLocale, useT } from "../../i18n";
 
-export function PersonRow({ person, busy, onToggleFollow, onOpen }: { person: PersonResult | SuggestedReader; busy: boolean; onToggleFollow: () => void; onOpen?: () => void }) {
+export function PersonRow({ person, busy, onToggleFollow, onOpen }: { person: PersonResult; busy: boolean; onToggleFollow: () => void; onOpen?: () => void }) {
   const locale = useLocale();
   const t = useT();
   const { colors } = useTheme();
   const glyphLabel = readerGlyphLabel(person.user.readerGlyph, locale);
-  const suggestion = "sharedCount" in person ? person : null;
   const caption = personCaption(person, locale);
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -40,15 +38,6 @@ export function PersonRow({ person, busy, onToggleFollow, onOpen }: { person: Pe
             {caption}
           </Text>
         </View>
-        {suggestion?.sharedBooks.length ? (
-          <View style={styles.covers}>
-            {suggestion.sharedBooks.slice(0, 3).map((book, index) => (
-              <View key={`${index}:${book.coverUrl}`} style={index > 0 ? styles.overlap : undefined}>
-                <BookCover cover={book.coverUrl} title={book.title} width={24} height={36} />
-              </View>
-            ))}
-          </View>
-        ) : null}
       </Pressable>
       {person.private ? null : (
         <Button label={person.viewerFollows ? t("book.following") : t("book.follow")} variant={person.viewerFollows ? "secondary" : "primary"} loading={busy} onPress={onToggleFollow} />
@@ -64,6 +53,4 @@ const styles = StyleSheet.create({
   actorRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   metaName: { flexShrink: 1 },
-  covers: { flexDirection: "row", alignItems: "center" },
-  overlap: { marginLeft: -6 },
 });

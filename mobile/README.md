@@ -176,7 +176,7 @@ Real activity posts support likes, comments and native sharing. Tier-list public
 
 ### Reader suggestions
 
-Search shows portrait cards with a cropped preview of each reader's published shelf mural, an overlapping avatar, their reader glyph when shared, the overlap reason and Follow. The header reuses mural thumbnails and cover images; readers without a populated mural get reader-card artwork based only on their public glyph. The horizontal list renders nearby cards as they come into view. Preview data arrives with the suggestions through `?previews=1`; older responses still render the artwork fallback.
+Suggestions on Search → People and Home → People are `SuggestionCard`s: a narrow carousel on Search and a wide list on Home. Each shows the reader's visitor card (from `readerCard`) beside up to three shared covers on a shelf, then avatar, name, reader glyph and the overlap reason, with Follow. Private readers show covers only, with no Follow.
 
 ### Adding books
 

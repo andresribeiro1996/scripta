@@ -7,6 +7,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "shared.helpers.viewResults": "Ver resultados",
   "shared.helpers.voteInTournament": "Votar no torneio",
   "shared.helpers.viewRankings": "Ver classificações",
+  "shared.helpers.noBooksInCommon": "Ainda sem livros em comum",
   "shared.helpers.editRanking": "Editar classificação",
   "shared.helpers.rankBooks": "Classificar livros",
   "shared.helpers.rankCharacters": "Classificar personagens",
