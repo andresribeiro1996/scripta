@@ -39,7 +39,7 @@ npm run dev
 
 **Three-user development fixture:** `npm run dev:fixture` (also root `npm run backend:fixture`) automatically seeds Alice, Bob, and Charlie and starts the isolated development backend. All three use password `scripta123`; startup also updates older fixture passwords. Production `npm start` is unchanged. Reruns preserve progress; `npm run fixture -- --reset` restores the starting data. See [accounts, phone setup, and test checklist](scripts/three-users.md). Verify with `npm run test:fixture`.
 
-**`http://localhost:3000/auth/console`** — a minimal test console (signup/login form, session panel with the issued tokens, buttons for `/auth/me`, refresh, logout, logout-everywhere, and a "Sign in with Google" link if that's configured). Not a real app screen — just the fastest way to poke the auth module from a browser instead of curl. Session is kept in `localStorage` so it survives a reload.
+**`http://localhost:3000/auth/console`** — a minimal test console (signup/login form, session panel with the issued tokens, buttons for `/auth/me`, refresh, logout, logout-everywhere, and a "Sign in with Google" link if that's configured). Not served in production. Not a real app screen — just the fastest way to poke the auth module from a browser instead of curl. Session is kept in `localStorage` so it survives a reload.
 
 **`node scripts/test-auth-flow.mjs`** — runs the full auth flow (signup → duplicate rejection → login → wrong-password rejection → `/auth/me` → refresh rotation → replay detection → logout) against a running server and prints pass/fail for each step. Safe to re-run; it uses a fresh timestamped email every time.
 
@@ -76,7 +76,7 @@ curl -X PUT http://localhost:3000/library \
 | GET | `/auth/google/callback` | — | Google redirects here; ends by redirecting the browser to `<redirect target>?code=<one-time authorization code>` — never a token |
 | POST | `/auth/google/exchange` | — | `{code, codeVerifier?}` → `{user, accessToken, refreshToken}`. `codeVerifier` is required only if the code was minted for a flow that sent a `code_challenge`; wrong/missing verifier, an expired code (≤45s), or a replayed one all `400` |
 | GET | `/auth/providers` | — | `{google: boolean}` — lets a frontend show/hide the Google button without hardcoding it |
-| GET | `/auth/console` | — | the test console, see "Trying it out" above |
+| GET | `/auth/console` | — | the test console, see "Trying it out" above; not served in production |
 
 `user` in every response above is `{id, email, username}` — `username` is `null` only for a Google-signed-in account that hasn't claimed one yet.
 
@@ -777,9 +777,10 @@ Measured on production on 2026-09-30, after a tester imported a 167-book library
 | Method | Path | Auth required | Notes |
 |---|---|---|---|
 | GET | `/socials` | ✓ | `{socials: SocialStatus[]}` — one entry per platform, always, whether or not this server has credentials for it (`enabled`) or the caller has connected it (`connected`, `handle`, `connectedAt`) |
-| POST | `/socials/:provider/link-session` | ✓ | X/Instagram/Threads/TikTok only. `{linkId}` — pass as `?linkId=` to the `connect` route below. `503` if that platform isn't configured |
+| POST | `/socials/:provider/link-session` | ✓ | X/Instagram/Threads/TikTok only. Optional body `{redirectTarget}`. `{linkId}` — pass as `?linkId=` to the `connect` route below. `503` if that platform isn't configured |
 | GET | `/socials/:provider/connect` | — | Only registered for a configured platform (see above). Redirects to that platform's own consent screen |
-| GET | `/socials/:provider/callback` | — | The platform redirects here. Ends by redirecting the browser to `SOCIALS_SUCCESS_REDIRECT_URL?social=<provider>&social_status=connected\|error` — no tokens ride this redirect, unlike `auth`'s Google callback; the frontend just re-fetches `GET /socials` |
+| GET | `/socials/:provider/callback` | — | The platform redirects here. Ends by redirecting the browser to `SOCIALS_SUCCESS_REDIRECT_URL?social=<provider>&social_status=pending&social_pending=<pendingId>` or `social_status=error` — no tokens ride this redirect, unlike `auth`'s Google callback. Nothing is stored until the signed-in user confirms the pending connection below |
+| POST | `/socials/:provider/confirm` | ✓ | `{pendingId}` → stores the pending connection → `{connected: true}`. `404` if the pending connection expired or was already used, `403` if it belongs to another user, `503` if `SOCIALS_ENCRYPTION_KEY` isn't set |
 | POST | `/socials/bluesky/connect` | ✓ | `{handle, appPassword}` → verifies against Bluesky's own API and stores the session on success; `401` on a rejected handle/password, `503` if `SOCIALS_ENCRYPTION_KEY` isn't set |
 | DELETE | `/socials/:provider` | ✓ | Deletes the caller's stored connection for that platform (a no-op, not an error, if it wasn't connected) → `{socials: SocialStatus[]}` |
 
