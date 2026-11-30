@@ -33,7 +33,7 @@ Write the report as described in [REPORT.md](REPORT.md). Don't propose interface
 
 ## 3. Grill the chosen candidate
 
-Map the decisions as a tree — constraints, which callers move, what goes behind the seam, which tests survive — and work it in rounds. Each round asks every question whose prerequisites are settled, numbered, each with your recommended answer. Look up facts yourself (dispatch `Explore`); only decisions go to the user. Done when no branch is left assumed and the user agrees.
+Work it with the `grilling` skill. The tree's first branches: constraints, which callers move, what goes behind the seam, which tests survive.
 
 If the interface shape is open, use **design it twice** from [VOCABULARY.md](VOCABULARY.md).
 

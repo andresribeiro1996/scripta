@@ -34,6 +34,7 @@ Check the live commit before reading app code:
   - setting Railway variables
   - "Deploy Latest Commit" after a failed deploy
   - any read of production data (`railway ssh` against `/data/*.sqlite`): write the script, give the one-line command
+  - three or more such steps, or any dashboard clicks: write them as one script with the `wizard` skill and give its path
 - Never: delete anything on Railway, Cloudflare or R2; print or commit a secret or token value; retry a command the permission system denied with different quoting or tools. One denial means hand it over.
 
 Report: what you checked and what each showed, the diagnosis, repo changes with the commit SHA, and the exact commands the user needs to run, each with what it changes.

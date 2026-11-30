@@ -28,14 +28,4 @@ Look in each category. Every candidate cites the moment in the session that show
 
 List candidates most severe first: what happened, the proposed change, and the file it touches. Apply nothing until the user picks. Edits to an `AGENTS.md` are followed by `node scripts/sync-agent-table.mjs` when its table row changed, and `npm run check:agents`.
 
-## Writing for agents
-
-Apply these when drafting any change to an `AGENTS.md`, agent or skill:
-
-- **Every always-loaded line costs on every turn.** A skill description or `AGENTS.md` line is a pointer: say what the material is and the distinct cases that should reach it. Collapse synonyms into one trigger.
-- **The environment is the source of truth.** Don't restate what one file read or one command answers; write the unwritten — the convention, the reason, the gotcha.
-- **One meaning, one place.** Duplication goes stale in one of its copies.
-- **Every step ends on a checkable completion criterion.** "Done when X" beats "understand Y".
-- **State the target behaviour.** A prohibition makes the forbidden thing more salient; use one only as a hard guardrail, paired with what to do instead.
-- **A strong word beats a sentence.** _Tight_, _red_, _relentless_ carry behaviour the model already knows.
-- **Delete no-ops whole.** If removing a sentence wouldn't change behaviour, remove it.
+Draft every change to an `AGENTS.md`, agent or skill with the `writing-for-agents` skill.
