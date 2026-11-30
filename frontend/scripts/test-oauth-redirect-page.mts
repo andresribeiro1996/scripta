@@ -22,3 +22,17 @@ test("the fallback link opens the app's own package on the same path and query",
     else Reflect.deleteProperty(globalThis, "window");
   }
 });
+
+test("the socials return gets the same fallback link", () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const { host, pathname, search } = new URL("https://atmyshelf.com/socials-redirect?social_status=pending&social_pending=p");
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { host, pathname, search } } });
+  try {
+    const html = renderToString(createElement(OAuthRedirectPage));
+    const href = html.match(/<a[^>]*href="([^"]*)"/)![1].replaceAll("&amp;", "&");
+    assert.equal(href, "intent://atmyshelf.com/socials-redirect?social_status=pending&social_pending=p#Intent;scheme=https;package=com.atmyshelf.app;end");
+  } finally {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});

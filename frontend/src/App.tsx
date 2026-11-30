@@ -71,6 +71,7 @@ export function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/oauth-success" element={<OAuthSuccessPage />} />
         <Route path="/oauth-redirect" element={<OAuthRedirectPage />} />
+        <Route path="/socials-redirect" element={<OAuthRedirectPage />} />
         <Route element={<SessionLayout />}>
           <Route path="/arena/:id" element={<ArenaViewPage />} />
           <Route path="/work/:id" element={<WorkPage />} />

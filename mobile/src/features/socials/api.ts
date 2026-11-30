@@ -1,5 +1,4 @@
-import { createSocialsApi, type SocialProvider } from "@scripta/shared";
-import * as Linking from "expo-linking";
+import { MOBILE_SOCIALS_REDIRECT, createSocialsApi, type SocialProvider } from "@scripta/shared";
 import * as WebBrowser from "expo-web-browser";
 import { request } from "../../core/api";
 import { API_URL } from "../../core/config";
@@ -11,9 +10,8 @@ const socials = createSocialsApi(request);
 export const { fetchSocials, connectBluesky, disconnectSocial, postToSocial, confirmSocial } = socials;
 
 export async function startSocialConnect(provider: Exclude<SocialProvider, "bluesky">): Promise<void> {
-  const redirectTarget = Linking.createURL("socials-redirect");
-  const linkId = await socials.createLinkSession(provider, redirectTarget);
-  const result = await WebBrowser.openAuthSessionAsync(`${API_URL}/socials/${provider}/connect?linkId=${encodeURIComponent(linkId)}`, redirectTarget);
+  const linkId = await socials.createLinkSession(provider, MOBILE_SOCIALS_REDIRECT);
+  const result = await WebBrowser.openAuthSessionAsync(`${API_URL}/socials/${provider}/connect?linkId=${encodeURIComponent(linkId)}`, MOBILE_SOCIALS_REDIRECT);
   if (result.type !== "success") return;
   const params = new URL(result.url).searchParams;
   if (params.get("social_status") === "error") throw new Error(params.get("social_message") ?? "");

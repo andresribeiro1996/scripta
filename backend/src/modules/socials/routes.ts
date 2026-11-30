@@ -12,7 +12,8 @@ import { authGuard } from "../auth/index.js";
 import { instagramOAuthConfigured, socialsEncryptionConfigured, threadsOAuthConfigured, tiktokOAuthConfigured, xOAuthConfigured } from "../../config/env.js";
 import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialsNotConfiguredError } from "./domain/errors.js";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./domain/types.js";
-import { MOBILE_SOCIALS_REDIRECT, createLinkSession, takePendingConnection } from "./linkSessions.js";
+import { MOBILE_SOCIALS_REDIRECT } from "@scripta/shared";
+import { createLinkSession, takePendingConnection } from "./linkSessions.js";
 import type { SocialsService } from "./service.js";
 
 const OAUTH_PROVIDER_IDS: readonly string[] = ["x", "instagram", "threads", "tiktok"];

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import fastifyCookie from "@fastify/cookie";
+import { MOBILE_SOCIALS_REDIRECT } from "@scripta/shared";
 import Fastify from "fastify";
 
 const scratch = mkdtempSync(join(tmpdir(), "socials-plugin-test-"));
@@ -93,9 +94,9 @@ test("callback does not save a connection until confirmed", async () => {
 
 test("a link session's redirectTarget receives the pending result", async () => {
   const app = await socialsApp();
-  const callback = await connectedCallback(app, { redirectTarget: "scripta://socials-redirect" });
+  const callback = await connectedCallback(app, { redirectTarget: MOBILE_SOCIALS_REDIRECT });
   const location = new URL(callback.headers.location as string);
-  assert.equal(location.protocol, "scripta:");
+  assert.equal(location.protocol, "https:");
   assert.equal(location.searchParams.get("social_status"), "pending");
   assert.ok(location.searchParams.get("social_pending"));
   await app.close();
