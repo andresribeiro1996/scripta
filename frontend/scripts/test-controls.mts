@@ -101,3 +101,7 @@ test("layout variables: sticky offset, scroll padding, cover shadow in both sche
 test("Home's feed card controls are 44px targets", () => {
   assert.match(src("components/home/FeedCard"), /min-h-11/);
 });
+
+test("the switch knob is pinned to the track's left edge, not the button's centred text", () => {
+  assert.match(src("components/ToggleSwitch"), /absolute left-0 top-0\.5 h-4 w-4 rounded-full/);
+});
