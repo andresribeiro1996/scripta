@@ -360,6 +360,9 @@ test("google link to an unverified password account clears the password and revo
     await assert.rejects(auth.login("v@example.com", "a password"), InvalidCredentialsError);
     assert.equal(getAuthenticatedUserFromAccessToken(linked.tokens.accessToken, repo.findUserById)?.id, session.user.id);
     await assert.rejects(auth.refresh(session.tokens.refreshToken));
+    await assert.rejects(auth.refresh(session.tokens.refreshToken));
+    assert.equal(getAuthenticatedUserFromAccessToken(linked.tokens.accessToken, repo.findUserById)?.id, session.user.id);
+    await auth.refresh(linked.tokens.refreshToken);
     assert.equal(getAuthenticatedUserFromAccessToken(session.tokens.accessToken, repo.findUserById), null);
     assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
     assert.deepEqual(revoked, [session.user.id]);

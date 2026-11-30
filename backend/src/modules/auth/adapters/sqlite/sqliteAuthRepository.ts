@@ -35,7 +35,7 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
 
   function revokeSessions(userId: string) {
     db.prepare("UPDATE users SET auth_version = auth_version + 1 WHERE id = ?").run(userId);
-    db.prepare("UPDATE refresh_tokens SET revoked_at = ?, rotated_at = NULL, replaced_by = NULL WHERE user_id = ?").run(new Date().toISOString(), userId);
+    db.prepare("DELETE FROM refresh_tokens WHERE user_id = ?").run(userId);
     db.prepare("DELETE FROM account_tokens WHERE user_id = ?").run(userId);
   }
 
