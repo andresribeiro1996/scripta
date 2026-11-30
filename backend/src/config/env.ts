@@ -107,7 +107,7 @@ const envSchema = z.object({
   // anyone forge tokens. Same stance as SOCIALS_ENCRYPTION_KEY below.
   // Generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
   JWT_ACCESS_SECRET: hexSecret("JWT_ACCESS_SECRET"),
-  JWT_REFRESH_SECRET: hexSecret("JWT_REFRESH_SECRET"),
+  JWT_REFRESH_SECRET: hexSecret("JWT_REFRESH_SECRET").optional(),
   ACCESS_TOKEN_TTL: durationString.default("15m"),
   REFRESH_TOKEN_TTL: durationString.default("30d"),
 

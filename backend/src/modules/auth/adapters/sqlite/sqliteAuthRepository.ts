@@ -39,6 +39,10 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
     db.prepare("DELETE FROM account_tokens WHERE user_id = ?").run(userId);
   }
 
+  function clearPasswordHash(userId: string) {
+    db.prepare("UPDATE users SET password_hash = NULL WHERE id = ?").run(userId);
+  }
+
   function transaction(action: () => boolean): boolean {
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -153,6 +157,19 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
 
     linkGoogleId(userId, googleId) {
       linkGoogleIdStmt.run(googleId, userId);
+    },
+
+    clearPasswordHash(userId) {
+      clearPasswordHash(userId);
+    },
+
+    linkGoogleIdClearingPassword(userId, googleId) {
+      transaction(() => {
+        clearPasswordHash(userId);
+        revokeSessions(userId);
+        linkGoogleIdStmt.run(googleId, userId);
+        return true;
+      });
     },
 
     setUsername(userId, username) {

@@ -16,6 +16,7 @@ const { applyAuthMigrations } = await import("./adapters/sqlite/connection.js");
 const { createSqliteAuthRepository } = await import("./adapters/sqlite/sqliteAuthRepository.js");
 const { createAuthService } = await import("./service.js");
 const { createAccountSecurity } = await import("./accountSecurity.js");
+const { InvalidCredentialsError } = await import("./domain/errors.js");
 const { getAuthenticatedUserFromAccessToken, hashRefreshToken } = await import("./tokens.js");
 const { buildAuthRoutes } = await import("./routes.js");
 const { authGuard, getOptionalAuthenticatedUser, rateLimitKey } = await import("./guard.js");
@@ -344,4 +345,59 @@ test("auth errors follow the request's language and English is unchanged", async
     assert.equal(resetPt.statusCode, 400);
     assert.equal(resetPt.json().error, "Esta ligação expirou ou já foi utilizada. Peça uma nova.");
   } finally { await app.close(); db.close(); }
+});
+
+test("google link to an unverified password account clears the password and revokes old sessions", async () => {
+  const { db, repo, auth } = setup();
+  try {
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    const linked = await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    await assert.rejects(auth.login("v@example.com", "a password"), InvalidCredentialsError);
+    assert.equal(getAuthenticatedUserFromAccessToken(linked.tokens.accessToken, repo.findUserById)?.id, session.user.id);
+    await assert.rejects(auth.refresh(session.tokens.refreshToken));
+    assert.equal(getAuthenticatedUserFromAccessToken(session.tokens.accessToken, repo.findUserById), null);
+    assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
+  } finally { db.close(); }
+});
+
+test("already-linked account keeps password", async () => {
+  const { db, repo, auth } = setup();
+  try {
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    repo.linkGoogleId(session.user.id, "g1");
+    await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    await auth.login("v@example.com", "a password");
+  } finally { db.close(); }
+});
+
+test("verified password account keeps password on first Google link", async () => {
+  const { db, repo, auth } = setup();
+  try {
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    repo.markEmailVerified(session.user.id);
+    await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    await auth.login("v@example.com", "a password");
+    assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
+  } finally { db.close(); }
+});
+
+test("logout-everywhere invalidates live access tokens", async () => {
+  const { db, repo, auth } = setup();
+  try {
+    const session = await auth.signup("reader@example.com", "reader", "a password");
+    auth.logoutEverywhere(session.user.id);
+    assert.equal(getAuthenticatedUserFromAccessToken(session.tokens.accessToken, repo.findUserById), null);
+  } finally { db.close(); }
+});
+
+test("refresh replay invalidates live access tokens", async () => {
+  const { db, repo, auth } = setup();
+  try {
+    const session = await auth.signup("reader@example.com", "reader", "a password");
+    const live = await auth.login("reader", "a password");
+    await auth.refresh(session.tokens.refreshToken);
+    db.exec(`UPDATE refresh_tokens SET rotated_at = '2000-01-01T00:00:00.000Z' WHERE token_hash = '${hashRefreshToken(session.tokens.refreshToken)}'`);
+    await assert.rejects(auth.refresh(session.tokens.refreshToken));
+    assert.equal(getAuthenticatedUserFromAccessToken(live.tokens.accessToken, repo.findUserById), null);
+  } finally { db.close(); }
 });

@@ -192,7 +192,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
           // theft/replay handling below.
         }
 
-        repo.revokeAllRefreshTokensForUser(row.user_id);
+        repo.revokeSessions(row.user_id);
         throw new InvalidRefreshTokenError();
       }
 
@@ -212,7 +212,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
     },
 
     logoutEverywhere(userId) {
-      repo.revokeAllRefreshTokensForUser(userId);
+      repo.revokeSessions(userId);
     },
 
     /** Find-or-create for a Google profile. If the email already has a
@@ -234,8 +234,15 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
           if (byEmail.google_id && byEmail.google_id !== profile.googleId) {
             throw new OAuthAccountConflictError(normalizedEmail);
           }
-          repo.linkGoogleId(byEmail.id, profile.googleId);
-          user = { ...byEmail, google_id: profile.googleId };
+          if (byEmail.email_verified_at) {
+            repo.linkGoogleId(byEmail.id, profile.googleId);
+            user = { ...byEmail, google_id: profile.googleId };
+          } else {
+            repo.linkGoogleIdClearingPassword(byEmail.id, profile.googleId);
+            const relinked = repo.findUserById(byEmail.id);
+            if (!relinked) throw new Error(`loginWithGoogle: user ${byEmail.id} vanished mid-request.`);
+            user = relinked;
+          }
         } else {
           user = repo.createUser({ email: normalizedEmail, username: null, passwordHash: null, googleId: profile.googleId });
         }
