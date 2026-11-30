@@ -84,10 +84,10 @@ export function createSqliteCommunityRepository(db: DatabaseSync): CommunityRepo
   const listInboxStmt = db.prepare(`SELECT e.* ${inboxFrom} WHERE ${inboxWhere} ORDER BY i.created_at DESC, i.event_id DESC LIMIT ?`);
   const listInboxBeforeStmt = db.prepare(`SELECT e.* ${inboxFrom} WHERE ${inboxWhere} AND (i.created_at, i.event_id) < (?, ?) ORDER BY i.created_at DESC, i.event_id DESC LIMIT ?`);
   const countInboxSinceStmt = db.prepare(`SELECT COUNT(*) AS n FROM (SELECT 1 ${inboxFrom} WHERE ${inboxWhere} AND i.created_at > ? LIMIT ?)`);
-  const getFeedSettingsStmt = db.prepare(`SELECT show_publications, show_reading, show_votes, show_follows, show_reader_glyph FROM profiles WHERE user_id = ?`);
+  const getFeedSettingsStmt = db.prepare(`SELECT show_publications, show_reading, show_votes, show_follows, show_reader_glyph, show_supporter_mark FROM profiles WHERE user_id = ?`);
   const updateFeedSettingsStmt = db.prepare(`
-    INSERT INTO profiles (user_id, published, mural_id, published_at, updated_at, feed_settings, show_publications, show_reading, show_votes, show_follows, show_reader_glyph)
-    VALUES ($user_id, 0, NULL, NULL, $updated_at, $feed_settings, $show_publications, $show_reading, $show_votes, $show_follows, $show_reader_glyph)
+    INSERT INTO profiles (user_id, published, mural_id, published_at, updated_at, feed_settings, show_publications, show_reading, show_votes, show_follows, show_reader_glyph, show_supporter_mark)
+    VALUES ($user_id, 0, NULL, NULL, $updated_at, $feed_settings, $show_publications, $show_reading, $show_votes, $show_follows, $show_reader_glyph, $show_supporter_mark)
     ON CONFLICT(user_id) DO UPDATE SET
       feed_settings = excluded.feed_settings,
       show_publications = excluded.show_publications,
@@ -95,10 +95,11 @@ export function createSqliteCommunityRepository(db: DatabaseSync): CommunityRepo
       show_votes = excluded.show_votes,
       show_follows = excluded.show_follows,
       show_reader_glyph = excluded.show_reader_glyph,
+      show_supporter_mark = excluded.show_supporter_mark,
       updated_at = excluded.updated_at
   `);
 
-  const visibilityStmt = db.prepare(`SELECT user_id, published, show_publications, show_reading, show_votes, show_follows, show_reader_glyph FROM profiles WHERE user_id IN (SELECT value FROM json_each(?))`);
+  const visibilityStmt = db.prepare(`SELECT user_id, published, show_publications, show_reading, show_votes, show_follows, show_reader_glyph, show_supporter_mark FROM profiles WHERE user_id IN (SELECT value FROM json_each(?))`);
 
   const getCardShareTokenStmt = db.prepare("SELECT token FROM card_shares WHERE user_id = ?");
   const getCardShareOwnerStmt = db.prepare("SELECT user_id FROM card_shares WHERE token = ?");
@@ -146,6 +147,14 @@ export function createSqliteCommunityRepository(db: DatabaseSync): CommunityRepo
         deleteCardShareStmt.run(userId);
         db.prepare("DELETE FROM events WHERE user_id = ? OR (ref_type = 'user' AND ref_id = ?)").run(userId, userId);
         db.prepare("DELETE FROM events_history WHERE user_id = ? OR (ref_type = 'user' AND ref_id = ?)").run(userId, userId);
+      });
+    },
+    revokePublicAccess(userId) {
+      inTransaction(db, () => {
+        db.prepare("UPDATE profiles SET published = 0, updated_at = ? WHERE user_id = ?").run(new Date().toISOString(), userId);
+        db.prepare("DELETE FROM follows WHERE follower_id = ? OR followee_id = ?").run(userId, userId);
+        db.prepare("DELETE FROM feed_inbox WHERE viewer_id = ? OR author_id = ?").run(userId, userId);
+        deleteCardShareStmt.run(userId);
       });
     },
     insertFollow(row) {
@@ -219,14 +228,15 @@ export function createSqliteCommunityRepository(db: DatabaseSync): CommunityRepo
       return listPublishedProfilesStmt.all(limit) as unknown as ProfileRow[];
     },
     getFeedSettings(userId) {
-      const row = getFeedSettingsStmt.get(userId) as { show_publications: number; show_reading: number; show_votes: number; show_follows: number; show_reader_glyph: number } | undefined;
+      const row = getFeedSettingsStmt.get(userId) as { show_publications: number; show_reading: number; show_votes: number; show_follows: number; show_reader_glyph: number; show_supporter_mark: number } | undefined;
       if (!row) return null;
       return {
         publications: row.show_publications === 1,
         reading: row.show_reading === 1,
         votes: row.show_votes === 1,
         follows: row.show_follows === 1,
-        readerGlyph: row.show_reader_glyph === 1
+        readerGlyph: row.show_reader_glyph === 1,
+        supporterMark: row.show_supporter_mark === 1
       };
     },
     updateFeedSettings(userId, settings) {

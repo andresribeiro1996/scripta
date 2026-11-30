@@ -5,6 +5,7 @@ import { dailyChapterDayLabel } from "@scripta/shared";
 import { Text } from "../../ui/Text";
 import { EmptyState, Screen, Skeleton, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { AuthorAvatar } from "../community/AuthorAvatar";
+import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { ApiError } from "../../core/api";
 import { dailyChapterApi } from "./api";
 import { DailyChapterSquares } from "./daily-chapter-squares";
@@ -43,9 +44,10 @@ export function DailyChapterDayScreen({ id }: { id: string }) {
     if (people.isError) followed = <Pressable accessibilityRole="button" accessibilityLabel={t("quizzes.retryPeopleLabel")} onPress={() => void people.refetch()} style={{ minHeight: minimumTouchTarget, justifyContent: "center" }}><Text {...dynamicType} style={[typography.body, { color: colors.accent }]}>{t("quizzes.peopleLoadFailed")}</Text></Pressable>;
     else if (!people.data) followed = <Skeleton height={44} />;
     else if (!others.length) followed = <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{t("quizzes.nobodyPlayed")}</Text>;
-    else followed = people.data.people.map((person) => <View key={person.userId} accessibilityLabel={t("quizzes.outOfFive", { label: person.you ? t("quizzes.you") : person.username, score: person.score })} style={{ minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+    else followed = people.data.people.map((person) => <View key={person.userId} accessibilityLabel={[t("quizzes.outOfFive", { label: person.you ? t("quizzes.you") : person.username, score: person.score }), person.supporter ? t("supporters.label") : null].filter(Boolean).join(", ")} style={{ minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
       <AuthorAvatar username={person.username} avatarUrl={person.avatarUrl} />
       <Text numberOfLines={1} {...dynamicType} style={[typography.body, { flex: 1, minWidth: 0, color: colors.text }]}>{person.you ? t("quizzes.youLower") : person.username}</Text>
+      {person.supporter ? <SupporterGlyph /> : null}
       <DailyChapterSquares marks={person.marks} />
       <Text numberOfLines={1} {...dynamicType} style={[typography.body, { color: colors.textDim, fontWeight: "700" }]}>{person.score}/5</Text>
     </View>);

@@ -13,6 +13,7 @@ export const {
   setPlayState,
   fetchQuizResults,
   fetchPlayBoard,
+  startPlay,
   submitPlay,
   fetchPlay,
   fetchPublicResults,

@@ -14,7 +14,7 @@ import { Page } from "../components/page/Page";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "../components/page/buttonClasses";
 import { QuizPrompt } from "../components/quiz/QuizPrompt";
 import { ApiError } from "../api/client";
-import { submitPlayApi, type PlayResponse } from "../api/quizzes";
+import { startPlayApi, submitPlayApi, type PlayResponse } from "../api/quizzes";
 import { QuizLeaderboard, QuizResults } from "../components/quiz/QuizResults";
 import { backTo } from "../lib/areas";
 import { storePlayId, useQuizPlay } from "../hooks/useQuizPlay";
@@ -83,6 +83,7 @@ export function PlayQuizPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const clock = useRef(createPlayClock()).current;
+  const startId = useRef<Promise<string | undefined> | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const complete = Boolean(board.data) && isComplete(board.data!.questions, answers);
   const completeRef = useRef(complete);
@@ -98,8 +99,10 @@ export function PlayQuizPage() {
   const playing = stage === "playing";
 
   useEffect(() => {
-    if (playing) clock.start(Date.now());
-  }, [playing, clock]);
+    if (!playing) return;
+    clock.start(Date.now());
+    startId.current ??= startPlayApi(code ?? "").then((started) => started.startId, () => undefined);
+  }, [playing, clock, code]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setElapsed(clock.elapsed(Date.now(), completeRef.current)), 1000);
@@ -154,9 +157,11 @@ export function PlayQuizPage() {
     setBusy(true);
     setSubmitError(null);
     try {
+      const started = await startId.current;
       const response = await submitPlayApi(code ?? "", {
         answers: buildSubmission(questions, answers),
         durationMs: clock.durationMs(Date.now()),
+        ...(started ? { startId: started } : {}),
         ...(playerName.trim() ? { playerName: playerName.trim() } : {})
       });
       storePlayId(code ?? "", response.playId);

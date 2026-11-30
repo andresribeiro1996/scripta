@@ -49,6 +49,8 @@ async function parseOrThrow(res: Response): Promise<unknown> {
     // no body (e.g. a 204), that's fine
   }
   if (res.status === 429) {
+    const limitMessage = body && typeof body === "object" && !("message" in body && typeof body.message === "string") && "error" in body && typeof body.error === "string" ? body.error : null;
+    if (limitMessage) throw new ApiError(429, limitMessage);
     throw new ApiError(429, t("errors.tooManyTries", { wait: waitText(body) }));
   }
   if (!res.ok) {
@@ -75,7 +77,7 @@ function refreshSession(): Promise<boolean> {
         const res = await rawFetch("/auth/refresh", { method: "POST", body: JSON.stringify({ refreshToken: current.refreshToken }) }, undefined);
         if (getSession()?.refreshToken !== current.refreshToken) return false;
         if (!res.ok) {
-          if (res.status === 401 || res.status === 403) setSession(null);
+          if (res.status === 401 || res.status === 403) await setSession(null);
           return false;
         }
         const body = (await res.json()) as { accessToken: string; refreshToken: string };
@@ -92,8 +94,7 @@ function refreshSession(): Promise<boolean> {
   return refreshPromise;
 }
 
-/** For requests that need a signed-in user. */
-export async function apiFetch(path: string, init?: RequestInit): Promise<unknown> {
+async function authedResponse(path: string, init?: RequestInit): Promise<Response> {
   const session = getSession();
   let res = await rawFetch(path, init, session?.accessToken);
 
@@ -104,7 +105,18 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<unknow
     }
   }
 
-  return parseOrThrow(res);
+  return res;
+}
+
+/** For requests that need a signed-in user. */
+export async function apiFetch(path: string, init?: RequestInit): Promise<unknown> {
+  return parseOrThrow(await authedResponse(path, init));
+}
+
+export async function apiFetchBlob(path: string): Promise<Blob> {
+  const res = await authedResponse(path);
+  if (!res.ok) await parseOrThrow(res);
+  return res.blob();
 }
 
 /** For requests with no session yet — signup/login. */

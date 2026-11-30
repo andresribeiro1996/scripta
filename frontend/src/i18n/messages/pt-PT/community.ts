@@ -60,5 +60,7 @@ export const community: CatalogOf<typeof en> = {
   "community.blueskyFailed": "Não foi possível ligar essa conta Bluesky.",
   "community.enterHandleAndPassword": "Introduza o seu identificador e uma palavra-passe de aplicação.",
   "community.enterHandle": "Introduza o seu identificador.",
-  "community.enterAppPassword": "Introduza uma palavra-passe de aplicação."
+  "community.enterAppPassword": "Introduza uma palavra-passe de aplicação.",
+  "community.supporterLabel": "Apoia o Atmyshelf",
+  "community.supporterChip": "Apoiante"
 };

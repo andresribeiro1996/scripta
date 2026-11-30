@@ -44,8 +44,8 @@ export function noResultsCopy(scope: SearchScope): { title: MessageKey; body: Me
   return { title, body: "book.noResultsBody", action: "shell.clearSearch" };
 }
 
-export function idleSections(scope: SearchScope): { readers: boolean; newGames: boolean } {
-  return { readers: scope === "all" || scope === "people", newGames: scope === "all" || scope === "games" };
+export function idleSections(scope: SearchScope): { readers: boolean; newGames: boolean; readNext: boolean } {
+  return { readers: scope === "all" || scope === "people", newGames: scope === "all" || scope === "games", readNext: scope === "books" };
 }
 
 export interface SectionState<T> {

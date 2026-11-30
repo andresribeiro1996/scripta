@@ -39,6 +39,8 @@ export interface QuizzesRepository {
 
   getPlayById(quizId: string, playId: string): PlayRow | undefined;
   getPlayByVoter(quizId: string, voterUserId: string): PlayRow | undefined;
+  savePlayStart(id: string, quizId: string, startedAt: string, staleBefore: string): void;
+  takePlayStart(id: string, quizId: string): string | undefined;
   /** Insert a play and its answers in one transaction. A play is never
    *  updated — submission is final. */
   savePlay(play: PlayRow, answers: AnswerRow[]): void;
@@ -53,7 +55,7 @@ export interface QuizzesRepository {
 
 export interface QuizWorks {
   knownWorkIds(ids: string[]): string[];
-  resolveTitleWorks(books: Array<{ title: string; author: string }>): Array<string | null>;
+  resolveTitleWorks(books: Array<{ title: string; author: string }>, ownerId: string): Array<string | null>;
   canonicalByKey(ids: Map<string, string>): Map<string, string>;
   publicBooksByWork(ownerUserId: string, workIds: string[]): Map<string, PublicBookData>;
   charactersOf(workIds: string[]): Map<string, string[]>;

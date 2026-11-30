@@ -43,7 +43,7 @@ export function AccountSecuritySection() {
     setBusy(true);
     try {
       await apiFetch(mode === "password" ? "/auth/change-password" : "/auth/verification-email", { method: "POST", body: JSON.stringify({ currentPassword: current, password, email: mode === "email" ? email : undefined }) });
-      if (mode === "password") { setAuthNotice(t("shell.passwordUpdatedLogInShort")); setSession(null); }
+      if (mode === "password") { setAuthNotice(t("shell.passwordUpdatedLogInShort")); await setSession(null); }
       else { setMessage(t("shell.emailChangeSent")); setMode(null); }
       setCurrent(""); setPassword(""); setConfirm("");
     } catch (reason) { setError(reason instanceof Error ? reason.message : t("shell.pleaseTryAgain")); }

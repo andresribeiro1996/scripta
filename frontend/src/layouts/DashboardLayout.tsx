@@ -137,6 +137,13 @@ export function DashboardLayout() {
                 <p className="truncate text-xs text-(--color-text-dim)">@{session?.user.username ?? session?.user.email}</p>
               </div>
               <div className={isAdmin ? "mb-2" : undefined}><SidebarNav areas={footerAreas(isAdmin)} activeId={activeId} onNavigate={() => setDrawerOpen(false)} /></div>
+              <Link
+                to="/dashboard/support"
+                onClick={() => setDrawerOpen(false)}
+                className="mb-2 flex w-full min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-(--color-text) hover:bg-(--color-surface-hover)"
+              >
+                {t("shell.support")}
+              </Link>
               <button
                 onClick={() => void logout()}
                 className="w-full rounded-lg border border-(--color-danger-soft) min-h-11 px-3 py-2.5 text-left text-sm text-(--color-danger) hover:bg-(--color-danger-soft)"

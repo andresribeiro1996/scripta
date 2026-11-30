@@ -70,11 +70,9 @@ export function rejectOversizedImport(
 const saveLibrarySchema = z.object({
   updatedAt: z.string().datetime().optional(),
   source: z.enum(["import"]).optional(),
-  data: z
-    .object({
-      books: z.array(z.unknown())
-    })
-    .passthrough()
+  data: z.looseObject({
+    books: z.array(z.unknown())
+  })
 });
 
 const daySchema = z
@@ -103,18 +101,18 @@ const mergeBooksSchema = z.object({
 
 const bookKeySchema = z.string().min(1).max(2000);
 
-const readerCardStylePatchSchema = z.object({
+const readerCardStylePatchSchema = z.strictObject({
   counter: z.enum(COUNTERS).optional(),
   layout: z.enum(LAYOUTS).optional(),
   trait: z.enum(TRAITS).optional(),
-  motto: z.object({ text: z.string().trim().min(1).max(MOTTO_MAX), look: z.enum(MOTTO_LOOKS) }).strict().nullable().optional(),
-  footer: z.object({ left: z.enum(FOOTER_LEFTS), right: z.enum(FOOTER_RIGHTS) }).strict().optional(),
+  motto: z.strictObject({ text: z.string().trim().min(1).max(MOTTO_MAX), look: z.enum(MOTTO_LOOKS) }).nullable().optional(),
+  footer: z.strictObject({ left: z.enum(FOOTER_LEFTS), right: z.enum(FOOTER_RIGHTS) }).optional(),
   corners: z.enum(CORNER_STYLES).optional(),
   finish: z.enum(FINISHES).optional(),
   print: z.enum(CARD_PRINTS).optional(),
-  signature: z.object({ bookKey: bookKeySchema, note: z.string().trim().max(SIGNATURE_NOTE_MAX).nullable().default(null) }).strict().nullable().optional(),
-  highlight: z.object({ bookKey: bookKeySchema, highlightId: z.string().min(1).max(200) }).strict().nullable().optional(),
-}).strict();
+  signature: z.strictObject({ bookKey: bookKeySchema, note: z.string().trim().max(SIGNATURE_NOTE_MAX).nullable().default(null) }).nullable().optional(),
+  highlight: z.strictObject({ bookKey: bookKeySchema, highlightId: z.string().min(1).max(200) }).nullable().optional(),
+});
 
 const membershipChangeSchema = z.object({ bookKey: bookKeySchema, member: z.boolean() });
 
@@ -128,7 +126,7 @@ const bookChangeSchema = z
   .refine((body) => body.readStatus !== undefined || body.rating !== undefined)
   .refine((body) => body.readStatus !== 2 || body.day !== undefined);
 
-const addChangeSchema = z.object({ book: z.object({ Title: z.string().min(1) }).passthrough() });
+const addChangeSchema = z.object({ book: z.looseObject({ Title: z.string().min(1) }) });
 
 function applyChange(service: LibraryService, request: FastifyRequest, change: LibraryChange, reply: FastifyReply) {
   try {

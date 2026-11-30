@@ -44,10 +44,10 @@ export async function libraryPlugin(app: FastifyInstance, opts: LibraryPluginOpt
 
 let erasingLibrary: ReturnType<typeof createSqliteLibraryRepository> | undefined;
 
-export function deleteLibraryUserData(userId: string) {
-  (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).deleteUserData(userId);
+export function revokeLibraryShares(userId: string) {
+  (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).setShareToken(userId, null);
 }
 
-export function revokeLibrarySharing(userId: string) {
-  (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).setShareToken(userId, null);
+export function deleteLibraryUserData(userId: string) {
+  (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).deleteUserData(userId);
 }

@@ -8,6 +8,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { env } from "../../../../config/env.js";
 import { openSqlite } from "../../../../db/openSqlite.js";
+import { ownOrigin } from "../../../../httpsUrl.js";
 import { LIBRARY_DERIVED_VERSION } from "../../domain/constants.js";
 
 const adapterDir = dirname(fileURLToPath(import.meta.url));
@@ -42,6 +43,9 @@ export function applyLibrarySchema(db: DatabaseSync, derivedVersion = LIBRARY_DE
     db.exec(`ALTER TABLE library_books ADD COLUMN rating INTEGER`);
   }
   db.exec(`CREATE INDEX IF NOT EXISTS idx_library_books_work ON library_books (work_id, user_id)`);
+  const own = `${ownOrigin()}/%`;
+  db.prepare(`UPDATE library_books SET cover_url = NULL WHERE cover_url IS NOT NULL AND cover_url NOT LIKE 'https://%' AND cover_url NOT LIKE ?`).run(own);
+  db.prepare(`UPDATE library_match_keys SET cover = NULL WHERE cover IS NOT NULL AND cover NOT LIKE 'https://%' AND cover NOT LIKE ?`).run(own);
   if (rederive) db.exec(`PRAGMA user_version = ${derivedVersion}`);
 }
 

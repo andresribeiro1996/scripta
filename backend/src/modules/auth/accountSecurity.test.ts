@@ -16,6 +16,7 @@ const { applyAuthMigrations } = await import("./adapters/sqlite/connection.js");
 const { createSqliteAuthRepository } = await import("./adapters/sqlite/sqliteAuthRepository.js");
 const { createAuthService } = await import("./service.js");
 const { createAccountSecurity } = await import("./accountSecurity.js");
+const { InvalidCredentialsError, TooManyLoginAttemptsError } = await import("./domain/errors.js");
 const { getAuthenticatedUserFromAccessToken, hashRefreshToken } = await import("./tokens.js");
 const { buildAuthRoutes } = await import("./routes.js");
 const { authGuard, getOptionalAuthenticatedUser, rateLimitKey } = await import("./guard.js");
@@ -29,16 +30,16 @@ function setup(enabled = true) {
   const revoked: string[] = [];
   let eraseFails = false;
   let revokeFails = false;
+  const auth = createAuthService(repo, { save: async () => {}, delete: async () => {} }, (userId) => {
+    if (revokeFails) { revokeFails = false; throw new Error("revoke failed"); }
+    revoked.push(userId);
+  });
   const security = createAccountSecurity(repo, async (to, subject, text, html) => { emails.push({ to, subject, text, html }); }, "https://scripta.example", enabled, async (userId) => {
     if (eraseFails) throw new Error("erase failed");
     erased.push(userId);
-  });
-  const auth = createAuthService(repo, { save: async () => {}, delete: async () => {} }, async (userId) => {
-    if (revokeFails) throw new Error("revoke failed");
-    revoked.push(userId);
-  });
+  }, (userId) => auth.clearLoginFailures(userId));
   const token = () => new URLSearchParams(new URL(emails.at(-1)!.text.match(/https:\/\/\S+/)![0]).hash.slice(1)).get("token")!;
-  return { db, repo, emails, erased, revoked, security, auth, token, failErase: () => { eraseFails = true; }, failRevoke: () => { revokeFails = true; } };
+  return { db, repo, emails, erased, revoked, security, auth, token, failErase: () => { eraseFails = true; }, failRevokeOnce: () => { revokeFails = true; } };
 }
 
 test("reset revokes required and optional access, refresh rotation grace, and reused links", async () => {
@@ -351,39 +352,164 @@ test("auth errors follow the request's language and English is unchanged", async
   } finally { await app.close(); db.close(); }
 });
 
-test("Google claiming an unverified password account drops its password, sessions and pending links", async () => {
-  const { db, repo, auth, security, token, revoked } = setup();
+test("google link to an unverified password account clears the password and revokes old sessions", async () => {
+  const { db, repo, auth, revoked } = setup();
   try {
-    const attacker = await auth.signup("victim@example.com", "attacker", "attacker password");
-    await security.forgotPassword("victim@example.com", "en");
-    const resetToken = token();
-    const google = await auth.loginWithGoogle({ googleId: "g-1", email: "victim@example.com" });
-    assert.equal(google.user.id, attacker.user.id);
-    assert.deepEqual(revoked, [attacker.user.id]);
-    assert.equal(security.status(google.user.id).hasPassword, false);
-    assert.equal(security.status(google.user.id).emailVerified, true);
-    assert.equal(getAuthenticatedUserFromAccessToken(google.tokens.accessToken, repo.findUserById)?.id, google.user.id);
-    await auth.refresh(google.tokens.refreshToken);
-    await assert.rejects(auth.refresh(attacker.tokens.refreshToken));
-    assert.equal(getAuthenticatedUserFromAccessToken(attacker.tokens.accessToken, repo.findUserById), null);
-    await assert.rejects(security.resetPassword(resetToken, "new password", "en"));
-    await assert.rejects(auth.login("attacker", "attacker password"));
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    const linked = await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    await assert.rejects(auth.login("v@example.com", "a password"), InvalidCredentialsError);
+    assert.equal(getAuthenticatedUserFromAccessToken(linked.tokens.accessToken, repo.findUserById)?.id, session.user.id);
+    await assert.rejects(auth.refresh(session.tokens.refreshToken));
+    await assert.rejects(auth.refresh(session.tokens.refreshToken));
+    assert.equal(getAuthenticatedUserFromAccessToken(linked.tokens.accessToken, repo.findUserById)?.id, session.user.id);
+    await auth.refresh(linked.tokens.refreshToken);
+    assert.equal(getAuthenticatedUserFromAccessToken(session.tokens.accessToken, repo.findUserById), null);
+    assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
+    assert.deepEqual(revoked, [session.user.id]);
   } finally { db.close(); }
 });
 
-test("Google linking to a verified password account keeps its password and sessions", async () => {
-  const { db, repo, auth, security, token, revoked } = setup();
+test("a failed share revoke leaves the account unlinked so the next Google login retries it", async () => {
+  const { db, repo, auth, revoked, failRevokeOnce } = setup();
   try {
-    const session = await auth.signup("reader@example.com", "reader", "reader password");
-    await security.requestVerification(session.user.id, undefined, undefined, "en");
-    security.verifyEmail(token());
-    const verifiedSession = await auth.login("reader", "reader password");
-    await auth.loginWithGoogle({ googleId: "g-2", email: "reader@example.com" });
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    failRevokeOnce();
+    await assert.rejects(auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" }), /revoke failed/);
+    assert.equal(repo.findUserById(session.user.id)?.google_id, null);
+    await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    assert.deepEqual(revoked, [session.user.id]);
+    assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
+  } finally { db.close(); }
+});
+
+test("account deletion stops when a Google link clears the password during the check", async () => {
+  const { db, repo, auth, security, erased } = setup();
+  try {
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    const deletion = security.deleteAccount(session.user.id, "a password", undefined, "en");
+    await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    await assert.rejects(deletion, { status: 403 });
+    assert.ok(repo.findUserById(session.user.id));
+    assert.deepEqual(erased, []);
+  } finally { db.close(); }
+});
+
+test("already-linked account keeps password", async () => {
+  const { db, repo, auth, revoked } = setup();
+  try {
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    repo.linkGoogleId(session.user.id, "g1");
+    await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    await auth.login("v@example.com", "a password");
     assert.deepEqual(revoked, []);
-    assert.equal(security.status(session.user.id).hasPassword, true);
-    assert.equal(getAuthenticatedUserFromAccessToken(verifiedSession.tokens.accessToken, repo.findUserById)?.id, session.user.id);
-    await auth.refresh(verifiedSession.tokens.refreshToken);
-    await auth.login("reader", "reader password");
+  } finally { db.close(); }
+});
+
+test("verified password account keeps password on first Google link", async () => {
+  const { db, repo, auth, revoked } = setup();
+  try {
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    repo.markEmailVerified(session.user.id);
+    await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    await auth.login("v@example.com", "a password");
+    assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
+    assert.deepEqual(revoked, []);
+  } finally { db.close(); }
+});
+
+test("logout-everywhere invalidates live access tokens", async () => {
+  const { db, repo, auth } = setup();
+  try {
+    const session = await auth.signup("reader@example.com", "reader", "a password");
+    auth.logoutEverywhere(session.user.id);
+    assert.equal(getAuthenticatedUserFromAccessToken(session.tokens.accessToken, repo.findUserById), null);
+  } finally { db.close(); }
+});
+
+test("refresh replay invalidates live access tokens", async () => {
+  const { db, repo, auth } = setup();
+  try {
+    const session = await auth.signup("reader@example.com", "reader", "a password");
+    const live = await auth.login("reader", "a password");
+    await auth.refresh(session.tokens.refreshToken);
+    db.exec(`UPDATE refresh_tokens SET rotated_at = '2000-01-01T00:00:00.000Z' WHERE token_hash = '${hashRefreshToken(session.tokens.refreshToken)}'`);
+    await assert.rejects(auth.refresh(session.tokens.refreshToken));
+    assert.equal(getAuthenticatedUserFromAccessToken(live.tokens.accessToken, repo.findUserById), null);
+  } finally { db.close(); }
+});
+
+test("X-Forwarded-For from a Workers address is not trusted", async () => {
+  const app = Fastify({ trustProxy: TRUSTED_PROXIES });
+  app.get("/ip", async (request) => request.ip);
+  try {
+    const response = await app.inject({ url: "/ip", remoteAddress: "2a06:98c0::1", headers: { "x-forwarded-for": "203.0.113.9" } });
+    assert.notEqual(response.payload, "203.0.113.9");
+  } finally { await app.close(); }
+});
+
+test("eleventh failed login for one account in 15 minutes returns 429 across IPs", async () => {
+  const { db, auth } = setup();
+  const app = Fastify({ trustProxy: TRUSTED_PROXIES });
+  try {
+    await auth.signup("limited@example.com", "limited", "a password");
+    await app.register(buildAuthRoutes(auth, () => ""));
+    const login = (identifier: string, password: string, ip: number) =>
+      app.inject({ method: "POST", url: "/auth/login", payload: { identifier, password }, remoteAddress: "100.64.0.9", headers: { "x-forwarded-for": `203.0.113.${ip}` } });
+    for (let attempt = 0; attempt < 10; attempt++) {
+      assert.equal((await login(attempt % 2 ? "limited@example.com" : "limited", "wrong password", attempt + 1)).statusCode, 401);
+    }
+    assert.equal((await login("limited", "a password", 99)).statusCode, 429);
+    assert.equal((await login("limited@example.com", "a password", 98)).statusCode, 429);
+  } finally { await app.close(); db.close(); }
+});
+
+test("a successful login resets the failure count", async () => {
+  const { db, auth } = setup();
+  try {
+    await auth.signup("resets@example.com", "resets", "a password");
+    for (let round = 0; round < 3; round++) {
+      for (let attempt = 0; attempt < 9; attempt++) await assert.rejects(auth.login("resets", "wrong password"));
+      await auth.login("resets@example.com", "a password");
+    }
+  } finally { db.close(); }
+});
+
+test("a password reset or change clears the failure count", async () => {
+  const { db, auth, security, token } = setup();
+  try {
+    await auth.signup("locked@example.com", "locked", "a password");
+    const lockOut = async () => {
+      for (let attempt = 0; attempt < 10; attempt++) await assert.rejects(auth.login("locked", "wrong password"), InvalidCredentialsError);
+    };
+    await lockOut();
+    await security.forgotPassword("locked@example.com", "en");
+    await security.resetPassword(token(), "reset password", "en");
+    const reset = await auth.login("locked", "reset password");
+    await lockOut();
+    await security.changePassword(reset.user.id, "reset password", "changed password", "en");
+    await auth.login("locked@example.com", "changed password");
+  } finally { db.close(); }
+});
+
+test("parallel failed logins for one account cannot exceed the limit", async () => {
+  const { db, auth } = setup();
+  try {
+    await auth.signup("parallel@example.com", "parallel", "a password");
+    const results = await Promise.allSettled(Array.from({ length: 20 }, () => auth.login("parallel", "wrong")));
+    const reasons = results.map((r) => (r.status === "rejected" ? r.reason : null));
+    assert.equal(reasons.filter((r) => r instanceof InvalidCredentialsError).length, 10);
+    assert.equal(reasons.filter((r) => r instanceof TooManyLoginAttemptsError).length, 10);
+  } finally { db.close(); }
+});
+
+test("Google claiming an unverified account invalidates its pending reset link", async () => {
+  const { db, auth, security, token } = setup();
+  try {
+    await auth.signup("victim@example.com", "attacker", "attacker password");
+    await security.forgotPassword("victim@example.com", "en");
+    const resetToken = token();
+    await auth.loginWithGoogle({ googleId: "g-1", email: "victim@example.com" });
+    await assert.rejects(security.resetPassword(resetToken, "new password", "en"));
   } finally { db.close(); }
 });
 
@@ -398,23 +524,11 @@ test("completing a password reset marks the email verified", async () => {
   } finally { db.close(); }
 });
 
-test("Google sign-in does not revoke sharing for a new Google account or one already linked", async () => {
+test("Google sign-in does not revoke sharing for a new Google account", async () => {
   const { db, auth, revoked } = setup();
   try {
     await auth.loginWithGoogle({ googleId: "g-3", email: "fresh@example.com" });
     await auth.loginWithGoogle({ googleId: "g-3", email: "fresh@example.com" });
     assert.deepEqual(revoked, []);
-  } finally { db.close(); }
-});
-
-test("a failed sharing revocation fails the Google claim and leaves the account unclaimed", async () => {
-  const { db, auth, security, failRevoke } = setup();
-  try {
-    const attacker = await auth.signup("victim@example.com", "attacker", "attacker password");
-    failRevoke();
-    await assert.rejects(auth.loginWithGoogle({ googleId: "g-4", email: "victim@example.com" }), /revoke failed/);
-    assert.equal(security.status(attacker.user.id).hasPassword, true);
-    assert.equal(security.status(attacker.user.id).emailVerified, false);
-    await auth.login("attacker", "attacker password");
   } finally { db.close(); }
 });

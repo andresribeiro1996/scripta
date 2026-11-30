@@ -8,6 +8,7 @@ interface CachedStatements {
   find: ReturnType<DatabaseSync["prepare"]>;
   findIdByUsername: ReturnType<DatabaseSync["prepare"]>;
   getVerified: ReturnType<DatabaseSync["prepare"]>;
+  usernameTaken: ReturnType<DatabaseSync["prepare"]>;
   search: ReturnType<DatabaseSync["prepare"]>;
   getSeen: ReturnType<DatabaseSync["prepare"]>;
   setSeen: ReturnType<DatabaseSync["prepare"]>;
@@ -31,6 +32,7 @@ function statements(): CachedStatements {
       find: db.prepare("SELECT username, avatar_id FROM users WHERE id = ?"),
       findIdByUsername: db.prepare("SELECT id FROM users WHERE username = ?"),
       getVerified: db.prepare("SELECT email_verified_at FROM users WHERE id = ?"),
+      usernameTaken: db.prepare("SELECT 1 FROM users WHERE username = ? COLLATE NOCASE LIMIT 1"),
       search: db.prepare("SELECT id FROM users WHERE username LIKE ? ESCAPE '\\' ORDER BY username LIMIT ?"),
       getSeen: db.prepare("SELECT dashboard_seen_at FROM users WHERE id = ?"),
       setSeen: db.prepare("UPDATE users SET dashboard_seen_at = ? WHERE id = ?"),
@@ -70,9 +72,17 @@ export function isEmailVerified(userId: string): boolean {
   return Boolean((statements().getVerified.get(userId) as { email_verified_at: string | null } | undefined)?.email_verified_at);
 }
 
+export function userExists(userId: string): boolean {
+  return statements().find.get(userId) !== undefined;
+}
+
 export function findUserIdByUsername(username: string): string | undefined {
   const row = statements().findIdByUsername.get(username) as { id: string } | undefined;
   return row?.id;
+}
+
+export function usernameTaken(username: string): boolean {
+  return statements().usernameTaken.get(username) !== undefined;
 }
 
 export function searchUsernameOwners(query: string, limit: number): string[] {

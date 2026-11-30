@@ -16,13 +16,16 @@ import { openQuizzesDb } from "./adapters/sqlite/connection.js";
 import { createSqliteQuizzesRepository } from "./adapters/sqlite/sqliteQuizzesRepository.js";
 import type { QuizWorks } from "./domain/ports.js";
 import { buildPublicQuizRoutes, buildQuizRoutes } from "./routes.js";
-import type { EmitPlayed, EmitPublished, QuizzesPublicApi, ResolveProfiles } from "./service.js";
+import type { EmitPlayed, EmitPublished, Nameable, QuizzesPublicApi, ResolveProfiles, UsernameTaken, VisibleSupporters } from "./service.js";
 import { createQuizzesPublicApi, createQuizzesService } from "./service.js";
 
 export interface QuizzesPluginOptions {
   emitPublished?: EmitPublished;
   emitPlayed?: EmitPlayed;
   resolveProfiles?: ResolveProfiles;
+  visibleSupporters?: VisibleSupporters;
+  nameable?: Nameable;
+  usernameTaken?: UsernameTaken;
   dailyPeople?: DailyChapterPeople;
 }
 
@@ -31,7 +34,7 @@ export const quizWorks: QuizWorks = { knownWorkIds, resolveTitleWorks, canonical
 export async function quizzesPlugin(app: FastifyInstance, opts: QuizzesPluginOptions = {}) {
   // --- composition: swap this one block to change storage technology ---
   const db = openQuizzesDb();
-  const quizzesService = createQuizzesService(createSqliteQuizzesRepository(db), quizWorks, opts.emitPublished, opts.emitPlayed, opts.resolveProfiles);
+  const quizzesService = createQuizzesService(createSqliteQuizzesRepository(db), quizWorks, opts.emitPublished, opts.emitPlayed, opts.resolveProfiles, opts.visibleSupporters, opts.nameable, opts.usernameTaken);
   // -----------------------------------------------------------------------
 
   await app.register(buildQuizRoutes(quizzesService));

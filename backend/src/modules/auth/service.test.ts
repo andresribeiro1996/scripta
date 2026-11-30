@@ -33,7 +33,10 @@ function createInMemoryRepo(): AuthRepository & { rows: Map<string, UserRow>; re
 
   return {
     saveAccountToken() { throw new Error("Unused in this test"); },
-    revokeSessions() { throw new Error("Unused in this test"); },
+    revokeSessions(userId) {
+      for (const [id, row] of refreshTokens) if (row.user_id === userId) refreshTokens.delete(id);
+    },
+    linkGoogleIdClearingPassword() { throw new Error("Unused in this test"); },
     deleteUser() { throw new Error("Unused in this test"); },
     findAccountToken() { throw new Error("Unused in this test"); },
     completePasswordReset() { throw new Error("Unused in this test"); },
@@ -154,7 +157,7 @@ function createInMemoryBlobStore(): AvatarBlobStore & { saved: Map<string, Buffe
 function makeService() {
   const repo = createInMemoryRepo();
   const blobStore = createInMemoryBlobStore();
-  return { service: createAuthService(repo, blobStore, async () => {}), repo, blobStore };
+  return { service: createAuthService(repo, blobStore, () => {}), repo, blobStore };
 }
 
 async function pngBuffer(width: number, height: number): Promise<Buffer> {
@@ -221,6 +224,13 @@ test("setAvatar rejects bytes that are not an image", async () => {
   await assert.rejects(service.setAvatar(user.id, Buffer.from("definitely not an image")), InvalidAvatarError);
 });
 
+test("setAvatar rejects an SVG", async () => {
+  const { service, repo } = makeService();
+  const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
+
+  await assert.rejects(service.setAvatar(user.id, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>')), InvalidAvatarError);
+});
+
 test("setAvatar rejects a buffer over the size cap before doing any work", async () => {
   const { service, repo } = makeService();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
@@ -238,7 +248,7 @@ test("setAvatar rejects decompression-bomb-sized dimensions", async () => {
 test("setAvatar whose save rejects leaves avatar_id unchanged", async () => {
   const repo = createInMemoryRepo();
   const failing = { ...createInMemoryBlobStore(), save: async () => { throw new Error("r2 down"); } };
-  const service = createAuthService(repo, failing, async () => {});
+  const service = createAuthService(repo, failing, () => {});
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
 
   await assert.rejects(service.setAvatar(user.id, await pngBuffer(100, 100)), /r2 down/);
@@ -250,8 +260,8 @@ test("removeAvatar whose delete rejects propagates the error", async () => {
   const repo = createInMemoryRepo();
   const store = createInMemoryBlobStore();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
-  await createAuthService(repo, store, async () => {}).setAvatar(user.id, await pngBuffer(100, 100));
-  const service = createAuthService(repo, { ...store, delete: async () => { throw new Error("r2 down"); } }, async () => {});
+  await createAuthService(repo, store, () => {}).setAvatar(user.id, await pngBuffer(100, 100));
+  const service = createAuthService(repo, { ...store, delete: async () => { throw new Error("r2 down"); } }, () => {});
 
   await assert.rejects(service.removeAvatar(user.id), /r2 down/);
 });
@@ -260,7 +270,7 @@ test("erasing an account deletes its avatar blob before the other modules' data"
   const repo = createInMemoryRepo();
   const store = createInMemoryBlobStore();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
-  const { avatarId } = await createAuthService(repo, store, async () => {}).setAvatar(user.id, await pngBuffer(100, 100));
+  const { avatarId } = await createAuthService(repo, store, () => {}).setAvatar(user.id, await pngBuffer(100, 100));
   const events: string[] = [];
 
   await createUserDataEraser(repo, { ...store, delete: async (id) => { events.push(`delete ${id}`); } }, async (id) => { await Promise.resolve(); events.push(`erase ${id}`); })(user.id);
@@ -280,7 +290,7 @@ test("erasing an account whose avatar delete rejects propagates the error", asyn
   const repo = createInMemoryRepo();
   const store = createInMemoryBlobStore();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
-  await createAuthService(repo, store, async () => {}).setAvatar(user.id, await pngBuffer(100, 100));
+  await createAuthService(repo, store, () => {}).setAvatar(user.id, await pngBuffer(100, 100));
 
   await assert.rejects(createUserDataEraser(repo, { ...store, delete: async () => { throw new Error("r2 down"); } }, async () => {})(user.id), /r2 down/);
 });
@@ -289,7 +299,7 @@ test("erasing an account whose avatar delete rejects leaves the other modules' d
   const repo = createInMemoryRepo();
   const store = createInMemoryBlobStore();
   const user = repo.createUser({ email: "a@b.c", username: "andre", passwordHash: "x", googleId: null });
-  await createAuthService(repo, store, async () => {}).setAvatar(user.id, await pngBuffer(100, 100));
+  await createAuthService(repo, store, () => {}).setAvatar(user.id, await pngBuffer(100, 100));
   let erased = false;
 
   await assert.rejects(createUserDataEraser(repo, { ...store, delete: async () => { throw new Error("r2 down"); } }, async () => { erased = true; })(user.id), /r2 down/);
@@ -385,7 +395,7 @@ test("presenting an already-rotated token again after the grace window revokes e
   await assert.rejects(service.refresh(tokens.refreshToken), InvalidRefreshTokenError);
 
   const secondRow = findRowByToken(repo, second.tokens.refreshToken);
-  assert.ok(secondRow?.revoked_at, "outside the grace window this is the real theft/replay response: revoke everything");
+  assert.equal(secondRow, undefined, "outside the grace window this is the real theft/replay response: revoke everything");
 });
 
 test("a logout-revoked token always revokes every session, even presented immediately", async () => {
@@ -398,7 +408,7 @@ test("a logout-revoked token always revokes every session, even presented immedi
   await assert.rejects(service.refresh(tokens.refreshToken), InvalidRefreshTokenError);
 
   const secondRow = findRowByToken(repo, second.tokens.refreshToken);
-  assert.ok(secondRow?.revoked_at, "logout-revoked tokens never qualify for the grace-window reissue");
+  assert.equal(secondRow, undefined, "logout-revoked tokens never qualify for the grace-window reissue");
 });
 
 // SHOULD-FIX — the grace window must be strictly ONE hop: a token issued
@@ -429,7 +439,7 @@ test("presenting a grace-issued token's predecessor-in-chain again within the wi
 
   // The real theft/replay response: every other session revoked too.
   const secondRow = findRowByToken(repo, second.tokens.refreshToken);
-  assert.ok(secondRow?.revoked_at, "a re-graced chain must fall through to the full revoke-all response");
+  assert.equal(secondRow, undefined, "a re-graced chain must fall through to the full revoke-all response");
 });
 
 test("a grace-issued token cannot be graced after a later normal rotation", async () => {
@@ -442,7 +452,7 @@ test("a grace-issued token cannot be graced after a later normal rotation", asyn
   await service.refresh(graceIssued.refreshToken);
 
   await assert.rejects(service.refresh(graceIssued.refreshToken), InvalidRefreshTokenError);
-  assert.ok(findRowByToken(repo, second.tokens.refreshToken)?.revoked_at);
+  assert.equal(findRowByToken(repo, second.tokens.refreshToken), undefined);
 });
 
 test("concurrent refreshes of the same token both succeed without revoking unrelated sessions", async () => {

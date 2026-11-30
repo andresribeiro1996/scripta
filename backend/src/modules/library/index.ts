@@ -3,7 +3,7 @@
 // needs to import from this module, but the pattern is the same as
 // modules/auth/index.ts for when something eventually does.
 
-export { libraryPlugin as registerLibraryModule, deleteLibraryUserData, revokeLibrarySharing } from "./plugin.js";
+export { libraryPlugin as registerLibraryModule, deleteLibraryUserData, revokeLibraryShares } from "./plugin.js";
 export type { BookEvent, EmitBookEvents, EnqueueCovers, RekeyBooks } from "./service.js";
 // Startup-migration read/write steps — see migration.ts and
 // backend/src/migrations/runStartupMigrations.ts for the full picture.
@@ -18,4 +18,4 @@ export { UnknownWorkError, WorkResolutionError, canonicalByKey, canonicalWorkIds
 export type { WorkEntry, WorkRef } from "./works.js";
 export { sweepLibraryWorks, sweepWorks, WORKS_SWEEP_INTERVAL_MS } from "./worksSweep.js";
 export type { SweepBatch, WorksSweepStep } from "./worksSweep.js";
-export { communityRatings, copyOfWork, heldWorks, holdersOfWorks, koboCoverLookups, type HeldWork, type ViewerCopy } from "./workHolders.js";
+export { communityRatings, copyOfWork, heldWorks, holdersOfWorks, koboCoverLookups, readerRows, type HeldWork, type ReaderRow, type ViewerCopy } from "./workHolders.js";

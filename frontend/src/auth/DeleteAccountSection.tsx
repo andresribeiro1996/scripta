@@ -29,7 +29,7 @@ export function DeleteAccountSection() {
     try {
       await apiFetch("/auth/delete-account", { method: "POST", body: JSON.stringify(hasPassword ? { password: value } : { confirmation: value }) });
       setAuthNotice(t("shell.accountDeleted"));
-      setSession(null);
+      await setSession(null);
     } catch (reason) { setError(reason instanceof Error ? reason.message : t("shell.pleaseTryAgain")); }
     finally { setBusy(false); }
   }

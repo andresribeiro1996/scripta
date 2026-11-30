@@ -14,7 +14,7 @@ import { recapEntries } from "./recapModel";
 import { boardTitle, emptySections, gameStats, genreName, valueLabel, visibleBoards } from "./topShelfModel";
 import { useLocale, useT } from "../../i18n";
 
-function topShelfHref(view: TopShelfView, period: TopShelfPeriod, genre: string | null) {
+export function topShelfHref(view: TopShelfView, period: TopShelfPeriod, genre: string | null) {
   return { pathname: "/top-shelf/[view]", params: { view, period, ...(genre ? { genre } : {}) } } as never;
 }
 

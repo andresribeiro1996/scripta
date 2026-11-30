@@ -54,11 +54,12 @@ export function createDailyChapterService(repo: DailyChapterRepository, plays: Q
       const ids = [viewerId, ...new Set(followees.filter((id) => visible.has(id)))];
       const profiles = people.profiles(ids);
       const named = ids.filter((id) => id === viewerId || profiles.has(id));
+      const supporters = people.visibleSupporters(named);
       return repo.editionPlays([editionId], named).flatMap((play) => {
         const given = new Map(plays.getAnswers(play.id).map((answer) => [answer.question_id, answer.choice_index]));
         const profile = profiles.get(play.voter_user_id!);
         const you = play.voter_user_id === viewerId;
-        return [{ userId: play.voter_user_id!, username: profile?.username ?? "You", avatarUrl: profile?.avatarUrl ?? null, score: play.score, marks: edition.snapshot!.map((q) => given.get(q.id) === q.answerIndex), you }];
+        return [{ userId: play.voter_user_id!, username: profile?.username ?? "You", avatarUrl: profile?.avatarUrl ?? null, score: play.score, marks: edition.snapshot!.map((q) => given.get(q.id) === q.answerIndex), you, ...(supporters.has(play.voter_user_id!) ? { supporter: true as const } : {}) }];
       }).sort((a, b) => b.score - a.score || a.username.localeCompare(b.username));
     },
     monthFacts(month: string): DailyChapterMonthFacts | null {

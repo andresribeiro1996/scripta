@@ -1,12 +1,16 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import { cardRatio, readerCardGround, readerCardShine, renderReaderCard, resolvePrint, type IdentityKey, type ReaderCardBase } from "@scripta/shared";
 import { cardFontFamily, dynamicType, Skeleton, spacing, typography, useTheme } from "../../ui";
 import { Text } from "../../ui/Text";
+import { isExpoGo } from "../../core/expoGo";
 import { useT } from "../../i18n";
 import { AuthorAvatar } from "../community/AuthorAvatar";
 import { ReaderGlyph } from "../community/ReaderGlyph";
+import { SupporterChip } from "../supporters/SupporterChip";
+import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { CARD_MONO_FAMILY, CARD_SCRIPT_FAMILY } from "../../ui/fontAssets";
 import { CardShine } from "../murals/CardShine";
 import { PLATE_RATIO, ReaderCardImage } from "../murals/ReaderCardImage";
@@ -90,7 +94,7 @@ export function ProfileCardHero({ input, width, withBackdrop = true, badge, onEd
   );
 }
 
-export function ProfileHeroIdentity({ username, avatarUrl, glyph, finished }: { username: string; avatarUrl: string | null; glyph?: IdentityKey; finished?: number }) {
+export function ProfileHeroIdentity({ username, avatarUrl, glyph, supporter, ownSupporter, finished }: { username: string; avatarUrl: string | null; glyph?: IdentityKey; supporter?: boolean; ownSupporter?: boolean; finished?: number }) {
   const t = useT();
   const { colors } = useTheme();
   return (
@@ -99,7 +103,9 @@ export function ProfileHeroIdentity({ username, avatarUrl, glyph, finished }: { 
         <AuthorAvatar username={username} avatarUrl={avatarUrl} size={32} />
         <Text numberOfLines={1} {...dynamicType} style={[typography.heading, styles.name, { color: colors.text }]}>{username}</Text>
         <ReaderGlyph identity={glyph} />
+        {supporter ? <SupporterGlyph size={20} /> : null}
       </View>
+      {supporter || ownSupporter ? <SupporterChip onPress={isExpoGo ? undefined : () => router.push("/support")} /> : null}
       {finished === undefined ? null : <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("readerCard.booksRead", { count: finished })}</Text>}
     </View>
   );

@@ -10,7 +10,7 @@ export class AccountActionError extends LocalizedError {
   constructor(key: BackendKey, readonly status = 400) { super(key); }
 }
 
-export function createAccountSecurity(repo: AuthRepository, send: (to: string, subject: string, text: string, html?: string) => Promise<void>, frontendUrl: string, enabled: boolean, eraseUserData: (userId: string) => Promise<void>) {
+export function createAccountSecurity(repo: AuthRepository, send: (to: string, subject: string, text: string, html?: string) => Promise<void>, frontendUrl: string, enabled: boolean, eraseUserData: (userId: string) => Promise<void>, passwordChanged: (userId: string) => void) {
   async function notify(to: string, subject: string, content: EmailContent, locale: Locale) {
     const mail = renderEmail(content, frontendUrl, locale);
     await send(to, subject, mail.text, mail.html);
@@ -61,12 +61,14 @@ export function createAccountSecurity(repo: AuthRepository, send: (to: string, s
       if (!row) throw new AccountActionError("auth.resetLinkExpired");
       const passwordHash = await argon2.hash(password);
       if (!repo.completePasswordReset(hash, passwordHash)) throw new AccountActionError("auth.resetLinkExpired");
+      passwordChanged(row.user_id);
       if (enabled) await notify(row.email, t(locale, "email.passwordChangedSubject"), { heading: t(locale, "email.passwordResetHeading"), paragraphs: [t(locale, "email.passwordResetBody")], footnote: t(locale, "email.passwordChangedFootnote") }, locale).catch(() => undefined);
     },
     async changePassword(userId: string, currentPassword: string, password: string, locale: Locale) {
       const user = repo.findUserById(userId);
       if (!user?.password_hash || !await argon2.verify(user.password_hash, currentPassword)) throw new AccountActionError("auth.currentPasswordIncorrect", 403);
       if (!repo.changePassword(userId, user.password_hash, await argon2.hash(password))) throw new AccountActionError("auth.accountChanged", 403);
+      passwordChanged(userId);
       if (enabled) await notify(user.email, t(locale, "email.passwordChangedSubject"), { heading: t(locale, "email.passwordChangedHeading"), paragraphs: [t(locale, "email.passwordChangedBody")], footnote: t(locale, "email.passwordChangedFootnote") }, locale).catch(() => undefined);
     },
     async requestVerification(userId: string, email: string | undefined, currentPassword: string | undefined, locale: Locale) {
@@ -87,6 +89,7 @@ export function createAccountSecurity(repo: AuthRepository, send: (to: string, s
       if (!user) throw new AccountActionError("auth.loginAgain", 401);
       if (user.password_hash) {
         if (!password || !await argon2.verify(user.password_hash, password)) throw new AccountActionError("auth.passwordIncorrect", 403);
+        if (repo.findUserById(userId)?.password_hash !== user.password_hash) throw new AccountActionError("auth.loginAgain", 403);
       } else if (confirmation?.trim().toLowerCase() !== (user.username ?? user.email).toLowerCase()) {
         throw new AccountActionError(user.username ? "auth.confirmUsername" : "auth.confirmEmail", 403);
       }

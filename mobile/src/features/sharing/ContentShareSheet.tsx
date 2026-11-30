@@ -1,4 +1,4 @@
-import { BottomSheet, RNHostView } from "@expo/ui";
+import { RNHostView } from "@expo/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions, type HostInstance } from "react-native";
 import { Text } from "../../ui/Text";
@@ -7,7 +7,7 @@ import { captureRef, releaseCapture } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import { requestPermissionsAsync, saveToLibraryAsync } from "expo-media-library/legacy";
 import QRCode from "react-native-qrcode-svg";
-import { Button, Icon, IconButton, type IconName, dynamicType, minimumTouchTarget, radii, spacing, typography, useDismissThen, useTheme } from "../../ui";
+import { Button, Icon, IconButton, type IconName, ListSheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useDismissThen, useTheme } from "../../ui";
 import { useT } from "../../i18n";
 import { isEmailUnverified } from "@scripta/shared";
 import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
@@ -93,7 +93,7 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
     } finally { releaseCapture(uri); }
   }
 
-  return <BottomSheet isPresented={visible} onDismiss={() => { if (!busy) onClose(); dismiss.onDismiss(); }} snapPoints={["full"]} containerColor={colors.surface} contentPadding={0} shouldDismissOnBackPress={!busy} shouldDismissOnClickOutside={!busy}>
+  return <ListSheet isPresented={visible} onDismiss={() => { if (!busy) onClose(); dismiss.onDismiss(); }} containerColor={colors.surface} dismissible={!busy}>
     <RNHostView>
       <View pointerEvents={busy ? "none" : "auto"} style={{ width: Math.min(width, 560), alignSelf: "center", flexGrow: 1, height: 0, paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.lg), gap: spacing.lg }}>
         <View style={styles.header}>
@@ -156,7 +156,7 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
         {notice ? <View style={[styles.note, { backgroundColor: colors.successSoft }]}><Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{notice}</Text></View> : null}
       </View>
     </RNHostView>
-  </BottomSheet>;
+  </ListSheet>;
 }
 
 function ShareChoice({ icon, label, detail, primary = false, disabled, onPress }: { icon: IconName; label: string; detail: string; primary?: boolean; disabled: boolean; onPress: () => void }) {

@@ -7,6 +7,7 @@ import type { PersonResult, SuggestedReader } from "@scripta/shared/community";
 import { useDebouncedValue } from "../library/lib/debounce";
 import { fetchSuggestedPeople, searchPeople } from "./api";
 import { PersonRow } from "./PersonRow";
+import { SuggestionCard } from "./SuggestionCard";
 import { useFollowToggle } from "./useFollowToggle";
 import { useT } from "../../i18n";
 
@@ -68,7 +69,13 @@ export function PeoplePane() {
               <EmptyState title={t("community.findPeople")} body={t("community.findPeopleBody")} />
             )
           }
-          renderItem={({ item }) => <PersonRow person={item} busy={busyId === item.user.userId} onToggleFollow={() => void toggle(item)} />}
+          renderItem={({ item }) =>
+            "sharedCount" in item ? (
+              <SuggestionCard layout="wide" person={item} busy={busyId === item.user.userId} onToggleFollow={() => void toggle(item)} />
+            ) : (
+              <PersonRow person={item} busy={busyId === item.user.userId} onToggleFollow={() => void toggle(item)} />
+            )
+          }
         />
       </View>
     </>

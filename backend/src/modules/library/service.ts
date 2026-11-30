@@ -6,25 +6,26 @@ import { createHash, randomUUID } from "node:crypto";
 import { applyLibraryChange, bookKey, bookMatchKeys, buildManualBook, calculateShelfTheme, eligiblePassages, isCertainMatch, isFinishedBook, isGroup, localDay, mergeDuplicateBooks, normalizeIsbn, normalizeReaderCardStyle, publicReaderCardOf, readerIdentity, rekeyReaderCardStyle, seedCoverLookup, setReadStatus, type CoverLookupParams, type IdentityKey, type LibraryChange, type LibraryChangeAnswer, type LibraryData, type ReaderCardStyle, type ReaderCardStylePatch, type WorkGenres } from "@scripta/shared";
 import { EmailUnverifiedError } from "../../emailUnverified.js";
 import type { BookRecommendationInput } from "@scripta/shared/community";
-import { BOOK_EVENTS_PER_SAVE, COVER_URL_MAX_LENGTH, DISPLAY_TEXT_MAX_LENGTH, LIBRARY_MATCH_BOOK_CAP, LIBRARY_PUT_HEADROOM_BYTES, LIBRARY_ROWS_VERSION, MATCH_KEY_MAX_LENGTH } from "./domain/constants.js";
+import { BOOK_EVENTS_PER_SAVE, DISPLAY_TEXT_MAX_LENGTH, LIBRARY_MATCH_BOOK_CAP, LIBRARY_PUT_HEADROOM_BYTES, LIBRARY_ROWS_VERSION, MATCH_KEY_MAX_LENGTH } from "./domain/constants.js";
 import { InvalidReaderCardChoiceError, LibraryChangeNotFoundError, LibraryConflictError, LibraryTooLargeError, NoLibraryDocumentError } from "./domain/errors.js";
 import type { LibraryRepository } from "./domain/ports.js";
 import type { LibraryBookRow, LibraryBookRows, LibraryDerived, LibraryDocument, LibraryDocumentRow, LibraryDocumentText, LibraryHighlightRow, LibraryMatchKeyRow, LibraryRows, LibrarySmallSave } from "./domain/types.js";
 import { canonicalWorks as canonicalCatalogWorks, catalogGenres as catalogCatalogGenres, resolveWorks as resolveCatalogWorks } from "../books/index.js";
 import { canonicalWorkIds, WorkResolutionError } from "./works.js";
+import { isHttpsUrl } from "../../httpsUrl.js";
 import { libraryParts, resolvePublicLibrary, toReaderGroups } from "./publicResolver.js";
 
 export type BookEvent = { type: "book_added" | "book_started" | "book_finished"; refId: string; payload: Record<string, unknown> };
 
 export type EmitBookEvents = (userId: string, events: BookEvent[]) => void;
 
-export type EnqueueCovers = (lookups: CoverLookupParams[]) => void;
+export type EnqueueCovers = (lookups: CoverLookupParams[], ownerId: string) => void;
 
 export type RekeyBooks = (userId: string, fromKeys: string[], toKey: string) => void;
 
 export type LogError = (error: unknown, message: string) => void;
 
-export type ResolveWorks = (lookups: Array<{ isbn: string | null; title: string | null; author: string | null }>) => Array<string | null>;
+export type ResolveWorks = (lookups: Array<{ isbn: string | null; title: string | null; author: string | null }>, ownerId: string) => Array<string | null>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -79,7 +80,7 @@ export function deriveLibraryData(data: unknown): LibraryDerived {
         title: String(book.Title ?? "").slice(0, DISPLAY_TEXT_MAX_LENGTH),
         author: String(book.Attribution ?? "").slice(0, DISPLAY_TEXT_MAX_LENGTH),
         isbn: normalizeIsbn(book.ISBN) || null,
-        cover: typeof book._coverUrl === "string" && book._coverUrl.length <= COVER_URL_MAX_LENGTH && /^https?:\/\//.test(book._coverUrl) ? book._coverUrl : null
+        cover: isHttpsUrl(book._coverUrl) ? book._coverUrl : null
       });
     }
   });
@@ -131,7 +132,7 @@ export function bookRow(book: Record<string, unknown>, position: number, report:
       read_status: number(book.ReadStatus),
       series_number: number(book.SeriesNumber),
       sort_order: number(book._order),
-      cover_url: text(book._coverUrl) ?? null,
+      cover_url: isHttpsUrl(book._coverUrl) ? book._coverUrl : null,
       finished_year: finishedYear(book),
       rating: typeof book.Rating === "number" && Number.isInteger(book.Rating) && book.Rating >= 1 && book.Rating <= 5 ? book.Rating : null,
       work_id: null,
@@ -189,7 +190,7 @@ function bookPayload(book: Record<string, unknown>, status: number, workId: stri
     title: String(book.Title ?? ""),
     author: String(book.Attribution ?? ""),
     isbn: book.ISBN == null ? null : String(book.ISBN),
-    coverUrl: typeof book._coverUrl === "string" ? book._coverUrl : null,
+    coverUrl: isHttpsUrl(book._coverUrl) ? book._coverUrl : null,
     status,
     workId
   };
@@ -323,7 +324,7 @@ export function createLibraryService(repo: LibraryRepository, publicUrlFor: (tok
     const pending = books.filter((book) => stored.get(book.position) !== book.row_hash);
     if (pending.length === 0) return;
     try {
-      const ids = resolveWorks(pending.map((book) => ({ isbn: book.isbn, title: book.title, author: book.author })));
+      const ids = resolveWorks(pending.map((book) => ({ isbn: book.isbn, title: book.title, author: book.author })), userId);
       pending.forEach((book, index) => { book.work_id = ids[index] ?? null; });
     } catch (error) {
       logSkipped(error, `work resolve failed for ${userId} (${pending.length} books)`);
@@ -433,7 +434,7 @@ export function createLibraryService(repo: LibraryRepository, publicUrlFor: (tok
           logError?.(error, "book events failed after a library save");
         }
       }
-      if (source === "import" && enqueueCovers) enqueueCovers(coverLookupsOf(data));
+      if (source === "import" && enqueueCovers) enqueueCovers(coverLookupsOf(data), userId);
       return toLibraryDocumentText(row, publicUrlFor, catalog);
     },
 

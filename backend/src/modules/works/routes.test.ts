@@ -17,7 +17,7 @@ const { buildWorkRoutes, buildWorkStatsRoutes } = await import("./routes.js");
 const { worksPlugin } = await import("./plugin.js");
 const { WorkResolutionError } = await import("../library/index.js");
 
-function appWith(getPage: (id: string, viewerId: string | null) => unknown, getStats: (id: string) => unknown = () => undefined, recentAwards: () => unknown = () => ({ announcements: [] }), characters: (ids: string[]) => unknown = () => ({}), cast: (id: string) => unknown = () => undefined) {
+function appWith(getPage: (id: string, viewerId: string | null) => unknown, getStats: (id: string) => unknown = () => undefined, recentAwards: () => unknown = () => ({ announcements: [] }), characters: (ids: string[]) => unknown = () => ({}), cast: (id: string) => unknown = () => undefined, readNext: (userId: string) => unknown = () => ({ sections: [] })) {
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => (token === "good" ? { id: "viewer", email: "v@example.test", username: "viewer", avatarId: null } : null));
   app.setErrorHandler((error: FastifyError, _request, reply) => {
@@ -25,7 +25,7 @@ function appWith(getPage: (id: string, viewerId: string | null) => unknown, getS
     const statusCode = typeof error.statusCode === "number" && error.statusCode >= 400 && error.statusCode < 500 ? error.statusCode : 500;
     return statusCode === 500 ? reply.code(500).send({ error: "Internal server error" }) : reply.code(statusCode).send({ error: error.message });
   });
-  void app.register(buildWorkRoutes({ getPage, recentAwards, characters, cast } as never));
+  void app.register(buildWorkRoutes({ getPage, recentAwards, characters, cast, readNext } as never));
   void app.register(buildWorkStatsRoutes({ getStats } as never));
   return app;
 }
@@ -149,5 +149,23 @@ test("work route errors come back in Portuguese for a Portuguese request", async
   const characters = await app.inject({ method: "POST", url: "/works/characters", headers, payload: {} });
   assert.equal(characters.statusCode, 400);
   assert.deepEqual(characters.json(), { error: "Esperado {workIds} com, no máximo, 500 identificadores." });
+  await app.close();
+});
+
+test("GET /read-next needs a signed-in reader", async () => {
+  const app = appWith(() => undefined);
+  assert.equal((await app.inject({ url: "/read-next" })).statusCode, 401);
+  await app.close();
+});
+
+test("GET /read-next returns the service's sections without caching", async () => {
+  const sections = [{ kind: "prizes", books: [] }];
+  const seen: string[] = [];
+  const app = appWith(() => undefined, undefined, undefined, undefined, undefined, (userId) => { seen.push(userId); return { sections }; });
+  const res = await app.inject({ url: "/read-next", headers: { authorization: "Bearer good" } });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json(), { sections });
+  assert.equal(res.headers["cache-control"], "no-store");
+  assert.deepEqual(seen, ["viewer"]);
   await app.close();
 });

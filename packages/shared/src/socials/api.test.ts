@@ -15,6 +15,8 @@ function recorder(answer: unknown = {}) {
 const cases: Array<[string, (api: SocialsApi) => Promise<unknown>, string, ApiRequestInit]> = [
   ["fetchSocials", (api) => api.fetchSocials(), "/socials", { auth: "required" }],
   ["createLinkSession", (api) => api.createLinkSession("x"), "/socials/x/link-session", { method: "POST", auth: "required" }],
+  ["createLinkSession with a redirect target", (api) => api.createLinkSession("x", "scripta://socials-redirect"), "/socials/x/link-session", { method: "POST", body: { redirectTarget: "scripta://socials-redirect" }, auth: "required" }],
+  ["confirmSocial", (api) => api.confirmSocial("x", "p1"), "/socials/x/confirm", { method: "POST", body: { pendingId: "p1" }, auth: "required" }],
   ["connectBluesky", (api) => api.connectBluesky("h", "p"), "/socials/bluesky/connect", { method: "POST", body: { handle: "h", appPassword: "p" }, auth: "required" }],
   ["disconnectSocial", (api) => api.disconnectSocial("threads"), "/socials/threads", { method: "DELETE", auth: "required" }],
   ["postToSocial", (api) => api.postToSocial("x", "hi"), "/socials/x/post", { method: "POST", body: { text: "hi" }, auth: "required" }],

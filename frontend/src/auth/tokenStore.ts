@@ -35,29 +35,49 @@ function loadFromStorage(): Session | null {
 let session: Session | null = loadFromStorage();
 const listeners = new Set<() => void>();
 
-// vite.config.ts's service worker caches the authed /library response and
-// cover/gallery images (Cache Storage, keyed by URL only — it knows nothing
-// about which account fetched it). Without this, a second account on the
-// same browser is served the previous user's library stale-first.
 const ACCOUNT_SCOPED_SW_CACHES = ["api-library", "media-covers"];
 
-function clearAccountScopedCaches(previousUserId: string | null, nextUserId: string | null): void {
-  if (typeof caches === "undefined" || previousUserId === nextUserId) return;
-  for (const name of ACCOUNT_SCOPED_SW_CACHES) void caches.delete(name);
+async function clearAccountScopedCaches(): Promise<void> {
+  if (typeof caches === "undefined") return;
+  try {
+    await Promise.all(ACCOUNT_SCOPED_SW_CACHES.map((name) => caches.delete(name)));
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "SecurityError")) throw error;
+  }
+}
+
+if (!session) void clearAccountScopedCaches();
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    session = loadFromStorage();
+    listeners.forEach((listener) => listener());
+  });
 }
 
 export function getSession(): Session | null {
   return session;
 }
 
-export function setSession(next: Session | null, remember = persistent): void {
-  clearAccountScopedCaches(session?.user.id ?? null, next?.user.id ?? null);
-  localStorage.removeItem(STORAGE_KEY);
-  sessionStorage.removeItem(STORAGE_KEY);
-  if (next) (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(next));
+export async function setSession(next: Session | null, remember = persistent): Promise<void> {
+  const changedAccount = (session?.user.id ?? null) !== (next?.user.id ?? null);
+  const target = remember ? localStorage : sessionStorage;
+  const other = remember ? sessionStorage : localStorage;
+  if (next) {
+    target.setItem(STORAGE_KEY, JSON.stringify(next));
+    other.removeItem(STORAGE_KEY);
+  } else {
+    localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
+  }
   persistent = remember;
   session = next;
-  listeners.forEach((listener) => listener());
+  try {
+    if (changedAccount) await clearAccountScopedCaches();
+  } finally {
+    listeners.forEach((listener) => listener());
+  }
 }
 
 export function subscribeToSession(listener: () => void): () => void {

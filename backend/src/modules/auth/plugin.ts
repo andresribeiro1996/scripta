@@ -24,6 +24,7 @@ import { openAuthDb } from "./adapters/sqlite/connection.js";
 import { createAuthorizationCode } from "./authorizationCode.js";
 import { consumeGoogleOAuthFlow, createGoogleOAuthFlow } from "./googleOAuthFlow.js";
 import { isValidGoogleOAuthState } from "./googleOAuthState.js";
+import { OAuthAccountConflictError } from "./domain/errors.js";
 import type { AvatarBlobStore } from "./domain/ports.js";
 import { setAvatarUrlFor } from "./publicProfile.js";
 import { validateGoogleStartRequest } from "./googleStartRequest.js";
@@ -78,22 +79,22 @@ function avatarBlobStore(): AvatarBlobStore {
   };
 }
 
-export async function authPlugin(app: FastifyInstance, options: { authRoot?: FastifyInstance; deleteUserData?: (userId: string) => Promise<void>; revokeUserSharing?: (userId: string) => Promise<void> } = {}) {
+export async function authPlugin(app: FastifyInstance, options: { authRoot?: FastifyInstance; deleteUserData?: (userId: string) => Promise<void>; revokePublicShares?: (userId: string) => void } = {}) {
   // --- composition: swap this one block to change storage technology ---
   const db = openAuthDb();
   const authRepository = createSqliteAuthRepository(db);
   setAvatarUrlFor(avatarUrlFor);
+  const authService = createAuthService(authRepository, avatarBlobStore(), (userId) => {
+    if (!options.revokePublicShares) throw new Error("Account takeover recovery needs the other modules' share revokers, and none were configured.");
+    options.revokePublicShares(userId);
+  });
   const security = createAccountSecurity(authRepository, async (to, subject, text, html) => {
     try { await sendAccountEmail(to, subject, text, html); }
     catch (error) { app.log.error("Account email delivery failed; check email configuration and provider status."); throw error; }
   }, env.FRONTEND_URL, emailEnabled, createUserDataEraser(authRepository, avatarBlobStore(), async (userId) => {
     if (!options.deleteUserData) throw new Error("Account deletion needs the other modules' data erasers, and none were configured.");
     await options.deleteUserData(userId);
-  }));
-  const authService = createAuthService(authRepository, avatarBlobStore(), async (userId) => {
-    if (!options.revokeUserSharing) throw new Error("Claiming an account needs the other modules' sharing revokers, and none were configured.");
-    await options.revokeUserSharing(userId);
-  });
+  }), (userId) => authService.clearLoginFailures(userId));
   (options.authRoot ?? app).decorate("authenticateAccessToken", (token: string) => getAuthenticatedUserFromAccessToken(token, authRepository.findUserById));
   app.addHook("onClose", async () => { db.close(); });
   // -----------------------------------------------------------------------
@@ -120,9 +121,11 @@ export async function authPlugin(app: FastifyInstance, options: { authRoot?: Fas
   // A minimal, self-contained HTML test console for this module — not a
   // real app screen. Lets you exercise signup/login/refresh/logout/Google
   // from a browser instead of curl. See public/console.html.
-  app.get("/auth/console", async (_request, reply) => {
-    reply.type("text/html").send(consoleHtml);
-  });
+  if (process.env.NODE_ENV !== "production") {
+    app.get("/auth/console", async (_request, reply) => {
+      reply.type("text/html").send(consoleHtml);
+    });
+  }
 
   app.get("/auth/providers", async (_request, reply) => {
     reply.send({ google: googleOAuthConfigured });
@@ -211,7 +214,16 @@ export async function authPlugin(app: FastifyInstance, options: { authRoot?: Fas
         return reply.code(400).send({ error: t(localeOf(request), "auth.googleNoEmail") });
       }
 
-      const { user, tokens } = await authService.loginWithGoogle({ googleId: profile.id, email: profile.email });
+      let result;
+      try {
+        result = await authService.loginWithGoogle({ googleId: profile.id, email: profile.email });
+      } catch (error) {
+        if (error instanceof OAuthAccountConflictError) {
+          return reply.code(409).send({ error: t(localeOf(request), error.key, error.vars) });
+        }
+        throw error;
+      }
+      const { user, tokens } = result;
       if (user.email === profile.email.trim().toLowerCase()) authRepository.markEmailVerified(user.id);
 
       // Never place access or refresh tokens in URLs (global constraint):

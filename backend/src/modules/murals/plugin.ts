@@ -21,6 +21,7 @@ import { createMuralsService } from "./service.js";
 export interface MuralsPluginOptions {
   resolveOwnerTheme: (userId: string) => ThemeId;
   isEmailVerified: (userId: string) => boolean;
+  galleryImageUrl: (userId: string, imageId: string) => string | null;
   getTierlistData?: (ownerUserId: string, tierlistId: string) => ResolvedTierlist | undefined;
 }
 
@@ -32,7 +33,7 @@ export async function muralsPlugin(app: FastifyInstance, opts: MuralsPluginOptio
   // the FRONTEND's own share-viewer page (not this API) — the token
   // lands in a link a person opens in their browser, not an <img src>.
   const publicUrlFor = (token: string) => `${env.FRONTEND_URL}/shared/murals/${token}`;
-  const muralsService = createMuralsService(muralsRepository, publicUrlFor, opts.resolveOwnerTheme);
+  const muralsService = createMuralsService(muralsRepository, publicUrlFor, opts.resolveOwnerTheme, opts.galleryImageUrl);
   // -----------------------------------------------------------------------
 
   // Two SEPARATE registrations, each its own Fastify encapsulation scope,
@@ -69,12 +70,12 @@ export function rekeyMuralsBooks(userId: string, fromKeys: string[], toKey: stri
   (rekeyingMurals ??= createSqliteMuralsRepository(openMuralsDb())).rekeyBooks(userId, fromKeys, toKey, toWork);
 }
 
+export function revokeMuralsShares(userId: string) {
+  (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).revokeShares(userId);
+}
+
 let erasingMurals: ReturnType<typeof createSqliteMuralsRepository> | undefined;
 
 export function deleteMuralsUserData(userId: string) {
   (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).deleteUserData(userId);
-}
-
-export function revokeMuralsSharing(userId: string) {
-  (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).clearShareTokens(userId);
 }

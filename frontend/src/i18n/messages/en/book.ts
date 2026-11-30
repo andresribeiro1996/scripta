@@ -62,7 +62,6 @@ export const book = {
   "book.readersYouMightLike": "Readers you might like",
   "book.seeAll": "See all →",
   "book.suggestionsLoadFailed": "Couldn't load suggestions.",
-  "book.followAria": "Follow {name}",
   "book.follow": "Follow",
   "book.yourReading": "Your reading",
   "book.libraryArrow": "Library →",

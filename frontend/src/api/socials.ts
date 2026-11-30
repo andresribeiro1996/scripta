@@ -7,7 +7,7 @@ export type { SocialProvider, SocialStatus } from "@scripta/shared";
 
 const socials = createSocialsApi(request);
 
-export const { fetchSocials, connectBluesky, disconnectSocial, postToSocial } = socials;
+export const { fetchSocials, connectBluesky, disconnectSocial, postToSocial, confirmSocial } = socials;
 
 export async function startSocialConnect(provider: Exclude<SocialProvider, "bluesky">): Promise<void> {
   const linkId = await socials.createLinkSession(provider);

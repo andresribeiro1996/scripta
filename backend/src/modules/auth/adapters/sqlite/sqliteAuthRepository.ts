@@ -17,9 +17,6 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
   const findByIdStmt = db.prepare(`SELECT * FROM users WHERE id = ?`);
   const findByGoogleIdStmt = db.prepare(`SELECT * FROM users WHERE google_id = ?`);
   const linkGoogleIdStmt = db.prepare(`UPDATE users SET google_id = ? WHERE id = ?`);
-  const claimUnverifiedForGoogleStmt = db.prepare(
-    `UPDATE users SET google_id = ?, password_hash = NULL, email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL`
-  );
   const setUsernameStmt = db.prepare(`UPDATE users SET username = ? WHERE id = ?`);
   const setAvatarIdStmt = db.prepare(`UPDATE users SET avatar_id = ? WHERE id = ?`);
 
@@ -38,8 +35,12 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
 
   function revokeSessions(userId: string) {
     db.prepare("UPDATE users SET auth_version = auth_version + 1 WHERE id = ?").run(userId);
-    db.prepare("UPDATE refresh_tokens SET revoked_at = ?, rotated_at = NULL, replaced_by = NULL WHERE user_id = ?").run(new Date().toISOString(), userId);
+    db.prepare("DELETE FROM refresh_tokens WHERE user_id = ?").run(userId);
     db.prepare("DELETE FROM account_tokens WHERE user_id = ?").run(userId);
+  }
+
+  function clearPasswordHash(userId: string) {
+    db.prepare("UPDATE users SET password_hash = NULL WHERE id = ?").run(userId);
   }
 
   function transaction(action: () => boolean): boolean {
@@ -155,10 +156,14 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
     },
 
     linkGoogleId(userId, googleId) {
+      linkGoogleIdStmt.run(googleId, userId);
+    },
+
+    linkGoogleIdClearingPassword(userId, googleId) {
       transaction(() => {
-        const claimed = claimUnverifiedForGoogleStmt.run(googleId, new Date().toISOString(), userId);
-        if (claimed.changes) revokeSessions(userId);
-        else linkGoogleIdStmt.run(googleId, userId);
+        clearPasswordHash(userId);
+        revokeSessions(userId);
+        linkGoogleIdStmt.run(googleId, userId);
         return true;
       });
     },

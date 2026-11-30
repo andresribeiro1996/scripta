@@ -16,6 +16,8 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { createSqliteGalleryRepository } = await import("./adapters/sqlite/sqliteGalleryRepository.js");
 const { createGalleryService, deleteAllGalleryImages } = await import("./service.js");
+const { InvalidImageError } = await import("./domain/errors.js");
+const { blockUnsafeImageLoaders } = await import("../../storage/uploadFormats.js");
 
 const schema = readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8");
 const publicUrlFor = (id: string) => `https://images.test/gallery/${id}.webp`;
@@ -41,6 +43,11 @@ function makeService(blobs: Partial<Parameters<typeof createGalleryService>[1]> 
 }
 
 const png = () => sharp({ create: { width: 20, height: 20, channels: 3, background: { r: 1, g: 2, b: 3 } } }).png().toBuffer();
+
+test("rejects an SVG upload", async () => {
+  const { service } = makeService();
+  await assert.rejects(service.uploadImage("u1", Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'), "a.svg"), InvalidImageError);
+});
 
 test("an upload stores the blob under the image id and returns the public url", async () => {
   const { service, saved } = makeService();
@@ -100,4 +107,10 @@ test("erasing an account whose blob delete rejects leaves the rows", async () =>
   const failing = { ...store, delete: async () => { throw new Error("r2 down"); } };
   await assert.rejects(deleteAllGalleryImages(repo, failing, "u1"), /r2 down/);
   assert.equal(repo.listImages("u1").length, 2);
+});
+
+test("blocked loaders refuse SVG and still decode PNG", async () => {
+  blockUnsafeImageLoaders();
+  await assert.rejects(sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>')).metadata());
+  assert.equal((await sharp(await png()).metadata()).format, "png");
 });

@@ -29,7 +29,7 @@ const DUNE_KEY = "ta:dune|frank herbert";
 async function muralApp(resolveWorks?: Resolver) {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8"));
-  const service = createMuralsService(createSqliteMuralsRepository(db), (token) => `https://app.test/shared/murals/${token}`, () => "dark");
+  const service = createMuralsService(createSqliteMuralsRepository(db), (token) => `https://app.test/shared/murals/${token}`, () => "dark", (userId, imageId) => (userId === "u1" && imageId === "img-1" ? "https://img.test/img-1.webp" : null));
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
   await app.register(buildMuralRoutes(service, () => true, resolveWorks));
@@ -233,5 +233,40 @@ test("mural errors come back in Portuguese for a Portuguese request and stay Eng
   assert.deepEqual(tooLong.json(), { error: "Os nomes podem ter, no máximo, 200 caracteres." });
   const badFolder = await app.inject({ method: "POST", url: "/murals", headers: portuguese, payload: { name: "A", folderId: "6b0c2c3a-6f0a-4c3e-9d1c-3a7a4e2b9f11" } });
   assert.deepEqual(badFolder.json(), { error: "Essa pasta não existe." });
+  await app.close();
+});
+
+test("mural setCover with another user's gallery imageId returns 404", async () => {
+  const { app, service } = await muralApp();
+  const mural = service.createMural("u2", "Theirs");
+  const res = await app.inject({ method: "PUT", url: `/murals/${mural.id}/cover`, headers: { authorization: "Bearer u2" }, payload: { imageId: "img-1", url: "https://evil.test/x.png" } });
+  assert.equal(res.statusCode, 404);
+  assert.equal(service.getMural("u2", mural.id)!.coverImageId, null);
+  await app.close();
+});
+
+test("mural setCover stores the gallery's own url and ignores the client's", async () => {
+  const { app, service } = await muralApp();
+  const mural = service.createMural("u1", "Mine");
+  const res = await app.inject({ method: "PUT", url: `/murals/${mural.id}/cover`, headers: { authorization: "Bearer u1" }, payload: { imageId: "img-1", url: "http://evil.test/x.png" } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(service.getMural("u1", mural.id)!.coverImageUrl, "https://img.test/img-1.webp");
+  await app.close();
+});
+
+test("mural setCover with an http url returns 400", async () => {
+  const { app, service } = await muralApp();
+  const mural = service.createMural("u1", "Mine");
+  const res = await app.inject({ method: "PUT", url: `/murals/${mural.id}/cover`, headers: { authorization: "Bearer u1" }, payload: { url: "http://evil.test/x.png" } });
+  assert.equal(res.statusCode, 400);
+  await app.close();
+});
+
+test("mural setCover with an https url and no imageId is stored", async () => {
+  const { app, service } = await muralApp();
+  const mural = service.createMural("u1", "Mine");
+  const res = await app.inject({ method: "PUT", url: `/murals/${mural.id}/cover`, headers: { authorization: "Bearer u1" }, payload: { url: "https://cdn.test/x.png" } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(service.getMural("u1", mural.id)!.coverImageUrl, "https://cdn.test/x.png");
   await app.close();
 });

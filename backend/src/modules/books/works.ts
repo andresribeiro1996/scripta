@@ -1,4 +1,4 @@
-import { PRIZES, isPrizeKey, knownAwards, normalizeBookGenres, workGenres, type AwardAnnouncement, type AwardWinner, type WorkAward, type WorkCast, type WorkGenres } from "@scripta/shared";
+import { PRIZES, isPrizeKey, knownAwards, normalizeBookGenres, validBookRating, workGenres, type AwardAnnouncement, type AwardWinner, type PrizeKey, type ReadNextBook, type WorkAward, type WorkCast, type WorkGenres } from "@scripta/shared";
 import { findOrCreateBook } from "./domain/findOrCreate.js";
 import { searchTokens, WORK_SCAN_LIMIT, type BookLookup } from "./domain/normalize.js";
 import type { SeriesEntry } from "./domain/series.js";
@@ -14,18 +14,18 @@ export function canonicalWorksWith(books: BooksRepository, ids: string[]): Map<s
   return ids.length === 0 ? new Map() : books.canonicalWorkIds(ids);
 }
 
-export function resolveWorksWith(books: BooksRepository, lookups: WorkLookup[]): Array<string | null> {
+export function resolveWorksWith(books: BooksRepository, lookups: WorkLookup[], ownerId?: string): Array<string | null> {
   const createdAt = new Date().toISOString();
   const ids = books.transaction(() => lookups.map((lookup) => {
-    const book = findOrCreateBook(books, lookup, createdAt);
+    const book = findOrCreateBook(books, lookup, createdAt, ownerId);
     return book ? book.work_id ?? books.assignWork(book.id) : null;
   }));
   const canonical = canonicalWorksWith(books, ids.filter((id): id is string => id !== null));
   return ids.map((id) => (id ? canonical.get(id) ?? id : null));
 }
 
-export function resolveWorks(lookups: WorkLookup[]): Array<string | null> {
-  return resolveWorksWith(booksRepository(), lookups);
+export function resolveWorks(lookups: WorkLookup[], ownerId?: string): Array<string | null> {
+  return resolveWorksWith(booksRepository(), lookups, ownerId);
 }
 
 export function canonicalWorks(ids: string[]): Map<string, string> {
@@ -96,6 +96,72 @@ export function getWorkPageWith(books: BooksRepository, coverUrl: (imageId: stri
 
 export function getWorkPage(id: string): CatalogWorkPage | undefined {
   return getWorkPageWith(booksRepository(), (imageId) => coverUrlFor(imageId, "file"), id);
+}
+
+export type WorkSeries = { workId: string; name: string; members: Array<{ workId: string; position: number }> };
+
+export function seriesOfWorksWith(books: BooksRepository, workIds: string[]): WorkSeries[] {
+  const own = books.seriesOf(workIds);
+  const members = new Map<string, Array<{ workId: string; position: number }>>();
+  for (const { nameKey } of own.values()) {
+    if (members.has(nameKey)) continue;
+    members.set(nameKey, books.seriesMembers(nameKey)
+      .flatMap(({ workId, position }) => (position !== null && /^\d+$/.test(position) ? [{ workId, position: Number(position) }] : []))
+      .sort((a, b) => a.position - b.position));
+  }
+  return [...own].map(([workId, { name, nameKey }]) => ({ workId, name, members: members.get(nameKey)! }));
+}
+
+export function seriesOfWorks(workIds: string[]): WorkSeries[] {
+  return seriesOfWorksWith(booksRepository(), workIds);
+}
+
+export function worksByAuthorWith(books: BooksRepository, authorKey: string, limit: number): string[] {
+  return books.authorWorks(authorKey, limit);
+}
+
+export function worksByAuthor(authorKey: string, limit: number): string[] {
+  return worksByAuthorWith(booksRepository(), authorKey, limit);
+}
+
+export function readNextCardsWith(books: BooksRepository, coverUrl: (imageId: string) => string, workIds: string[]): Map<string, ReadNextBook> {
+  return new Map(books.workCards(workIds).map((row) => [row.id, {
+    workId: row.id,
+    title: row.title,
+    author: row.author,
+    coverUrl: row.cover_image_id ? coverUrl(row.cover_image_id) : null,
+    coverColor: row.cover_color || null
+  }]));
+}
+
+export function readNextCards(workIds: string[]): Map<string, ReadNextBook> {
+  return readNextCardsWith(booksRepository(), (imageId) => coverUrlFor(imageId, "file"), workIds);
+}
+
+export function awardWinnersWith(books: BooksRepository): Array<{ workId: string; prize: PrizeKey; year: number }> {
+  const seen = new Set<string>();
+  return books.awardWinners().flatMap((row) => {
+    if (!isPrizeKey(row.prize) || PRIZES[row.prize].honours !== "work" || seen.has(row.work_id)) return [];
+    seen.add(row.work_id);
+    return [{ workId: row.work_id, prize: row.prize, year: row.year }];
+  });
+}
+
+export function awardWinners(): Array<{ workId: string; prize: PrizeKey; year: number }> {
+  return awardWinnersWith(booksRepository());
+}
+
+export function ratedGenreWorksWith(books: BooksRepository): Array<{ workId: string; genres: string[]; ratingCount: number }> {
+  const rated = books.ratedWorks(50).filter((row) => (validBookRating(row.rating) ?? 0) >= 3.8);
+  const genres = catalogGenresWith(books, rated.map((row) => row.work_id));
+  return rated.flatMap((row) => {
+    const own = genres.get(row.work_id)?.genres ?? [];
+    return own.length === 0 ? [] : [{ workId: row.work_id, genres: own, ratingCount: row.rating_count }];
+  });
+}
+
+export function ratedGenreWorks(): Array<{ workId: string; genres: string[]; ratingCount: number }> {
+  return ratedGenreWorksWith(booksRepository());
 }
 
 export function getWorkCast(id: string): WorkCast | undefined {

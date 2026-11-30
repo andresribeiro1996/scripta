@@ -30,6 +30,7 @@ function createRepoFake() {
     events.filter((e) => follows.has(key(viewerId, e.user_id)) && types.includes(e.type) && (repo.getFeedSettings(e.user_id) ?? DEFAULT_FEED_SETTINGS)[categoryFor(e.type)]);
   const repo: CommunityRepository = {
     deleteUserData() {},
+    revokePublicAccess() {},
     getCardShareToken: () => null,
     setCardShareToken() {},
     getCardShareOwner: () => null,
@@ -45,8 +46,12 @@ function createRepoFake() {
     getFollow(followerId, followeeId) {
       return follows.get(key(followerId, followeeId));
     },
-    visibilityRows() {
-      return [];
+    visibilityRows(ids) {
+      return ids.flatMap((id) => {
+        if (!profiles.has(id)) return [];
+        const settings = repo.getFeedSettings(id) ?? DEFAULT_FEED_SETTINGS;
+        return [{ user_id: id, published: profiles.get(id)!.published, show_publications: Number(settings.publications), show_reading: Number(settings.reading), show_votes: Number(settings.votes), show_follows: Number(settings.follows), show_reader_glyph: Number(settings.readerGlyph ?? false), show_supporter_mark: Number(settings.supporterMark ?? false) }];
+      });
     },
     listFollowees(followerId) {
       return [...follows.values()].filter((row) => row.follower_id === followerId).map((row) => row.followee_id);
@@ -2662,7 +2667,8 @@ test("a suggestion carries the card fields and the follower count, and a reader 
     viewerFollows: false,
     private: false,
     sharedCount: 1,
-    sharedBooks: [{ title: "Book 1", author: "A. Writer", coverUrl: null }]
+    sharedBooks: [{ title: "Book 1", author: "A. Writer", coverUrl: null }],
+    readerCard: blankCard
   });
   assert.equal(plain?.user.readerGlyph, undefined);
 });
@@ -3054,4 +3060,67 @@ test("an unverified account cannot swap the mural of a published shelf", () => {
   assert.equal(repo.getProfileRow("alice")!.mural_id, "m1");
   service.setShelfMural("alice", "m2", true);
   assert.equal(repo.getProfileRow("alice")!.mural_id, "m2");
+});
+
+test("suggestions carry the visitor reader card for public readers and none for private ones", () => {
+  const { repo } = createRepoFake();
+  const { deps, readerProfiles, sharedCounts } = createDeps(repo);
+  const calls: string[] = [];
+  deps.readerCardFor = (userId) => { calls.push(userId); return blankCard; };
+  for (const [id, shared] of [["pub", 2], ["priv", 1]] as const) {
+    readerProfiles.set(id, reader(id));
+    sharedCounts.set(id, shared);
+  }
+  const pub = profileRow("pub", { mural_id: "m-pub" });
+  const priv = profileRow("priv", { published: 0 });
+  repo.upsertProfile(pub);
+  repo.upsertProfile(priv);
+  repo.listPublishedProfiles = () => [pub, priv];
+  const service = createCommunityService(deps);
+  const people = service.suggestPeople("viewer", 5, "en");
+  const byId = (id: string) => people.find((person) => person.user.userId === id)!;
+  assert.deepEqual(byId("pub").readerCard, blankCard);
+  assert.equal("readerCard" in byId("priv"), false);
+  assert.deepEqual(calls, ["pub"]);
+  const previewed = service.suggestPeople("viewer", 5, "en", true).find((person) => person.user.userId === "pub")!;
+  assert.ok(previewed.readerCard);
+  assert.ok("mural" in previewed);
+});
+
+test("the supporter mark shows only for a published supporter who switched it on, next to the reader glyph", () => {
+  const { repo, profiles } = createRepoFake();
+  const { deps, readerProfiles, usernames, readerGlyphs } = createDeps(repo);
+  const service = createCommunityService({ ...deps, supporterIds: () => new Set(["sup", "hidden", "draft", "off"]) });
+  const setUp = (id: string, published: number, supporterMark: boolean) => {
+    usernames.set(id, id);
+    readerProfiles.set(id, reader(id));
+    profiles.set(id, profileRow(id, { published }));
+    repo.updateFeedSettings(id, { ...DEFAULT_FEED_SETTINGS, supporterMark });
+  };
+  setUp("sup", 1, true);
+  setUp("hidden", 1, false);
+  setUp("draft", 0, true);
+  setUp("plain", 1, true);
+  setUp("off", 1, false);
+
+  assert.equal(service.getProfileByUsername("sup", "en").profile.user.supporter, true);
+  assert.equal("supporter" in service.getProfileByUsername("hidden", "en").profile.user, false);
+  assert.equal("supporter" in service.getProfileByUsername("plain", "en").profile.user, false);
+  assert.deepEqual([...service.authorBadges(["sup", "hidden", "draft", "plain", "off"])], [["sup", { supporter: true }], ["hidden", {}], ["draft", {}], ["plain", {}], ["off", {}]]);
+  const people = service.searchPeople("me", "sup", 10);
+  assert.equal(people.find((p) => p.user.userId === "sup")?.user.supporter, true);
+
+  repo.updateFeedSettings("sup", { ...DEFAULT_FEED_SETTINGS, readerGlyph: true, supporterMark: true });
+  readerGlyphs.set("sup", "star");
+  assert.deepEqual(service.getProfileByUsername("sup", "en").profile.user, { ...reader("sup"), userId: "sup", readerGlyph: "star", supporter: true });
+  assert.deepEqual(service.authorBadges(["sup"]).get("sup"), { readerGlyph: "star", supporter: true });
+});
+
+test("the supporter mark setting round-trips through the own profile", () => {
+  const { repo, profiles } = createRepoFake();
+  const { deps } = createDeps(repo);
+  const service = createCommunityService(deps);
+  profiles.set("alice", profileRow("alice"));
+  service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, supporterMark: true }, true);
+  assert.equal(service.getOwnProfile("alice").feedSettings.supporterMark, true);
 });

@@ -12,11 +12,13 @@ export interface ReaderListing {
   followed: boolean;
   published: boolean;
   showGlyph: boolean;
+  showSupporterMark: boolean;
 }
 
 export const canViewContent = (s: Standing): boolean => s.published || s.isViewer;
 export const isPrivate = (s: Standing): boolean => !canViewContent(s);
 export const showsGlyph = (s: Standing): boolean => s.published && s.settings.readerGlyph === true;
+export const showsSupporterMark = (s: Standing): boolean => s.published && s.settings.supporterMark === true;
 export const canNameAsParticipant = (s: Standing): boolean => s.published && s.settings.votes;
 export const canFollow = (s: Standing, followsViewer: boolean): boolean => s.published || followsViewer;
 
@@ -28,7 +30,7 @@ export const turnsOnAny = (before: FeedSettings, after: FeedSettings): boolean =
 export function readerListing(s: Standing): ReaderListing | undefined {
   const followed = s.followedByViewer && (s.published || s.settings.reading);
   if (!s.published && !followed) return undefined;
-  return { followed, published: s.published, showGlyph: showsGlyph(s) };
+  return { followed, published: s.published, showGlyph: showsGlyph(s), showSupporterMark: showsSupporterMark(s) };
 }
 
 const settingsOf = (row: VisibilityRow): FeedSettings => ({
@@ -36,7 +38,8 @@ const settingsOf = (row: VisibilityRow): FeedSettings => ({
   reading: row.show_reading === 1,
   votes: row.show_votes === 1,
   follows: row.show_follows === 1,
-  readerGlyph: row.show_reader_glyph === 1
+  readerGlyph: row.show_reader_glyph === 1,
+  supporterMark: row.show_supporter_mark === 1
 });
 
 export function createVisibility(repo: CommunityRepository, viewerId: string | null) {
@@ -74,6 +77,7 @@ export function createVisibility(repo: CommunityRepository, viewerId: string | n
     canViewContent: (userId: string): boolean => canViewContent(standing(userId)),
     isPrivate: (userId: string): boolean => isPrivate(standing(userId)),
     showsGlyph: (userId: string): boolean => showsGlyph(standing(userId)),
+    showsSupporterMark: (userId: string): boolean => showsSupporterMark(standing(userId)),
     canNameAsParticipant: (userId: string): boolean => canNameAsParticipant(standing(userId)),
     canFollow(userId: string): boolean {
       const s = standing(userId);

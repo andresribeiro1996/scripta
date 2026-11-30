@@ -68,6 +68,10 @@ export function createSqliteMuralsRepository(db: DatabaseSync): MuralsRepository
   }
 
   return {
+    revokeShares(userId) {
+      db.prepare("UPDATE murals SET share_token = NULL WHERE user_id = ?").run(userId);
+    },
+
     deleteUserData(userId) {
       db.exec("BEGIN IMMEDIATE");
       try {
@@ -79,9 +83,6 @@ export function createSqliteMuralsRepository(db: DatabaseSync): MuralsRepository
         if (db.isTransaction) db.exec("ROLLBACK");
         throw error;
       }
-    },
-    clearShareTokens(userId) {
-      db.prepare("UPDATE murals SET share_token = NULL WHERE user_id = ?").run(userId);
     },
     rekeyBooks(userId, fromKeys, toKey, toWork) {
       const from = new Set(fromKeys);

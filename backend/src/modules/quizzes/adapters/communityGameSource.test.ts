@@ -46,7 +46,7 @@ function setup() {
   };
   const play = (code: string, userId: string) => {
     const answers = service.getPlayBoard(code)!.questions.map((q) => ({ questionId: q.id, choiceIndex: 0 }));
-    assert.ok(service.submitPlay(code, answers, 1000, null, { kind: "user", userId }).ok);
+    assert.ok(service.submitPlay(code, answers, null, { kind: "user", userId }).ok);
   };
   return { service, source, draft, publish, play };
 }

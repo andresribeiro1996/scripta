@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import type { BackendKey } from "../../i18n/index.js";
 import { generateVoteCode } from "../../voteCode.js";
 import type { GameByWork } from "../works/index.js";
-import { generateQuizQuestions, gradeAnswers, quizPreview, quizQuestionPrompt, type PlayBoard, type PublicBookData, type PublicQuizQuestion, type PublicResultPlay, type QuestionStat, type QuizBook, type QuizPreview, type QuizQuestion, type QuizQuestionType, type ReaderProfile, type ResultPlay, type SubmittedAnswer } from "@scripta/shared";
+import { generateQuizQuestions, gradeAnswers, MAX_PLAY_DURATION_MS, quizPreview, quizQuestionPrompt, type PlayBoard, type PublicBookData, type PublicQuizQuestion, type PublicResultPlay, type QuestionStat, type QuizBook, type QuizPreview, type QuizQuestion, type QuizQuestionType, type ReaderProfile, type ResultPlay, type SubmittedAnswer } from "@scripta/shared";
 import type { GameParticipation } from "@scripta/shared/community";
 import type { QuizWorks, QuizzesRepository } from "./domain/ports.js";
 import { storedIds } from "./domain/quizWorks.js";
@@ -74,11 +74,14 @@ export interface QuizResults {
 }
 
 export type ResolveProfiles = (userIds: string[]) => Map<string, ReaderProfile>;
+export type VisibleSupporters = (userIds: string[]) => Set<string>;
+export type UsernameTaken = (name: string) => boolean;
+export type Nameable = (userIds: string[]) => Set<string>;
 
-function toResultPlay(row: PlayRow, profiles: Map<string, ReaderProfile>, viewerId: string | null): ResultPlay {
+function toResultPlay(row: PlayRow, profiles: Map<string, ReaderProfile>, supporters: Set<string>, viewerId: string | null): ResultPlay {
   const profile = row.voter_user_id === null ? undefined : profiles.get(row.voter_user_id);
   const playerName = profile?.username ?? row.player_name ?? (row.voter_user_id === null ? null : "Reader");
-  return { playId: row.id, playerName, anonymous: row.voter_user_id === null, avatarUrl: profile?.avatarUrl ?? null, score: row.score, durationMs: row.duration_ms, createdAt: row.created_at, isYou: row.voter_user_id !== null && row.voter_user_id === viewerId };
+  return { playId: row.id, playerName, anonymous: row.voter_user_id === null, avatarUrl: profile?.avatarUrl ?? null, score: row.score, durationMs: row.duration_ms, createdAt: row.created_at, isYou: row.voter_user_id !== null && row.voter_user_id === viewerId, ...(row.voter_user_id !== null && supporters.has(row.voter_user_id) ? { supporter: true as const } : {}) };
 }
 
 function answersFor(questions: QuizQuestion[], given: Map<string, number>): Record<string, { choiceIndex: number; answerIndex: number; workId: string | null }> {
@@ -155,7 +158,8 @@ export interface QuizzesService {
   publishQuiz(userId: string, id: string): PublishOutcome;
   setPlayState(userId: string, id: string, open: boolean): Quiz | undefined;
   getPlayBoard(code: string): PlayBoard | undefined;
-  submitPlay(code: string, answers: SubmittedAnswer[], durationMs: number, playerName: string | null, player: Player): PlayOutcome;
+  startPlay(code: string): { startId: string } | undefined;
+  submitPlay(code: string, answers: SubmittedAnswer[], playerName: string | null, player: Player, startId?: string): PlayOutcome;
   getPlay(code: string, player: Player): PlayOutcome;
   getResults(userId: string, id: string): QuizResults | undefined;
   getPublicResults(code: string, player: Player): { plays: PublicResultPlay[]; questionCount: number } | undefined;
@@ -171,18 +175,22 @@ export interface QuizzesService {
 
 const RECENT_PARTICIPANT_LIMIT = 10;
 
-function quizBookWorks(works: QuizWorks, books: QuizInputBook[]): Array<string | null> {
+function quizBookWorks(works: QuizWorks, books: QuizInputBook[], ownerId: string): Array<string | null> {
   const given = [...new Set(books.flatMap((book) => (book.workId ? [book.workId] : [])))];
   const canonical = works.knownWorkIds(given);
   const known = new Map(given.map((id, index) => [id, canonical[index]!]));
   const titled = books.filter((book) => !book.workId);
-  const resolved = works.resolveTitleWorks(titled);
+  const resolved = works.resolveTitleWorks(titled, ownerId);
   const byBook = new Map(titled.map((book, index) => [book, resolved[index] ?? null]));
   return books.map((book) => (book.workId ? known.get(book.workId)! : byBook.get(book) ?? null));
 }
 
-export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, emitPublished?: EmitPublished, emitPlayed?: EmitPlayed, resolveProfiles?: ResolveProfiles): QuizzesService {
-  const profilesFor = (rows: PlayRow[]) => resolveProfiles?.([...new Set(rows.flatMap((row) => (row.voter_user_id === null ? [] : [row.voter_user_id])))]) ?? new Map<string, ReaderProfile>();
+export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, emitPublished?: EmitPublished, emitPlayed?: EmitPlayed, resolveProfiles?: ResolveProfiles, visibleSupporters?: VisibleSupporters, nameable?: Nameable, usernameTaken?: UsernameTaken, clock: () => number = Date.now): QuizzesService {
+  const profilesFor = (rows: PlayRow[]) => {
+    const ids = [...new Set(rows.flatMap((row) => (row.voter_user_id === null ? [] : [row.voter_user_id])))];
+    const named = nameable ? [...nameable(ids)] : ids;
+    return { profiles: resolveProfiles?.(named) ?? new Map<string, ReaderProfile>(), supporters: visibleSupporters?.(ids) ?? new Set<string>() };
+  };
   return {
     listQuizzes(userId) {
       const rows = repo.listByUser(userId);
@@ -191,7 +199,7 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
     },
 
     createQuiz(userId, name, data) {
-      const ids = quizBookWorks(works, data.books);
+      const ids = quizBookWorks(works, data.books, userId);
       if (ids.some((id) => id === null)) return { ok: false, reason: "invalid", error: "works.unknownBook" };
       const seen = new Set<string>();
       const books = data.books.flatMap((book, index) => {
@@ -227,7 +235,7 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       let canonical: Map<string, string>;
       if (patch.data) {
         const inputBooks = patch.data.books;
-        const ids = quizBookWorks(works, inputBooks);
+        const ids = quizBookWorks(works, inputBooks, userId);
         if (ids.some((workId) => workId === null)) return { ok: false, reason: "invalid", error: "works.unknownBook" };
         const duplicate = ids.findIndex((workId, index) => ids.indexOf(workId) !== index);
         if (duplicate !== -1) return { ok: false, reason: "duplicate-work", title: inputBooks[duplicate]!.title };
@@ -294,7 +302,16 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       };
     },
 
-    submitPlay(code, answers, durationMs, playerName, player) {
+    startPlay(code) {
+      const row = repo.getByVoteCode(code);
+      if (!row) return undefined;
+      const startId = randomUUID();
+      const at = clock();
+      repo.savePlayStart(startId, row.id, new Date(at).toISOString(), new Date(at - MAX_PLAY_DURATION_MS).toISOString());
+      return { startId };
+    },
+
+    submitPlay(code, answers, playerName, player, startId) {
       const row = repo.getByVoteCode(code);
       if (!row) return { ok: false, reason: "not-found" };
       if (row.play_open !== 1) return { ok: false, reason: "closed" };
@@ -320,12 +337,14 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       if (existing) return { ok: false, reason: "already-played" };
 
       const { score, correct } = gradeAnswers(questions, answers);
+      const startedAt = startId ? repo.takePlayStart(startId, row.id) : undefined;
+      const durationMs = startedAt ? Math.min(Math.max(0, clock() - Date.parse(startedAt)), MAX_PLAY_DURATION_MS) : MAX_PLAY_DURATION_MS;
       const now = new Date().toISOString();
       const play: PlayRow = {
         id: randomUUID(),
         quiz_id: row.id,
         voter_user_id: player.kind === "user" ? player.userId : null,
-        player_name: playerName,
+        player_name: playerName && usernameTaken?.(playerName) ? null : playerName,
         score,
         duration_ms: durationMs,
         created_at: now,
@@ -367,9 +386,9 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       if (!repo.getOwned(id, userId)) return undefined;
       const row = repo.getById(id)!;
       const plays = repo.listPlays(id);
-      const profiles = profilesFor(plays);
+      const { profiles, supporters } = profilesFor(plays);
       return {
-        plays: plays.map((play) => toResultPlay(play, profiles, userId)),
+        plays: plays.map((play) => toResultPlay(play, profiles, supporters, userId)),
         stats: repo.questionStats(id),
         questionCount: readDocument(toQuiz(row)).questionCount
       };
@@ -381,10 +400,10 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       // playId stays owner-side: it's an anonymous player's only play
       // handle, and the public leaderboard must not hand out everyone's.
       const plays = repo.listPlays(row.id);
-      const profiles = profilesFor(plays);
+      const { profiles, supporters } = profilesFor(plays);
       return {
         plays: plays.map((playRow) => {
-          const { playId: _playId, ...rest } = toResultPlay(playRow, profiles, null);
+          const { playId: _playId, ...rest } = toResultPlay(playRow, profiles, supporters, null);
           const isYou = player.kind === "user" ? playRow.voter_user_id === player.userId : playRow.voter_user_id === null && playRow.id === player.playId;
           return { ...rest, isYou };
         }),

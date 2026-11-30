@@ -38,8 +38,8 @@ export function AccountActionPage({ action }: { action: "forgot" | "reset" | "ve
         method: "POST", body: JSON.stringify(action === "forgot" ? { email: email.trim() } : { token, password }),
       });
       if (action === "reset") {
+        await setSession(null);
         navigate("/login", { replace: true, state: { message: t("shell.passwordUpdatedLogIn") } });
-        setSession(null);
         return;
       }
       setDone(true);

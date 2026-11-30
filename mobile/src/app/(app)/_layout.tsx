@@ -13,7 +13,7 @@ import { useLibrary } from "../../features/library/hooks/useLibrary";
 import { ErrorState } from "../../ui/components";
 import { fontStyleFor } from "../../ui/fontStyle";
 import { Icon } from "../../ui/icon";
-import { backGoesHome, HOME_TAB } from "../../ui/tabBack";
+import { backGoesHome, findFocusedTabs, HOME_TAB, type NavState } from "../../ui/tabBack";
 import { TabThemeContext } from "../../ui/tabTheme";
 import { useTheme, type Theme } from "../../ui/theme";
 
@@ -28,22 +28,11 @@ function AppearanceSync() {
   return null;
 }
 
-type NavState = { key?: string; type?: string; index?: number; routes: Array<{ name: string; state?: NavState }> };
-
-function findTabs(state: NavState): NavState | null {
-  if (state.type === "tab") return state;
-  for (const route of state.routes) {
-    const found = route.state ? findTabs(route.state) : null;
-    if (found) return found;
-  }
-  return null;
-}
-
 function HomeOnBack() {
   const root = useNavigationContainerRef();
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      const tabs = root.isReady() ? findTabs(root.getRootState() as NavState) : null;
+      const tabs = root.isReady() ? findFocusedTabs(root.getRootState() as NavState) : null;
       const focused = tabs?.routes[tabs.index ?? 0];
       if (!tabs || !focused || !backGoesHome(focused.name, focused.state?.index ?? 0)) return false;
       const home = tabs.routes.find((route) => route.name === HOME_TAB);

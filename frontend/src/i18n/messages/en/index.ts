@@ -12,7 +12,8 @@ import { quizzes } from "./quizzes";
 import { readerCard } from "./readerCard";
 import { settings } from "./settings";
 import { shell } from "./shell";
+import { supporters } from "./supporters";
 import { tierlists } from "./tierlists";
 
-export const en = { ...addBook, ...arena, ...book, ...community, ...errors, ...landing, ...library, ...muralEditor, ...murals, ...quizzes, ...readerCard, ...settings, ...shell, ...tierlists } satisfies Messages;
+export const en = { ...addBook, ...arena, ...book, ...community, ...errors, ...landing, ...library, ...muralEditor, ...murals, ...quizzes, ...readerCard, ...settings, ...shell, ...supporters, ...tierlists } satisfies Messages;
 export type WebMessages = typeof en;

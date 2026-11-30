@@ -14,7 +14,7 @@ import { Button, ErrorState, FormScroll, Icon, Input, Screen, Skeleton, Swipeabl
 import { publicContentUrl } from "../sharing/links";
 import { coverUrlForApi } from "../library/lib/coverUrl";
 import { workPath } from "../works/workPath";
-import { fetchPlay, fetchPlayBoard, fetchPublicResults, submitPlay, type PlayBoard, type PlayResponse } from "./api";
+import { fetchPlay, fetchPlayBoard, fetchPublicResults, startPlay, submitPlay, type PlayBoard, type PlayResponse } from "./api";
 import { LeaderboardRows } from "./LeaderboardRows";
 import { playStorageKey } from "./quizPlay";
 import { useT } from "../../i18n";
@@ -37,6 +37,7 @@ export function QuizPlayScreen({ code }: { code: string }) {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"answers" | "board">("answers");
   const clock = useRef(createPlayClock()).current;
+  const startId = useRef<Promise<string | undefined> | null>(null);
   const board = useQuery({ queryKey: ["quizzes", "board", code], queryFn: () => fetchPlayBoard(code), enabled: Boolean(code), retry: false });
 
   useEffect(() => { void AsyncStorage.getItem(playStorageKey(code)).then(setStoredId).catch(() => setStoredId(null)); }, [code]);
@@ -76,13 +77,18 @@ export function QuizPlayScreen({ code }: { code: string }) {
     alreadyPlayed: Boolean(result),
   });
 
-  useEffect(() => { if (stage === "playing") clock.start(Date.now()); }, [stage, clock]);
+  useEffect(() => {
+    if (stage !== "playing") return;
+    clock.start(Date.now());
+    startId.current ??= startPlay(code).then((started) => started.startId, () => undefined);
+  }, [stage, clock, code]);
 
   async function submit(questions: PublicQuizQuestion[]) {
     setBusy(true);
     setError(null);
     try {
-      const body = { answers: buildSubmission(questions, answers), durationMs: clock.durationMs(Date.now()) };
+      const started = await startId.current;
+      const body = { answers: buildSubmission(questions, answers), durationMs: clock.durationMs(Date.now()), ...(started ? { startId: started } : {}) };
       const response = await submitPlay(code, playerName.trim() ? { ...body, playerName: playerName.trim() } : body);
       setSubmitted(response);
       try { await AsyncStorage.setItem(playStorageKey(code), response.playId); }

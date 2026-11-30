@@ -16,6 +16,10 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { applyLibrarySchema } = await import("./adapters/sqlite/connection.js");
 const { createLibraryWorksStep, sweepWorks } = await import("./worksSweep.js");
+const { applyBooksMigrations } = await import("../books/adapters/sqlite/connection.js");
+const { createSqliteBooksRepository } = await import("../books/adapters/sqlite/sqliteBooksRepository.js");
+const { resolveWorksWith } = await import("../books/works.js");
+const { createUserDailyQuota } = await import("../books/userQuota.js");
 
 function libraryDb() {
   const db = new DatabaseSync(":memory:");
@@ -104,4 +108,24 @@ test("an aborted signal stops the sweep before the next page", async () => {
   await sweepWorks([step], { info: (details) => infos.push(details) }, 2)(controller.signal);
   assert.equal(calls, 1);
   assert.deepEqual(infos, []);
+});
+
+test("the library step creates no rows for an owner over quota and resolves them once it resets", () => {
+  const { db, insert } = libraryDb();
+  insert.run("u1", 0, "ta:one|a", "One", "A", null, null);
+  insert.run("u1", 1, "ta:two|a", "Two", "A", null, null);
+  insert.run("u2", 0, "ta:three|a", "Three", "A", null, null);
+  const booksDb = new DatabaseSync(":memory:");
+  applyBooksMigrations(booksDb);
+  const base = createSqliteBooksRepository(booksDb);
+  let at = new Date("2026-10-01T10:00:00.000Z");
+  const repo = { ...base, takeCatalogRow: createUserDailyQuota(booksDb, "catalog-rows", 1, () => at).take };
+  const step = createLibraryWorksStep(db, (lookups, owner) => resolveWorksWith(repo, lookups, owner));
+  assert.equal(step(0, 250).resolved, 2);
+  const pending = () => (db.prepare("SELECT title FROM library_books WHERE work_id IS NULL").all() as Array<{ title: string }>).map((row) => row.title);
+  assert.deepEqual(pending(), ["Two"]);
+  assert.equal((booksDb.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 2);
+  at = new Date("2026-10-02T10:00:00.000Z");
+  assert.equal(step(0, 250).resolved, 1);
+  assert.deepEqual(pending(), []);
 });

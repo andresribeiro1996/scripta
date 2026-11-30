@@ -169,6 +169,53 @@ test("a submitted ballot answers with ballotId/placements/results, never the int
   assert.equal(results.histogram.length, 2);
 });
 
+test("empty ballot gets empty results", async () => {
+  const { service, code } = openPoll();
+  const { status, body } = await call(service, { method: "POST", url: `/tierlists/voting/${code}/ballot`, payload: { placements: [] } });
+  assert.equal(status, 200);
+  assert.equal(typeof body.ballotId, "string");
+  assert.deepEqual(body.placements, []);
+  assert.deepEqual(body.results, { histogram: [], ballotCount: 0 });
+});
+
+test("an empty ballot gets the closed and members-only refusals", async () => {
+  const closed = openPoll();
+  closed.service.setVotingState("u1", closed.copy.id, { open: false });
+  assert.equal((await call(closed.service, { method: "POST", url: `/tierlists/voting/${closed.code}/ballot`, payload: { placements: [] } })).status, 409);
+  const members = openPoll("members");
+  assert.equal((await call(members.service, { method: "POST", url: `/tierlists/voting/${members.code}/ballot`, payload: { placements: [] } })).status, 401);
+  assert.equal((await call(members.service, { method: "POST", url: `/tierlists/voting/${members.code}/ballot`, payload: { placements: [] } }, "u2")).status, 200);
+});
+
+test("the id an empty ballot returns can be reused for a real ballot", async () => {
+  const { service, code, topTierId } = openPoll();
+  const empty = await call(service, { method: "POST", url: `/tierlists/voting/${code}/ballot`, payload: { placements: [] } });
+  const ballotId = empty.body.ballotId as unknown as string;
+  const real = await call(service, { method: "PUT", url: `/tierlists/voting/${code}/ballot/${ballotId}`, payload: { placements: [{ workId: b2, tierId: topTierId }] } });
+  assert.equal(real.status, 200);
+  assert.deepEqual(real.body.placements, [{ workId: b2, tierId: topTierId }]);
+});
+
+test("an empty ballot sent to an existing ballot id clears that ballot", async () => {
+  const { service, code, topTierId } = openPoll();
+  const first = await call(service, { method: "POST", url: `/tierlists/voting/${code}/ballot`, payload: { placements: [{ workId: b2, tierId: topTierId }] } });
+  const ballotId = first.body.ballotId as unknown as string;
+  assert.equal((first.body.results as unknown as { ballotCount: number }).ballotCount, 2);
+  const cleared = await call(service, { method: "PUT", url: `/tierlists/voting/${code}/ballot/${ballotId}`, payload: { placements: [] } });
+  assert.equal(cleared.status, 200);
+  assert.deepEqual(cleared.body.results, { histogram: [], ballotCount: 0 });
+  const next = await call(service, { method: "POST", url: `/tierlists/voting/${code}/ballot`, payload: { placements: [{ workId: b2, tierId: topTierId }] } });
+  assert.equal((next.body.results as unknown as { ballotCount: number }).ballotCount, 2);
+});
+
+test("empty ballots don't count toward ballotCount", async () => {
+  const { service, code } = openPoll();
+  const before = (await call(service, { method: "GET", url: `/tierlists/voting/${code}` })).body.board as unknown as { ballotCount: number };
+  await call(service, { method: "POST", url: `/tierlists/voting/${code}/ballot`, payload: { placements: [] } });
+  const after = (await call(service, { method: "GET", url: `/tierlists/voting/${code}` })).body.board as unknown as { ballotCount: number };
+  assert.equal(after.ballotCount, before.ballotCount);
+});
+
 // openVoting moves the owner's ranking out of the tier list document and
 // into their seeded ballot, so the owner's own editor has to be able to
 // read that ballot back — and it never sees a ballot id, because nothing

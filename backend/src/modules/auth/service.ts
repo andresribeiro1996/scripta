@@ -9,6 +9,7 @@
 import * as argon2 from "argon2";
 import { randomBytes, randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { isAcceptedUploadFormat } from "../../storage/uploadFormats.js";
 import {
   AvatarDimensionsTooLargeError,
   AvatarTooLargeError,
@@ -17,6 +18,7 @@ import {
   InvalidCredentialsError,
   InvalidRefreshTokenError,
   OAuthAccountConflictError,
+  TooManyLoginAttemptsError,
   UsernameInUseError
 } from "./domain/errors.js";
 import type { AuthRepository, AvatarBlobStore } from "./domain/ports.js";
@@ -32,6 +34,7 @@ export interface AuthService {
   refresh(refreshToken: string): Promise<TokenPair>;
   logout(refreshToken: string): void;
   logoutEverywhere(userId: string): void;
+  clearLoginFailures(userId: string): void;
   loginWithGoogle(profile: { googleId: string; email: string }): Promise<{ user: AuthenticatedUser; tokens: TokenPair }>;
   /** Claims a username for an already-authenticated user — the path a
    *  Google sign-in without one yet uses on its first login. Works
@@ -73,6 +76,10 @@ const AVATAR_QUALITY = 85;
 // first unknown-identifier login, and then only once per process.
 let dummyHashPromise: Promise<string> | undefined;
 
+const LOGIN_FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_FAILURE_LIMIT = 10;
+const LOGIN_FAILURE_SWEEP_SIZE = 1000;
+
 function toAuthenticatedUser(row: UserRow): AuthenticatedUser {
   return { id: row.id, email: row.email, username: row.username, avatarId: row.avatar_id };
 }
@@ -81,7 +88,23 @@ function normalizeUsername(username: string): string {
   return username.trim().toLowerCase();
 }
 
-export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobStore, revokeSharing: (userId: string) => Promise<void>): AuthService {
+export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobStore, revokePublicShares: (userId: string) => void): AuthService {
+  const loginFailures = new Map<string, { count: number; resetAt: number }>();
+
+  function reserveLoginAttempt(key: string): void {
+    const now = Date.now();
+    if (loginFailures.size >= LOGIN_FAILURE_SWEEP_SIZE) {
+      for (const [k, entry] of loginFailures) if (entry.resetAt <= now) loginFailures.delete(k);
+    }
+    const entry = loginFailures.get(key);
+    if (!entry || entry.resetAt <= now) {
+      loginFailures.set(key, { count: 1, resetAt: now + LOGIN_FAILURE_WINDOW_MS });
+      return;
+    }
+    if (entry.count >= LOGIN_FAILURE_LIMIT) throw new TooManyLoginAttemptsError();
+    entry.count += 1;
+  }
+
   async function issueTokenPair(user: UserRow): Promise<TokenPair> {
     const accessToken = signAccessToken(user);
     const refreshToken = generateRefreshToken();
@@ -131,6 +154,8 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
     async login(identifier, password) {
       const normalized = identifier.trim().toLowerCase();
       const user = repo.findUserByEmail(normalized) ?? repo.findUserByUsername(normalized);
+      const failureKey = user ? `user:${user.id}` : `identifier:${normalized}`;
+      reserveLoginAttempt(failureKey);
       // Same error for "no such user" and "wrong password" — don't leak
       // which one it was, that's an account-enumeration side channel. The
       // message alone isn't enough: a missing account returns in ~0ms while
@@ -145,6 +170,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
       if (!valid || repo.findUserById(user.id)?.password_hash !== user.password_hash) {
         throw new InvalidCredentialsError();
       }
+      loginFailures.delete(failureKey);
       const tokens = await issueTokenPair(user);
       return { user: toAuthenticatedUser(user), tokens };
     },
@@ -191,7 +217,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
           // theft/replay handling below.
         }
 
-        repo.revokeAllRefreshTokensForUser(row.user_id);
+        repo.revokeSessions(row.user_id);
         throw new InvalidRefreshTokenError();
       }
 
@@ -210,8 +236,12 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
       if (row) repo.revokeRefreshToken(row.id);
     },
 
+    clearLoginFailures(userId) {
+      loginFailures.delete(`user:${userId}`);
+    },
+
     logoutEverywhere(userId) {
-      repo.revokeAllRefreshTokensForUser(userId);
+      repo.revokeSessions(userId);
     },
 
     /** Find-or-create for a Google profile. If the email already has a
@@ -234,11 +264,16 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
           if (byEmail.google_id && byEmail.google_id !== profile.googleId) {
             throw new OAuthAccountConflictError(normalizedEmail);
           }
-          if (!byEmail.email_verified_at) await revokeSharing(byEmail.id);
-          repo.linkGoogleId(byEmail.id, profile.googleId);
-          const linked = repo.findUserById(byEmail.id);
-          if (!linked) throw new Error(`loginWithGoogle: user ${byEmail.id} vanished mid-request.`);
-          user = linked;
+          if (byEmail.email_verified_at) {
+            repo.linkGoogleId(byEmail.id, profile.googleId);
+            user = { ...byEmail, google_id: profile.googleId };
+          } else {
+            revokePublicShares(byEmail.id);
+            repo.linkGoogleIdClearingPassword(byEmail.id, profile.googleId);
+            const relinked = repo.findUserById(byEmail.id);
+            if (!relinked) throw new Error(`loginWithGoogle: user ${byEmail.id} vanished mid-request.`);
+            user = relinked;
+          }
         } else {
           user = repo.createUser({ email: normalizedEmail, username: null, passwordHash: null, googleId: profile.googleId });
         }
@@ -288,7 +323,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
       } catch {
         throw new InvalidAvatarError();
       }
-      if (!metadata.width || !metadata.height || !metadata.format) throw new InvalidAvatarError();
+      if (!metadata.width || !metadata.height || !isAcceptedUploadFormat(metadata.format)) throw new InvalidAvatarError();
       if (metadata.width > MAX_AVATAR_INPUT_DIMENSION || metadata.height > MAX_AVATAR_INPUT_DIMENSION) {
         throw new AvatarDimensionsTooLargeError(MAX_AVATAR_INPUT_DIMENSION);
       }

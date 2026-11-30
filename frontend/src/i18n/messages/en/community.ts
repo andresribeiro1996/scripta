@@ -59,5 +59,7 @@ export const community = {
   "community.blueskyFailed": "Couldn't connect that Bluesky account.",
   "community.enterHandleAndPassword": "Enter your handle and an app password.",
   "community.enterHandle": "Enter your handle.",
-  "community.enterAppPassword": "Enter an app password."
+  "community.enterAppPassword": "Enter an app password.",
+  "community.supporterLabel": "Supports Atmyshelf",
+  "community.supporterChip": "Supporter"
 } satisfies Messages;

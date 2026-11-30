@@ -5,7 +5,7 @@ import { addMonths, lisbonMonth, lisbonMonthStart, rankTopShelf, topShelfMonthSt
 
 process.env.TZ = "America/Sao_Paulo";
 
-const game = (over: Partial<GameShelfFact> & Pick<GameShelfFact, "kind" | "id">): GameShelfFact => ({ ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince: 0, workIds: [], placements: [], champion: null, ...over });
+const game = (over: Partial<GameShelfFact> & Pick<GameShelfFact, "kind" | "id">): GameShelfFact => ({ ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince: 0, signedInVotesSince: 0, workIds: [], placements: [], champion: null, ...over });
 const input = (over: Partial<ShelfInput> = {}): ShelfInput => ({ games: [], engagement: new Map(), visibleOwners: new Set(["u1"]), canonical: new Map(), genres: new Map(), ...over });
 const all = { since: null, genre: null };
 const ids = (r: Array<{ workId: string }> | undefined) => (r ?? []).map((x) => x.workId);
@@ -140,7 +140,7 @@ test("hottest games sum likes votes and comments in the period and ignore the vo
       ["tournament:n", { publishedAt: "2026-10-01T00:00:00.000Z", likes: 1, comments: 0 }],
     ]),
   }), { since: "2026-10-01T00:00:00.000Z", genre: null });
-  assert.deepEqual(r.games.map((g) => [g.ref.kind, g.ref.id, g.likes, g.votes, g.comments]), [["quiz", "q", 2, 3, 1], ["tierlist", "t", 0, 1, 0], ["tournament", "n", 1, 0, 0]]);
+  assert.deepEqual(r.games.map((g) => [g.ref.kind, g.ref.id, g.likes, g.votes, g.comments]), [["quiz", "q", 2, 3, 1], ["tournament", "n", 1, 0, 0], ["tierlist", "t", 0, 1, 0]]);
 });
 
 test("lisbonMonth and lisbonMonthStart around DST and year ends", () => {
@@ -164,4 +164,31 @@ test("rankTopShelf with until ignores later appearances, placements and titles",
   assert.deepEqual(r.boards.crowned, []);
   assert.equal(ids(r.boards.risingStar).includes("w3"), false);
   assert.equal(r.visibleGames.length, 5);
+});
+
+test("a game with 1 signed-in voter outranks a game with 50 anonymous voters", () => {
+  const r = rankTopShelf(input({
+    games: [
+      game({ kind: "quiz", id: "anon", voters: 50, votesSince: 50, workIds: ["w1"] }),
+      game({ kind: "quiz", id: "signed", voters: 5, votesSince: 5, signedInVotesSince: 1, workIds: ["w2"] })
+    ]
+  }), all);
+  assert.deepEqual(r.games.map((g) => g.ref.id), ["signed", "anon"]);
+});
+
+test("a game with signed-in likes and comments outranks one with a single signed-in vote", () => {
+  const r = rankTopShelf(input({
+    games: [
+      game({ kind: "quiz", id: "voted", voters: 5, votesSince: 5, signedInVotesSince: 1, workIds: ["w1"] }),
+      game({ kind: "quiz", id: "liked", voters: 5, votesSince: 5, workIds: ["w2"] })
+    ],
+    engagement: new Map([["quiz:liked", { publishedAt: "2026-10-02T00:00:00.000Z", likes: 30, comments: 10 }]])
+  }), all);
+  assert.deepEqual(r.games.map((g) => g.ref.id), ["liked", "voted"]);
+});
+
+test("a guest-only game above MIN voters is still eligible", () => {
+  const r = rankTopShelf(input({ games: [game({ kind: "quiz", id: "guests", voters: 6, votesSince: 6, workIds: ["w1"] })] }), all);
+  assert.deepEqual(ids(r.boards.quizzed), ["w1"]);
+  assert.deepEqual(r.games.map((g) => g.ref.id), ["guests"]);
 });

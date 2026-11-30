@@ -66,7 +66,7 @@ export function firstKeyPerWork(keys: string[], works: Map<string, string>): Map
 
 interface ResolverDeps {
   db: DatabaseSync;
-  resolveWorks: (lookups: WorkLookup[]) => Array<string | null>;
+  resolveWorks: (lookups: WorkLookup[], ownerId: string) => Array<string | null>;
   canonicalWorks: (ids: string[]) => Map<string, string>;
 }
 
@@ -106,7 +106,7 @@ export function createEntryWorksResolver(deps: ResolverDeps) {
     try {
       const canonical = stored.length > 0 ? deps.canonicalWorks(stored.map(([, id]) => id)) : new Map<string, string>();
       for (const [key, id] of stored) result.get(key)!.workId = canonical.get(id) ?? id;
-      const ids = pending.length > 0 ? deps.resolveWorks(pending.map((item) => item.lookup)) : [];
+      const ids = pending.length > 0 ? deps.resolveWorks(pending.map((item) => item.lookup), ownerUserId) : [];
       pending.forEach((item, index) => { result.get(item.key)!.workId = ids[index] ?? null; });
       const known = bare.length > 0 ? deps.canonicalWorks(bare) : new Map<string, string>();
       for (const key of bare) result.get(key)!.workId = known.get(key) ?? null;
@@ -147,10 +147,10 @@ export function copyKeysForWorks(ownerUserId: string, workIds: string[]): Map<st
   return copyKeysResolver(ownerUserId, workIds);
 }
 
-export function resolveTitleWorks(books: Array<{ title: string; author: string }>, resolve: (lookups: WorkLookup[]) => Array<string | null> = resolveWorks): Array<string | null> {
+export function resolveTitleWorks(books: Array<{ title: string; author: string }>, ownerId: string, resolve: (lookups: WorkLookup[], ownerId: string) => Array<string | null> = resolveWorks): Array<string | null> {
   if (books.length === 0) return [];
   try {
-    return resolve(books.map((book) => ({ isbn: null, title: book.title, author: book.author })));
+    return resolve(books.map((book) => ({ isbn: null, title: book.title, author: book.author })), ownerId);
   } catch (error) {
     throw new WorkResolutionError(error);
   }

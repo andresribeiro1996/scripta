@@ -215,3 +215,11 @@ CREATE TABLE IF NOT EXISTS work_subjects (
   created_at TEXT NOT NULL,
   PRIMARY KEY (work_id, kind, name_key)
 );
+
+CREATE TABLE IF NOT EXISTS user_daily_quota (
+  user_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  day TEXT NOT NULL,
+  used INTEGER NOT NULL,
+  PRIMARY KEY (user_id, kind, day)
+);

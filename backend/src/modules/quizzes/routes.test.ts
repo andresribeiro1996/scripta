@@ -27,6 +27,10 @@ const { buildPublicQuizRoutes, buildQuizRoutes } = await import("./routes.js");
 const { openLibraryDb } = await import("../library/adapters/sqlite/connection.js");
 const { applyBooksMigrations, openBooksDb } = await import("../books/adapters/sqlite/connection.js");
 const { resolveWorks } = await import("../books/index.js");
+const { createSqliteBooksRepository } = await import("../books/adapters/sqlite/sqliteBooksRepository.js");
+const { resolveWorksWith } = await import("../books/works.js");
+const { createUserDailyQuota } = await import("../books/userQuota.js");
+const { resolveTitleWorks } = await import("../library/index.js");
 
 type Service = ReturnType<typeof createQuizzesService>;
 type QuizInput = Parameters<Service["createQuiz"]>[2];
@@ -125,7 +129,10 @@ test("the public leaderboard lists plays best-first and hides ids", async () => 
   const { service, code, answerKey } = publishedQuiz();
   const answers = answerKey.map((q) => ({ questionId: q.id, choiceIndex: q.answerIndex }));
   await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 9000, playerName: "Slow" } });
-  await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1000, playerName: "Fast" } });
+  const started = await call(service, { method: "POST", url: `/quizzes/voting/${code}/start` });
+  assert.equal(started.status, 200);
+  const { startId } = started.body as unknown as { startId: string };
+  await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1000, playerName: "Fast", startId } });
   const { status, body } = await call(service, { method: "GET", url: `/quizzes/voting/${code}/results` });
   assert.equal(status, 200);
   const plays = (body as unknown as { plays: Array<{ playerName: string; score: number; durationMs: number }> }).plays;
@@ -134,6 +141,14 @@ test("the public leaderboard lists plays best-first and hides ids", async () => 
     assert.equal("playId" in play, false);
     assert.equal("voter_user_id" in play, false);
   }
+});
+
+test("starting a play on an unknown code is a 404 and a malformed startId is a 400", async () => {
+  const { service, code, answerKey } = publishedQuiz();
+  assert.equal((await call(service, { method: "POST", url: `/quizzes/voting/nope/start` })).status, 404);
+  const answers = answerKey.map((q) => ({ questionId: q.id, choiceIndex: q.answerIndex }));
+  const bad = await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1, startId: "x" } });
+  assert.equal(bad.status, 400);
 });
 
 type PublicPlay = Record<string, unknown> & { isYou: boolean };
@@ -612,4 +627,41 @@ test("GET /quizzes reports each quiz's plays", async () => {
   const listed = res.json().quizzes as Array<{ id: string; voteCode: string | null; playCount?: number }>;
   assert.equal(listed.find((quiz) => quiz.voteCode === code)!.playCount, 1);
   assert.equal(listed.find((quiz) => quiz.id === draft.id)!.playCount, 0);
+});
+
+test("quiz coverUrl data: URL is stored as null", async () => {
+  const db = new DatabaseSync(":memory:");
+  applyQuizzesMigrations(db);
+  const service = createQuizzesService(createSqliteQuizzesRepository(db), quizWorks);
+  const app = Fastify();
+  app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
+  await app.register(buildQuizRoutes(service));
+  const books = [
+    { ...worksBook("Cover Data One"), coverUrl: "data:text/html;base64,AAAA" },
+    { ...worksBook("Cover Http Two"), coverUrl: "javascript:alert(1)" },
+    worksBook("Cover Https Three")
+  ];
+  const res = await app.inject({ method: "POST", url: "/quizzes", headers: { authorization: "Bearer u1" }, payload: { name: "Covers", data: { books } } });
+  assert.equal(res.statusCode, 201);
+  const stored = (res.json() as { data: { books: Array<{ coverUrl: string | null }> } }).data.books.map((b) => b.coverUrl);
+  assert.deepEqual(stored, [null, null, "https://covers.test/Cover%20Https%20Three.jpg"]);
+  await app.close();
+});
+
+test("quiz create counts title resolution against the owner's quota", () => {
+  const booksDb = new DatabaseSync(":memory:");
+  applyBooksMigrations(booksDb);
+  const repo = { ...createSqliteBooksRepository(booksDb), takeCatalogRow: createUserDailyQuota(booksDb, "catalog-rows", 2).take };
+  const works = { ...quizWorks, resolveTitleWorks: (books: Array<{ title: string; author: string }>, ownerId: string) => resolveTitleWorks(books, ownerId, (lookups, owner) => resolveWorksWith(repo, lookups, owner)) };
+  const quizDb = new DatabaseSync(":memory:");
+  applyQuizzesMigrations(quizDb);
+  const service = createQuizzesService(createSqliteQuizzesRepository(quizDb), works);
+  const rows = () => (booksDb.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n;
+  const titles = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => worksBook(`${prefix} ${i}`));
+  const over = service.createQuiz("u1", "Over", quizInput({ books: titles("Over", 3) }));
+  assert.equal(over.ok, false);
+  assert.equal(rows(), 2);
+  const under = created(service.createQuiz("u2", "Under", quizInput({ books: titles("Under", 2) })));
+  assert.equal(under.id.length > 0, true);
+  assert.equal(rows(), 4);
 });

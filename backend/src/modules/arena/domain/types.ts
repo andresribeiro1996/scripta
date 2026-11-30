@@ -105,6 +105,7 @@ export interface TournamentShelfFacts {
   createdAt: string;
   voters: number;
   votesSince: number;
+  signedInVotesSince: number;
   workIds: string[];
   champion: { workId: string; settledAt: string } | null;
 }

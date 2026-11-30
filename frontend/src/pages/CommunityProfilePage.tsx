@@ -18,6 +18,8 @@ import { ProfileActivity } from "../components/ProfileActivity";
 import { ProfileLibraryPanel } from "../components/ProfileLibraryPanel";
 import { ProfileCardHero } from "../components/readerCard/ProfileCardHero";
 import { ReaderGlyph } from "../components/ReaderGlyph";
+import { SupporterChip } from "../components/SupporterChip";
+import { SupporterGlyph } from "../components/SupporterGlyph";
 import { SkeletonCardGrid } from "../components/Skeleton";
 import { SwipeTabs } from "../components/SwipeTabs";
 import { invalidateAfterFollow, useCommunityActivity, useCommunityLibrary, useCommunityProfile } from "../hooks/useCommunity";
@@ -218,12 +220,16 @@ function ProfileHeader({ user, action }: { user: CommunityAuthor; action?: React
   return (
     <div className="flex flex-wrap items-center gap-5">
       <AuthorAvatar author={user} size={72} />
-      <h1 className="font-display min-w-0 flex-1 basis-48 break-words text-3xl font-bold lg:text-[2.5rem] lg:leading-[3rem]">
-        <span className="flex items-center gap-1.5">
-          <span className="min-w-0 break-words">@{user.username}</span>
-          <ReaderGlyph identity={user.readerGlyph} />
-        </span>
-      </h1>
+      <div className="min-w-0 flex-1 basis-48">
+        <h1 className="font-display break-words text-3xl font-bold lg:text-[2.5rem] lg:leading-[3rem]">
+          <span className="flex items-center gap-1.5">
+            <span className="min-w-0 break-words">@{user.username}</span>
+            <ReaderGlyph identity={user.readerGlyph} />
+            {user.supporter ? <SupporterGlyph size={20} /> : null}
+          </span>
+        </h1>
+        {user.supporter ? <div className="mt-2"><SupporterChip to="/dashboard/support" /></div> : null}
+      </div>
       {action}
     </div>
   );

@@ -10,6 +10,7 @@ import { API_URL } from "../../core/config";
 import { TIER_LADDER, contentTarget } from "./communityHome";
 import { AuthorAvatar, openProfile } from "./AuthorAvatar";
 import { ReaderGlyph } from "./ReaderGlyph";
+import { SupporterGlyph } from "../supporters/SupporterGlyph";
 import { GameTicketArt } from "./GameTicketArt";
 import { statIconName, stubPalette, ticketIconName } from "./ticketGlyphs";
 import { coverUrlForApi } from "../library/lib/coverUrl";
@@ -20,11 +21,12 @@ export function DiscoverRow({ item, linkAuthor, stats, onPreviewBooks, onOpen }:
   const t = useT();
   const { colors } = useTheme();
   const { content, author } = item;
-  const glyphLabel = readerGlyphLabel(author.readerGlyph, locale);
+  const glyphLabel = [readerGlyphLabel(author.readerGlyph, locale), author.supporter ? t("supporters.label") : null].filter(Boolean).join(", ");
   const creator = <>
     <AuthorAvatar username={author.username} avatarUrl={author.avatarUrl} size={20} />
     <Text numberOfLines={1} {...dynamicType} style={[typography.caption, styles.strong, styles.metaName, { color: colors.textDim }]}>{author.username}</Text>
     <ReaderGlyph identity={author.readerGlyph} size={20} />
+    {author.supporter ? <SupporterGlyph size={20} /> : null}
   </>;
   return (
     <GameRow

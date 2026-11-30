@@ -13,9 +13,14 @@ process.env.GALLERY_DB_PATH ??= join(scratch, "gallery.sqlite");
 process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
 process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 
-const { SocialNotConnectedError, SocialPostRejectedError, BlueskyAuthError } = await import("./domain/errors.js");
+process.env.X_CLIENT_ID = "client";
+process.env.X_CLIENT_SECRET = "secret";
+process.env.X_CALLBACK_URL = "http://localhost/socials/x/callback";
+
+const { SocialNotConnectedError, SocialPostRejectedError, BlueskyAuthError, SocialsNotConfiguredError } = await import("./domain/errors.js");
 const { handleError } = await import("../../app.js");
 const { buildSocialsRoutes } = await import("./routes.js");
+const { createPendingConnection } = await import("./linkSessions.js");
 
 async function socialsApp(overrides: Partial<SocialsService> = {}, isEmailVerified = () => true) {
   const service = {
@@ -81,11 +86,17 @@ test("domain errors are translated at the route", async () => {
   await app.close();
 });
 
-test("an unverified account cannot start a connection but can still disconnect and post", async () => {
-  const app = await socialsApp({ disconnect: () => {} }, () => false);
+test("an unverified account cannot start or confirm a connection but can still disconnect and post", async () => {
+  const saved: unknown[] = [];
+  const app = await socialsApp({ disconnect: () => {}, saveConnection: (connection: unknown) => { saved.push(connection); } } as Partial<SocialsService>, () => false);
   const link = await app.inject({ method: "POST", url: "/socials/x/link-session", headers: auth });
   assert.equal(link.statusCode, 403);
   assert.equal(link.json().code, "email_unverified");
+  const pendingId = createPendingConnection("viewer", "x", { provider: "x", accessToken: "a", refreshToken: null, expiresAt: null, accountId: null, handle: null });
+  const confirm = await app.inject({ method: "POST", url: "/socials/x/confirm", headers: auth, payload: { pendingId } });
+  assert.equal(confirm.statusCode, 403);
+  assert.equal(confirm.json().code, "email_unverified");
+  assert.deepEqual(saved, []);
   const bluesky = await app.inject({ method: "POST", url: "/socials/bluesky/connect", headers: auth, payload: { handle: "a", appPassword: "b" } });
   assert.equal(bluesky.statusCode, 403);
   assert.equal(bluesky.json().code, "email_unverified");
@@ -93,5 +104,33 @@ test("an unverified account cannot start a connection but can still disconnect a
   assert.notEqual(disconnect.statusCode, 403);
   const post = await app.inject({ method: "POST", url: "/socials/x/post", headers: auth, payload: { text: "hi" } });
   assert.notEqual(post.statusCode, 403);
+  await app.close();
+});
+
+test("link-session with a redirectTarget other than MOBILE_SOCIALS_REDIRECT returns 400", async () => {
+  const app = await socialsApp();
+  const res = await app.inject({ method: "POST", url: "/socials/x/link-session", headers: auth, payload: { redirectTarget: "https://evil.example/cb" } });
+  assert.equal(res.statusCode, 400);
+  await app.close();
+});
+
+test("link-session without redirectTarget still works", async () => {
+  const app = await socialsApp();
+  const res = await app.inject({ method: "POST", url: "/socials/x/link-session", headers: auth });
+  assert.equal(res.statusCode, 200);
+  assert.ok(res.json().linkId);
+  await app.close();
+});
+
+test("confirming a pending connection answers 503 when socials storage is not configured", async () => {
+  const app = await socialsApp({
+    saveConnection: () => {
+      throw new SocialsNotConfiguredError();
+    }
+  } as Partial<SocialsService>);
+  const pendingId = createPendingConnection("viewer", "x", { provider: "x", accessToken: "a", refreshToken: null, expiresAt: null, accountId: null, handle: null });
+  const response = await app.inject({ method: "POST", url: "/socials/x/confirm", headers: auth, payload: { pendingId } });
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.json(), { error: "Socials storage is not configured on this server (SOCIALS_ENCRYPTION_KEY is unset)." });
   await app.close();
 });

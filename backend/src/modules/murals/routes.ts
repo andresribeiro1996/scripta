@@ -25,6 +25,7 @@ import { blockReferences, type ResolvedTierlist, type SharedMuralPayload } from 
 import { THEME_IDS } from "@scripta/shared/themes";
 import { z } from "zod";
 import { localeOf, t, validationMessage } from "../../i18n/index.js";
+import { httpsUrlSchema } from "../../httpsUrl.js";
 import { authGuard } from "../auth/index.js";
 import { resolveEntryWorks, workIdsByKey, WorkResolutionError } from "../library/index.js";
 import { FolderCycleError, InvalidFolderReferenceError, MuralConflictError, MuralNameTooLongError } from "./domain/errors.js";
@@ -46,7 +47,7 @@ const updateMuralSchema = z
   .object({
     name: z.string().min(1).optional(),
     theme: z.enum(THEME_IDS).optional(),
-    blocks: z.array(z.unknown()).optional(),
+    blocks: z.array(z.unknown()).max(1000).optional(),
     folderId: z.string().uuid().nullable().optional(),
     updatedAt: z.string().datetime().optional()
   })
@@ -54,10 +55,7 @@ const updateMuralSchema = z
     message: "murals.updateNeedsField"
   });
 
-const setCoverSchema = z.object({
-  imageId: z.string().min(1),
-  url: z.string().min(1)
-});
+const setCoverSchema = z.union([z.object({ imageId: z.string().min(1) }), z.object({ url: httpsUrlSchema })]);
 
 const createFolderSchema = z.object({
   name: z.string().min(1, "murals.nameRequired").max(200, "murals.nameTooLong"),
@@ -159,7 +157,7 @@ export function buildMuralRoutes(service: MuralsService, isEmailVerified: (userI
       if (!body.success) {
         return reply.code(400).send({ error: t(localeOf(request), "murals.expectedCover") });
       }
-      const mural = service.setCover(request.user.id, params.data.id, body.data.imageId, body.data.url);
+      const mural = service.setCover(request.user.id, params.data.id, "imageId" in body.data ? body.data.imageId : null, "url" in body.data ? body.data.url : null);
       if (!mural) {
         return reply.code(404).send({ error: t(localeOf(request), "murals.notFound") });
       }

@@ -109,3 +109,41 @@ test("a 429 keeps its English message because the clients parse it", async () =>
   assert.equal(response.statusCode, 429);
   assert.equal(response.json().message, "Rate limit exceeded, retry in 5 minutes");
 });
+
+test("the default English messages match zod 3's wording", () => {
+  const color = z.object({ a: z.enum(["x", "y"]) });
+  const kind = z.discriminatedUnion("k", [z.object({ k: z.literal("a") }), z.object({ k: z.literal("b") })]);
+  const cases: Array<[string, z.ZodTypeAny, unknown, string]> = [
+    ["required", z.object({ a: z.string() }), {}, "Required"],
+    ["invalid type", z.string(), 1, "Expected string, received number"],
+    ["null", z.string(), null, "Expected string, received null"],
+    ["array", z.string(), [], "Expected string, received array"],
+    ["string min", z.string().min(3), "x", "String must contain at least 3 character(s)"],
+    ["string max", z.string().max(1), "xy", "String must contain at most 1 character(s)"],
+    ["array min", z.array(z.string()).min(2), ["a"], "Array must contain at least 2 element(s)"],
+    ["array max", z.array(z.string()).max(1), ["a", "b"], "Array must contain at most 1 element(s)"],
+    ["number min", z.number().min(3), 1, "Number must be greater than or equal to 3"],
+    ["number max", z.number().max(3), 5, "Number must be less than or equal to 3"],
+    ["url", z.string().url(), "x", "Invalid url"],
+    ["email", z.string().email(), "x", "Invalid email"],
+    ["uuid", z.string().uuid(), "x", "Invalid uuid"],
+    ["datetime", z.string().datetime(), "x", "Invalid datetime"],
+    ["regex", z.string().regex(/a/), "x", "Invalid"],
+    ["enum missing", color, {}, "Required"],
+    ["enum wrong type", color, { a: 1 }, "Expected 'x' | 'y', received number"],
+    ["enum null", color, { a: null }, "Expected 'x' | 'y', received null"],
+    ["enum object", color, { a: { b: 1 } }, "Expected 'x' | 'y', received object"],
+    ["enum wrong string", color, { a: "c" }, "Invalid enum value. Expected 'x' | 'y', received 'c'"],
+    ["literal string", z.literal("x"), "y", 'Invalid literal value, expected "x"'],
+    ["literal number", z.literal(5), "y", "Invalid literal value, expected 5"],
+    ["literal boolean", z.literal(true), 1, "Invalid literal value, expected true"],
+    ["int", z.number().int(), 1.5, "Expected integer, received float"],
+    ["nan", z.number(), Number.NaN, "Expected number, received nan"],
+    ["unrecognized keys", z.object({}).strict(), { q: 1 }, "Unrecognized key(s) in object: 'q'"],
+    ["discriminated union", kind, { k: "c" }, "Invalid discriminator value. Expected 'a' | 'b'"],
+    ["discriminator missing", kind, {}, "Invalid discriminator value. Expected 'a' | 'b'"],
+    ["plain union", z.union([z.string(), z.number()]), true, "Invalid input"],
+    ["custom", z.string().refine(() => false), "x", "Invalid input"]
+  ];
+  for (const [name, schema, value, message] of cases) assert.equal(failure(schema, value).issues[0]?.message, message, name);
+});

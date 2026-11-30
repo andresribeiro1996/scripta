@@ -1,23 +1,21 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { followFailureMessage, suggestionReason } from "@scripta/shared/community";
+import { followFailureMessage } from "@scripta/shared/community";
 import { followUser } from "../../api/community";
 import { invalidateAfterFollow, useSuggestedPeople } from "../../hooks/useCommunity";
-import { AuthorAvatar } from "../CommunityAuthorAvatar";
-import { ReaderGlyph } from "../ReaderGlyph";
+import { SuggestionCard } from "../SuggestionCard";
 import { BUTTON_SECONDARY } from "../page/buttonClasses";
-import { LIST_ROW, PANEL, PANEL_HEADER, PANEL_HEADING } from "../page/surfaceClasses";
-import { useLocale, useT } from "../../i18n";
+import { PANEL, PANEL_HEADER, PANEL_HEADING } from "../page/surfaceClasses";
+import { useT } from "../../i18n";
 
 export function SuggestedReaders() {
-  const locale = useLocale();
   const t = useT();
   const { people, error: loadError, refetch } = useSuggestedPeople(true);
   const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const readers = people.slice(0, 3);
+  const readers = people.slice(0, 2);
   if (readers.length === 0 && !loadError) return null;
 
   async function follow(userId: string) {
@@ -45,20 +43,10 @@ export function SuggestedReaders() {
           <button type="button" className={BUTTON_SECONDARY} onClick={() => void refetch()}>{t("library.retry")}</button>
         </div>
       ) : null}
-      <ul className="divide-y divide-(--color-border)">
+      <ul className="space-y-3 p-3">
         {readers.map((reader) => (
-          <li key={reader.user.userId} className={LIST_ROW}>
-            <Link to={`/community/u/${reader.user.username}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
-              <AuthorAvatar author={reader.user} size={40} />
-              <span className="min-w-0">
-                <span className="flex items-center gap-1 font-bold">
-                  <span className="truncate">{reader.user.username}</span>
-                  <ReaderGlyph identity={reader.user.readerGlyph} />
-                </span>
-                <span className="block text-xs text-(--color-text-dim)">{suggestionReason(reader, locale)}</span>
-              </span>
-            </Link>
-            <button type="button" aria-label={t("book.followAria", { name: reader.user.username })} className={`${BUTTON_SECONDARY} shrink-0`} disabled={busyId === reader.user.userId} onClick={() => void follow(reader.user.userId)}>{t("book.follow")}</button>
+          <li key={reader.user.userId}>
+            <SuggestionCard person={reader} busy={busyId === reader.user.userId} onToggleFollow={() => void follow(reader.user.userId)} />
           </li>
         ))}
       </ul>

@@ -156,9 +156,9 @@ function createInMemoryArenaRepository(): ArenaRepository {
         v.voter_user_id = voterUserId;
       }
     },
-    countVotesBySide(duelId) {
+    countVotesBySide(duelId, signedInOnly = false) {
       const counts = { a: 0, b: 0 };
-      for (const v of votes) if (v.duel_id === duelId) counts[v.side] += 1;
+      for (const v of votes) if (v.duel_id === duelId && (!signedInOnly || v.voter_user_id !== null)) counts[v.side] += 1;
       return counts;
     },
     hasVoted(duelId, voterToken, voterUserId) {
@@ -476,7 +476,7 @@ test("a tied duel waits for the owner's tie-break instead of auto-advancing", ()
   const duel = service.getTournamentView(tournament.id)!.duels[0]!;
 
   service.vote(tournament.id, duel.id, "voter-1", "w1", "voter-1");
-  service.vote(tournament.id, duel.id, "voter-2", "w2");
+  service.vote(tournament.id, duel.id, "voter-2", "w2", "voter-2");
   service.settleEarly(tournament.id, "owner-1", duel.id);
 
   let view = service.getTournamentView(tournament.id);
@@ -486,7 +486,7 @@ test("a tied duel waits for the owner's tie-break instead of auto-advancing", ()
 
   service.tiebreak(tournament.id, "owner-1", duel.id, "w2");
   assert.equal(service.completedForParticipant("voter-1", "2020-01-01T00:00:00.000Z")[0]?.winner.workId, "w2");
-  assert.deepEqual(service.completedForParticipant("voter-2", "2020-01-01T00:00:00.000Z"), []);
+  assert.deepEqual(service.completedForParticipant("nonparticipant", "2020-01-01T00:00:00.000Z"), []);
 
   view = service.getTournamentView(tournament.id);
   assert.equal(view?.duels[0]?.status, "settled");
@@ -494,6 +494,60 @@ test("a tied duel waits for the owner's tie-break instead of auto-advancing", ()
   assert.equal(view?.status, "completed"); // that was the only (final) duel
 
   assert.throws(() => service.tiebreak(tournament.id, "owner-1", duel.id, "w1"), DuelNotTiedError);
+});
+
+function settleWithVotes(votes: Array<{ token: string; work: string; user?: string }>) {
+  const repo = createInMemoryArenaRepository();
+  const service = newService(repo);
+  const tournament = service.createTournament("owner-1", { name: "Test", bracketSize: 2, roundDurationMinutes: 60 });
+  service.setSlotsManual(tournament.id, "owner-1", [
+    { slotIndex: 0, book: makeBook(1) },
+    { slotIndex: 1, book: makeBook(2) }
+  ]);
+  service.start(tournament.id, "owner-1");
+  const duel = service.getTournamentView(tournament.id)!.duels[0]!;
+  for (const v of votes) service.vote(tournament.id, duel.id, v.token, v.work, v.user);
+  service.settleEarly(tournament.id, "owner-1", duel.id);
+  return repo.getDuel(duel.id)!;
+}
+
+test("signed-in votes decide a duel over more anonymous votes", () => {
+  const duel = settleWithVotes([
+    { token: "t1", work: "w1", user: "u1" },
+    { token: "t2", work: "w1", user: "u2" },
+    ...Array.from({ length: 10 }, (_, i) => ({ token: `anon-${i}`, work: "w2" }))
+  ]);
+  assert.equal(duel.status, "settled");
+  assert.equal(duel.winner_side, "a");
+});
+
+test("guest-only duel settles on anonymous votes", () => {
+  const duel = settleWithVotes([
+    { token: "t1", work: "w2" },
+    { token: "t2", work: "w2" },
+    { token: "t3", work: "w1" }
+  ]);
+  assert.equal(duel.winner_side, "b");
+});
+
+test("signed-in tie falls back to all votes", () => {
+  const duel = settleWithVotes([
+    { token: "t1", work: "w1", user: "u1" },
+    { token: "t2", work: "w2", user: "u2" },
+    { token: "t3", work: "w2" }
+  ]);
+  assert.equal(duel.status, "settled");
+  assert.equal(duel.winner_side, "b");
+});
+
+test("full tie still goes to tiebreak", () => {
+  const duel = settleWithVotes([
+    { token: "t1", work: "w1", user: "u1" },
+    { token: "t2", work: "w2", user: "u2" },
+    { token: "t3", work: "w1" },
+    { token: "t4", work: "w2" }
+  ]);
+  assert.equal(duel.status, "tied_pending_tiebreak");
 });
 
 test("a voter can't vote twice on the same duel, or for a book not in it", () => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ApiError, startSocialConnect, type SocialProvider, type SocialStatus } from "../api/socials";
+import { ApiError, confirmSocial, startSocialConnect, type SocialProvider, type SocialStatus } from "../api/socials";
 import { useSocials } from "../hooks/useSocials";
 import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useT } from "../i18n";
@@ -32,26 +32,37 @@ const PROVIDER_META = {
 export function SocialsSection() {
   const t = useT();
   const promptVerify = useVerifyEmailPrompt();
-  const { data: socials, isLoading, connectBlueskyAccount, disconnect } = useSocials();
+  const { data: socials, isLoading, refetch, connectBlueskyAccount, disconnect } = useSocials();
   const confirm = useConfirm();
   const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [blueskyOpen, setBlueskyOpen] = useState(false);
 
   // The OAuth callback (backend's modules/socials/plugin.ts) lands back
-  // here with ?social=<provider>&social_status=connected|error — never
-  // tokens, just a result to report, unlike /oauth-success's login flow.
+  // here with ?social=<provider>&social_status=pending|error — never
+  // tokens. A pending result carries social_pending, which is confirmed
+  // with an authenticated request before anything is saved.
   // Read once, then scrub the URL so a refresh doesn't re-show it.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const provider = params.get("social");
     const status = params.get("social_status");
     if (!provider || !status) return;
+    const label = PROVIDER_META[provider as SocialProvider]?.label ?? provider;
+    const pendingId = params.get("social_pending");
+    window.history.replaceState(null, "", window.location.pathname);
 
     if (status === "error") {
-      setError(params.get("social_message") ?? t("community.connectFailed", { label: PROVIDER_META[provider as SocialProvider]?.label ?? provider }));
+      setError(params.get("social_message") ?? t("community.connectFailed", { label }));
+    } else if (status === "pending" && pendingId) {
+      confirmSocial(provider as Exclude<SocialProvider, "bluesky">, pendingId).then(
+        () => refetch(),
+        (err) => {
+          if (promptVerify(err)) return;
+          setError(err instanceof ApiError ? err.message : t("community.connectFailed", { label }));
+        }
+      );
     }
-    window.history.replaceState(null, "", window.location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

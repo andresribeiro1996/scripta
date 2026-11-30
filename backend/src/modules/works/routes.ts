@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { localeOf, t } from "../../i18n/index.js";
-import { getOptionalAuthenticatedUser } from "../auth/index.js";
+import { authGuard, getOptionalAuthenticatedUser } from "../auth/index.js";
 import type { WorksService } from "./service.js";
 import type { BookStatsService } from "./stats.js";
 
@@ -33,6 +33,11 @@ export function buildWorkRoutes(service: WorksService) {
       reply.header("Cache-Control", "no-store");
       if (!page) return reply.code(404).send({ error: t(localeOf(request), "works.noBookWithId") });
       return reply.send(page);
+    });
+
+    app.get("/read-next", { preHandler: authGuard }, async (request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      return reply.send(service.readNext(request.user.id));
     });
 
     app.get("/awards/recent", async (_request, reply) => {

@@ -1,3 +1,5 @@
+import { jobInterval, jobLastOk, jobRuns } from "./metrics.js";
+
 export const BACKFILL_INTERVAL_MS = 10 * 60 * 1000;
 
 export interface JobTimers {
@@ -70,9 +72,22 @@ export function createJobs(log: { error(details: object, message: string): void 
   const stops: Array<() => void> = [];
   return {
     every(name, intervalMs, run, initialDelayMs) {
+      jobInterval.set({ job: name }, intervalMs / 1000);
+      jobLastOk.set({ job: name }, Date.now() / 1000);
       stops.push(
         startJob(
-          async (signal) => run(signal),
+          async (signal) => {
+            let result;
+            try {
+              result = await run(signal);
+            } catch (error) {
+              if (!signal.aborted) jobRuns.inc({ job: name, result: "failure" });
+              throw error;
+            }
+            jobRuns.inc({ job: name, result: "success" });
+            jobLastOk.set({ job: name }, Math.max(Date.now(), typeof result === "number" ? result : 0) / 1000);
+            return result;
+          },
           (error) => log.error({ err: error }, `${name} failed`),
           intervalMs,
           timers,

@@ -2,7 +2,7 @@ import { apiPath } from "../api/path.js";
 import type { ApiRequest } from "../api/port.js";
 import type { WorkCast } from "../characters/index.js";
 import type { BookStats } from "./bookStats.js";
-import type { RecentAwards, WorkPage } from "./types.js";
+import type { ReadNext, RecentAwards, WorkPage } from "./types.js";
 
 const CHARACTERS_BATCH = 500;
 
@@ -27,6 +27,9 @@ export function createWorksApi(request: ApiRequest) {
     },
     fetchRecentAwards(): Promise<RecentAwards> {
       return request<RecentAwards>("/awards/recent", { auth: "none" });
+    },
+    fetchReadNext(): Promise<ReadNext> {
+      return request<ReadNext>("/read-next", { auth: "required" });
     },
   };
 }

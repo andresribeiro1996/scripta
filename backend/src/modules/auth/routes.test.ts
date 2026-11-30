@@ -258,3 +258,19 @@ test("POST /auth/username answers a taken username in the request's language wit
   assert.equal(portuguese.status, 409);
   assert.deepEqual(portuguese.body, { error: "O nome de utilizador \"andre\" já está a ser utilizado.", field: "username" });
 });
+
+test("signup counts a password in UTF-16 units, so eight units of emoji pass and seven fail", async () => {
+  const service = { signup: async () => ({ user: { id: "u1" }, tokens: { accessToken: "a" } }) } as unknown as AuthService;
+  const attempt = async (password: string) => {
+    const app = Fastify();
+    await app.register(buildAuthRoutes(service, avatarUrlFor));
+    const res = await app.inject({ method: "POST", url: "/auth/signup", payload: { email: "a@example.com", username: "andre", password } });
+    await app.close();
+    return res;
+  };
+  assert.equal("😀😀😀😀".length, 8);
+  assert.equal((await attempt("😀😀😀😀")).statusCode, 201);
+  const short = await attempt("😀😀😀a");
+  assert.equal(short.statusCode, 400);
+  assert.deepEqual(short.json(), { error: "Password must be at least 8 characters." });
+});

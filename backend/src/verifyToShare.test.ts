@@ -23,8 +23,10 @@ Object.assign(process.env, {
   R2_IMAGES_BUCKET: ""
 });
 
-const { buildApp } = await import("./app.js");
+const { buildApp, revokePublicShares } = await import("./app.js");
 const { openAuthDb } = await import("./modules/auth/adapters/sqlite/connection.js");
+const { openSocialsDb } = await import("./modules/socials/adapters/sqlite/connection.js");
+const { createSqliteSocialsRepository } = await import("./modules/socials/adapters/sqlite/sqliteSocialsRepository.js");
 
 test("every share and connect route refuses an unverified account until its email is verified", async (t) => {
   const app = buildApp();
@@ -62,4 +64,17 @@ test("every share and connect route refuses an unverified account until its emai
 
   const shared = await app.inject({ method: "POST", url: "/community/card/share", headers });
   assert.equal(shared.statusCode, 200);
+});
+
+test("revoking a claimed account's public shares also removes its social connections", async (t) => {
+  const app = buildApp();
+  t.after(() => app.close());
+  await app.ready();
+  const socials = createSqliteSocialsRepository(openSocialsDb());
+  for (const userId of ["claimed", "other"]) {
+    socials.upsertConnection({ userId, provider: "bluesky", handle: "h", providerAccountId: null, accessTokenEnc: "enc", refreshTokenEnc: null, expiresAt: null });
+  }
+  revokePublicShares("claimed");
+  assert.deepEqual(socials.listConnections("claimed"), []);
+  assert.equal(socials.listConnections("other").length, 1);
 });

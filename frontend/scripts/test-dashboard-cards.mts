@@ -63,11 +63,10 @@ test("the awards card uses the shared model, links a work, and can be dismissed"
   assert.match(card, /aria-label=\{t\("shell\.dismiss"\)\}/);
 });
 
-test("suggestions: at most three, the shared reason, Follow as a secondary button, See all to People", () => {
+test("suggestions: at most two cards, See all to People", () => {
   const s = read("components/home/SuggestedReaders");
-  assert.match(s, /\.slice\(0, 3\)/);
-  assert.match(s, /suggestionReason\(/);
-  assert.match(s, /BUTTON_SECONDARY[\s\S]*?Follow|Follow[\s\S]*?BUTTON_SECONDARY/);
+  assert.match(s, /\.slice\(0, 2\)/);
+  assert.match(s, /<SuggestionCard /);
   assert.match(s, /\/community\/people/);
 });
 
@@ -77,12 +76,11 @@ test("the awards card looks nothing up by title: only the cover URL, and the tit
   assert.doesNotMatch(card, /Title: model\.subtitle/);
 });
 
-test("suggestions: a failed load shows Retry, Follow names the reader, and following refreshes the circle", () => {
+test("suggestions: a failed load shows Retry, and following refreshes the circle", () => {
   const s = read("components/home/SuggestedReaders");
   assert.match(s, /t\("book\.suggestionsLoadFailed"\)/);
   assert.match(s, /refetch/);
   assert.match(s, /t\("library\.retry"\)/);
-  assert.match(s, /<button(?:=>|[^>])*aria-label=\{t\("book\.followAria", \{ name: reader\.user\.username \}\)\}/);
   assert.match(s, /await invalidateAfterFollow\(queryClient\)/);
 });
 

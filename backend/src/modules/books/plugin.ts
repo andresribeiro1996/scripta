@@ -7,7 +7,7 @@ import { createObjectStore } from "../../storage/createObjectStore.js";
 import { createCompositeCatalog } from "./adapters/catalog/compositeCatalog.js";
 import { onlyMatchingLanguage } from "./adapters/catalog/languageFilter.js";
 import { createThrottle, fetchBytes, fetchJson, urgentLane, type Throttle } from "./adapters/http/http.js";
-import { createIsbndbBudget, ISBNDB_DAILY_QUOTA, ISBNDB_SEARCH_RESERVE } from "./adapters/isbndb/isbndbBudget.js";
+import { createIsbndbBudget, ISBNDB_DAILY_BUDGET } from "./adapters/isbndb/isbndbBudget.js";
 import { createIsbndbCatalog } from "./adapters/isbndb/isbndbCatalog.js";
 import { capDailyCalls } from "./adapters/isbndb/isbndbDailyCap.js";
 import { createIsbndbGate } from "./adapters/isbndb/isbndbGate.js";
@@ -35,13 +35,14 @@ import type { FetchCoverImage } from "./coverResolver.js";
 import { encodeCover } from "./domain/images.js";
 import type { BookLookup } from "./domain/normalize.js";
 import type { CoverBlobReader, CoverBlobStore } from "./domain/ports.js";
-import { coverUrlFor, useBooksRepository } from "./publicCoverLookup.js";
+import { booksRepository, coverUrlFor, useBooksRepository } from "./publicCoverLookup.js";
 import { buildAdminRoutes, buildCatalogRoutes, buildCoverFileRoutes, buildCoverPickerRoutes, buildGenreReviewRoutes, buildResolveRoutes, buildSynopsisReviewRoutes, buildTranslationReviewRoutes } from "./routes.js";
 import { RETITLE_BATCH_SIZE, retitleWanted } from "./retitleJob.js";
 import { refreshAwards } from "./seed/awardsFill.js";
 import { BNP_SYNC_INTERVAL_MS, fetchBnpPage, fetchBnpScan, logBnpSync, lookupBnpIsbn, syncBnp, type BnpHarvestDeps } from "./seed/bnpImport.js";
 import { fetchText } from "./seed/siteFetch.js";
 import { createCoverWorker } from "./worker.js";
+import { createUserDailyQuota, EXTERNAL_DETAILS_PER_DAY, EXTERNAL_SEARCHES_PER_DAY } from "./userQuota.js";
 import { rateLimitKey } from "../auth/index.js";
 
 const ISBNDB_GAP_MS = 1100;
@@ -71,15 +72,19 @@ const FIRST_RUN_DELAY_MS = {
 
 let activeService: BooksService | null = null;
 
-export function enqueueBookCovers(lookups: BookLookup[]) {
+export function enqueueBookCovers(lookups: BookLookup[], ownerId?: string) {
   if (!activeService) throw new Error("Books module is not registered.");
-  activeService.enqueueCovers(lookups);
+  activeService.enqueueCovers(lookups, ownerId);
+}
+
+export function deleteBooksUserData(userId: string) {
+  booksRepository().deleteUserData(userId);
 }
 
 export interface BooksPluginOptions {
   alert?: (subject: string, text: string) => Promise<void>;
   heldWorks?: () => HeldWork[];
-  koboCoverLookups?: () => BookLookup[];
+  koboCoverLookups?: () => Array<BookLookup & { ownerId: string }>;
   worksShareAnArena?: (aIds: string[], bIds: string[]) => boolean;
 }
 
@@ -96,7 +101,7 @@ export async function booksPlugin(app: FastifyInstance, options: BooksPluginOpti
   const booksDb = timeStep(app.log, "startup:books-open", openBooksDb);
   const repo = timedMethods(createSqliteBooksRepository(booksDb), app.log, "books");
   useBooksRepository(repo);
-  const isbndbSpend = createIsbndbBudget(repo, ISBNDB_DAILY_QUOTA - ISBNDB_SEARCH_RESERVE, (message) => app.log.warn(message));
+  const isbndbSpend = createIsbndbBudget(repo, ISBNDB_DAILY_BUDGET, (message) => app.log.warn(message));
   const heldWorks = options.heldWorks;
   const koboCoverLookups = options.koboCoverLookups;
   const alertTypesafe = (subject: string, text: string) => {
@@ -179,6 +184,7 @@ export async function booksPlugin(app: FastifyInstance, options: BooksPluginOpti
   };
   const service = createBooksService({
     repo,
+    externalDetailsQuota: createUserDailyQuota(booksDb, "external-details", EXTERNAL_DETAILS_PER_DAY),
     blobs,
     sources: {
       isbndb: isbndbConfigured ? createIsbndbSource(env.ISBNDB_API_KEY, isbndbThrottle, isbndbGate, isbndbSpend) : null,
@@ -272,12 +278,12 @@ export async function booksPlugin(app: FastifyInstance, options: BooksPluginOpti
   });
 
   await app.register(async (scoped) => {
-    await scoped.register(fastifyRateLimit, { max: 1200, timeWindow: "1 minute" });
+    await scoped.register(fastifyRateLimit, { max: 1200, timeWindow: "1 minute", keyGenerator: rateLimitKey });
     await scoped.register(buildResolveRoutes(service));
   });
   await app.register(async (scoped) => {
-    await scoped.register(fastifyRateLimit, { max: 300, timeWindow: "1 minute" });
-    await scoped.register(buildCatalogRoutes(service));
+    await scoped.register(fastifyRateLimit, { max: 300, timeWindow: "1 minute", keyGenerator: rateLimitKey });
+    await scoped.register(buildCatalogRoutes(service, createUserDailyQuota(booksDb, "external-search", EXTERNAL_SEARCHES_PER_DAY)));
   });
   await app.register(async (scoped) => {
     await scoped.register(fastifyRateLimit, { max: 30, timeWindow: "1 minute", keyGenerator: rateLimitKey });

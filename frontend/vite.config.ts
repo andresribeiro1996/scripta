@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { escapeRegExp, libraryCacheKey, libraryCachePattern, libraryFreshPattern } from './swLibraryPattern.ts'
+import { libraryCacheKey, libraryCachePattern, libraryFreshPattern, mediaCoversPattern } from './swLibraryPattern.ts'
 import { CERT_PATH, KEY_PATH, mobileCertsExist } from '../scripts/mobileCertPaths.mjs'
 
 const SHARED_DIST = fileURLToPath(new URL('../packages/shared/dist/', import.meta.url))
@@ -27,8 +27,7 @@ function reloadOnSharedBuild(): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const apiBase = env.VITE_API_URL ?? 'http://localhost:3000'
-  const escapedApiBase = escapeRegExp(apiBase)
-  const escapedImagesBase = escapeRegExp(env.VITE_IMAGES_URL ?? 'https://images.atmyshelf.com')
+  const imagesBase = env.VITE_IMAGES_URL ?? 'https://images.atmyshelf.com'
   // Once `node scripts/gen-mobile-certs.mjs` (repo root) has been run,
   // serve https here too — the backend does the same (see
   // backend/src/config/devCerts.ts) reading the exact same pair. Needed
@@ -47,6 +46,7 @@ export default defineConfig(({ mode }) => {
   // rather than sliding to the next free one.
   const port = env.VITE_PORT ? Number(env.VITE_PORT) : undefined
   return {
+    define: { __WEB_COMMIT__: JSON.stringify(process.env.CF_PAGES_COMMIT_SHA ?? '') },
     server: { https, strictPort: true, port },
     plugins: [
       react(),
@@ -87,7 +87,7 @@ export default defineConfig(({ mode }) => {
               }
             },
             {
-              urlPattern: new RegExp(`^(${escapedApiBase}/(covers|gallery)/|${escapedImagesBase}/)`),
+              urlPattern: mediaCoversPattern(apiBase, imagesBase),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'media-covers',

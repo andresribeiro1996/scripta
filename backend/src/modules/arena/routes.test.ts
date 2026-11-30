@@ -274,3 +274,29 @@ test("work errors on slots come back in Portuguese for a Portuguese request", as
   assert.equal(duplicate.json().error, "Pt Edition One já está aqui como outra edição.");
   await app.close();
 });
+
+test("arena slot cover javascript: URL is stored as null", async () => {
+  const [a, b] = [work("Cover One"), work("Cover Two")];
+  const { app, db, id, headers } = await worksArena("a6");
+  const slots = [a, b].map((workId, slotIndex) => ({ slotIndex, book: { workId, title: "T", author: "A", cover: slotIndex === 0 ? "javascript:alert(1)" : "http://example.test/c.jpg" } }));
+  assert.equal((await app.inject({ method: "PUT", url: `/arenas/${id}/slots`, headers, payload: { slots } })).statusCode, 204);
+  const covers = (db.prepare("SELECT cover_url FROM tournament_slots WHERE tournament_id = ?").all(id) as Array<{ cover_url: string | null }>).map((row) => row.cover_url);
+  assert.deepEqual(covers, [null, null]);
+  await app.close();
+});
+
+test("arena slots over 128 entries are a 400", async () => {
+  const { app, id, headers } = await worksArena("a7");
+  const slots = Array.from({ length: 129 }, (_, slotIndex) => ({ slotIndex: slotIndex % 128, book: { workId: `w${slotIndex}`, title: "T", author: "A", cover: null } }));
+  assert.equal((await app.inject({ method: "PUT", url: `/arenas/${id}/slots`, headers, payload: { slots } })).statusCode, 400);
+  await app.close();
+});
+
+test("a slot book with no cover key is accepted and stored without a cover", async () => {
+  const [a, b] = [work("Plain One"), work("Plain Two")];
+  const { app, id, headers, view } = await worksArena("a1d");
+  const slots = [a, b].map((workId, slotIndex) => ({ slotIndex, book: { workId, title: `Plain ${slotIndex}`, author: "Someone" } }));
+  assert.equal((await app.inject({ method: "PUT", url: `/arenas/${id}/slots`, headers, payload: { slots } })).statusCode, 204);
+  assert.deepEqual((await view()).slots.map((slot: { cover: unknown }) => slot.cover), [null, null]);
+  await app.close();
+});

@@ -4,6 +4,7 @@ import type { SynopsisJudgment, SynopsisKind } from "./synopsis.js";
 import type { CollectionSource, SeriesEntry, SeriesMatch, SeriesSource } from "./series.js";
 import type { WorkSignals } from "./searchRank.js";
 import type { OriginalClaim } from "./translation.js";
+import type { Spend } from "../typesafe.js";
 import type { RawWorkSubjects, WorkSubjects } from "./workSubjects.js";
 import type { BookRow, CastRows, CoverImageRow, CoverSourceName, CoverStatus, DataSource, GenreEvidence, GenresSource, JevRejection, JevTask, LossyBook, MergeSource, MojibakeApplied, NewBook, RowRepair, SummarySource, WorkMatchJudgment, WorkPageRows, WorkView } from "./types.js";
 
@@ -108,6 +109,8 @@ export interface BooksRepository extends WorkMerges {
   aliasesOf(workIds: string[]): string[];
   editionGenres(workIds: string[]): Array<{ work_id: string; genres: string; genres_source: GenresSource | null; genres_confidence: number | null }>;
   spendTypesafe(day: string, source: string, limit: number): boolean;
+  takeCatalogRow(userId: string): boolean;
+  deleteUserData(userId: string): void;
   typesafeUsage(day: string, source: string): number;
   synopsisJudgments(hashes: string[]): Map<string, SynopsisJudgment>;
   saveSynopsisJudgment(hash: string, judgment: SynopsisJudgment): void;
@@ -163,6 +166,12 @@ export interface BooksRepository extends WorkMerges {
   seriesMemberKind(nameKey: string, workId: string): "series" | "collection" | null;
   seriesPositionsOf(workId: string): Array<{ nameKey: string; position: string | null }>;
   bestSeriesOf(workIds: string[]): Map<string, SeriesEntry>;
+  seriesOf(workIds: string[]): Map<string, SeriesEntry & { nameKey: string }>;
+  seriesMembers(nameKey: string): Array<{ workId: string; position: string | null }>;
+  authorWorks(authorKey: string, limit: number): string[];
+  workCards(workIds: string[]): Array<{ id: string; title: string; author: string; cover_image_id: string | null; cover_color: string | null }>;
+  awardWinners(): Array<{ work_id: string; prize: string; year: number }>;
+  ratedWorks(minCount: number): Array<{ work_id: string; rating: number; rating_count: number }>;
   castRows(workId: string): CastRows | undefined;
   collectionsOf(bookIds: string[]): Map<string, SeriesEntry>;
   searchSeries(tokens: string[]): { workIds: string[]; matches: SeriesMatch[] };
@@ -188,8 +197,8 @@ export interface TitledCandidate extends CoverCandidate {
 }
 
 export interface CoverSource {
-  byIsbn(isbn: string): Promise<CoverCandidate[]>;
-  byTitle(title: string, author: string, accept: (candidate: TitledCandidate) => boolean, isbn?: string | null): Promise<CoverCandidate[]>;
+  byIsbn(isbn: string, spend?: Spend): Promise<CoverCandidate[]>;
+  byTitle(title: string, author: string, accept: (candidate: TitledCandidate) => boolean, isbn?: string | null, spend?: Spend): Promise<CoverCandidate[]>;
 }
 
 export interface CatalogSearchHit {
@@ -212,7 +221,7 @@ export interface CatalogDetails {
 }
 
 export interface BookCatalog {
-  fetchDetails(lookup: { isbn: string | null; title: string; author: string; language?: string | null }): Promise<CatalogDetails | null>;
+  fetchDetails(lookup: { isbn: string | null; title: string; author: string; language?: string | null }, spend?: Spend): Promise<CatalogDetails | null>;
   search(query: { isbn: string } | { text: string }): Promise<CatalogSearchHit[]>;
 }
 
