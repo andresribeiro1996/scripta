@@ -80,7 +80,7 @@ function createInMemoryRepo(): QuizzesRepository {
     listPlays: (quizId) =>
       [...plays.values()]
         .filter((p) => p.quiz_id === quizId)
-        .sort((a, b) => b.score - a.score || a.duration_ms - b.duration_ms),
+        .sort((a, b) => Number(a.voter_user_id === null) - Number(b.voter_user_id === null) || b.score - a.score || a.duration_ms - b.duration_ms),
     playCount: (quizId) => [...plays.values()].filter((p) => p.quiz_id === quizId).length,
     questionStats: (quizId) => {
       const byQuestion = new Map<string, { answerCount: number; correctCount: number; picks: Map<number, number> }>();
@@ -518,9 +518,9 @@ test("participation shows up to three of the quiz's book covers", () => {
   assert.deepEqual(rows.map((row) => [row.id, row.covers]), [[id, ["https://covers.test/c1.jpg", "https://covers.test/c2.jpg", "https://covers.test/c3.jpg"]]]);
 });
 
-function namedPlaysFixture(names: Map<string, string>, supporters: string[] = []) {
+function namedPlaysFixture(names: Map<string, string>, supporters: string[] = [], hidden: string[] = []) {
   const repo = createInMemoryRepo();
-  const service = createQuizzesService(repo, fakeWorks(), undefined, undefined, (userIds) => new Map(userIds.flatMap((id) => (names.has(id) ? [[id, { username: names.get(id)!, avatarUrl: "/a.jpg" }] as const] : []))), (userIds) => new Set(userIds.filter((id) => supporters.includes(id))));
+  const service = createQuizzesService(repo, fakeWorks(), undefined, undefined, (userIds) => new Map(userIds.flatMap((id) => (names.has(id) ? [[id, { username: names.get(id)!, avatarUrl: "/a.jpg" }] as const] : []))), (userIds) => new Set(userIds.filter((id) => supporters.includes(id))), (userIds) => new Set(userIds.filter((id) => !hidden.includes(id))));
   const made = created(service.createQuiz("u1", "My quiz", {
     sourceLabel: "Shelf",
     questionCount: 3,
@@ -630,6 +630,15 @@ test("a stored draft without allowedTypes reads as the four original types", () 
   const types = new Set(((outcome.ok ? outcome.quiz.data : {}) as { questions: Array<{ type: string }> }).questions.map((q) => q.type));
   assert.equal(types.has("characters_title"), false);
   assert.deepEqual((outcome.ok ? (outcome.quiz.data as { allowedTypes: string[] }).allowedTypes : []), ["cover_title", "title_cover", "quote_title", "blurb_title"]);
+});
+
+test("private reader is shown as \"Reader\" with no avatar on the public quiz leaderboard", () => {
+  const { service, code } = namedPlaysFixture(new Map([["alice-id", "alice"], ["bob-id", "bob"]]), [], ["bob-id"]);
+  const answers = answerFirst(service, code);
+  service.submitPlay(code, answers, 1000, null, { kind: "user", userId: "alice-id" });
+  service.submitPlay(code, answers, 2000, null, { kind: "user", userId: "bob-id" });
+  const plays = service.getPublicResults(code, { kind: "anonymous", playId: null })!.plays;
+  assert.deepEqual(plays.map((p) => [p.playerName, p.avatarUrl]), [["alice", "/a.jpg"], ["Reader", null]]);
 });
 
 test("a supporter's play carries supporter true in owner and public results, and an anonymous play lacks the key", () => {

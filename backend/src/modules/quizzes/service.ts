@@ -75,6 +75,7 @@ export interface QuizResults {
 
 export type ResolveProfiles = (userIds: string[]) => Map<string, ReaderProfile>;
 export type VisibleSupporters = (userIds: string[]) => Set<string>;
+export type Nameable = (userIds: string[]) => Set<string>;
 
 function toResultPlay(row: PlayRow, profiles: Map<string, ReaderProfile>, supporters: Set<string>, viewerId: string | null): ResultPlay {
   const profile = row.voter_user_id === null ? undefined : profiles.get(row.voter_user_id);
@@ -182,10 +183,11 @@ function quizBookWorks(works: QuizWorks, books: QuizInputBook[]): Array<string |
   return books.map((book) => (book.workId ? known.get(book.workId)! : byBook.get(book) ?? null));
 }
 
-export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, emitPublished?: EmitPublished, emitPlayed?: EmitPlayed, resolveProfiles?: ResolveProfiles, visibleSupporters?: VisibleSupporters): QuizzesService {
+export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, emitPublished?: EmitPublished, emitPlayed?: EmitPlayed, resolveProfiles?: ResolveProfiles, visibleSupporters?: VisibleSupporters, nameable?: Nameable): QuizzesService {
   const profilesFor = (rows: PlayRow[]) => {
     const ids = [...new Set(rows.flatMap((row) => (row.voter_user_id === null ? [] : [row.voter_user_id])))];
-    return { profiles: resolveProfiles?.(ids) ?? new Map<string, ReaderProfile>(), supporters: visibleSupporters?.(ids) ?? new Set<string>() };
+    const named = nameable ? [...nameable(ids)] : ids;
+    return { profiles: resolveProfiles?.(named) ?? new Map<string, ReaderProfile>(), supporters: visibleSupporters?.(ids) ?? new Set<string>() };
   };
   return {
     listQuizzes(userId) {

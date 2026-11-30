@@ -611,6 +611,18 @@ test("topShelfFacts counts voters without the owner and with anonymous ballots",
   assert.equal(repo.topShelfFacts(null, null)[0]!.votesSince, 3);
 });
 
+test("shelf facts count signed-in voters separately", () => {
+  const repo = createSqliteTierlistsRepository(freshDb());
+  repo.insert(row({ id: "pub", vote_code: "code-pub", voting_open: 1, data: shelfTiers(["s"], ["w1"]) }));
+  for (const [id, voter] of [["b0", "u1"], ["b1", "u2"], ["b2", null]] as const) {
+    repo.saveBallot(ballot({ id, tierlist_id: "pub", voter_user_id: voter }), []);
+  }
+  const fact = repo.topShelfFacts(null, null)[0]!;
+  assert.equal(fact.voters, 2);
+  assert.equal(fact.signedInVoters, 1);
+  assert.equal(fact.signedInVotesSince, 1);
+});
+
 test("topShelfFacts votesSince counts ballots by first cast", () => {
   const repo = createSqliteTierlistsRepository(freshDb());
   repo.insert(row({ id: "pub", vote_code: "code-pub", voting_open: 1, data: shelfTiers(["s"], ["w1"]) }));

@@ -57,6 +57,7 @@ type Game = {
   createdAt: string;
   voters: number;
   votesSince: number;
+  signedInVotesSince: number;
   works: Set<string>;
   publishedAt: number;
 };
@@ -77,6 +78,7 @@ export function rankTopShelf(input: ShelfInput, opts: { since: string | null; un
     createdAt: f.createdAt,
     voters: f.voters,
     votesSince: f.votesSince,
+    signedInVotesSince: f.signedInVotesSince,
     works: new Set(f.workIds.map(canon)),
     publishedAt: Date.parse(input.engagement.get(`${f.kind}:${f.id}`)?.publishedAt ?? f.createdAt),
   });
@@ -198,11 +200,11 @@ export function rankTopShelf(input: ShelfInput, opts: { since: string | null; un
     .filter(visible)
     .map((g) => {
       const e = input.engagement.get(`${g.ref.kind}:${g.ref.id}`);
-      return { ref: g.ref, works: g.works, publishedAt: g.publishedAt, ownerUserId: g.ownerUserId, promoted: g.promoted, createdAt: g.createdAt, likes: e?.likes ?? 0, votes: g.votesSince, comments: e?.comments ?? 0 };
+      return { ref: g.ref, works: g.works, publishedAt: g.publishedAt, ownerUserId: g.ownerUserId, promoted: g.promoted, createdAt: g.createdAt, likes: e?.likes ?? 0, votes: g.votesSince, signedInVotes: g.signedInVotesSince, comments: e?.comments ?? 0 };
     });
   const games = visibleGames
     .filter((g) => g.likes + g.votes + g.comments > 0)
-    .sort((a, b) => b.likes + b.votes + b.comments - (a.likes + a.votes + a.comments) || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0) || (`${a.ref.kind}:${a.ref.id}` < `${b.ref.kind}:${b.ref.id}` ? -1 : 1));
+    .sort((a, b) => b.signedInVotes - a.signedInVotes || b.likes + b.votes + b.comments - (a.likes + a.votes + a.comments) || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0) || (`${a.ref.kind}:${a.ref.id}` < `${b.ref.kind}:${b.ref.id}` ? -1 : 1));
 
   const championPoints = new Map(genreChampions.map((g) => [g.genre, g.entry.value]));
   const menu = new Set<string>();

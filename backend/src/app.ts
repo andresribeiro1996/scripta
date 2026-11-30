@@ -267,7 +267,8 @@ export function buildApp() {
       profiles: resolvePublicReaderProfiles,
       visibleSupporters
     },
-    visibleSupporters
+    visibleSupporters,
+    nameable: (userIds: string[]) => getCommunityPublicApi().nameable(userIds)
   });
   app.register(registerWorksModule, {
     getWorkPage,

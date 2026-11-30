@@ -9,6 +9,7 @@
 // caught exception (see modules/murals/domain/errors.ts's counterpart
 // comment for why a module like this doesn't use one for that case).
 
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { BallotResponse, Tierlist as WireTierlist, TierlistData, VotingBoard } from "@scripta/shared";
 import { z } from "zod";
@@ -300,6 +301,9 @@ export function buildPublicTierlistRoutes(service: TierlistsService) {
       }
       const board = service.getVotingBoard(params.data.code);
       if (!board) return reply.code(404).send({ error: t(localeOf(request), "tierlists.noTierlistAtLink") });
+      if (body.data.placements.length === 0) {
+        return reply.send({ ballotId: ballotId ?? randomUUID(), placements: [], results: { histogram: [], ballotCount: 0 } } satisfies BallotResponse);
+      }
       try {
         const view = viewOf(board.subject, board.pool);
         const placements = board.subject

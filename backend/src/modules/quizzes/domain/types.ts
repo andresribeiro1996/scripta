@@ -64,6 +64,8 @@ export interface QuizShelfFacts {
   createdAt: string;
   voters: number;
   votesSince: number;
+  signedInVoters: number;
+  signedInVotesSince: number;
   workIds: string[];
 }
 

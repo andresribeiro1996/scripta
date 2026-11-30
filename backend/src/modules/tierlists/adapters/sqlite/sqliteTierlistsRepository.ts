@@ -57,7 +57,9 @@ export function createSqliteTierlistsRepository(db: DatabaseSync): TierlistsRepo
     SELECT t.id, t.origin_user_id, t.promoted_at, t.created_at,
       (t.voting_open = 1 AND t.vote_access = 'anonymous' AND t.promoted_at IS NULL) AS open,
       (SELECT COUNT(*) FROM tierlist_ballots b WHERE b.tierlist_id = t.id AND (b.voter_user_id IS NULL OR b.voter_user_id != t.origin_user_id) AND ($until IS NULL OR b.created_at < $until)) AS voters,
-      (SELECT COUNT(*) FROM tierlist_ballots b WHERE b.tierlist_id = t.id AND (b.voter_user_id IS NULL OR b.voter_user_id != t.origin_user_id) AND ($since IS NULL OR b.created_at >= $since) AND ($until IS NULL OR b.created_at < $until)) AS votes_since
+      (SELECT COUNT(*) FROM tierlist_ballots b WHERE b.tierlist_id = t.id AND b.voter_user_id IS NOT NULL AND b.voter_user_id != t.origin_user_id AND ($until IS NULL OR b.created_at < $until)) AS signed_in_voters,
+      (SELECT COUNT(*) FROM tierlist_ballots b WHERE b.tierlist_id = t.id AND (b.voter_user_id IS NULL OR b.voter_user_id != t.origin_user_id) AND ($since IS NULL OR b.created_at >= $since) AND ($until IS NULL OR b.created_at < $until)) AS votes_since,
+      (SELECT COUNT(*) FROM tierlist_ballots b WHERE b.tierlist_id = t.id AND b.voter_user_id IS NOT NULL AND b.voter_user_id != t.origin_user_id AND ($since IS NULL OR b.created_at >= $since) AND ($until IS NULL OR b.created_at < $until)) AS signed_in_votes_since
     FROM tierlists t WHERE t.vote_code IS NOT NULL AND t.subject IS NULL
   `);
   const shelfWorksStmt = db.prepare(`
@@ -376,7 +378,7 @@ export function createSqliteTierlistsRepository(db: DatabaseSync): TierlistsRepo
         if (list) list.push(entry);
         else placements.set(row.tierlist_id, [entry]);
       }
-      return (shelfListsStmt.all({ since, until }) as unknown as Array<{ id: string; origin_user_id: string; promoted_at: string | null; created_at: string; open: number; voters: number; votes_since: number }>).map((row) => ({
+      return (shelfListsStmt.all({ since, until }) as unknown as Array<{ id: string; origin_user_id: string; promoted_at: string | null; created_at: string; open: number; voters: number; votes_since: number; signed_in_voters: number; signed_in_votes_since: number }>).map((row) => ({
         id: row.id,
         ownerUserId: row.origin_user_id,
         promoted: row.promoted_at !== null,
@@ -384,6 +386,8 @@ export function createSqliteTierlistsRepository(db: DatabaseSync): TierlistsRepo
         createdAt: row.created_at,
         voters: Number(row.voters),
         votesSince: Number(row.votes_since),
+        signedInVoters: Number(row.signed_in_voters),
+        signedInVotesSince: Number(row.signed_in_votes_since),
         workIds: works.get(row.id) ?? [],
         placements: placements.get(row.id) ?? []
       }));

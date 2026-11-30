@@ -169,6 +169,23 @@ test("a submitted ballot answers with ballotId/placements/results, never the int
   assert.equal(results.histogram.length, 2);
 });
 
+test("empty ballot gets empty results", async () => {
+  const { service, code } = openPoll();
+  const { status, body } = await call(service, { method: "POST", url: `/tierlists/voting/${code}/ballot`, payload: { placements: [] } });
+  assert.equal(status, 200);
+  assert.equal(typeof body.ballotId, "string");
+  assert.deepEqual(body.placements, []);
+  assert.deepEqual(body.results, { histogram: [], ballotCount: 0 });
+});
+
+test("empty ballots don't count toward ballotCount", async () => {
+  const { service, code } = openPoll();
+  const before = (await call(service, { method: "GET", url: `/tierlists/voting/${code}` })).body.board as unknown as { ballotCount: number };
+  await call(service, { method: "POST", url: `/tierlists/voting/${code}/ballot`, payload: { placements: [] } });
+  const after = (await call(service, { method: "GET", url: `/tierlists/voting/${code}` })).body.board as unknown as { ballotCount: number };
+  assert.equal(after.ballotCount, before.ballotCount);
+});
+
 // openVoting moves the owner's ranking out of the tier list document and
 // into their seeded ballot, so the owner's own editor has to be able to
 // read that ballot back — and it never sees a ballot id, because nothing
