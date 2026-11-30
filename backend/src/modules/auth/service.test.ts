@@ -34,9 +34,7 @@ function createInMemoryRepo(): AuthRepository & { rows: Map<string, UserRow>; re
   return {
     saveAccountToken() { throw new Error("Unused in this test"); },
     revokeSessions(userId) {
-      for (const [id, row] of refreshTokens) {
-        if (row.user_id === userId && !row.revoked_at) refreshTokens.set(id, { ...row, revoked_at: new Date().toISOString() });
-      }
+      for (const [id, row] of refreshTokens) if (row.user_id === userId) refreshTokens.delete(id);
     },
     linkGoogleIdClearingPassword() { throw new Error("Unused in this test"); },
     deleteUser() { throw new Error("Unused in this test"); },
@@ -397,7 +395,7 @@ test("presenting an already-rotated token again after the grace window revokes e
   await assert.rejects(service.refresh(tokens.refreshToken), InvalidRefreshTokenError);
 
   const secondRow = findRowByToken(repo, second.tokens.refreshToken);
-  assert.ok(secondRow?.revoked_at, "outside the grace window this is the real theft/replay response: revoke everything");
+  assert.equal(secondRow, undefined, "outside the grace window this is the real theft/replay response: revoke everything");
 });
 
 test("a logout-revoked token always revokes every session, even presented immediately", async () => {
@@ -410,7 +408,7 @@ test("a logout-revoked token always revokes every session, even presented immedi
   await assert.rejects(service.refresh(tokens.refreshToken), InvalidRefreshTokenError);
 
   const secondRow = findRowByToken(repo, second.tokens.refreshToken);
-  assert.ok(secondRow?.revoked_at, "logout-revoked tokens never qualify for the grace-window reissue");
+  assert.equal(secondRow, undefined, "logout-revoked tokens never qualify for the grace-window reissue");
 });
 
 // SHOULD-FIX — the grace window must be strictly ONE hop: a token issued
@@ -441,7 +439,7 @@ test("presenting a grace-issued token's predecessor-in-chain again within the wi
 
   // The real theft/replay response: every other session revoked too.
   const secondRow = findRowByToken(repo, second.tokens.refreshToken);
-  assert.ok(secondRow?.revoked_at, "a re-graced chain must fall through to the full revoke-all response");
+  assert.equal(secondRow, undefined, "a re-graced chain must fall through to the full revoke-all response");
 });
 
 test("a grace-issued token cannot be graced after a later normal rotation", async () => {
@@ -454,7 +452,7 @@ test("a grace-issued token cannot be graced after a later normal rotation", asyn
   await service.refresh(graceIssued.refreshToken);
 
   await assert.rejects(service.refresh(graceIssued.refreshToken), InvalidRefreshTokenError);
-  assert.ok(findRowByToken(repo, second.tokens.refreshToken)?.revoked_at);
+  assert.equal(findRowByToken(repo, second.tokens.refreshToken), undefined);
 });
 
 test("concurrent refreshes of the same token both succeed without revoking unrelated sessions", async () => {
