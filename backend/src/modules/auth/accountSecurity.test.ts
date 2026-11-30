@@ -30,14 +30,14 @@ function setup(enabled = true) {
   const revoked: string[] = [];
   let eraseFails = false;
   let revokeFails = false;
-  const security = createAccountSecurity(repo, async (to, subject, text, html) => { emails.push({ to, subject, text, html }); }, "https://scripta.example", enabled, async (userId) => {
-    if (eraseFails) throw new Error("erase failed");
-    erased.push(userId);
-  });
   const auth = createAuthService(repo, { save: async () => {}, delete: async () => {} }, (userId) => {
     if (revokeFails) { revokeFails = false; throw new Error("revoke failed"); }
     revoked.push(userId);
   });
+  const security = createAccountSecurity(repo, async (to, subject, text, html) => { emails.push({ to, subject, text, html }); }, "https://scripta.example", enabled, async (userId) => {
+    if (eraseFails) throw new Error("erase failed");
+    erased.push(userId);
+  }, (userId) => auth.clearLoginFailures(userId));
   const token = () => new URLSearchParams(new URL(emails.at(-1)!.text.match(/https:\/\/\S+/)![0]).hash.slice(1)).get("token")!;
   return { db, repo, emails, erased, revoked, security, auth, token, failErase: () => { eraseFails = true; }, failRevokeOnce: () => { revokeFails = true; } };
 }
@@ -471,6 +471,23 @@ test("a successful login resets the failure count", async () => {
       for (let attempt = 0; attempt < 9; attempt++) await assert.rejects(auth.login("resets", "wrong password"));
       await auth.login("resets@example.com", "a password");
     }
+  } finally { db.close(); }
+});
+
+test("a password reset or change clears the failure count", async () => {
+  const { db, auth, security, token } = setup();
+  try {
+    await auth.signup("locked@example.com", "locked", "a password");
+    const lockOut = async () => {
+      for (let attempt = 0; attempt < 10; attempt++) await assert.rejects(auth.login("locked", "wrong password"), InvalidCredentialsError);
+    };
+    await lockOut();
+    await security.forgotPassword("locked@example.com", "en");
+    await security.resetPassword(token(), "reset password", "en");
+    const reset = await auth.login("locked", "reset password");
+    await lockOut();
+    await security.changePassword(reset.user.id, "reset password", "changed password", "en");
+    await auth.login("locked@example.com", "changed password");
   } finally { db.close(); }
 });
 
