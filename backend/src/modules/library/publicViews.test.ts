@@ -115,6 +115,12 @@ const workOf = (userId: string, key: string) => (openLibraryDb().prepare("SELECT
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown;
 
+function withWorkIds<T extends { books: Array<Record<string, unknown>> }>(userId: string, expected: T): T {
+  const works = (openLibraryDb().prepare("SELECT work_id FROM library_books WHERE user_id = ? ORDER BY position").all(userId) as Array<{ work_id: string | null }>).map((row) => row.work_id);
+  assert.equal(works.length, expected.books.length);
+  return { ...expected, books: expected.books.map((book, i) => (works[i] ? { ...book, _workId: works[i] } : book)) };
+}
+
 const fullRequest = {
   collectionIds: ["col1", "col2", "saga", "missing"],
   bookKeys: [emma, "ta:ghost|nobody", dune, noTitle, manual, numeric, emma, "isbn:9783333333333", "ta:cached by title|cache author", "isbn:9784444444444", "isbn:9782222222222", "ta:|", "ta:bad date|date author"],
@@ -788,9 +794,9 @@ const expectedDataGhost = {
 };
 
 test("the shared library view", () => {
-  assert.deepEqual(json(service.getPublicByToken(tokens.main)), expectedSharedMain);
+  assert.deepEqual(json(service.getPublicByToken(tokens.main)), { data: withWorkIds(users.main, expectedSharedMain.data) });
   assert.deepEqual(json(service.getPublicByToken(tokens.empty)), expectedSharedEmpty);
-  assert.deepEqual(json(service.getPublicByToken(tokens.bare)), expectedSharedBare);
+  assert.deepEqual(json(service.getPublicByToken(tokens.bare)), { data: withWorkIds(users.bare, expectedSharedBare.data) });
 });
 
 test("the shared library view is null for an unknown or unshared token", () => {
@@ -802,9 +808,9 @@ test("the shared library view is null for an unknown or unshared token", () => {
 });
 
 test("the profile library view", () => {
-  assert.deepEqual(json(resolvePublicLibrary(users.main)), expectedProfileMain);
+  assert.deepEqual(json(resolvePublicLibrary(users.main)), withWorkIds(users.main, expectedProfileMain));
   assert.deepEqual(json(resolvePublicLibrary(users.empty)), expectedProfileEmpty);
-  assert.deepEqual(json(resolvePublicLibrary(users.bare)), expectedProfileBare);
+  assert.deepEqual(json(resolvePublicLibrary(users.bare)), withWorkIds(users.bare, expectedProfileBare));
   assert.equal(resolvePublicLibrary("pv-ghost"), null);
 });
 
@@ -890,6 +896,7 @@ test("public books carry their row's key and canonical work, even for a keyless 
   const [target] = resolveWorks([{ isbn: null, title: "Orlando: A Biography", author: "Virginia Woolf" }]);
   openBooksDb().prepare("UPDATE works SET merged_into = ? WHERE id = ?").run(target!, row.work_id);
   assert.equal(resolvePublicLibraryData(userId, request).books[0]!.workId, target);
+  assert.equal((resolvePublicLibrary(userId)!.books as Array<Record<string, unknown>>)[0]!._workId, target);
 });
 
 test("public books resolve by work through the owner's first copy, and follow a merge", () => {

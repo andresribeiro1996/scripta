@@ -72,6 +72,7 @@ function toPublicBooks(rows: BookRowRecord[]): PublicBookData[] {
 
 function toPublicLibraryBooks(rows: BookRowRecord[]): Record<string, unknown>[] {
   const covers = coversOf(rows);
+  const works = canonicalWorkIds(rows.flatMap((row) => (row.work_id ? [row.work_id] : [])));
   return rows.map((row) => ({
     Title: row.title ?? undefined,
     Attribution: row.author ?? undefined,
@@ -80,7 +81,8 @@ function toPublicLibraryBooks(rows: BookRowRecord[]): Record<string, unknown>[] 
     ReadStatus: row.read_status ?? undefined,
     SeriesNumber: row.series_number ?? undefined,
     _order: row.sort_order ?? undefined,
-    _coverUrl: row.cover_url ?? covers.get(row) ?? null
+    _coverUrl: row.cover_url ?? covers.get(row) ?? null,
+    _workId: row.work_id ? works.get(row.work_id) ?? row.work_id : undefined
   }));
 }
 
