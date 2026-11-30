@@ -94,7 +94,7 @@ Found during the fixes:
 | 3 catalog quotas | #483, #485 | merged |
 | 4 games | #477 | merged; the quiz-screen device pass must gate the OTA |
 | 5 web headers | #474 | merged |
-| 6 mobile App Link | #482 | open, no auto-merge; merges once the device pass passes. No OTA from `main` can reach vc22 anyway, because #467 added the native `expo-iap`. So phases 2, 4 and 6 reach phones only through the next native build, and the allowlist entry must be set before that build goes out. |
+| 6 mobile App Link | #482 | merged (faec0f09), device pass passed. No OTA from `main` can reach vc22 anyway, because #467 added the native `expo-iap`. So phases 2, 4 and 6 reach phones only through the next native build, and the allowlist entry must be set before that build goes out. |
 | 7 zod 4 | #486 | auto-merge; Codex r2 on the fix commit was skipped by the user |
 
 Nothing is deployed yet. The site and API go live only when `production` moves.
