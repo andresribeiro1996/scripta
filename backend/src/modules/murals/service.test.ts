@@ -99,7 +99,7 @@ function createInMemoryRepo(): MuralsRepository {
 const urlFor = (token: string) => `http://x/shared/murals/${token}`;
 
 function makeService(ownerTheme: ThemeId = "light") {
-  return createMuralsService(createInMemoryRepo(), urlFor, () => ownerTheme);
+  return createMuralsService(createInMemoryRepo(), urlFor, () => ownerTheme, () => null);
 }
 
 const UNKNOWN_UUID = "00000000-0000-4000-8000-000000000000";

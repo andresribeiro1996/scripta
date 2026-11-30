@@ -25,13 +25,13 @@ import { InvalidShareImageError, MAX_SHARE_IMAGE_BYTES, renderShareVideo, ShareV
 
 const idParamSchema = z.object({ id: z.string().uuid() });
 
-const worksTierSchema = z.object({ id: z.string().min(1), label: z.string().trim().min(1).max(30), color: z.string().regex(/^#[0-9a-f]{6}$/i), workIds: z.array(z.string().min(1)) });
+const worksTierSchema = z.object({ id: z.string().min(1).max(200), label: z.string().trim().min(1).max(30), color: z.string().regex(/^#[0-9a-f]{6}$/i), workIds: z.array(z.string().min(1).max(200)).max(2000) });
 
-const worksBoardSchema = z.object({ tiers: z.array(worksTierSchema), pool: z.array(z.string().min(1)).max(500) });
+const worksBoardSchema = z.object({ tiers: z.array(worksTierSchema).max(100), pool: z.array(z.string().min(1).max(200)).max(500) });
 
 const createTierlistSchema = z.object({
   name: z.string().trim().min(1, "tierlists.nameRequired").max(200),
-  data: worksBoardSchema.extend({ tiers: z.array(worksTierSchema).min(1) }).optional(),
+  data: worksBoardSchema.extend({ tiers: z.array(worksTierSchema).min(1).max(100) }).optional(),
   characters: z.object({ workId: z.string().min(1), characterIds: z.array(z.string().min(1)).min(4).max(500) }).optional(),
   access: z.enum(["anonymous", "members"]).optional(),
   ranksWorstFirst: z.boolean().optional()
@@ -40,7 +40,7 @@ const createTierlistSchema = z.object({
 const listQuerySchema = z.object({ subjects: z.string().optional() });
 
 const updateTierlistSchema = z
-  .object({ name: z.string().min(1).optional(), data: worksBoardSchema.optional() })
+  .object({ name: z.string().min(1).max(200).optional(), data: worksBoardSchema.optional() })
   .refine((body) => body.name !== undefined || body.data !== undefined, { message: "tierlists.updateNeedsField" });
 
 const voteAccessSchema = z.enum(["anonymous", "members"]);
@@ -56,7 +56,7 @@ const votingStateSchema = z
 const codeParamSchema = z.object({ code: z.string().min(1).max(64) });
 
 const placementsSchema = z.object({
-  placements: z.array(z.object({ workId: z.string().min(1), tierId: z.string().min(1) })).max(500)
+  placements: z.array(z.object({ workId: z.string().min(1).max(200), tierId: z.string().min(1).max(200) })).max(500)
 });
 
 const listPublicQuerySchema = z.object({

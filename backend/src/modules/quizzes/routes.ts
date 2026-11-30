@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { MAX_PLAY_DURATION_MS, QUIZ_STORED_QUESTION_TYPES, type PlayResponse } from "@scripta/shared";
 import { localeOf, t, validationMessage } from "../../i18n/index.js";
+import { coverUrlSchema } from "../../httpsUrl.js";
 import { authGuard, getOptionalAuthenticatedUser } from "../auth/index.js";
 import { duplicateWorkMessage } from "../library/index.js";
 import { sendWorksError } from "../../worksErrors.js";
@@ -21,8 +22,7 @@ const quizBookSchema = z.object({
   workId: z.string().min(1).max(200).optional(),
   title: z.string().trim().min(1).max(300),
   author: z.string().trim().max(300),
-  // Not .url(): the resolver's cached-cover URLs may be origin-relative.
-  coverUrl: z.string().min(1).max(2000).nullable().optional(),
+  coverUrl: coverUrlSchema.optional(),
   quote: z.string().trim().max(2000).nullable().optional(),
   blurb: z.string().trim().max(4000).nullable().optional()
 });
@@ -181,7 +181,7 @@ export function buildPublicQuizRoutes(service: QuizzesService) {
       if (!params.success || !body.success) {
         return reply.code(400).send({ error: t(localeOf(request), "quizzes.invalidPlay") });
       }
-      const outcome = service.submitPlay(params.data.code, body.data.answers, body.data.durationMs, body.data.playerName ?? null, playerFor(request, null), body.data.startId);
+      const outcome = service.submitPlay(params.data.code, body.data.answers, body.data.playerName ?? null, playerFor(request, null), body.data.startId);
       return sendPlayOutcome(request, reply, outcome);
     });
 

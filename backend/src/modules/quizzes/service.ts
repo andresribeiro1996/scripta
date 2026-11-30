@@ -76,7 +76,6 @@ export interface QuizResults {
 export type ResolveProfiles = (userIds: string[]) => Map<string, ReaderProfile>;
 export type VisibleSupporters = (userIds: string[]) => Set<string>;
 export type UsernameTaken = (name: string) => boolean;
-
 export type Nameable = (userIds: string[]) => Set<string>;
 
 function toResultPlay(row: PlayRow, profiles: Map<string, ReaderProfile>, supporters: Set<string>, viewerId: string | null): ResultPlay {
@@ -160,7 +159,7 @@ export interface QuizzesService {
   setPlayState(userId: string, id: string, open: boolean): Quiz | undefined;
   getPlayBoard(code: string): PlayBoard | undefined;
   startPlay(code: string): { startId: string } | undefined;
-  submitPlay(code: string, answers: SubmittedAnswer[], durationMs: number, playerName: string | null, player: Player, startId?: string): PlayOutcome;
+  submitPlay(code: string, answers: SubmittedAnswer[], playerName: string | null, player: Player, startId?: string): PlayOutcome;
   getPlay(code: string, player: Player): PlayOutcome;
   getResults(userId: string, id: string): QuizResults | undefined;
   getPublicResults(code: string, player: Player): { plays: PublicResultPlay[]; questionCount: number } | undefined;
@@ -312,7 +311,7 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       return { startId };
     },
 
-    submitPlay(code, answers, _clientDurationMs, playerName, player, startId) {
+    submitPlay(code, answers, playerName, player, startId) {
       const row = repo.getByVoteCode(code);
       if (!row) return { ok: false, reason: "not-found" };
       if (row.play_open !== 1) return { ok: false, reason: "closed" };
