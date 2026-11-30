@@ -146,7 +146,7 @@ function sendDocumentText(reply: FastifyReply, document: LibraryDocumentText) {
   return reply.type("application/json; charset=utf-8").send(body);
 }
 
-export function buildLibraryRoutes(service: LibraryService) {
+export function buildLibraryRoutes(service: LibraryService, isEmailVerified: (userId: string) => boolean) {
   return async function libraryRoutes(app: FastifyInstance) {
     await sweepStaleImportDirs().catch((error) => app.log.warn({ err: error }, "stale import cleanup failed"));
 
@@ -229,7 +229,7 @@ export function buildLibraryRoutes(service: LibraryService) {
 
       writes.post("/library/share", { preHandler: authGuard }, async (request, reply) => {
         try {
-          const library = service.share(request.user.id);
+          const library = service.share(request.user.id, isEmailVerified(request.user.id));
           return reply.send(library);
         } catch (err) {
           if (err instanceof NoLibraryDocumentError) {

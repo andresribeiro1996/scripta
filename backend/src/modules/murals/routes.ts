@@ -78,7 +78,7 @@ const updateFolderSchema = z
  *  volume. Registered in plugin.ts either with no rate limit at all
  *  (matching modules/library's own CRUD routes) or a generous ceiling —
  *  see plugin.ts's own comment for which. */
-export function buildMuralRoutes(service: MuralsService, resolveWorks: typeof resolveEntryWorks = resolveEntryWorks) {
+export function buildMuralRoutes(service: MuralsService, isEmailVerified: (userId: string) => boolean, resolveWorks: typeof resolveEntryWorks = resolveEntryWorks) {
   return async function muralRoutes(app: FastifyInstance) {
     app.get("/murals", { preHandler: authGuard }, async (request, reply) => {
       return reply.send({ murals: service.listMurals(request.user.id) });
@@ -183,7 +183,7 @@ export function buildMuralRoutes(service: MuralsService, resolveWorks: typeof re
       if (!params.success) {
         return reply.code(400).send({ error: t(localeOf(request), "murals.invalidId") });
       }
-      const mural = service.share(request.user.id, params.data.id);
+      const mural = service.share(request.user.id, params.data.id, isEmailVerified(request.user.id));
       if (!mural) {
         return reply.code(404).send({ error: t(localeOf(request), "murals.notFound") });
       }

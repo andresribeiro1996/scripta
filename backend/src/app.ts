@@ -31,6 +31,7 @@ import {
   findUserIdByUsername,
   getDashboardSeenAt,
   getUserTheme,
+  isEmailVerified,
   registerAuthModule,
   renderEmail,
   resolvePublicReaderProfile,
@@ -157,6 +158,7 @@ export function buildApp() {
       recordActivity(voterUserId, "voted_on", "tournament", tournamentId, { game: "tournament", id: tournamentId, name: name ?? "" })
   });
   app.register(registerLibraryModule, {
+    isEmailVerified,
     emitBookEvents: (userId: string, events: BookEvent[]) => {
       for (const event of events) recordActivity(userId, event.type, "book", event.refId, event.payload);
     },
@@ -193,6 +195,7 @@ export function buildApp() {
   app.register(registerWaitlistModule, { sendEmail: emailEnabled ? sendAccountEmail : undefined });
   app.register(registerMuralsModule, {
     resolveOwnerTheme: getUserTheme,
+    isEmailVerified,
     // Cross-module wiring, same shape as covers' peekCachedCoverUrl
     // consumers: the murals module never imports tierlists' internals —
     // app.ts hands it this one function, and only for the public shared

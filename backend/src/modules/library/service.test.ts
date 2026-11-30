@@ -30,6 +30,7 @@ const { backfillLibraryDerived, readEmbeddedMurals } = await import("./migration
 const { LIBRARY_DERIVED_VERSION, LIBRARY_MATCH_BOOK_CAP, LIBRARY_ROWS_VERSION, LIBRARY_PUT_HEADROOM_BYTES } = await import("./domain/constants.js");
 const { createLibraryService, deriveGlyph, deriveLibraryData, deriveLibraryRows } = await import("./service.js");
 const { readerGlyphFor, resolvePublicLibrary, sharedBookCounts, sharedBooks } = await import("./publicResolver.js");
+const { EmailUnverifiedError } = await import("../../emailUnverified.js");
 const { peekCachedCoverUrl } = await import("../books/index.js");
 
 const emptyRows = deriveLibraryRows({ books: [] }, () => undefined);
@@ -1862,7 +1863,7 @@ test("rebuilding the 10 MiB fixture rewrites every row and logs the rebuild", ()
 test("a public library view of the 10 MiB fixture never parses the document and stays under its budget", () => {
   rawDocument("fixture-public", tenMiBFixture());
   backfillLibraryDerived();
-  const token = fileService.share("fixture-public").shareToken!;
+  const token = fileService.share("fixture-public", true).shareToken!;
   const parsed = mock.method(JSON, "parse");
   try {
     const started = process.threadCpuUsage();
@@ -2029,7 +2030,7 @@ test("every library document answer carries each copy's canonical work", () => {
   assert.deepEqual(saved.works, works);
   assert.deepEqual(service.getLibraryText("u1")!.works, works);
   assert.deepEqual(service.getLibrary("u1")!.works, works);
-  assert.deepEqual(service.share("u1").works, works);
+  assert.deepEqual(service.share("u1", true).works, works);
 });
 
 function setupWithWorks() {
@@ -2134,5 +2135,25 @@ test("every library document answer carries the catalog genres of each copy's wo
   assert.deepEqual(saved.genres, genres);
   assert.deepEqual(service.getLibraryText("u1")!.genres, genres);
   assert.deepEqual(service.getLibrary("u1")!.genres, genres);
-  assert.deepEqual(service.share("u1").genres, genres);
+  assert.deepEqual(service.share("u1", true).genres, genres);
+});
+
+test("share without a verified email refuses to mint a link and leaves the token unset", () => {
+  const { service, repo } = setup();
+  service.saveLibrary("unverified", { books: [{ Title: "Dune", Attribution: "Frank Herbert" }] });
+  assert.throws(() => service.share("unverified", false), EmailUnverifiedError);
+  assert.equal(repo.getDocument("unverified")!.share_token, null);
+});
+
+test("share without a verified email still returns a link that already exists", () => {
+  const { service } = setup();
+  service.saveLibrary("was-verified", { books: [{ Title: "Dune", Attribution: "Frank Herbert" }] });
+  const minted = service.share("was-verified", true);
+  assert.equal(service.share("was-verified", false).shareToken, minted.shareToken);
+});
+
+test("share with a verified email mints a link", () => {
+  const { service } = setup();
+  service.saveLibrary("verified", { books: [{ Title: "Dune", Attribution: "Frank Herbert" }] });
+  assert.ok(service.share("verified", true).shareToken);
 });

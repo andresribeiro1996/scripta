@@ -15,6 +15,7 @@ export interface LibraryPluginOptions {
   emitBookEvents?: EmitBookEvents;
   enqueueCovers?: EnqueueCovers;
   rekeyBooks: RekeyBooks;
+  isEmailVerified: (userId: string) => boolean;
 }
 
 export async function libraryPlugin(app: FastifyInstance, opts: LibraryPluginOptions) {
@@ -28,7 +29,7 @@ export async function libraryPlugin(app: FastifyInstance, opts: LibraryPluginOpt
   const libraryService = createLibraryService(libraryRepository, publicUrlFor, env.LIBRARY_BODY_LIMIT_BYTES, opts.emitBookEvents, opts.enqueueCovers, opts.rekeyBooks, (err, message) => app.log.error({ err }, message));
   // -----------------------------------------------------------------------
 
-  await app.register(buildLibraryRoutes(libraryService));
+  await app.register(buildLibraryRoutes(libraryService, opts.isEmailVerified));
 
   // The public GET /library/shared/:token route gets its own scope and
   // its own rate limit — same numbers as murals' public share route

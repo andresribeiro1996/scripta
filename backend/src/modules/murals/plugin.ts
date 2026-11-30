@@ -20,6 +20,7 @@ import { createMuralsService } from "./service.js";
  *  tierlist block references. See routes.ts's buildPublicMuralRoutes. */
 export interface MuralsPluginOptions {
   resolveOwnerTheme: (userId: string) => ThemeId;
+  isEmailVerified: (userId: string) => boolean;
   getTierlistData?: (ownerUserId: string, tierlistId: string) => ResolvedTierlist | undefined;
 }
 
@@ -45,7 +46,7 @@ export async function muralsPlugin(app: FastifyInstance, opts: MuralsPluginOptio
   // CRUD surface below gets none at all, matching modules/library's own
   // (unlimited) CRUD routes — an authenticated user hammering their own
   // mural isn't the threat model this ever protected against.
-  await app.register(buildMuralRoutes(muralsService));
+  await app.register(buildMuralRoutes(muralsService, opts.isEmailVerified));
 
   await app.register(async (scoped) => {
     await scoped.register(fastifyRateLimit, { max: 30, timeWindow: "1 minute" });
