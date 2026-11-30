@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createJobs, startJob, startTimer } from "./jobs.js";
+import { registry } from "./metrics.js";
 
 function fakeTimers() {
   const state = { callback: null as (() => void) | null, delay: 0, firstRun: null as { callback: () => void; delay: number } | null, unrefs: 0, cleared: [] as object[] };
@@ -221,4 +222,64 @@ test("stopAll aborts running jobs, clears their timers and calls every owned sto
   assert.deepEqual(order, ["last", "first"]);
   jobs.stopAll();
   assert.deepEqual(order, ["last", "first"]);
+});
+
+async function sample(metric: string, job: string, result?: string) {
+  const { values } = await registry.getSingleMetric(metric)!.get();
+  return values.find((v) => v.labels.job === job && (result === undefined || v.labels.result === result))?.value;
+}
+
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+const quietLog = { error() {} };
+
+test("registering a job records its interval and treats it as ok from now", async () => {
+  const { timers } = fakeTimers();
+  createJobs(quietLog, timers).every("t-reg", 600_000, async () => {}, 60_000);
+  assert.equal(await sample("job_interval_seconds", "t-reg"), 600);
+  assert.ok(Math.abs((await sample("job_last_ok_timestamp_seconds", "t-reg"))! - Date.now() / 1000) < 5);
+});
+
+test("a resolved run counts as success and moves last-ok forward", async () => {
+  const { timers } = fakeTimers();
+  const jobs = createJobs(quietLog, timers);
+  const before = Date.now() / 1000;
+  jobs.every("t-ok", 600_000, async () => {});
+  await tick();
+  assert.equal(await sample("job_runs_total", "t-ok", "success"), 1);
+  assert.ok((await sample("job_last_ok_timestamp_seconds", "t-ok"))! >= before);
+  jobs.stopAll();
+});
+
+test("a rejected run counts as failure and leaves last-ok alone", async () => {
+  const { state, timers } = fakeTimers();
+  const jobs = createJobs(quietLog, timers);
+  jobs.every("t-fail", 600_000, async () => { throw new Error("boom"); }, 60_000);
+  const registered = await sample("job_last_ok_timestamp_seconds", "t-fail");
+  state.firstRun!.callback();
+  await tick();
+  assert.equal(await sample("job_runs_total", "t-fail", "failure"), 1);
+  assert.equal(await sample("job_runs_total", "t-fail", "success"), undefined);
+  assert.equal(await sample("job_last_ok_timestamp_seconds", "t-fail"), registered);
+  jobs.stopAll();
+});
+
+test("a job that resolves with a retry time counts as ok until then", async () => {
+  const { timers } = fakeTimers();
+  const jobs = createJobs(quietLog, timers);
+  const retryAt = Date.now() + 3_600_000;
+  jobs.every("t-retry", 600_000, async () => retryAt);
+  await tick();
+  assert.equal(await sample("job_last_ok_timestamp_seconds", "t-retry"), retryAt / 1000);
+  jobs.stopAll();
+});
+
+test("a rejection after abort is not counted", async () => {
+  const { timers } = fakeTimers();
+  const jobs = createJobs(quietLog, timers);
+  jobs.every("t-abort", 600_000, (signal) => new Promise<void>((_, reject) => {
+    signal.addEventListener("abort", () => reject(new Error("aborted")));
+  }));
+  jobs.stopAll();
+  await tick();
+  assert.equal(await sample("job_runs_total", "t-abort", "failure"), undefined);
 });

@@ -42,6 +42,7 @@ export default defineRailway(() => {
       JWT_ACCESS_SECRET: preserve(),
       JWT_REFRESH_SECRET: preserve(),
       LIBRARY_DB_PATH: preserve(),
+      METRICS_TOKEN: preserve(),
       MOBILE_OAUTH_REDIRECT_ALLOWLIST: preserve(),
       MURALS_DB_PATH: preserve(),
       NODE_ENV: preserve(),
