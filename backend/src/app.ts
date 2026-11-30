@@ -20,6 +20,7 @@ import { devHttps } from "./config/devCerts.js";
 import { TRUSTED_PROXIES } from "./config/trustedProxies.js";
 import { localeOf, t } from "./i18n/index.js";
 import { assertObjectKey } from "./storage/objectStore.js";
+import { blockUnsafeImageLoaders } from "./storage/uploadFormats.js";
 import { createObjectStore } from "./storage/createObjectStore.js";
 import { IMMUTABLE_CACHE_CONTROL } from "./storage/r2ObjectStore.js";
 import { runStartupMigrations } from "./migrations/runStartupMigrations.js";
@@ -89,6 +90,8 @@ export function buildApp() {
   const app: FastifyInstance = devHttps
     ? (Fastify({ logger: true, https: devHttps, trustProxy: TRUSTED_PROXIES, genReqId }) as FastifyInstance)
     : Fastify({ logger: true, trustProxy: TRUSTED_PROXIES, genReqId });
+
+  blockUnsafeImageLoaders();
 
   runStartupMigrations(app.log);
 

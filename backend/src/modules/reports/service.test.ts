@@ -91,6 +91,11 @@ test("a non-image is rejected and nothing is stored", async () => {
   assert.deepEqual(service.list(), []);
 });
 
+test("an SVG screenshot is rejected", async () => {
+  const { service } = setup();
+  await assert.rejects(service.submit(alice, { ...fields, screenshot: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>') }), InvalidScreenshotError);
+});
+
 test("an oversized input is rejected", async () => {
   const { service } = setup();
   await assert.rejects(service.submit(alice, { ...fields, screenshot: await png(8001, 10) }), ScreenshotDimensionsTooLargeError);

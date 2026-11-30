@@ -9,6 +9,7 @@
 import * as argon2 from "argon2";
 import { randomBytes, randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { isAcceptedUploadFormat } from "../../storage/uploadFormats.js";
 import {
   AvatarDimensionsTooLargeError,
   AvatarTooLargeError,
@@ -284,7 +285,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
       } catch {
         throw new InvalidAvatarError();
       }
-      if (!metadata.width || !metadata.height || !metadata.format) throw new InvalidAvatarError();
+      if (!metadata.width || !metadata.height || !isAcceptedUploadFormat(metadata.format)) throw new InvalidAvatarError();
       if (metadata.width > MAX_AVATAR_INPUT_DIMENSION || metadata.height > MAX_AVATAR_INPUT_DIMENSION) {
         throw new AvatarDimensionsTooLargeError(MAX_AVATAR_INPUT_DIMENSION);
       }

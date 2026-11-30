@@ -71,7 +71,7 @@ function refreshSession(): Promise<boolean> {
         const res = await rawFetch("/auth/refresh", { method: "POST", body: JSON.stringify({ refreshToken: current.refreshToken }) }, undefined);
         if (getSession()?.refreshToken !== current.refreshToken) return false;
         if (!res.ok) {
-          if (res.status === 401 || res.status === 403) setSession(null);
+          if (res.status === 401 || res.status === 403) await setSession(null);
           return false;
         }
         const body = (await res.json()) as { accessToken: string; refreshToken: string };
