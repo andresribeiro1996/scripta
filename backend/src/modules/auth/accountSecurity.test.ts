@@ -382,6 +382,18 @@ test("a failed share revoke leaves the account unlinked so the next Google login
   } finally { db.close(); }
 });
 
+test("account deletion stops when a Google link clears the password during the check", async () => {
+  const { db, repo, auth, security, erased } = setup();
+  try {
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    const deletion = security.deleteAccount(session.user.id, "a password", undefined, "en");
+    await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    await assert.rejects(deletion, { status: 403 });
+    assert.ok(repo.findUserById(session.user.id));
+    assert.deepEqual(erased, []);
+  } finally { db.close(); }
+});
+
 test("already-linked account keeps password", async () => {
   const { db, repo, auth, revoked } = setup();
   try {

@@ -87,6 +87,7 @@ export function createAccountSecurity(repo: AuthRepository, send: (to: string, s
       if (!user) throw new AccountActionError("auth.loginAgain", 401);
       if (user.password_hash) {
         if (!password || !await argon2.verify(user.password_hash, password)) throw new AccountActionError("auth.passwordIncorrect", 403);
+        if (repo.findUserById(userId)?.password_hash !== user.password_hash) throw new AccountActionError("auth.loginAgain", 403);
       } else if (confirmation?.trim().toLowerCase() !== (user.username ?? user.email).toLowerCase()) {
         throw new AccountActionError(user.username ? "auth.confirmUsername" : "auth.confirmEmail", 403);
       }
