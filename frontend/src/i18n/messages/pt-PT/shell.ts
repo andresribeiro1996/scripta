@@ -127,6 +127,8 @@ export const shell: CatalogOf<typeof en> = {
   "shell.newEmail": "Novo email",
   "shell.changePasswordSignsOut": "Ao alterar a palavra-passe, a sua sessão é terminada em todos os dispositivos.",
   "shell.sendConfirmation": "Enviar confirmação",
+  "shell.verifyToShareTitle": "Verifique o seu email para partilhar",
+  "shell.verifyToShareBody": "Ligações de partilha, uma estante publicada e contas ligadas exigem um email verificado. Enviamos uma ligação para {email}.",
   "shell.verificationSent": "Verifique a sua caixa de entrada e a pasta de spam. Pode reenviar dentro de um minuto.",
   "shell.passwordUpdatedLogInShort": "Palavra-passe atualizada. Inicie sessão com a nova palavra-passe.",
   "shell.emailChangeSent": "Verifique o novo endereço para o confirmar. O seu email atual continua ativo até lá.",

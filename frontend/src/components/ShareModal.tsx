@@ -1,3 +1,4 @@
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, postToSocial, type SocialProvider } from "../api/socials";
 import { useSocials } from "../hooks/useSocials";
@@ -51,6 +52,7 @@ export function ShareModal({
   onClose: () => void;
 }) {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { data: socials } = useSocials();
   const confirm = useConfirm();
 
@@ -85,6 +87,7 @@ export function ShareModal({
       const result = await onShare();
       setCurrent(result);
     } catch (err) {
+      if (promptVerify(err)) return;
       setShareError(err instanceof Error ? err.message : t("addBook.shareCreateFailed"));
     } finally {
       setSharing(false);

@@ -1,3 +1,4 @@
+import { useVerifyEmailPrompt } from "../../auth/VerifyEmailDialog";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ownGlyphPreview, readerIdentity, saveFailureMessage, type Group } from "@scripta/shared";
@@ -14,6 +15,7 @@ const OWN_PROFILE_KEY = ["community", "own-profile"] as const;
 export function ReaderGlyphSetting({ username, books, groups }: { username: string; books: Array<Record<string, unknown>>; groups: Group[] }) {
   const locale = useLocale();
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const client = useQueryClient();
   const toast = useToast();
   const { data: profile } = useQuery({ queryKey: OWN_PROFILE_KEY, queryFn: fetchOwnProfile });
@@ -30,6 +32,7 @@ export function ReaderGlyphSetting({ username, books, groups }: { username: stri
       void client.invalidateQueries({ queryKey: ["community", "profile", username] });
     } catch (error) {
       client.setQueryData<OwnProfile>(OWN_PROFILE_KEY, profile);
+      if (promptVerify(error)) return;
       toast({ message: saveFailureMessage(error, t("readerCard.glyphSaveFailed"), getLocale()), kind: "error" });
     } finally {
       setBusy(false);

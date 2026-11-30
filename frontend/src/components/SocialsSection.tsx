@@ -1,3 +1,4 @@
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, startSocialConnect, type SocialProvider, type SocialStatus } from "../api/socials";
 import { useSocials } from "../hooks/useSocials";
@@ -30,6 +31,7 @@ const PROVIDER_META = {
  *  action in this app gets (see ConfirmDialog.tsx). */
 export function SocialsSection() {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { data: socials, isLoading, connectBlueskyAccount, disconnect } = useSocials();
   const confirm = useConfirm();
   const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null);
@@ -65,8 +67,9 @@ export function SocialsSection() {
       // startSocialConnect navigates the browser away on success — this
       // line only runs if it threw before getting that far.
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("community.startConnectFailed"));
       setPendingProvider(null);
+      if (promptVerify(err)) return;
+      setError(err instanceof ApiError ? err.message : t("community.startConnectFailed"));
     }
   }
 
@@ -151,6 +154,7 @@ function BlueskyConnectModal({
   onClose: () => void;
 }) {
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const handleRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     handleRef.current?.focus();
@@ -168,6 +172,7 @@ function BlueskyConnectModal({
       await onConnect(handle.trim(), appPassword);
       onClose();
     } catch (err) {
+      if (promptVerify(err)) return;
       setError(err instanceof ApiError ? err.message : t("community.blueskyFailed"));
     } finally {
       setSubmitting(false);

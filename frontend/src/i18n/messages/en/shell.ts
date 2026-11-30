@@ -126,6 +126,8 @@ export const shell = {
   "shell.newEmail": "New email",
   "shell.changePasswordSignsOut": "Changing your password signs you out on every device.",
   "shell.sendConfirmation": "Send confirmation",
+  "shell.verifyToShareTitle": "Verify your email to share",
+  "shell.verifyToShareBody": "Share links, a published shelf and connected accounts need a verified email. We'll send a link to {email}.",
   "shell.verificationSent": "Check your inbox and spam folder. You can resend in a minute.",
   "shell.passwordUpdatedLogInShort": "Password updated. Log in with your new password.",
   "shell.emailChangeSent": "Check the new address to confirm it. Your current email stays active until then.",

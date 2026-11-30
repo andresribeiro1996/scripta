@@ -1,3 +1,4 @@
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -49,6 +50,7 @@ const SHARE_BADGE = "flex h-11 w-11 items-center justify-center rounded-full bg-
 export function OwnShelfView({ username }: { username: string }) {
   const locale = useLocale();
   const t = useT();
+  const promptVerify = useVerifyEmailPrompt();
   const { session } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -83,8 +85,8 @@ export function OwnShelfView({ username }: { username: string }) {
       await action();
       for (const queryKey of afterShelfPublish(username)) await queryClient.invalidateQueries({ queryKey });
       return true;
-    } catch {
-      setError(t("library.shelfActionFailed"));
+    } catch (err) {
+      if (!promptVerify(err)) setError(t("library.shelfActionFailed"));
       for (const queryKey of AFTER_SHELF_PUBLISH_FAILED) await queryClient.invalidateQueries({ queryKey });
       return false;
     } finally {
