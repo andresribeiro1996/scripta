@@ -8,11 +8,16 @@ process.env.GALLERY_DB_PATH = "/srv/volume/gallery.sqlite";
 process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
 process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 delete process.env.WAITLIST_DB_PATH;
+delete process.env.REPORTS_DB_PATH;
 
 const { env } = await import("./env.js");
 
 test("the waitlist database defaults to the directory that holds the accounts database", () => {
   assert.equal(env.WAITLIST_DB_PATH, "/srv/volume/waitlist.sqlite");
+});
+
+test("the reports database defaults to the directory that holds the accounts database", () => {
+  assert.equal(env.REPORTS_DB_PATH, "/srv/volume/reports.sqlite");
 });
 
 const requiredEnv = {
@@ -43,7 +48,8 @@ const r2Env = {
   R2_ACCESS_KEY_ID: "AKID",
   R2_SECRET_ACCESS_KEY: "secret",
   R2_IMAGES_BUCKET: "atmyshelf-images",
-  R2_IMAGES_PUBLIC_URL: "https://images.test"
+  R2_IMAGES_PUBLIC_URL: "https://images.test",
+  R2_REPORTS_BUCKET: "atmyshelf-reports"
 };
 const volumeDatabases = {
   MURALS_DB_PATH: "/data/murals.sqlite",
@@ -78,4 +84,37 @@ test("off Railway, a bucket without the other R2 variables fails the boot and na
   assert.equal(result.status, 1);
   assert.match(result.stderr, /missing R2_IMAGES_PUBLIC_URL/);
   assert.doesNotMatch(result.stderr, /R2_ENDPOINT/);
+});
+
+function bootOffVolume(extra: Record<string, string>) {
+  return spawnSync(process.execPath, ["--import", "tsx", "-e", `await import(${JSON.stringify(import.meta.resolve("./env.js"))})`], {
+    env: { PATH: process.env.PATH, ...requiredEnv, ...extra },
+    encoding: "utf8"
+  });
+}
+
+test("on Railway, a missing reports bucket fails the boot", () => {
+  const result = bootWithVolume({ ...volumeDatabases, ...r2Env, R2_REPORTS_BUCKET: "" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /R2_REPORTS_BUCKET/);
+});
+
+test("off Railway, no reports bucket boots", () => {
+  const result = bootOffVolume({ ...r2Env, R2_REPORTS_BUCKET: "" });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("the reports bucket cannot be the images or backups bucket", () => {
+  const images = bootWithVolume({ ...volumeDatabases, ...r2Env, R2_REPORTS_BUCKET: "atmyshelf-images" });
+  assert.equal(images.status, 1);
+  assert.match(images.stderr, /R2_REPORTS_BUCKET/);
+  const backups = bootWithVolume({ ...volumeDatabases, ...r2Env, R2_BACKUPS_BUCKET: "atmyshelf-reports" });
+  assert.equal(backups.status, 1);
+  assert.match(backups.stderr, /R2_REPORTS_BUCKET/);
+});
+
+test("off Railway, a reports bucket without the R2 credentials fails the boot", () => {
+  const result = bootOffVolume({ R2_REPORTS_BUCKET: "atmyshelf-reports" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY/);
 });

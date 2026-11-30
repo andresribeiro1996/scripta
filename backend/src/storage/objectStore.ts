@@ -15,7 +15,7 @@ export class ObjectStoreUnavailableError extends Error {
   }
 }
 
-const OBJECT_KEY = /^(covers|gallery|avatars)\/[0-9a-f-]{36}(-thumb)?\.webp$/;
+const OBJECT_KEY = /^(covers|gallery|avatars|reports)\/[0-9a-f-]{36}(-thumb)?\.webp$/;
 
 export function isObjectKey(key: string): boolean {
   return OBJECT_KEY.test(key);
