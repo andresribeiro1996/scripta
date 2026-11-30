@@ -152,7 +152,7 @@ export const shell: CatalogOf<typeof en> = {
   "shell.reportBugPlaceholder": "O que aconteceu?",
   "shell.reportBugAddScreenshot": "Adicionar captura de ecrã",
   "shell.reportBugRemoveScreenshot": "Remover captura de ecrã",
-  "shell.reportBugAlsoSent": "Também enviado: {build}",
+  "shell.reportBugAlsoSent": "Também enviamos: {build}",
   "shell.reportBugWordBuild": "versão",
   "shell.reportBugWordUpdate": "atualização",
   "shell.reportBugWordBuiltIn": "integrada",

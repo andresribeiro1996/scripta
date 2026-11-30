@@ -110,5 +110,5 @@ export const settings: CatalogOf<typeof en> = {
   "settings.reportBugRemoveScreenshot": "Remover",
   "settings.reportBugAlsoSent": "Também enviamos: o tipo de navegador e de dispositivo, e a versão do site.",
   "settings.reportBugSend": "Enviar",
-  "settings.reportBugSent": "Obrigado — a sua comunicação foi enviada."
+  "settings.reportBugSent": "Obrigado — o seu relatório foi enviado."
 };
