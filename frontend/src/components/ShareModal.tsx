@@ -1,4 +1,3 @@
-import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, postToSocial, type SocialProvider } from "../api/socials";
 import { useSocials } from "../hooks/useSocials";
@@ -7,6 +6,7 @@ import { SocialIcon } from "./icons/SocialIcons";
 import { BUTTON_DANGER_OUTLINE, BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "./page/buttonClasses";
 import { ShareLinkRow } from "./ShareLinkRow";
 import { Sheet } from "./Sheet";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useT } from "../i18n";
 
 type Platform = Extract<SocialProvider, "x" | "threads">;

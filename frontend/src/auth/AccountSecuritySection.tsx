@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { passwordHint, type AccountSecurity } from "@scripta/shared";
+import { passwordHint } from "@scripta/shared";
 import { apiFetch } from "../api/client";
 import { setAuthNotice } from "./returnTo";
 import { setSession } from "./tokenStore";
 import { PasswordInput } from "./PasswordInput";
+import { useAccountSecurity } from "./useAccountSecurity";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "../components/page/buttonClasses";
 import { SettingGroup, SettingRow } from "../components/page/Page";
 import { LIST_PANEL } from "../components/page/surfaceClasses";
@@ -15,7 +15,7 @@ const PASSWORD_FIELD = `${FIELD_CLASS} w-full`;
 export function AccountSecuritySection() {
   const locale = useLocale();
   const t = useT();
-  const account = useQuery({ queryKey: ["account-security"], queryFn: () => apiFetch("/auth/account") as Promise<AccountSecurity> });
+  const account = useAccountSecurity();
   const [mode, setMode] = useState<"password" | "email" | null>(null);
   const [email, setEmail] = useState("");
   const [current, setCurrent] = useState("");

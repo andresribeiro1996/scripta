@@ -1,4 +1,3 @@
-import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,6 +6,7 @@ import type { FeedCategory, FeedSettings } from "@scripta/shared/community";
 import { AFTER_SHELF_PUBLISH_FAILED, afterShelfPublish, DEFAULT_FEED_SETTINGS } from "@scripta/shared/community";
 import { fetchCardShare, fetchOwnProfile, publishProfile, setShelfMural, shareCard, unpublishProfile, unshareCard, updateFeedSettings } from "../api/community";
 import { useAuth } from "../auth/AuthContext";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { Avatar, avatarUrlFor } from "./Avatar";
 import { EmptyState } from "./EmptyState";
 import { Page } from "./page/Page";

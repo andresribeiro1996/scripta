@@ -1,9 +1,9 @@
-import { useVerifyEmailPrompt } from "../../auth/VerifyEmailDialog";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ownGlyphPreview, readerIdentity, saveFailureMessage, type Group } from "@scripta/shared";
 import { DEFAULT_FEED_SETTINGS, type OwnProfile } from "@scripta/shared/community";
 import { fetchOwnProfile, updateFeedSettings } from "../../api/community";
+import { useVerifyEmailPrompt } from "../../auth/VerifyEmailDialog";
 import { ReaderGlyph } from "../ReaderGlyph";
 import { useToast } from "../Toaster";
 import { PANEL_HEADING } from "../page/surfaceClasses";

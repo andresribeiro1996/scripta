@@ -1,7 +1,7 @@
-import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, startSocialConnect, type SocialProvider, type SocialStatus } from "../api/socials";
 import { useSocials } from "../hooks/useSocials";
+import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useT } from "../i18n";
 import { useConfirm } from "./ConfirmDialog";
 import { ToggleSwitch } from "./ToggleSwitch";
