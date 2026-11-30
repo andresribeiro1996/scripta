@@ -24,19 +24,26 @@ z.config({
   customError: (issue) => {
     switch (issue.code) {
       case "invalid_type":
-        return issue.input === undefined ? "Required" : `Expected ${issue.expected}, received ${receivedType(issue.input)}`;
+        if (issue.input === undefined) return "Required";
+        if (issue.expected === "int" && typeof issue.input === "number") return "Expected integer, received float";
+        return `Expected ${issue.expected}, received ${receivedType(issue.input)}`;
       case "too_small":
         return sizeMessage(issue, issue.minimum, true);
       case "too_big":
         return sizeMessage(issue, issue.maximum, false);
       case "invalid_format":
         return issue.format === "regex" ? "Invalid" : `Invalid ${issue.format}`;
-      case "invalid_value":
-        return `Invalid enum value. Expected ${issue.values.map((v) => JSON.stringify(v)).join(" | ")}, received ${JSON.stringify(issue.input)}`;
+      case "invalid_value": {
+        if (issue.values.length === 1) return `Invalid literal value, expected ${JSON.stringify(issue.values[0])}`;
+        if (issue.input === undefined) return "Required";
+        const expected = issue.values.map((v) => (typeof v === "string" ? `'${v}'` : String(v))).join(" | ");
+        if (typeof issue.input !== "string") return `Expected ${expected}, received ${receivedType(issue.input)}`;
+        return `Invalid enum value. Expected ${expected}, received '${issue.input}'`;
+      }
       case "unrecognized_keys":
         return `Unrecognized key(s) in object: ${issue.keys.map((k) => `'${k}'`).join(", ")}`;
       default:
-        return "Invalid input";
+        return undefined;
     }
   }
 });

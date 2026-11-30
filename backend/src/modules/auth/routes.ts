@@ -39,7 +39,7 @@ const usernameSchema = z
 const signupSchema = z.object({
   email: z.string().trim().email("auth.signupInvalidEmail"),
   username: usernameSchema,
-  password: z.string().min(8, "auth.passwordMin").max(128, "auth.passwordMax")
+  password: z.string().refine((value) => value.length >= 8, "auth.passwordMin").max(128, "auth.passwordMax")
 });
 
 const loginSchema = z.object({

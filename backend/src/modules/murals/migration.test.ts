@@ -126,3 +126,20 @@ test("removeRetiredBlocks drops readerCard blocks without moving others and is i
   assert.equal(row(db, "m1").updated_at, UPDATED_AT);
   assert.equal(removeRetiredBlocks(db), 0);
 });
+
+test("a hex-shaped legacy id without RFC version and variant bits gets the deterministic replacement", async () => {
+  const { insertMigratedMurals } = await import("./migration.js");
+  const { openMuralsDb } = await import("./adapters/sqlite/connection.js");
+  const legacy = "00000000-0000-0000-0000-000000000001";
+  const rfc = "11111111-1111-4111-8111-111111111111";
+  insertMigratedMurals([legacy, rfc].map((id) => ({ userId: "u1", rawMural: { id, name: "Mural", blocks: [] } })));
+  insertMigratedMurals([{ userId: "u1", rawMural: { id: legacy, name: "Mural", blocks: [] } }]);
+  const db = openMuralsDb();
+  const ids = (db.prepare("SELECT id FROM murals WHERE user_id = 'u1' ORDER BY id").all() as Array<{ id: string }>).map((r) => r.id);
+  db.close();
+  assert.equal(ids.length, 2);
+  assert.ok(ids.includes(rfc));
+  assert.ok(!ids.includes(legacy));
+  const replacement = ids.find((id) => id !== rfc)!;
+  assert.match(replacement, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});

@@ -291,3 +291,12 @@ test("arena slots over 128 entries are a 400", async () => {
   assert.equal((await app.inject({ method: "PUT", url: `/arenas/${id}/slots`, headers, payload: { slots } })).statusCode, 400);
   await app.close();
 });
+
+test("a slot book with no cover key is accepted and stored without a cover", async () => {
+  const [a, b] = [work("Plain One"), work("Plain Two")];
+  const { app, id, headers, view } = await worksArena("a1d");
+  const slots = [a, b].map((workId, slotIndex) => ({ slotIndex, book: { workId, title: `Plain ${slotIndex}`, author: "Someone" } }));
+  assert.equal((await app.inject({ method: "PUT", url: `/arenas/${id}/slots`, headers, payload: { slots } })).statusCode, 204);
+  assert.deepEqual((await view()).slots.map((slot: { cover: unknown }) => slot.cover), [null, null]);
+  await app.close();
+});

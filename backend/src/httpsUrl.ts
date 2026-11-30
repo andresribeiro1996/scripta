@@ -20,4 +20,4 @@ export function isHttpsUrl(value: unknown): value is string {
 
 export const httpsUrlSchema = z.string().refine(isHttpsUrl);
 
-export const coverUrlSchema = z.unknown().transform((value) => (isHttpsUrl(value) ? value : null));
+export const coverUrlSchema = z.unknown().optional().transform((value) => (isHttpsUrl(value) ? value : null));
