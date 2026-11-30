@@ -34,9 +34,9 @@ export function createIsbndbCatalog(apiKey: string, throttle: Throttle, gate: Is
   const getDetails = createIsbndbGet(apiKey, throttle, gate, urgent, spends.details);
   const getSearch = createIsbndbGet(apiKey, throttle, gate, urgent, spends.search);
   return {
-    async fetchDetails({ isbn }) {
+    async fetchDetails({ isbn }, extra) {
       if (!isbn || !isValidIsbn(isbn)) return null;
-      const [record] = isbndbRecords(await getDetails(`${API}/book/${encodeURIComponent(isbn)}`));
+      const [record] = isbndbRecords(await getDetails(`${API}/book/${encodeURIComponent(isbn)}`, extra));
       if (!record) return null;
       const summary = plainText(record.synopsis) ?? plainText(record.overview);
       const genres = normalizeBookGenres(record.subjects);

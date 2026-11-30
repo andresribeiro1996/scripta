@@ -28,6 +28,10 @@ const { applyLibrarySchema, openLibraryDb } = await import("./adapters/sqlite/co
 const { LibraryChangeNotFoundError, LibraryConflictError, LibraryTooLargeError, NoLibraryDocumentError } = await import("./domain/errors.js");
 const { backfillLibraryDerived, readEmbeddedMurals } = await import("./migration.js");
 const { LIBRARY_DERIVED_VERSION, LIBRARY_MATCH_BOOK_CAP, LIBRARY_ROWS_VERSION, LIBRARY_PUT_HEADROOM_BYTES } = await import("./domain/constants.js");
+const { applyBooksMigrations } = await import("../books/adapters/sqlite/connection.js");
+const { createSqliteBooksRepository } = await import("../books/adapters/sqlite/sqliteBooksRepository.js");
+const { resolveWorksWith } = await import("../books/works.js");
+const { createUserDailyQuota } = await import("../books/userQuota.js");
 const { createLibraryService, deriveGlyph, deriveLibraryData, deriveLibraryRows } = await import("./service.js");
 const { readerGlyphFor, resolvePublicLibrary, sharedBookCounts, sharedBooks } = await import("./publicResolver.js");
 const { peekCachedCoverUrl } = await import("../books/index.js");
@@ -59,7 +63,7 @@ function setup(maxDocumentBytes = MAX_DOCUMENT_BYTES) {
 function setupCovers() {
   const db = memoryDb();
   const batches: unknown[][] = [];
-  const service = createLibraryService(createSqliteLibraryRepository(db), () => "", MAX_DOCUMENT_BYTES, undefined, (lookups) => { batches.push(lookups); });
+  const service = createLibraryService(createSqliteLibraryRepository(db), () => "", MAX_DOCUMENT_BYTES, undefined, (lookups, _ownerId) => { batches.push(lookups); });
   return { service, batches };
 }
 
@@ -406,6 +410,10 @@ test("an import save queues covers for every book once; other saves queue nothin
     { ReadStatus: 1 },
     "junk"
   ] };
+  const owners: string[] = [];
+  const owned = createLibraryService(createSqliteLibraryRepository(memoryDb()), () => "", MAX_DOCUMENT_BYTES, undefined, (_lookups, ownerId) => { owners.push(ownerId); });
+  owned.saveLibrary("user-1", data, undefined, "import");
+  assert.deepEqual(owners, ["user-1"]);
   service.saveLibrary("user-1", data, undefined, "import");
   assert.deepEqual(batches, [[
     { isbn: "9780141184272", imageId: "2f1c6a1e-3b0d-4b6e-9a53-1d2f9c0a7b11", title: "Orlando", author: "Virginia Woolf" },
@@ -2165,4 +2173,49 @@ test("opening the library schema clears stored covers that are not https or own-
   const covers = (db.prepare("SELECT cover_url FROM library_books ORDER BY position").all() as Array<{ cover_url: string | null }>).map((row) => row.cover_url);
   assert.deepEqual(covers, ["https://c.test/a.jpg", null, null, "http://localhost:3000/files/covers/c.webp"]);
   db.close();
+});
+
+test("a library save resolves works for the saving user", () => {
+  const owners: string[] = [];
+  const service = createLibraryService(createSqliteLibraryRepository(memoryDb()), () => "", MAX_DOCUMENT_BYTES, undefined, undefined, undefined, undefined, (lookups, ownerId) => { owners.push(ownerId); return lookups.map(() => null); });
+  service.saveLibrary("user-1", { books: [{ Title: "Dune", Attribution: "Frank Herbert" }] });
+  assert.deepEqual(owners, ["user-1"]);
+});
+
+function catalogBackedService(limit?: number) {
+  const booksDb = new DatabaseSync(":memory:");
+  applyBooksMigrations(booksDb);
+  const base = createSqliteBooksRepository(booksDb);
+  const repo = limit === undefined ? base : { ...base, takeCatalogRow: createUserDailyQuota(booksDb, "catalog-rows", limit).take };
+  const libraryDb = memoryDb();
+  const service = createLibraryService(createSqliteLibraryRepository(libraryDb), () => "", MAX_DOCUMENT_BYTES, undefined, undefined, undefined, undefined, (lookups, ownerId) => resolveWorksWith(repo, lookups, ownerId));
+  const count = (sql: string, ...args: string[]) => (booksDb.prepare(sql).get(...args) as { n: number }).n;
+  return { booksDb, libraryDb, repo, service, count };
+}
+
+const importBooks = (n: number, prefix: string) => ({ books: Array.from({ length: n }, (_, i) => ({ Title: `${prefix} ${i}`, Attribution: "Someone" })) });
+
+test("a 5,000-book import creates every row", () => {
+  const { libraryDb, service, count } = catalogBackedService();
+  service.saveLibrary("user-1", importBooks(5_000, "Bulk"), undefined, "import");
+  assert.equal(count("SELECT COUNT(*) AS n FROM books"), 5_000);
+  assert.equal((libraryDb.prepare("SELECT COUNT(*) AS n FROM library_books WHERE user_id = 'user-1' AND work_id IS NOT NULL").get() as { n: number }).n, 5_000);
+  assert.equal(count("SELECT COALESCE(SUM(used), 0) AS n FROM user_daily_quota WHERE user_id = ? AND kind = 'catalog-rows'", "user-1"), 5_000);
+});
+
+test("a library save with source import counts against the owner's quota", () => {
+  const { repo, service, count } = catalogBackedService(3);
+  service.saveLibrary("user-1", importBooks(5, "Capped"), undefined, "import");
+  assert.equal(count("SELECT COUNT(*) AS n FROM books"), 3);
+  assert.equal(count("SELECT used AS n FROM user_daily_quota WHERE user_id = ? AND kind = 'catalog-rows'", "user-1"), 3);
+  assert.equal(repo.takeCatalogRow("user-1"), false);
+  assert.equal(repo.takeCatalogRow("user-2"), true);
+  assert.equal(count("SELECT COUNT(*) AS n FROM books"), 3);
+});
+
+test("a library save with an oversized title creates no catalog row and leaves the entry without a work", () => {
+  const { libraryDb, service, count } = catalogBackedService(5);
+  service.saveLibrary("user-1", { books: [{ Title: "T".repeat(501), Attribution: "Someone" }] });
+  assert.equal(count("SELECT COUNT(*) AS n FROM books"), 0);
+  assert.equal((libraryDb.prepare("SELECT COUNT(*) AS n FROM library_books WHERE user_id = 'user-1' AND work_id IS NULL").get() as { n: number }).n, 1);
 });

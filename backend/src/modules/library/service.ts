@@ -18,13 +18,13 @@ export type BookEvent = { type: "book_added" | "book_started" | "book_finished";
 
 export type EmitBookEvents = (userId: string, events: BookEvent[]) => void;
 
-export type EnqueueCovers = (lookups: CoverLookupParams[]) => void;
+export type EnqueueCovers = (lookups: CoverLookupParams[], ownerId: string) => void;
 
 export type RekeyBooks = (userId: string, fromKeys: string[], toKey: string) => void;
 
 export type LogError = (error: unknown, message: string) => void;
 
-export type ResolveWorks = (lookups: Array<{ isbn: string | null; title: string | null; author: string | null }>) => Array<string | null>;
+export type ResolveWorks = (lookups: Array<{ isbn: string | null; title: string | null; author: string | null }>, ownerId: string) => Array<string | null>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -323,7 +323,7 @@ export function createLibraryService(repo: LibraryRepository, publicUrlFor: (tok
     const pending = books.filter((book) => stored.get(book.position) !== book.row_hash);
     if (pending.length === 0) return;
     try {
-      const ids = resolveWorks(pending.map((book) => ({ isbn: book.isbn, title: book.title, author: book.author })));
+      const ids = resolveWorks(pending.map((book) => ({ isbn: book.isbn, title: book.title, author: book.author })), userId);
       pending.forEach((book, index) => { book.work_id = ids[index] ?? null; });
     } catch (error) {
       logSkipped(error, `work resolve failed for ${userId} (${pending.length} books)`);
@@ -433,7 +433,7 @@ export function createLibraryService(repo: LibraryRepository, publicUrlFor: (tok
           logError?.(error, "book events failed after a library save");
         }
       }
-      if (source === "import" && enqueueCovers) enqueueCovers(coverLookupsOf(data));
+      if (source === "import" && enqueueCovers) enqueueCovers(coverLookupsOf(data), userId);
       return toLibraryDocumentText(row, publicUrlFor, catalog);
     },
 

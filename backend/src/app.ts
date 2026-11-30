@@ -47,7 +47,7 @@ import {
 import { deleteArenaUserData, getArenaPublicApi, getCompletedTournaments, getTournamentGameSource, registerArenaModule } from "./modules/arena/index.js";
 import { createBestEffortRecorder, deleteCommunityUserData, revokeCommunityPublicAccess, getCommunityPublicApi, registerCommunityModule } from "./modules/community/index.js";
 import type { RankingTierPreview } from "@scripta/shared/community";
-import { awardWinners, canonicalWorks, catalogGenres, enqueueBookCovers, getRecentAwards, getWorkCast, getWorkCharacters, getWorkPage, ISBNDB_DAILY_BUDGET, isbndbBudgetUsedToday, matchWorks, ratedGenreWorks, readNextCards, registerBooksModule, seriesOfWorks, worksByAuthor } from "./modules/books/index.js";
+import { awardWinners, canonicalWorks, catalogGenres, deleteBooksUserData, enqueueBookCovers, getRecentAwards, getWorkCast, getWorkCharacters, getWorkPage, ISBNDB_DAILY_BUDGET, isbndbBudgetUsedToday, matchWorks, ratedGenreWorks, readNextCards, registerBooksModule, seriesOfWorks, worksByAuthor } from "./modules/books/index.js";
 import { deleteGalleryUserData, galleryImageUrl, registerGalleryModule } from "./modules/gallery/index.js";
 import { communityRatings, copyOfWork, deleteLibraryUserData, revokeLibraryShares, heldWorks, holdersOfWorks, koboCoverLookups, readerRows, registerLibraryModule, resolvePublicLibrary, resolveProfileReaderCard, readerGlyphFor, resolveEntryWorks, WorkResolutionError, sharedBookCounts, sharedBooks, sweepLibraryWorks, sweepWorks, WORKS_SWEEP_INTERVAL_MS, type BookEvent } from "./modules/library/index.js";
 import { deleteMuralsUserData, revokeMuralsShares, getMuralsPublicApi, registerMuralsModule, rekeyMuralsBooks, sweepMuralsWorks } from "./modules/murals/index.js";
@@ -168,7 +168,7 @@ export function buildApp() {
   app.register(registerAuthModule, {
     authRoot: app,
     deleteUserData: async (userId: string) => {
-      for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData]) await erase(userId);
+      for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData, deleteBooksUserData]) await erase(userId);
     },
     revokePublicShares: (userId: string) => {
       for (const revoke of [revokeLibraryShares, revokeMuralsShares, revokeCommunityPublicAccess]) revoke(userId);
@@ -195,9 +195,9 @@ export function buildApp() {
     emitBookEvents: (userId: string, events: BookEvent[]) => {
       for (const event of events) recordActivity(userId, event.type, "book", event.refId, event.payload);
     },
-    enqueueCovers: (lookups: CoverLookupParams[]) => {
+    enqueueCovers: (lookups: CoverLookupParams[], ownerId: string) => {
       try {
-        enqueueBookCovers(lookups);
+        enqueueBookCovers(lookups, ownerId);
       } catch (error) {
         app.log.error(error, "failed to queue covers for imported library");
       }

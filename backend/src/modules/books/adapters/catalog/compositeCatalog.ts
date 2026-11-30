@@ -1,5 +1,5 @@
 import type { CatalogBookMetadata } from "@scripta/shared";
-import { SourceUnavailableError } from "../../domain/errors.js";
+import { DailyLimitError, SourceUnavailableError } from "../../domain/errors.js";
 import { lookupIdentity, SEARCH_LIMIT } from "../../domain/normalize.js";
 import type { BookCatalog, CatalogSearchHit } from "../../domain/ports.js";
 
@@ -61,15 +61,17 @@ function dropRepeats(hits: CatalogSearchHit[]): CatalogSearchHit[] {
 export function createCompositeCatalog(primary: BookCatalog, secondary: BookCatalog | null, strict = false): BookCatalog {
   if (!secondary) return primary;
   return {
-    async fetchDetails(lookup) {
-      const first = await attempt(primary.fetchDetails(lookup));
+    async fetchDetails(lookup, spend) {
+      const first = await attempt(primary.fetchDetails(lookup, spend));
       const found = first.ok ? first.value : null;
       if ((found?.metadata.summary && found.metadata.genres.length > 0) || !lookup.isbn) {
         if (!first.ok) throw first.error;
         return found;
       }
       if (strict && !first.ok) throw first.error;
-      const second = await attempt(secondary.fetchDetails(lookup));
+      const second = await attempt(secondary.fetchDetails(lookup, spend).catch((error: unknown) => {
+        throw error instanceof DailyLimitError ? (first.ok ? new DailyLimitError(found) : first.error) : error;
+      }));
       if (!second.ok) {
         if (found && !strict) return found;
         throw second.error;

@@ -35,22 +35,28 @@ export function sweepWorks(steps: WorksSweepStep[], log: SweepLog, batch = SWEEP
   };
 }
 
-export function createLibraryWorksStep(db: DatabaseSync, resolve: (lookups: WorkLookup[]) => Array<string | null>): WorksSweepStep {
+export function createLibraryWorksStep(db: DatabaseSync, resolve: (lookups: WorkLookup[], ownerId: string) => Array<string | null>): WorksSweepStep {
   const pendingStmt = db.prepare(`
-    SELECT rowid, isbn, title, author FROM library_books NOT INDEXED
+    SELECT rowid, user_id, isbn, title, author FROM library_books NOT INDEXED
     WHERE work_id IS NULL AND rowid > ? AND (isbn IS NOT NULL OR title IS NOT NULL)
     ORDER BY rowid LIMIT ?
   `);
   const setStmt = db.prepare(`UPDATE library_books SET work_id = ? WHERE rowid = ? AND work_id IS NULL`);
   return (afterRowid, limit) => {
-    const rows = pendingStmt.all(afterRowid, limit) as Array<{ rowid: number; isbn: string | null; title: string | null; author: string | null }>;
+    const rows = pendingStmt.all(afterRowid, limit) as Array<{ rowid: number; user_id: string; isbn: string | null; title: string | null; author: string | null }>;
     if (rows.length === 0) return { lastRowid: afterRowid, visited: 0, resolved: 0 };
-    const ids = resolve(rows.map((row) => ({ isbn: row.isbn, title: row.title, author: row.author })));
+    const ids = new Map<number, string | null>();
+    const byOwner = new Map<string, typeof rows>();
+    for (const row of rows) byOwner.set(row.user_id, [...(byOwner.get(row.user_id) ?? []), row]);
+    for (const [owner, owned] of byOwner) {
+      const found = resolve(owned.map((row) => ({ isbn: row.isbn, title: row.title, author: row.author })), owner);
+      owned.forEach((row, index) => ids.set(row.rowid, found[index] ?? null));
+    }
     let resolved = 0;
     db.exec("BEGIN IMMEDIATE");
     try {
-      rows.forEach((row, index) => {
-        const id = ids[index];
+      rows.forEach((row) => {
+        const id = ids.get(row.rowid);
         if (id && setStmt.run(id, row.rowid).changes === 1) resolved++;
       });
       db.exec("COMMIT");

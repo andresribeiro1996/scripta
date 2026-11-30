@@ -47,6 +47,8 @@ async function parseOrThrow(res: Response): Promise<unknown> {
     // no body (e.g. a 204), that's fine
   }
   if (res.status === 429) {
+    const limitMessage = body && typeof body === "object" && !("message" in body && typeof body.message === "string") && "error" in body && typeof body.error === "string" ? body.error : null;
+    if (limitMessage) throw new ApiError(429, limitMessage);
     throw new ApiError(429, t("errors.tooManyTries", { wait: waitText(body) }));
   }
   if (!res.ok) {

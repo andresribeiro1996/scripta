@@ -17,17 +17,18 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 const { applyLibrarySchema } = await import("./adapters/sqlite/connection.js");
 const { canonicalByKey, canonicalWorkIds, createCopyKeysResolver, createEntryWorksResolver, duplicateWorkMessage, firstKeyPerWork, knownWorkIds, resolveTitleWorks, UnknownWorkError, workIdsByKey, WorkResolutionError } = await import("./works.js");
 
-function harness(resolve: (lookups: Array<{ isbn?: string | null; title?: string | null }>) => Array<string | null> = (lookups) => lookups.map((lookup) => `w-${lookup.title ?? lookup.isbn}`), canonical: Record<string, string> = {}) {
+function harness(resolve: (lookups: Array<{ isbn?: string | null; title?: string | null }>, ownerId: string) => Array<string | null> = (lookups) => lookups.map((lookup) => `w-${lookup.title ?? lookup.isbn}`), canonical: Record<string, string> = {}) {
   const db = new DatabaseSync(":memory:");
   applyLibrarySchema(db);
   const insert = db.prepare("INSERT INTO library_books (user_id, position, book_key, title, author, isbn, row_hash, work_id) VALUES ('u1', ?, ?, ?, ?, ?, 'h', ?)");
   const lookups: unknown[] = [];
+  const owners: string[] = [];
   const resolver = createEntryWorksResolver({
     db,
-    resolveWorks: (batch) => { lookups.push(...batch); return resolve(batch); },
+    resolveWorks: (batch, ownerId) => { lookups.push(...batch); owners.push(ownerId); return resolve(batch, ownerId); },
     canonicalWorks: (ids) => new Map(ids.flatMap((id) => (id in canonical ? [[id, canonical[id]!] as [string, string]] : [])))
   });
-  return { insert, resolver, lookups };
+  return { insert, resolver, lookups, owners };
 }
 
 test("a key in the owner's library uses its stored work, canonicalised", () => {
@@ -130,8 +131,14 @@ test("a key that is itself a catalog work resolves to that work", () => {
 
 test("resolveTitleWorks looks books up by title and author and wraps catalog errors", () => {
   const seen: unknown[] = [];
-  assert.deepEqual(resolveTitleWorks([{ title: "1984", author: "George Orwell" }], (lookups) => { seen.push(...lookups); return ["w-1984"]; }), ["w-1984"]);
+  assert.deepEqual(resolveTitleWorks([{ title: "1984", author: "George Orwell" }], "owner", (lookups) => { seen.push(...lookups); return ["w-1984"]; }), ["w-1984"]);
   assert.deepEqual(seen, [{ isbn: null, title: "1984", author: "George Orwell" }]);
-  assert.deepEqual(resolveTitleWorks([], () => { throw new Error("not called"); }), []);
-  assert.throws(() => resolveTitleWorks([{ title: "1984", author: "" }], () => { throw new Error("down"); }), WorkResolutionError);
+  assert.deepEqual(resolveTitleWorks([], "owner", () => { throw new Error("not called"); }), []);
+  assert.throws(() => resolveTitleWorks([{ title: "1984", author: "" }], "owner", () => { throw new Error("down"); }), WorkResolutionError);
+});
+
+test("the resolver resolves unstored keys for the owner", () => {
+  const { resolver, owners } = harness();
+  resolver("u1", [{ key: "ta:new|a", title: "New", author: "A" }]);
+  assert.deepEqual(owners, ["u1"]);
 });

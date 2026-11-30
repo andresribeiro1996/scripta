@@ -27,8 +27,8 @@ export function summaryMatchesLanguage(summary: string, language: string | null)
 export function onlyMatchingLanguage(catalog: BookCatalog): BookCatalog {
   return {
     ...catalog,
-    async fetchDetails(lookup) {
-      const details = await catalog.fetchDetails(lookup);
+    async fetchDetails(lookup, spend) {
+      const details = await catalog.fetchDetails(lookup, spend);
       const summary = details?.metadata.summary;
       if (!details || !summary || summaryMatchesLanguage(summary, lookup.language ?? null)) return details;
       return { ...details, metadata: { ...details.metadata, summary: null }, summarySource: null };

@@ -263,6 +263,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "books.invalidQuery": "Pesquisa inválida.",
   "books.detailsUnavailable": "As informações do livro não estão disponíveis.",
   "books.sendSearchQuery": "Envie uma pesquisa em q.",
+  "books.searchLimitReached": "Atingiu o limite de consultas de hoje. Tente novamente amanhã.",
   "books.searchUnavailable": "A pesquisa não está disponível neste momento — tente novamente.",
   "quizzes.nameRequired": "O nome é obrigatório e não pode estar vazio.",
   "quizzes.updateNeedsField": "Indique, pelo menos, o nome ou os dados.",

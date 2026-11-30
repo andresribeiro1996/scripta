@@ -84,6 +84,11 @@ test("a rate limit says how long to wait", async () => {
   await assert.rejects(capture(() => request("/auth/login", { method: "POST", auth: "none" }), limited), { status: 429, message: "Too many tries. Wait 45 seconds and try again." });
 });
 
+test("a 429 that carries only an error string shows that error", async () => {
+  const quota = () => Response.json({ error: "You have reached today's search limit." }, { status: 429 });
+  await assert.rejects(capture(() => request("/books/search/external", { auth: "none" }), quota), { status: 429, message: "You have reached today's search limit." });
+});
+
 test("a rate limit without a retry time still reads as a sentence", async () => {
   const limited = () => new Response(null, { status: 429, statusText: "Too Many Requests" });
   await assert.rejects(capture(() => request("/auth/login", { method: "POST", auth: "none" }), limited), { message: "Too many tries. Wait a minute and try again." });
