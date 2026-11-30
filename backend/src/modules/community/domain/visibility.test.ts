@@ -133,4 +133,5 @@ test("turnsOnAny is true only when a switch goes from off to on, undefined count
   assert.equal(turnsOnAny(on({ reading: false }), on({ reading: true })), true);
   assert.equal(turnsOnAny(on({ readerGlyph: undefined }), on({ readerGlyph: true })), true);
   assert.equal(turnsOnAny(on({ votes: true }), on({ votes: false })), false);
+  assert.equal(turnsOnAny(on({ supporterMark: false }), on({ supporterMark: true })), true);
 });

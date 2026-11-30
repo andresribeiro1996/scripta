@@ -3050,6 +3050,13 @@ test("an unverified account cannot turn a feed setting on but can turn one off",
   assert.doesNotThrow(() => service.updateFeedSettings("alice", DEFAULT_FEED_SETTINGS, true));
 });
 
+test("an unverified account cannot turn the supporter mark on", () => {
+  const { repo, profiles, service } = unverifiedFixture();
+  profiles.set("alice", profileRow("alice"));
+  assert.throws(() => service.updateFeedSettings("alice", { ...DEFAULT_FEED_SETTINGS, supporterMark: true }, false), EmailUnverifiedError);
+  assert.equal(repo.getFeedSettings("alice"), null);
+});
+
 test("an unverified account cannot swap the mural of a published shelf", () => {
   const { repo, service } = unverifiedFixture();
   assert.doesNotThrow(() => service.setShelfMural("alice", "m1", false));
