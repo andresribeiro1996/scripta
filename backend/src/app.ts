@@ -48,6 +48,7 @@ import { deleteGalleryUserData, registerGalleryModule } from "./modules/gallery/
 import { communityRatings, copyOfWork, deleteLibraryUserData, heldWorks, holdersOfWorks, koboCoverLookups, registerLibraryModule, resolvePublicLibrary, resolveProfileReaderCard, readerGlyphFor, resolveEntryWorks, WorkResolutionError, sharedBookCounts, sharedBooks, sweepLibraryWorks, sweepWorks, WORKS_SWEEP_INTERVAL_MS, type BookEvent } from "./modules/library/index.js";
 import { deleteMuralsUserData, getMuralsPublicApi, registerMuralsModule, rekeyMuralsBooks, sweepMuralsWorks } from "./modules/murals/index.js";
 import { deleteQuizzesUserData, getDailyChapterPublicApi, getQuizGameSource, getQuizzesPublicApi, registerQuizzesModule } from "./modules/quizzes/index.js";
+import { deleteReportsUserData, registerReportsModule } from "./modules/reports/index.js";
 import { deleteSocialsUserData, registerSocialsModule } from "./modules/socials/index.js";
 import { currentSupporterIds, deleteSupportersUserData, registerSupportersModule } from "./modules/supporters/index.js";
 import { deleteTierlistsUserData, getTierlistGameSource, registerTierlistsModule, getTierlistsPublicApi } from "./modules/tierlists/index.js";
@@ -142,9 +143,16 @@ export function buildApp() {
   app.register(registerAuthModule, {
     authRoot: app,
     deleteUserData: async (userId: string) => {
-      for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData]) await erase(userId);
+      for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData]) await erase(userId);
     }
   });
+  const alertOwner =
+    emailEnabled && env.ALERT_EMAIL
+      ? (subject: string, text: string) => {
+          const mail = renderEmail({ heading: subject, paragraphs: [text] }, env.FRONTEND_URL, "en");
+          return sendAccountEmail(env.ALERT_EMAIL, subject, mail.text, mail.html);
+        }
+      : undefined;
   const visibleSupporters = (userIds: string[]) => {
     const supporters = currentSupporterIds();
     return new Set([...getCommunityPublicApi().readerVisibility(null, userIds)].filter(([id, listing]) => listing.showSupporterMark && supporters.has(id)).map(([id]) => id));
@@ -181,13 +189,9 @@ export function buildApp() {
     heldWorks,
     koboCoverLookups,
     worksShareAnArena: (aIds: string[], bIds: string[]) => getArenaPublicApi().worksShareATournament(aIds, bIds),
-    alert: emailEnabled && env.ALERT_EMAIL
-      ? (subject: string, text: string) => {
-          const mail = renderEmail({ heading: subject, paragraphs: [text] }, env.FRONTEND_URL, "en");
-          return sendAccountEmail(env.ALERT_EMAIL, subject, mail.text, mail.html);
-        }
-      : undefined
+    alert: alertOwner
   });
+  app.register(registerReportsModule, { alert: alertOwner });
   app.register(registerSocialsModule);
   app.register(registerSupportersModule, { userExists });
   app.register(registerWaitlistModule, { sendEmail: emailEnabled ? sendAccountEmail : undefined });

@@ -35,6 +35,7 @@ import { MuralsListPage } from "./pages/MuralsListPage";
 import { AdminGenresPage } from "./pages/AdminGenresPage";
 import { AdminSynopsesPage } from "./pages/AdminSynopsesPage";
 import { AdminTranslationsPage } from "./pages/AdminTranslationsPage";
+import { AdminReportsPage } from "./pages/AdminReportsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PlayQuizPage } from "./pages/PlayQuizPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
@@ -105,6 +106,7 @@ export function App() {
               <Route path="/admin/genres" element={<AdminGenresPage />} />
               <Route path="/admin/synopses" element={<AdminSynopsesPage />} />
               <Route path="/admin/translations" element={<AdminTranslationsPage />} />
+              <Route path="/admin/reports" element={<AdminReportsPage />} />
               <Route path="/community" element={<Navigate to="/dashboard" replace />} />
               <Route path="/community/discover" element={<DiscoverPage />} />
               <Route path="/community/people" element={<PeoplePage />} />

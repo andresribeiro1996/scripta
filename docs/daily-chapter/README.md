@@ -1,6 +1,6 @@
 # Daily Chapter content supply
 
-The [reviewed launch fortnight](launch-fortnight.md) is ready for editor import: 14 editions, 70 distinct books, 21 quotations and 49 original clues. Use `launch-fortnight.json` in **Import an editorial pack** to retain its editorial approval; editions still need scheduling.
+The [reviewed launch fortnight](launch-fortnight.md) is ready for editor import: 14 editions, 70 distinct books, 21 quotations and 49 original clues. Use `launch-fortnight.json` in **Import an editorial pack** to retain its editorial approval; editions still need scheduling. The reviewed [classics, three weeks](classics-three-weeks.md) pack follows it with 21 more editions and 105 quotations from the candidate bank.
 
 `candidate-bank.json` contains 500 unapproved quotation questions from 100 Standard Ebooks source editions, plus the 70-book launch roster with six overlapping books merged. There are 164 target books. The bank includes source proofs, not publication dates. [Coverage and remaining gaps](coverage.md) distinguish candidates from the approved reserve.
 
