@@ -194,7 +194,7 @@ The shared Input supports password visibility and field hints. Login/signup vali
 
 `/forgot-password` requests a recovery email; the link completes recovery on the HTTPS web client. The You tab's "Account and security" row opens `/account-security` for password changes, email verification, and correction. Existing accounts remain usable while unverified. Sign-in destinations survive username and avatar onboarding.
 
-Google sign-in returns on the App Link `https://atmyshelf.com/oauth-redirect`, so the backend's `MOBILE_OAUTH_REDIRECT_ALLOWLIST` must contain exactly that string for this build. iOS cannot use an https callback with ASWebAuthenticationSession before iOS 17.4 and the site has no AASA file, which is fine while the app ships on Android only.
+Google sign-in returns on the App Link `https://atmyshelf.com/oauth-redirect`, so the backend's `MOBILE_OAUTH_REDIRECT_ALLOWLIST` must contain exactly that string for this build. iOS cannot use an https callback with ASWebAuthenticationSession before iOS 17.4 and the site has no AASA file, which is fine while the app ships on Android only. Its fallback button is an `intent://` link with the app's package, because Chrome keeps a same-host https tap in the browser. Expo Go can't exercise Google sign-in: only a development or release build carries the intent filter that claims the App Link.
 
 ### The Daily Chapter
 

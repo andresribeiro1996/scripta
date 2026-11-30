@@ -111,7 +111,7 @@ export const shell: CatalogOf<typeof en> = {
   "shell.pageNotFound": "Página não encontrada",
   "shell.notFoundTitle": "Esta página não existe.",
   "shell.notFoundBody": "A ligação pode ser antiga ou ter um erro.",
-  "shell.returnToAppTitle": "Voltar à Scripta",
+  "shell.returnToAppTitle": "Voltar ao Scripta",
   "shell.returnToAppBody": "Se a aplicação não abriu sozinha, toque no botão abaixo.",
   "shell.returnToApp": "Voltar à aplicação",
   "shell.goToLibrary": "Ir para a sua biblioteca",
