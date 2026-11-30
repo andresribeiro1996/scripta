@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ballotBoard, blankBoard, characterBooks, toPlacements, type AggregationMode, type TierlistData } from "@scripta/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { router, Stack } from "expo-router";
+import { router, Stack, useSegments } from "expo-router";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { useAuth } from "../../core/auth";
@@ -11,6 +11,7 @@ import { ApiError } from "../../core/api";
 import { isPermanentError } from "../../core/apiClient";
 import { Button, EmptyState, ErrorState, Fab, IconButton, Screen, Sheet, Skeleton, SwipeableTabs, Toast, dynamicType, spacing, typography, useTheme } from "../../ui";
 import { AddBookSheet } from "../community/AddBookSheet";
+import { workPath } from "../works/workPath";
 import { fetchBallot, fetchMyBallot, fetchVotingBoard, submitBallot, type BallotResponse } from "./api";
 import type { PublicBookData } from "@scripta/shared";
 import { TierBoard, TierHead } from "./TierBoard";
@@ -44,6 +45,7 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
   const [error, setError] = useState<string | null>(null);
   const [booksOpen, setBooksOpen] = useState(false);
   const [addBook, setAddBook] = useState<PublicBookData | null>(null);
+  const segments = useSegments();
   const [sharing, setSharing] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -123,9 +125,10 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
     }
   }
 
-  function openAddBook(book: PublicBookData) {
+  function openBook(book: PublicBookData) {
     setBooksOpen(false);
-    setAddBook(book);
+    if (book.workId) router.push(workPath(book.workId, segments) as never);
+    else setAddBook(book);
   }
 
   return <Screen bottom top={false} style={styles.screen}>
@@ -157,7 +160,7 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
         keyExtractor={(book) => book.key}
         style={styles.list}
         contentContainerStyle={styles.listContent}
-        renderItem={({ item }) => <Pressable accessibilityLabel={t("arena.titleByAuthor", { title: item.title, author: item.author ?? "" })} onPress={() => openAddBook(item)} style={styles.bookRow}>
+        renderItem={({ item }) => <Pressable accessibilityLabel={t("arena.titleByAuthor", { title: item.title, author: item.author ?? "" })} onPress={() => openBook(item)} style={styles.bookRow}>
           <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{item.title}</Text>
           <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{item.author ?? ""}</Text>
         </Pressable>}
