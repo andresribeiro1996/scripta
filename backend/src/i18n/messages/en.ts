@@ -262,7 +262,7 @@ export const en = {
   "books.invalidQuery": "Invalid query.",
   "books.detailsUnavailable": "Book information is unavailable.",
   "books.sendSearchQuery": "Send a search query as q.",
-  "books.searchLimitReached": "You have reached today's search limit. Try again tomorrow.",
+  "books.searchLimitReached": "You have reached today's lookup limit. Try again tomorrow.",
   "books.searchUnavailable": "Search is unavailable right now — try again.",
   "quizzes.nameRequired": "name is required and must be non-empty.",
   "quizzes.updateNeedsField": "At least one of name or data must be provided.",

@@ -3,7 +3,7 @@ import { isObjectKey } from "../../storage/objectStore.js";
 import { canonicalIsbn, isAcceptableCover, looksLikeIsbnQuery, normalizeImageId, type BookGenre, type BookMetadata, type BookSearchResult, type BookSeries, type CoverCandidatesResponse, type CoverCandidateView, type CoverChoice, type CoverPickSource } from "@scripta/shared";
 import { coverSteps, findBestCover, offerable, type CoverSources, type FetchCoverImage } from "./coverResolver.js";
 import { MIN_GOOD_WIDTH } from "./domain/constants.js";
-import { BookNotFoundError, CoverOfferExpiredError, FileTooLargeError, InvalidImageError, SourcePausedError, SourceUnavailableError, UnusableCoverError, WorkMergeError } from "./domain/errors.js";
+import { BookNotFoundError, CoverOfferExpiredError, DailyLimitError, FileTooLargeError, InvalidImageError, SourcePausedError, SourceUnavailableError, UnusableCoverError, WorkMergeError } from "./domain/errors.js";
 import { coverColor, encodeCover, type EncodedCover } from "./domain/images.js";
 import { hiddenSynopsisHashes } from "./domain/synopsis.js";
 import { findExisting, findOrCreateBook } from "./domain/findOrCreate.js";
@@ -18,6 +18,7 @@ import type { SeriesEntry } from "./domain/series.js";
 import { cleanWorkSubjects } from "./domain/workSubjects.js";
 import type { BookRow, CoverSourceName, CoverStatus, WorkView } from "./domain/types.js";
 import type { CoverPriority } from "./worker.js";
+import type { Spend } from "./typesafe.js";
 
 const RETRY_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 const WORK_RECHECK_MS = 30 * 24 * 60 * 60 * 1000;
@@ -26,6 +27,11 @@ const COVER_EXTENSION = "webp";
 const ISBN_ONLY_BEFORE_YEAR = 2002;
 const COVER_OFFER_TTL_MS = 30 * 60 * 1000;
 const NO_SOURCE: CoverSource = { byIsbn: async () => [], byTitle: async () => [] };
+
+const withSpend = (source: CoverSource, spend: Spend): CoverSource => ({
+  byIsbn: (isbn) => source.byIsbn(isbn, spend),
+  byTitle: (title, author, accept, isbn) => source.byTitle(title, author, accept, isbn, spend)
+});
 const NO_COVER: ResolvedCover = { url: null, fullUrl: null, pending: false, upgrading: false };
 const PENDING: ResolvedCover = { url: null, fullUrl: null, pending: true, upgrading: false };
 
@@ -53,6 +59,7 @@ export interface BooksServiceDeps {
   blobs: CoverBlobStore & CoverBlobReader;
   sources: CoverSources;
   pickerSources?: CoverSources;
+  externalDetailsQuota: { take(userId: string): boolean };
   catalog: BookCatalog;
   backgroundCatalog: BookCatalog;
   editionRecords: EditionRecordSource;
@@ -145,6 +152,12 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
     if (lane === "upgrade") return { apple: deps.sources.apple, isbndb: null, openlibrary: NO_SOURCE };
     if (!olderThan(book.apple_checked_at, RETRY_AFTER_MS)) return { ...deps.sources, apple: NO_SOURCE };
     return deps.sources;
+  }
+
+  function userSpend(userId: string): Spend {
+    return () => {
+      if (!deps.externalDetailsQuota.take(userId)) throw new DailyLimitError();
+    };
   }
 
   function setManualCover(bookId: string, imageId: string, at: string) {
@@ -321,8 +334,8 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
     if (work && key !== null && work.olWorkKey === key) deps.repo.replaceWorkSubjects(work.id, cleanWorkSubjects({ ...details.subjects, authors: [details.subjects.authors, work.author].flat() }).subjects, at);
   }
 
-  async function lookupDetails(book: BookRow, catalog: BookCatalog) {
-    const details = await catalog.fetchDetails({ isbn: book.isbn, title: book.title, author: book.author, language: book.language ?? (isPortugueseIsbn(book.isbn) ? "pt" : null) });
+  async function lookupDetails(book: BookRow, catalog: BookCatalog, spend?: Spend) {
+    const details = await catalog.fetchDetails({ isbn: book.isbn, title: book.title, author: book.author, language: book.language ?? (isPortugueseIsbn(book.isbn) ? "pt" : null) }, spend);
     const at = now().toISOString();
     if (details && (details.metadata.summary || details.workSummary || details.metadata.genres.length > 0 || details.metadata.rating !== null)) {
       deps.repo.saveDetails(book.id, details.metadata, details.sources, details.summarySource, at);
@@ -446,7 +459,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       if (book.details_status === "found") return detailsOf(book);
       if (book.details_status === "missing" && !olderThan(book.details_checked_at, RETRY_AFTER_MS)) return book.summary ? detailsOf(book) : null;
       try {
-        await lookupDetails(book, deps.catalog);
+        await lookupDetails(book, deps.catalog, ownerId === undefined ? undefined : userSpend(ownerId));
       } catch (error) {
         if (error instanceof SourceUnavailableError && book.summary) return detailsOf(book);
         throw error;
@@ -605,7 +618,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       const stored = deps.repo.listImages(book.id).filter((row) => row.source_url === null || !rejected.has(row.source_url));
       const seen = new Set(stored.flatMap((row) => (row.source_url === null ? [] : [row.source_url])));
       const sources: CoverSources = from === "quick"
-        ? { ...pickerSources, apple: NO_SOURCE }
+        ? { ...pickerSources, apple: NO_SOURCE, isbndb: pickerSources.isbndb && withSpend(pickerSources.isbndb, userSpend(userId)) }
         : { apple: pickerSources.apple, isbndb: null, openlibrary: NO_SOURCE };
       const steps = coverSteps({ isbn: book.isbn, title: book.title, author: book.author, koboImageId: from === "quick" ? book.kobo_image_id : null, isbnOnly: isbnOnlyFor(book) }, sources);
       const found: CoverCandidate[] = [];

@@ -20,7 +20,7 @@ const { applyBooksMigrations } = await import("./adapters/sqlite/connection.js")
 const { createSqliteBooksRepository } = await import("./adapters/sqlite/sqliteBooksRepository.js");
 const { createBooksService, MAX_UPLOAD_BYTES } = await import("./booksService.js");
 const { BookNotFoundError, SourceUnavailableError, WorkMergeError } = await import("./domain/errors.js");
-const { createUserDailyQuota } = await import("./userQuota.js");
+const { createUserDailyQuota, EXTERNAL_SEARCHES_PER_DAY } = await import("./userQuota.js");
 const { buildAdminRoutes, buildCatalogRoutes, buildCoverPickerRoutes, buildGenreReviewRoutes, buildSynopsisReviewRoutes, buildTranslationReviewRoutes, buildCoverFileRoutes, buildResolveRoutes } = await import("./routes.js");
 
 type Deps = Parameters<typeof createBooksService>[0];
@@ -33,6 +33,7 @@ function makeService(overrides: Partial<Deps> = {}) {
   const repo = createSqliteBooksRepository(db);
   const service = createBooksService({
     repo,
+    externalDetailsQuota: { take: () => true },
     blobs: { save: async () => {}, read: async () => null },
     sources: { isbndb: null, apple: empty, openlibrary: empty },
     catalog: { fetchDetails: async () => null, search: async () => [] },
@@ -495,16 +496,31 @@ test("reader-facing book errors come back in Portuguese for a Portuguese request
   assert.deepEqual(admin.json(), { error: "Only the admin can change works." });
 });
 
-test("the 501st external search for one user in a day returns 429", async () => {
+test("the 101st external search for one user in a day returns 429", async () => {
   const db = new DatabaseSync(":memory:");
   applyBooksMigrations(db);
   const { service } = makeService();
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
-  await app.register(buildCatalogRoutes(service, createUserDailyQuota(db, "external-search", 500)));
+  await app.register(buildCatalogRoutes(service, createUserDailyQuota(db, "external-search", EXTERNAL_SEARCHES_PER_DAY)));
   const search = (user: string) => app.inject({ method: "GET", url: "/books/search/external?q=dune", headers: { authorization: `Bearer ${user}` } });
-  for (let i = 0; i < 500; i++) assert.equal((await search("u1")).statusCode, 200);
+  assert.equal(EXTERNAL_SEARCHES_PER_DAY, 100);
+  for (let i = 0; i < EXTERNAL_SEARCHES_PER_DAY; i++) assert.equal((await search("u1")).statusCode, 200);
   assert.equal((await search("u1")).statusCode, 429);
   assert.equal((await search("u2")).statusCode, 200);
   await app.close();
+});
+
+test("details and cover candidates answer 429 once the daily limit is spent", async () => {
+  const { service } = makeService({
+    externalDetailsQuota: { take: () => false },
+    catalog: { fetchDetails: async (_lookup, spend) => { spend?.(); return null; }, search: async () => [] },
+    pickerSources: { isbndb: { byIsbn: async (_isbn, spend) => { spend?.(); return []; }, byTitle: async () => [] }, apple: empty, openlibrary: empty }
+  });
+  const details = await call(service, { method: "GET", url: "/books/details?isbn=9780441013593" }, "u1");
+  assert.equal(details.statusCode, 429);
+  assert.deepEqual(details.json(), { error: "You have reached today's lookup limit. Try again tomorrow." });
+  const candidates = await call(service, { method: "GET", url: `/covers/candidates?${orlandoQuery}`, headers: { "accept-language": "pt-PT" } }, "u1");
+  assert.equal(candidates.statusCode, 429);
+  assert.deepEqual(candidates.json(), { error: "Atingiu o limite de consultas de hoje. Tente novamente amanhã." });
 });

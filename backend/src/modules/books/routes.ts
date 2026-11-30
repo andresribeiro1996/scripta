@@ -4,7 +4,7 @@ import { z } from "zod";
 import { localeOf, t } from "../../i18n/index.js";
 import { authGuard } from "../auth/index.js";
 import { MAX_UPLOAD_BYTES, type BooksService, type CoverFileSize } from "./booksService.js";
-import { BookNotFoundError, CoverOfferExpiredError, FileTooLargeError, InvalidImageError, SourceUnavailableError, UnusableCoverError, WorkMergeError } from "./domain/errors.js";
+import { BookNotFoundError, CoverOfferExpiredError, DailyLimitError, FileTooLargeError, InvalidImageError, SourceUnavailableError, UnusableCoverError, WorkMergeError } from "./domain/errors.js";
 import { labelProblem } from "./genrePass.js";
 
 const lookupSchema = z.object({
@@ -81,6 +81,7 @@ export function buildCoverPickerRoutes(service: BooksService) {
       try {
         return reply.send(await service.listCoverCandidates(request.user.id, lookup, from));
       } catch (error) {
+        if (error instanceof DailyLimitError) return reply.code(429).send({ error: t(localeOf(request), error.key, error.vars) });
         if (error instanceof BookNotFoundError) return reply.code(404).send({ error: t(localeOf(request), error.key, error.vars) });
         throw error;
       }
@@ -125,6 +126,7 @@ export function buildCatalogRoutes(service: BooksService, externalSearchQuota: {
       try {
         return reply.send({ metadata: await service.getDetails(parsed.data, request.user.id) });
       } catch (error) {
+        if (error instanceof DailyLimitError) return reply.code(429).send({ error: t(localeOf(request), error.key, error.vars) });
         if (error instanceof SourceUnavailableError) return reply.code(502).send({ error: t(localeOf(request), "books.detailsUnavailable") });
         throw error;
       }

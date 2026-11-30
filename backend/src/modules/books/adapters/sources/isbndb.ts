@@ -23,8 +23,9 @@ export function isbndbRecords(json: unknown): Array<Record<string, unknown>> {
 }
 
 export function createIsbndbGet(apiKey: string, throttle: Throttle, gate: IsbndbGate, urgent = false, spend?: Spend) {
-  return (url: string) =>
+  return (url: string, extra?: Spend) =>
     gate.run(() => throttle(() => gate.run(() => {
+      extra?.();
       spend?.();
       return fetchJson("isbndb", url, { Authorization: apiKey });
     }), { urgent }));
@@ -42,13 +43,13 @@ export function parseIsbndbBooks(json: unknown): TitledCandidate[] {
 export function createIsbndbSource(apiKey: string, throttle: Throttle, gate: IsbndbGate, spend?: Spend): CoverSource {
   const get = createIsbndbGet(apiKey, throttle, gate, false, spend);
   return {
-    async byIsbn(isbn) {
+    async byIsbn(isbn, extra) {
       if (!isValidIsbn(isbn)) return [];
-      return parseIsbndbBooks(await get(`https://api2.isbndb.com/book/${encodeURIComponent(isbn)}`)).map(strip);
+      return parseIsbndbBooks(await get(`https://api2.isbndb.com/book/${encodeURIComponent(isbn)}`, extra)).map(strip);
     },
-    async byTitle(title, _author, accept) {
+    async byTitle(title, _author, accept, _isbn, extra) {
       const url = `https://api2.isbndb.com/books/${encodeURIComponent(titleQuery(title))}?page=1&pageSize=20&column=title`;
-      return parseIsbndbBooks(await get(url)).filter(accept).map(strip);
+      return parseIsbndbBooks(await get(url, extra)).filter(accept).map(strip);
     }
   };
 }

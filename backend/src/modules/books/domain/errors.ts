@@ -43,6 +43,13 @@ export class BookNotFoundError extends LocalizedError {
   }
 }
 
+export class DailyLimitError extends LocalizedError {
+  constructor() {
+    super("books.searchLimitReached");
+    this.name = "DailyLimitError";
+  }
+}
+
 export class CoverOfferExpiredError extends LocalizedError {
   constructor() {
     super("books.coverOfferExpired");

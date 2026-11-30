@@ -2,9 +2,10 @@ import type { DatabaseSync } from "node:sqlite";
 import { utcDay } from "./typesafe.js";
 
 export const CATALOG_ROWS_PER_DAY = 10_000;
-export const EXTERNAL_SEARCHES_PER_DAY = 500;
+export const EXTERNAL_SEARCHES_PER_DAY = 100;
+export const EXTERNAL_DETAILS_PER_DAY = 300;
 
-export type UserQuotaKind = "catalog-rows" | "external-search";
+export type UserQuotaKind = "catalog-rows" | "external-search" | "external-details";
 
 export function createUserDailyQuota(db: DatabaseSync, kind: UserQuotaKind, limit: number, now: () => Date = () => new Date()): { take(userId: string): boolean } {
   const takeStmt = db.prepare(`

@@ -42,7 +42,7 @@ import { refreshAwards } from "./seed/awardsFill.js";
 import { BNP_SYNC_INTERVAL_MS, fetchBnpPage, fetchBnpScan, logBnpSync, lookupBnpIsbn, syncBnp, type BnpHarvestDeps } from "./seed/bnpImport.js";
 import { fetchText } from "./seed/siteFetch.js";
 import { createCoverWorker } from "./worker.js";
-import { createUserDailyQuota, EXTERNAL_SEARCHES_PER_DAY } from "./userQuota.js";
+import { createUserDailyQuota, EXTERNAL_DETAILS_PER_DAY, EXTERNAL_SEARCHES_PER_DAY } from "./userQuota.js";
 import { rateLimitKey } from "../auth/index.js";
 
 const ISBNDB_GAP_MS = 1100;
@@ -186,6 +186,7 @@ export async function booksPlugin(app: FastifyInstance, options: BooksPluginOpti
   };
   const service = createBooksService({
     repo,
+    externalDetailsQuota: createUserDailyQuota(booksDb, "external-details", EXTERNAL_DETAILS_PER_DAY),
     blobs,
     sources: {
       isbndb: isbndbConfigured ? createIsbndbSource(env.ISBNDB_API_KEY, isbndbThrottle, isbndbGate, isbndbSpend) : null,

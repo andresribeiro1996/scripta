@@ -61,15 +61,15 @@ function dropRepeats(hits: CatalogSearchHit[]): CatalogSearchHit[] {
 export function createCompositeCatalog(primary: BookCatalog, secondary: BookCatalog | null, strict = false): BookCatalog {
   if (!secondary) return primary;
   return {
-    async fetchDetails(lookup) {
-      const first = await attempt(primary.fetchDetails(lookup));
+    async fetchDetails(lookup, spend) {
+      const first = await attempt(primary.fetchDetails(lookup, spend));
       const found = first.ok ? first.value : null;
       if ((found?.metadata.summary && found.metadata.genres.length > 0) || !lookup.isbn) {
         if (!first.ok) throw first.error;
         return found;
       }
       if (strict && !first.ok) throw first.error;
-      const second = await attempt(secondary.fetchDetails(lookup));
+      const second = await attempt(secondary.fetchDetails(lookup, spend));
       if (!second.ok) {
         if (found && !strict) return found;
         throw second.error;

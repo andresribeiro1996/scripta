@@ -4,6 +4,7 @@ import type { SynopsisJudgment, SynopsisKind } from "./synopsis.js";
 import type { CollectionSource, SeriesEntry, SeriesMatch, SeriesSource } from "./series.js";
 import type { WorkSignals } from "./searchRank.js";
 import type { OriginalClaim } from "./translation.js";
+import type { Spend } from "../typesafe.js";
 import type { RawWorkSubjects, WorkSubjects } from "./workSubjects.js";
 import type { BookRow, CastRows, CoverImageRow, CoverSourceName, CoverStatus, DataSource, GenreEvidence, GenresSource, JevRejection, JevTask, LossyBook, MergeSource, MojibakeApplied, NewBook, RowRepair, SummarySource, WorkMatchJudgment, WorkPageRows, WorkView } from "./types.js";
 
@@ -196,8 +197,8 @@ export interface TitledCandidate extends CoverCandidate {
 }
 
 export interface CoverSource {
-  byIsbn(isbn: string): Promise<CoverCandidate[]>;
-  byTitle(title: string, author: string, accept: (candidate: TitledCandidate) => boolean, isbn?: string | null): Promise<CoverCandidate[]>;
+  byIsbn(isbn: string, spend?: Spend): Promise<CoverCandidate[]>;
+  byTitle(title: string, author: string, accept: (candidate: TitledCandidate) => boolean, isbn?: string | null, spend?: Spend): Promise<CoverCandidate[]>;
 }
 
 export interface CatalogSearchHit {
@@ -220,7 +221,7 @@ export interface CatalogDetails {
 }
 
 export interface BookCatalog {
-  fetchDetails(lookup: { isbn: string | null; title: string; author: string; language?: string | null }): Promise<CatalogDetails | null>;
+  fetchDetails(lookup: { isbn: string | null; title: string; author: string; language?: string | null }, spend?: Spend): Promise<CatalogDetails | null>;
   search(query: { isbn: string } | { text: string }): Promise<CatalogSearchHit[]>;
 }
 

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { mock, test } from "node:test";
+import type { CatalogDetails } from "./domain/ports.js";
 import type { CoverPriority } from "./worker.js";
 
 const scratch = mkdtempSync(join(tmpdir(), "books-service-test-"));
@@ -20,10 +21,14 @@ const { createBooksService, storeCoverImage, COVER_ENQUEUE_BATCH } = await impor
 const { summaryHashOf } = await import("./domain/synopsis.js");
 const { findOrCreateBook } = await import("./domain/findOrCreate.js");
 const { resolveWorksWith } = await import("./works.js");
-const { createUserDailyQuota } = await import("./userQuota.js");
+const { createUserDailyQuota, EXTERNAL_DETAILS_PER_DAY } = await import("./userQuota.js");
 const { default: sharp } = await import("sharp");
 const { BookNotFoundError, CoverOfferExpiredError, FileTooLargeError, InvalidImageError, SourcePausedError, SourceUnavailableError, UnusableCoverError } = await import("./domain/errors.js");
 const { koboCoverUrl } = await import("./adapters/sources/kobo.js");
+const { DailyLimitError } = await import("./domain/errors.js");
+const { createIsbndbCatalog } = await import("./adapters/isbndb/isbndbCatalog.js");
+const { createIsbndbGate } = await import("./adapters/isbndb/isbndbGate.js");
+const { createIsbndbSource } = await import("./adapters/sources/isbndb.js");
 const { createCoverWorker } = await import("./worker.js");
 const { createCompositeCatalog } = await import("./adapters/catalog/compositeCatalog.js");
 const { createThrottle } = await import("./adapters/http/http.js");
@@ -61,6 +66,7 @@ function harness(overrides: Partial<Deps> = {}) {
   const sizes = new Map<string, [number, number]>();
   const service = createBooksService({
     repo,
+    externalDetailsQuota: { take: () => true },
     blobs,
     sources: { isbndb: null, apple: emptySource, openlibrary: emptySource },
     catalog: {
@@ -3720,6 +3726,7 @@ test("enqueueCovers, cover lookups and details for a user count against that use
   const limited = limitedRepo(db, repo, 2);
   const limitedService = createBooksService({
     repo: limited,
+    externalDetailsQuota: { take: () => true },
     blobs: { save: async () => {}, read: async () => null },
     sources: { isbndb: null, apple: emptySource, openlibrary: emptySource },
     catalog: { fetchDetails: async () => null, search: async () => [] },
@@ -3765,4 +3772,85 @@ test("an over-quota user's Portuguese ISBN search does not ask the BNP or create
   assert.deepEqual(asked, []);
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM books").get() as { n: number }).n, 0);
   assert.deepEqual(calls, [`search-isbn:${allende}`]);
+});
+
+function isbn13(n: number): string {
+  const body = `978${String(n).padStart(9, "0")}`;
+  const sum = [...body].reduce((total, digit, index) => total + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+  return `${body}${(10 - (sum % 10)) % 10}`;
+}
+
+function isbndbDetailsHarness(quota: { take(userId: string): boolean }) {
+  const requests: string[] = [];
+  let shared = 0;
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    requests.push(String(input));
+    return Response.json({ book: { title: "Dune", synopsis: "Spice.", pages: 100 } });
+  }) as typeof fetch;
+  const gate = createIsbndbGate({ onPause: () => {} });
+  const direct = <T>(task: () => Promise<T>) => task();
+  const isbndb = createIsbndbCatalog("k", direct, gate, true, { details: () => { shared++; } });
+  const catalog = createCompositeCatalog({ fetchDetails: async () => null, search: async () => [] }, isbndb);
+  const picker = createIsbndbSource("k", direct, gate, () => { shared++; });
+  const h = harness({ externalDetailsQuota: quota, catalog, pickerSources: { isbndb: picker, apple: emptySource, openlibrary: emptySource } });
+  return { h, requests, shared: () => shared, restore: () => { globalThis.fetch = original; } };
+}
+
+test("details lookups that reach ISBNdb stop for one user after the daily limit, without touching the shared budget or marking the row missing", async () => {
+  const db = new DatabaseSync(":memory:");
+  applyBooksMigrations(db);
+  const { h, requests, shared, restore } = isbndbDetailsHarness(createUserDailyQuota(db, "external-details", EXTERNAL_DETAILS_PER_DAY));
+  try {
+    for (let i = 1; i <= EXTERNAL_DETAILS_PER_DAY; i++) await h.service.getDetails({ isbn: isbn13(i), title: `Book ${i}`, author: "A" }, "u1");
+    assert.equal(shared(), EXTERNAL_DETAILS_PER_DAY);
+    const next = { isbn: isbn13(EXTERNAL_DETAILS_PER_DAY + 1), title: "Next", author: "A" };
+    await assert.rejects(h.service.getDetails(next, "u1"), DailyLimitError);
+    assert.equal(shared(), EXTERNAL_DETAILS_PER_DAY);
+    assert.equal(requests.length, EXTERNAL_DETAILS_PER_DAY);
+    assert.equal(h.repo.findBookByKey(`isbn:${next.isbn}`)!.details_status, null);
+    assert.equal((await h.service.getDetails({ isbn: isbn13(1), title: "Book 1", author: "A" }, "u1"))?.summary, "Spice.");
+    assert.equal(requests.length, EXTERNAL_DETAILS_PER_DAY);
+    assert.equal((await h.service.getDetails(next, "u2"))?.summary, "Spice.");
+    assert.equal(shared(), EXTERNAL_DETAILS_PER_DAY + 1);
+  } finally {
+    restore();
+  }
+});
+
+test("the cover picker draws on the same daily limit as details lookups", async () => {
+  const db = new DatabaseSync(":memory:");
+  applyBooksMigrations(db);
+  const { h, requests, restore } = isbndbDetailsHarness(createUserDailyQuota(db, "external-details", 2));
+  try {
+    await h.service.getDetails({ isbn: isbn13(1), title: "One", author: "A" }, "u1");
+    await h.service.listCoverCandidates("u1", { isbn: isbn13(2), title: "", author: "" }, "quick");
+    assert.equal(requests.length, 2);
+    await assert.rejects(h.service.listCoverCandidates("u1", { isbn: isbn13(3), title: "", author: "" }, "quick"), DailyLimitError);
+    await assert.rejects(h.service.getDetails({ isbn: isbn13(4), title: "Four", author: "A" }, "u1"), DailyLimitError);
+    assert.equal(requests.length, 2);
+    await h.service.listCoverCandidates("u2", { isbn: isbn13(3), title: "", author: "" }, "quick");
+    assert.equal(requests.length, 3);
+  } finally {
+    restore();
+  }
+});
+
+test("answers that do not reach ISBNdb, and background lookups, take nothing from the daily limit", async () => {
+  const taken: string[] = [];
+  const quota = { take: (userId: string) => { taken.push(userId); return true; } };
+  const complete: CatalogDetails = { metadata: { summary: "Spice.", rating: null, ratingCount: 0, sourceUrl: "https://openlibrary.org/works/OL1W", genres: ["Science Fiction"], pages: null, publisher: null, year: null, translator: null }, sources: ["openlibrary"], summarySource: "openlibrary" };
+  const never = { fetchDetails: async () => { throw new Error("isbndb not expected"); }, search: async () => [] };
+  const openLibraryOnly = harness({ externalDetailsQuota: quota, catalog: createCompositeCatalog({ fetchDetails: async () => complete, search: async () => [] }, never) });
+  await openLibraryOnly.service.getDetails(dune, "u1");
+  assert.deepEqual(taken, []);
+  const seen: unknown[] = [];
+  const background = harness({
+    externalDetailsQuota: quota,
+    backgroundCatalog: { fetchDetails: async (_lookup, spend) => { seen.push(spend); return complete; }, search: async () => [] }
+  });
+  background.repo.createBook({ title: "Dune", author: "Frank Herbert", isbn: dune.isbn }, ["isbn:9780441013593"], "2026-01-01T00:00:00.000Z");
+  await background.service.backfillDetails(5);
+  assert.deepEqual(seen, [undefined]);
+  assert.deepEqual(taken, []);
 });
