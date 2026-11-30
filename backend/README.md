@@ -35,7 +35,7 @@ npm run dev
 
 ## Trying it out
 
-**Three-user development fixture:** `npm run dev:fixture` (also `dev:mobile` and root `npm run backend:fixture`) automatically seeds Alice, Bob, and Charlie and starts the isolated development backend. All three use password `scripta123`; startup also updates older fixture passwords. Production `npm start` is unchanged. Reruns preserve progress; `npm run fixture -- --reset` restores the starting data. See [accounts, phone setup, and test checklist](scripts/three-users.md). Verify with `npm run test:fixture`.
+**Three-user development fixture:** `npm run dev:fixture` (also root `npm run backend:fixture`) automatically seeds Alice, Bob, and Charlie and starts the isolated development backend. All three use password `scripta123`; startup also updates older fixture passwords. Production `npm start` is unchanged. Reruns preserve progress; `npm run fixture -- --reset` restores the starting data. See [accounts, phone setup, and test checklist](scripts/three-users.md). Verify with `npm run test:fixture`.
 
 **`http://localhost:3000/auth/console`** — a minimal test console (signup/login form, session panel with the issued tokens, buttons for `/auth/me`, refresh, logout, logout-everywhere, and a "Sign in with Google" link if that's configured). Not a real app screen — just the fastest way to poke the auth module from a browser instead of curl. Session is kept in `localStorage` so it survives a reload.
 
