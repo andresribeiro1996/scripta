@@ -8,6 +8,7 @@ import type { MuralFolderRow, MuralRow } from "./types.js";
 
 export interface MuralsRepository {
   deleteUserData(userId: string): void;
+  revokeShares(userId: string): void;
   rekeyBooks(userId: string, fromKeys: string[], toKey: string, toWork: string | null): void;
   listByUser(userId: string): MuralRow[];
   /** Ownership-checked lookup — undefined if no row with that id exists,

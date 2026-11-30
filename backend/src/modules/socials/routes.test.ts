@@ -13,8 +13,13 @@ process.env.GALLERY_DB_PATH ??= join(scratch, "gallery.sqlite");
 process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
 process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 
-const { SocialNotConnectedError, SocialPostRejectedError, BlueskyAuthError } = await import("./domain/errors.js");
+process.env.X_CLIENT_ID = "client";
+process.env.X_CLIENT_SECRET = "secret";
+process.env.X_CALLBACK_URL = "http://localhost/socials/x/callback";
+
+const { SocialNotConnectedError, SocialPostRejectedError, BlueskyAuthError, SocialsNotConfiguredError } = await import("./domain/errors.js");
 const { buildSocialsRoutes } = await import("./routes.js");
+const { createPendingConnection } = await import("./linkSessions.js");
 
 async function socialsApp(overrides: Partial<SocialsService> = {}) {
   const service = {
@@ -76,5 +81,33 @@ test("domain errors are translated at the route", async () => {
   assert.deepEqual(rejected.json(), { error: "Threads rejeitou esta publicação (HTTP 500) — tente voltar a ligar Threads em Definições." });
   const english = await app.inject({ method: "POST", url: "/socials/threads/post", headers: auth, payload: { text: "hi" } });
   assert.deepEqual(english.json(), { error: "Threads rejected this post (HTTP 500) — try reconnecting Threads in Settings." });
+  await app.close();
+});
+
+test("link-session with a redirectTarget other than MOBILE_SOCIALS_REDIRECT returns 400", async () => {
+  const app = await socialsApp();
+  const res = await app.inject({ method: "POST", url: "/socials/x/link-session", headers: auth, payload: { redirectTarget: "https://evil.example/cb" } });
+  assert.equal(res.statusCode, 400);
+  await app.close();
+});
+
+test("link-session without redirectTarget still works", async () => {
+  const app = await socialsApp();
+  const res = await app.inject({ method: "POST", url: "/socials/x/link-session", headers: auth });
+  assert.equal(res.statusCode, 200);
+  assert.ok(res.json().linkId);
+  await app.close();
+});
+
+test("confirming a pending connection answers 503 when socials storage is not configured", async () => {
+  const app = await socialsApp({
+    saveConnection: () => {
+      throw new SocialsNotConfiguredError();
+    }
+  } as Partial<SocialsService>);
+  const pendingId = createPendingConnection("viewer", "x", { provider: "x", accessToken: "a", refreshToken: null, expiresAt: null, accountId: null, handle: null });
+  const response = await app.inject({ method: "POST", url: "/socials/x/confirm", headers: auth, payload: { pendingId } });
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.json(), { error: "Socials storage is not configured on this server (SOCIALS_ENCRYPTION_KEY is unset)." });
   await app.close();
 });

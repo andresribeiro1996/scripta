@@ -68,6 +68,10 @@ export function createSqliteMuralsRepository(db: DatabaseSync): MuralsRepository
   }
 
   return {
+    revokeShares(userId) {
+      db.prepare("UPDATE murals SET share_token = NULL WHERE user_id = ?").run(userId);
+    },
+
     deleteUserData(userId) {
       db.exec("BEGIN IMMEDIATE");
       try {

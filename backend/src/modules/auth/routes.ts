@@ -18,6 +18,7 @@ import {
   InvalidCredentialsError,
   InvalidRefreshTokenError,
   OAuthAccountConflictError,
+  TooManyLoginAttemptsError,
   UsernameInUseError
 } from "./domain/errors.js";
 import { recoveryMessage } from "@scripta/shared";
@@ -42,7 +43,7 @@ const signupSchema = z.object({
 });
 
 const loginSchema = z.object({
-  identifier: z.string().min(1, "Email or username is required."),
+  identifier: z.string().min(1, "Email or username is required.").max(320),
   password: z.string().min(1)
 });
 
@@ -156,6 +157,7 @@ export function buildAuthRoutes(service: AuthService, avatarUrlFor: (id: string)
         return reply.send({ user, ...tokens });
       } catch (err) {
         if (err instanceof InvalidCredentialsError) return reply.code(401).send({ error: t(locale, err.key) });
+        if (err instanceof TooManyLoginAttemptsError) return reply.code(429).send({ error: t(locale, err.key) });
         throw err;
       }
     });

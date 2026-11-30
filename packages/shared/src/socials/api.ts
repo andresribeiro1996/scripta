@@ -7,8 +7,11 @@ export function createSocialsApi(request: ApiRequest) {
     async fetchSocials(): Promise<SocialStatus[]> {
       return (await request<{ socials: SocialStatus[] }>("/socials", { auth: "required" })).socials;
     },
-    async createLinkSession(provider: Exclude<SocialProvider, "bluesky">): Promise<string> {
-      return (await request<{ linkId: string }>(apiPath`/socials/${provider}/link-session`, { method: "POST", auth: "required" })).linkId;
+    async createLinkSession(provider: Exclude<SocialProvider, "bluesky">, redirectTarget?: string): Promise<string> {
+      return (await request<{ linkId: string }>(apiPath`/socials/${provider}/link-session`, { method: "POST", auth: "required", ...(redirectTarget ? { body: { redirectTarget } } : {}) })).linkId;
+    },
+    async confirmSocial(provider: Exclude<SocialProvider, "bluesky">, pendingId: string): Promise<void> {
+      await request<{ connected: true }>(apiPath`/socials/${provider}/confirm`, { method: "POST", body: { pendingId }, auth: "required" });
     },
     async connectBluesky(handle: string, appPassword: string): Promise<SocialStatus[]> {
       return (await request<{ socials: SocialStatus[] }>("/socials/bluesky/connect", { method: "POST", body: { handle, appPassword }, auth: "required" })).socials;

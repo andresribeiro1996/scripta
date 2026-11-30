@@ -69,6 +69,10 @@ export function rekeyMuralsBooks(userId: string, fromKeys: string[], toKey: stri
   (rekeyingMurals ??= createSqliteMuralsRepository(openMuralsDb())).rekeyBooks(userId, fromKeys, toKey, toWork);
 }
 
+export function revokeMuralsShares(userId: string) {
+  (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).revokeShares(userId);
+}
+
 let erasingMurals: ReturnType<typeof createSqliteMuralsRepository> | undefined;
 
 export function deleteMuralsUserData(userId: string) {

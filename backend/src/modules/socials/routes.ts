@@ -12,7 +12,7 @@ import { authGuard } from "../auth/index.js";
 import { instagramOAuthConfigured, socialsEncryptionConfigured, threadsOAuthConfigured, tiktokOAuthConfigured, xOAuthConfigured } from "../../config/env.js";
 import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialsNotConfiguredError } from "./domain/errors.js";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./domain/types.js";
-import { createLinkSession } from "./linkSessions.js";
+import { MOBILE_SOCIALS_REDIRECT, createLinkSession, takePendingConnection } from "./linkSessions.js";
 import type { SocialsService } from "./service.js";
 
 const OAUTH_PROVIDER_IDS: readonly string[] = ["x", "instagram", "threads", "tiktok"];
@@ -36,6 +36,10 @@ const blueskyConnectSchema = z.object({
   appPassword: z.string().min(1, "socials.appPasswordRequired")
 });
 
+const linkSessionSchema = z.object({ redirectTarget: z.literal(MOBILE_SOCIALS_REDIRECT, { message: "socials.invalidRedirectTarget" }).optional() }).nullish();
+
+const confirmSchema = z.object({ pendingId: z.string().min(1) });
+
 const postSchema = z.object({ text: z.string().min(1).max(2000) });
 
 export function buildSocialsRoutes(service: SocialsService) {
@@ -52,8 +56,31 @@ export function buildSocialsRoutes(service: SocialsService) {
       if (!enabledByProvider[provider as SocialProvider]) {
         return reply.code(503).send({ error: t(localeOf(request), "socials.providerNotConfigured", { provider }) });
       }
-      const linkId = createLinkSession(request.user.id, provider, localeOf(request));
+      const body = linkSessionSchema.safeParse(request.body);
+      if (!body.success) return reply.code(400).send({ error: validationMessage(localeOf(request), body.error) });
+      const linkId = createLinkSession(request.user.id, provider, localeOf(request), body.data?.redirectTarget ?? null);
       reply.send({ linkId });
+    });
+
+    app.post<{ Params: { provider: string } }>("/socials/:provider/confirm", { preHandler: authGuard }, async (request, reply) => {
+      const { provider } = request.params;
+      if (!isSocialProvider(provider)) {
+        return reply.code(400).send({ error: t(localeOf(request), "socials.unknownProvider", { provider }) });
+      }
+      const parsed = confirmSchema.safeParse(request.body);
+      if (!parsed.success) return reply.code(400).send({ error: validationMessage(localeOf(request), parsed.error) });
+      const pending = takePendingConnection(parsed.data.pendingId, provider);
+      if (!pending) return reply.code(404).send({ error: t(localeOf(request), "socials.linkExpired") });
+      if (pending.userId !== request.user.id) {
+        return reply.code(403).send({ error: t(localeOf(request), "socials.confirmForbidden") });
+      }
+      try {
+        service.saveConnection({ userId: pending.userId, ...pending.connection });
+      } catch (err) {
+        if (err instanceof SocialsNotConfiguredError) return reply.code(503).send({ error: t(localeOf(request), err.key, err.vars) });
+        throw err;
+      }
+      reply.send({ connected: true });
     });
 
     app.post("/socials/bluesky/connect", { preHandler: authGuard }, async (request, reply) => {

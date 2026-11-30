@@ -901,3 +901,19 @@ test("readers visible to a viewer follow publication, follows and reading sharin
   assert.equal(signedOut.get("pub")!.followed, false);
   assert.equal(api.readerVisibility("v", []).size, 0);
 });
+
+test("revokePublicAccess unpublishes the profile, drops follows both ways and the card share", () => {
+  const r = repo();
+  const at = "2026-09-10T00:00:00.000Z";
+  r.insertFollow({ follower_id: "claimed", followee_id: "erin", created_at: at });
+  r.insertFollow({ follower_id: "erin", followee_id: "claimed", created_at: at });
+  r.insertFollow({ follower_id: "erin", followee_id: "frank", created_at: at });
+  r.upsertProfile({ user_id: "claimed", published: 1, mural_id: null, published_at: at, updated_at: at, feed_settings: null });
+  r.setCardShareToken("claimed", "claimed-tok");
+  r.revokePublicAccess("claimed");
+  assert.equal(r.getProfileRow("claimed")?.published, 0);
+  assert.equal(r.getFollow("claimed", "erin"), undefined);
+  assert.equal(r.getFollow("erin", "claimed"), undefined);
+  assert.ok(r.getFollow("erin", "frank"));
+  assert.equal(r.getCardShareOwner("claimed-tok"), null);
+});

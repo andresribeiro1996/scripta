@@ -149,6 +149,14 @@ export function createSqliteCommunityRepository(db: DatabaseSync): CommunityRepo
         db.prepare("DELETE FROM events_history WHERE user_id = ? OR (ref_type = 'user' AND ref_id = ?)").run(userId, userId);
       });
     },
+    revokePublicAccess(userId) {
+      inTransaction(db, () => {
+        db.prepare("UPDATE profiles SET published = 0, updated_at = ? WHERE user_id = ?").run(new Date().toISOString(), userId);
+        db.prepare("DELETE FROM follows WHERE follower_id = ? OR followee_id = ?").run(userId, userId);
+        db.prepare("DELETE FROM feed_inbox WHERE viewer_id = ? OR author_id = ?").run(userId, userId);
+        deleteCardShareStmt.run(userId);
+      });
+    },
     insertFollow(row) {
       return inTransaction(db, () => {
         const inserted = insertFollowStmt.run({ $follower_id: row.follower_id, $followee_id: row.followee_id, $created_at: row.created_at }).changes > 0;

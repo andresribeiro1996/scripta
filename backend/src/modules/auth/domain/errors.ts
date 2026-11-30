@@ -14,6 +14,12 @@ export class InvalidCredentialsError extends AuthError {
   }
 }
 
+export class TooManyLoginAttemptsError extends AuthError {
+  constructor() {
+    super("auth.tooManyLoginAttempts");
+  }
+}
+
 export class EmailInUseError extends AuthError {
   constructor(email: string) {
     super("auth.emailInUse", { email });

@@ -81,3 +81,16 @@ test("deleting a mural or a user's data clears its works", () => {
   assert.equal(workRows(db, "m2").length, 0);
   assert.equal(workRows(db, "m3").length, 1);
 });
+
+test("revokeShares clears the share token of every mural the user owns and no one else's", () => {
+  const db = freshDb();
+  const insert = db.prepare("INSERT INTO murals (id, user_id, name, share_token) VALUES (?, ?, 'm', ?)");
+  insert.run("a", "u1", "t-a");
+  insert.run("b", "u1", "t-b");
+  insert.run("c", "u2", "t-c");
+  const repository = createSqliteMuralsRepository(db);
+  repository.revokeShares("u1");
+  assert.equal(repository.getByShareToken("t-a"), undefined);
+  assert.equal(repository.getByShareToken("t-b"), undefined);
+  assert.equal(repository.getByShareToken("t-c")?.id, "c");
+});

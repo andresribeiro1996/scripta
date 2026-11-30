@@ -21,6 +21,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { DatabaseSync } from "node:sqlite";
 
 const scratchDir = mkdtempSync(join(tmpdir(), "auth-plugin-test-"));
 process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
@@ -166,6 +167,46 @@ test("concurrent callbacks reject the one whose flow state was already consumed"
     for (const response of responses) {
       assert.match(response.headers["set-cookie"]?.toString() ?? "", /oauth2-redirect-state=;/);
     }
+  } finally {
+    globalThis.fetch = originalFetch;
+    await app.close();
+  }
+});
+
+test("callback replies 409 with the localized conflict when the email belongs to another Google id", async () => {
+  const app = Fastify();
+  await authPlugin(app);
+  await app.ready();
+
+  const seed = new DatabaseSync(process.env.AUTH_DB_PATH!);
+  seed.prepare("INSERT INTO users (id, email, username, password_hash, google_id) VALUES (?, ?, ?, NULL, ?)")
+    .run("conflict-user", "conflict@example.com", "conflicted", "google-other");
+  seed.close();
+
+  const start = await app.inject({ method: "GET", url: "/auth/google" });
+  const state = new URL(start.headers.location?.toString() ?? "").searchParams.get("state");
+  assert.ok(state);
+
+  const oauth = app.googleOAuth2 as unknown as {
+    oauth2: { getToken: () => Promise<{ token: { access_token: string } }> };
+  };
+  oauth.oauth2.getToken = async () => ({ token: { access_token: "google-access-token" } });
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ id: "google-new", email: "conflict@example.com", verified_email: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+
+  try {
+    const response = await app.inject({
+      method: "GET",
+      url: `/auth/google/callback?code=provider-code&state=${encodeURIComponent(state)}`,
+      headers: { cookie: `oauth2-redirect-state=${state}` }
+    });
+    assert.equal(response.statusCode, 409);
+    assert.equal(response.json().error, 'An account with email "conflict@example.com" already exists with a different sign-in method.');
   } finally {
     globalThis.fetch = originalFetch;
     await app.close();
