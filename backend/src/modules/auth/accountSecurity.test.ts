@@ -29,13 +29,17 @@ function setup(enabled = true) {
   const erased: string[] = [];
   const revoked: string[] = [];
   let eraseFails = false;
+  let revokeFails = false;
   const security = createAccountSecurity(repo, async (to, subject, text, html) => { emails.push({ to, subject, text, html }); }, "https://scripta.example", enabled, async (userId) => {
     if (eraseFails) throw new Error("erase failed");
     erased.push(userId);
   });
-  const auth = createAuthService(repo, { save: async () => {}, delete: async () => {} }, (userId) => { revoked.push(userId); });
+  const auth = createAuthService(repo, { save: async () => {}, delete: async () => {} }, (userId) => {
+    if (revokeFails) { revokeFails = false; throw new Error("revoke failed"); }
+    revoked.push(userId);
+  });
   const token = () => new URLSearchParams(new URL(emails.at(-1)!.text.match(/https:\/\/\S+/)![0]).hash.slice(1)).get("token")!;
-  return { db, repo, emails, erased, revoked, security, auth, token, failErase: () => { eraseFails = true; } };
+  return { db, repo, emails, erased, revoked, security, auth, token, failErase: () => { eraseFails = true; }, failRevokeOnce: () => { revokeFails = true; } };
 }
 
 test("reset revokes required and optional access, refresh rotation grace, and reused links", async () => {
@@ -359,6 +363,19 @@ test("google link to an unverified password account clears the password and revo
     assert.equal(getAuthenticatedUserFromAccessToken(session.tokens.accessToken, repo.findUserById), null);
     assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
     assert.deepEqual(revoked, [session.user.id]);
+  } finally { db.close(); }
+});
+
+test("a failed share revoke leaves the account unlinked so the next Google login retries it", async () => {
+  const { db, repo, auth, revoked, failRevokeOnce } = setup();
+  try {
+    const session = await auth.signup("v@example.com", "victim", "a password");
+    failRevokeOnce();
+    await assert.rejects(auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" }), /revoke failed/);
+    assert.equal(repo.findUserById(session.user.id)?.google_id, null);
+    await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
+    assert.deepEqual(revoked, [session.user.id]);
+    assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
   } finally { db.close(); }
 });
 

@@ -262,8 +262,8 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
             repo.linkGoogleId(byEmail.id, profile.googleId);
             user = { ...byEmail, google_id: profile.googleId };
           } else {
-            repo.linkGoogleIdClearingPassword(byEmail.id, profile.googleId);
             revokePublicShares(byEmail.id);
+            repo.linkGoogleIdClearingPassword(byEmail.id, profile.googleId);
             const relinked = repo.findUserById(byEmail.id);
             if (!relinked) throw new Error(`loginWithGoogle: user ${byEmail.id} vanished mid-request.`);
             user = relinked;
