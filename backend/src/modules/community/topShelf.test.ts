@@ -140,7 +140,7 @@ test("hottest games sum likes votes and comments in the period and ignore the vo
       ["tournament:n", { publishedAt: "2026-10-01T00:00:00.000Z", likes: 1, comments: 0 }],
     ]),
   }), { since: "2026-10-01T00:00:00.000Z", genre: null });
-  assert.deepEqual(r.games.map((g) => [g.ref.kind, g.ref.id, g.likes, g.votes, g.comments]), [["quiz", "q", 2, 3, 1], ["tierlist", "t", 0, 1, 0], ["tournament", "n", 1, 0, 0]]);
+  assert.deepEqual(r.games.map((g) => [g.ref.kind, g.ref.id, g.likes, g.votes, g.comments]), [["quiz", "q", 2, 3, 1], ["tournament", "n", 1, 0, 0], ["tierlist", "t", 0, 1, 0]]);
 });
 
 test("lisbonMonth and lisbonMonthStart around DST and year ends", () => {
@@ -174,6 +174,17 @@ test("a game with 1 signed-in voter outranks a game with 50 anonymous voters", (
     ]
   }), all);
   assert.deepEqual(r.games.map((g) => g.ref.id), ["signed", "anon"]);
+});
+
+test("a game with signed-in likes and comments outranks one with a single signed-in vote", () => {
+  const r = rankTopShelf(input({
+    games: [
+      game({ kind: "quiz", id: "voted", voters: 5, votesSince: 5, signedInVotesSince: 1, workIds: ["w1"] }),
+      game({ kind: "quiz", id: "liked", voters: 5, votesSince: 5, workIds: ["w2"] })
+    ],
+    engagement: new Map([["quiz:liked", { publishedAt: "2026-10-02T00:00:00.000Z", likes: 30, comments: 10 }]])
+  }), all);
+  assert.deepEqual(r.games.map((g) => g.ref.id), ["liked", "voted"]);
 });
 
 test("a guest-only game above MIN voters is still eligible", () => {

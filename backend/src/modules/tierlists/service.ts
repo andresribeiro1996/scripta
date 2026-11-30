@@ -123,7 +123,7 @@ export interface TierlistsService {
   setVotingState(userId: string, id: string, patch: { access?: VoteAccess; open?: boolean }): Tierlist | undefined;
   submitBallot(code: string, placements: Placement[], voter: Voter): BallotOutcome;
   getBallot(code: string, voter: Voter): BallotOutcome;
-  clearBallot(code: string, voter: Voter): void;
+  clearBallot(code: string, voter: Voter): BallotOutcome;
   getResults(tierlistId: string): { histogram: HistogramCell[]; ballotCount: number };
   getVotingBoard(code: string): VotingBoard | undefined;
   listPublicTierlists(limit: number, offset: number): PublicTierlistSummary[];
@@ -480,9 +480,12 @@ export function createTierlistsService(repo: TierlistsRepository, works: Tierlis
 
     clearBallot(code, voter) {
       const row = repo.getByVoteCode(code);
-      if (!row) return;
+      if (!row) return { ok: false, reason: "not-found" };
+      if (row.voting_open !== 1) return { ok: false, reason: "closed" };
+      if (row.vote_access === "members" && voter.kind !== "user") return { ok: false, reason: "members-only" };
       const existing = voter.kind === "user" ? repo.getBallotByVoter(row.id, voter.userId) : voter.ballotId ? repo.getBallotById(row.id, voter.ballotId) : undefined;
       if (existing) repo.deleteBallot(existing.id);
+      return { ok: true, ballotId: existing?.id ?? "", placements: [] };
     },
 
     getBallot(code, voter) {

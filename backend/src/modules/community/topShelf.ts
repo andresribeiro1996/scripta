@@ -204,7 +204,7 @@ export function rankTopShelf(input: ShelfInput, opts: { since: string | null; un
     });
   const games = visibleGames
     .filter((g) => g.likes + g.votes + g.comments > 0)
-    .sort((a, b) => b.signedInVotes - a.signedInVotes || b.likes + b.votes + b.comments - (a.likes + a.votes + a.comments) || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0) || (`${a.ref.kind}:${a.ref.id}` < `${b.ref.kind}:${b.ref.id}` ? -1 : 1));
+    .sort((a, b) => b.likes + b.signedInVotes + b.comments - (a.likes + a.signedInVotes + a.comments) || b.likes + b.votes + b.comments - (a.likes + a.votes + a.comments) || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0) || (`${a.ref.kind}:${a.ref.id}` < `${b.ref.kind}:${b.ref.id}` ? -1 : 1));
 
   const championPoints = new Map(genreChampions.map((g) => [g.genre, g.entry.value]));
   const menu = new Set<string>();

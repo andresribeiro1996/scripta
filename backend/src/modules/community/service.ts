@@ -11,7 +11,7 @@ import { ACTIVITY_EVENT_TYPES, ARCHIVE_BATCH, BACKFILL_BATCH, BOOK_EVENTS_PER_DA
 import { GAME_KINDS, asGameKind, type GameCard, type GameKind, type GameSources } from "./domain/games.js";
 import type { CommunityRepository, CursorKeyset } from "./domain/ports.js";
 import type { CommunityRefType, EventRow, FollowRow } from "./domain/types.js";
-import { createVisibility, readerListing, showsGlyph, showsSupporterMark, type ReaderListing } from "./domain/visibility.js";
+import { canNameAsParticipant, createVisibility, readerListing, showsGlyph, showsSupporterMark, type ReaderListing } from "./domain/visibility.js";
 
 const DISCOVER_SCAN_CAP = 500;
 const DISCOVER_BOOK_WORKS = 20;
@@ -663,8 +663,8 @@ export function createCommunityPublicApi(repo: CommunityRepository, now: () => n
     emitEvent: createActivityRecorder(repo, now),
     followees: (userId) => repo.listFollowees(userId),
     nameable(userIds) {
-      const visibility = createVisibility(repo, null);
-      return new Set(userIds.filter((userId) => visibility.canNameAsParticipant(userId)));
+      const standings = createVisibility(repo, null).standings(userIds);
+      return new Set(userIds.filter((userId) => { const standing = standings.get(userId); return standing !== undefined && canNameAsParticipant(standing); }));
     },
     readerVisibility(viewerId, userIds) {
       const visible = new Map<string, ReaderListing>();

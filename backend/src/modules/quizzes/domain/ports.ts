@@ -40,7 +40,6 @@ export interface QuizzesRepository {
   getPlayById(quizId: string, playId: string): PlayRow | undefined;
   getPlayByVoter(quizId: string, voterUserId: string): PlayRow | undefined;
   savePlayStart(id: string, quizId: string, startedAt: string, staleBefore: string): void;
-  /** Consumes the start: returns its started_at once, undefined if unknown, used or for another quiz. */
   takePlayStart(id: string, quizId: string): string | undefined;
   /** Insert a play and its answers in one transaction. A play is never
    *  updated — submission is final. */
