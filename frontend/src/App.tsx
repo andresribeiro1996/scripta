@@ -39,6 +39,7 @@ import { AdminReportsPage } from "./pages/AdminReportsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PlayQuizPage } from "./pages/PlayQuizPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
+import { OAuthRedirectPage } from "./pages/OAuthRedirectPage";
 import { OAuthSuccessPage } from "./pages/OAuthSuccessPage";
 import { PeoplePage } from "./pages/PeoplePage";
 import { ReaderCardPage } from "./pages/ReaderCardPage";
@@ -69,6 +70,7 @@ export function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/oauth-success" element={<OAuthSuccessPage />} />
+        <Route path="/oauth-redirect" element={<OAuthRedirectPage />} />
         <Route element={<SessionLayout />}>
           <Route path="/arena/:id" element={<ArenaViewPage />} />
           <Route path="/work/:id" element={<WorkPage />} />
