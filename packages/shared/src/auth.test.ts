@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EMAIL_UNVERIFIED, isEmailUnverified, isValidUsername } from "./auth.js";
+import { EMAIL_UNVERIFIED, isEmailUnverified, isValidUsername, showVerifyBadge, type AccountSecurity } from "./auth.js";
 
 test("isValidUsername checks the trimmed value", () => {
   assert.equal(isValidUsername("ab"), false);
@@ -17,4 +17,11 @@ test("isEmailUnverified matches the code on any object", () => {
   assert.equal(isEmailUnverified(new Error("x")), false);
   assert.equal(isEmailUnverified({ status: 403 }), false);
   assert.equal(isEmailUnverified(null), false);
+});
+
+test("showVerifyBadge is true only for a loaded unverified account", () => {
+  const account = (emailVerified: boolean) => ({ email: "a@b.c", emailVerified }) as AccountSecurity;
+  assert.equal(showVerifyBadge(undefined), false);
+  assert.equal(showVerifyBadge(account(true)), false);
+  assert.equal(showVerifyBadge(account(false)), true);
 });

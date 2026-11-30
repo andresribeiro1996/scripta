@@ -11,6 +11,10 @@ export function isEmailUnverified(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === EMAIL_UNVERIFIED;
 }
 
+export function showVerifyBadge(account: AccountSecurity | undefined): boolean {
+  return account?.emailVerified === false;
+}
+
 export const isValidUsername = (username: string): boolean => /^[a-zA-Z0-9_.]{3,30}$/.test(username.trim());
 
 export function authFieldErrors(mode: "login" | "signup", identifier: string, username: string, password: string, locale: Locale): Record<string, string> {

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { isEmailUnverified, type AccountSecurity } from "@scripta/shared";
+import { isEmailUnverified, showVerifyBadge } from "@scripta/shared";
 import { apiFetch } from "../api/client";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "../components/page/buttonClasses";
 import { Sheet } from "../components/Sheet";
@@ -82,13 +82,9 @@ export function useOpenVerifyEmail(): () => void {
   return useContext(VerifyEmailContext)?.open ?? NOOP;
 }
 
-export function showVerifyBadge(account: AccountSecurity | undefined): boolean {
-  return account?.emailVerified === false;
-}
-
 function useVerifyEmailBadge(): { visible: boolean; open: () => void } {
   const { session } = useAuth();
-  const account = useAccountSecurity({ enabled: Boolean(session), refetchOnWindowFocus: true });
+  const account = useAccountSecurity({ enabled: Boolean(session), staleTime: 30_000, refetchOnWindowFocus: "always" });
   const open = useOpenVerifyEmail();
   return { visible: showVerifyBadge(account.data), open };
 }

@@ -1,12 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState, Pressable, StyleSheet, View } from "react-native";
-import { isEmailUnverified } from "@scripta/shared";
+import { isEmailUnverified, showVerifyBadge } from "@scripta/shared";
 import { apiClient } from "../../core/api";
 import { useAuth } from "../../core/auth";
 import { useT } from "../../i18n";
 import { Button, Dialog, Toast, radii, spacing, typography, useTheme } from "../../ui";
 import { Text } from "../../ui/Text";
-import { showVerifyBadge } from "./verifyBadge";
 import { useAccountSecurity, useRequestErrorMessage } from "./useAccountSecurity";
 
 interface VerifyEmailContextValue {
