@@ -109,7 +109,7 @@ test("every Page in these files declares the width, loading states included", ()
     assert.ok(pages.length > 0, f);
     for (const tag of pages) assert.match(tag, new RegExp(`width="${width}"`), `${f}: ${tag.slice(0, 80)}`);
   };
-  for (const f of ["LibraryPage", "GroupsPage", "GalleryPage", "SharedLibraryPage", "DiscoverPage", "PeoplePage", "ArenaListPage", "MuralsListPage", "AdminGenresPage", "AdminSynopsesPage", "AdminTranslationsPage", "AdminDailyChapterPage"]) every(f, "wide");
+  for (const f of ["LibraryPage", "GroupsPage", "GalleryPage", "SharedLibraryPage", "DiscoverPage", "PeoplePage", "ArenaListPage", "MuralsListPage", "AdminGenresPage", "AdminSynopsesPage", "AdminTranslationsPage", "AdminDailyChapterPage", "AdminReportsPage"]) every(f, "wide");
   for (const f of ["TierListCreatePage", "QuizCreatePage", "QuizEditorPage", "PlayQuizPage", "DailyChapterPage", "CharacterGamePage"]) every(f, "narrow");
 });
 
@@ -134,7 +134,8 @@ test("Games, Community and Admin pages use Page with their area's tabs", () => {
     ["PeoplePage", "community"],
     ["AdminGenresPage", "admin"],
     ["AdminSynopsesPage", "admin"],
-    ["AdminTranslationsPage", "admin"]
+    ["AdminTranslationsPage", "admin"],
+    ["AdminReportsPage", "admin"]
   ];
   for (const [file, id] of pages) {
     const src = readFileSync(new URL(`../src/pages/${file}.tsx`, import.meta.url), "utf8");
@@ -299,7 +300,7 @@ test("Games keeps one subtitle on every tab, and Admin keeps one title with no p
   const games = src("pages/ArenaListPage");
   const subtitle = games.slice(games.indexOf("subtitle={"), games.indexOf("tabs={area(\"games\")"));
   assert.doesNotMatch(subtitle, /tab ===|\?|undefined/);
-  for (const f of ["AdminDailyChapterPage", "AdminGenresPage", "AdminSynopsesPage", "AdminTranslationsPage"]) {
+  for (const f of ["AdminDailyChapterPage", "AdminGenresPage", "AdminSynopsesPage", "AdminTranslationsPage", "AdminReportsPage"]) {
     const tag = src(`pages/${f}`).match(/<Page\b(?:=>|[^>])*>/)![0];
     assert.match(tag, /title="Admin"/, f);
     assert.doesNotMatch(tag, /subtitle=/, f);
@@ -312,9 +313,9 @@ test("Admin import and editor groups are PANEL surfaces, not bordered grey boxes
   assert.doesNotMatch(s, /rounded-xl border border-\(--color-border\) p-4/);
 });
 
-test("the four Admin tabs fit a 328px row: a tighter gap below sm and short labels", () => {
+test("the Admin tabs use a tighter gap below sm and short labels", () => {
   assert.match(readFileSync(new URL("../src/components/page/surfaceClasses.ts", import.meta.url), "utf8"), /TAB_NAV = "flex gap-5 sm:gap-7 /);
-  assert.deepEqual(area("admin").tabs.map((t) => t.label), ["Daily", "Genres", "Synopses", "Translations"]);
+  assert.deepEqual(area("admin").tabs.map((t) => t.label), ["Daily", "Genres", "Synopses", "Translations", "Bugs"]);
 });
 
 test("Series and Collections use the Library's toolbar: SearchField and a More actions menu holding Select", () => {

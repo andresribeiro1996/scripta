@@ -68,3 +68,8 @@ dbs:
       url: s3://${R2_BACKUPS_BUCKET}/community.sqlite
       endpoint: ${R2_ENDPOINT}
       region: auto
+  - path: /data/reports.sqlite
+    replica:
+      url: s3://${R2_BACKUPS_BUCKET}/reports.sqlite
+      endpoint: ${R2_ENDPOINT}
+      region: auto

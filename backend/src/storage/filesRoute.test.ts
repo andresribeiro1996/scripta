@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -19,6 +19,8 @@ Object.assign(process.env, {
   QUIZZES_DB_PATH: join(dir, "quizzes.sqlite"),
   COMMUNITY_DB_PATH: join(dir, "community.sqlite"),
   WAITLIST_DB_PATH: join(dir, "waitlist.sqlite"),
+  REPORTS_DB_PATH: join(dir, "reports.sqlite"),
+  R2_REPORTS_BUCKET: "",
   FILES_STORAGE_PATH: join(dir, "files"),
   R2_IMAGES_BUCKET: ""
 });
@@ -53,6 +55,13 @@ test("a stored key answers 200 with the image and the immutable cache header", a
   assert.equal(res.headers["content-type"], "image/webp");
   assert.equal(res.headers["cache-control"], "public, max-age=31536000, immutable");
   assert.deepEqual(res.rawPayload, Buffer.from("img"));
+});
+
+test("a reports key is never served by /files", async () => {
+  mkdirSync(join(dir, "report-screenshots", "reports"), { recursive: true });
+  writeFileSync(join(dir, "report-screenshots", "reports", `${id}.webp`), Buffer.from("secret"));
+  const res = await app.inject({ url: `/files/reports/${id}.webp` });
+  assert.equal(res.statusCode, 404);
 });
 
 test("the app trusts only known proxies, so a forwarded address the client wrote is ignored", async () => {

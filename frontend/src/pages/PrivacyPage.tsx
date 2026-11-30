@@ -26,7 +26,7 @@ export function PrivacyPage() {
       <main className={`${container} w-full flex-1 py-8 sm:py-12`}>
         <article className="mx-auto max-w-xl">
           <h1 className="font-sans text-4xl leading-tight font-light tracking-tight sm:text-5xl">{t("shell.privacyTitle")}</h1>
-          <p className="mt-3 text-xs text-(--color-text-dim)">{updatedBefore}<time dateTime="2026-10-06">{t("shell.privacyDate")}</time>{updatedAfter}</p>
+          <p className="mt-3 text-xs text-(--color-text-dim)">{updatedBefore}<time dateTime="2026-11-29">{t("shell.privacyDate")}</time>{updatedAfter}</p>
           <div className="mt-6 space-y-4 text-pretty text-base leading-relaxed text-(--color-text-dim)">
             <p>Join the launch list and we’ll use your email to confirm your place and tell you when Atmyshelf opens. You can ask us to remove it at any time.</p>
             <p>Your library stays private until you choose to share it.</p>
@@ -48,6 +48,14 @@ export function PrivacyPage() {
                 only, or, if you choose "Remember me", until you log out or the session expires. It also keeps a few
                 preferences, cached image links, and a random code for interactions without an account. Clearing this site's
                 data removes them.
+              </p>
+            </Section>
+
+            <Section title="Bug reports">
+              <p>
+                When you send a bug report, we keep your message, any screenshot you attach, your username and email, and
+                your app version and device type, to fix the problem and reply to you. Screenshots are stored privately and
+                only we can see them. Reports are deleted with your account. We also get each report by email, and that copy isn't deleted with your account.
               </p>
             </Section>
 

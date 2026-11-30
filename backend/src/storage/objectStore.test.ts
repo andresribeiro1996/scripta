@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { assertObjectKey, createFsObjectStore } from "./objectStore.js";
+import { assertObjectKey, isObjectKey, createFsObjectStore } from "./objectStore.js";
 
 const id = "0b6f9c1e-3a4d-4e5f-8a7b-1c2d3e4f5a6b";
 const root = await mkdtemp(join(tmpdir(), "object-store-"));
@@ -47,4 +47,10 @@ test("every store method validates the key", async () => {
   await assert.rejects(store.get("covers/../x.webp"), /Invalid object key/);
   await assert.rejects(store.delete("covers/../x.webp"), /Invalid object key/);
   assert.throws(() => store.urlFor("covers/../x.webp"), /Invalid object key/);
+});
+
+test("isObjectKey accepts report screenshots and rejects other report shapes", () => {
+  assert.equal(isObjectKey(`reports/${id}.webp`), true);
+  assert.equal(isObjectKey(`reports/${id}-thumb.png`), false);
+  assert.equal(isObjectKey(`other/${id}.webp`), false);
 });

@@ -6,6 +6,7 @@ import { findByIdentity, lookupIdentity } from "./domain/normalize.js";
 import type { BooksRepository } from "./domain/ports.js";
 import { siblingCoverImageIds } from "./domain/siblingCover.js";
 import type { BookRow } from "./domain/types.js";
+import { utcDay } from "./typesafe.js";
 
 export function coverUrlFor(imageId: string, size: "file" | "thumb"): string {
   return createObjectStore().urlFor(`covers/${imageId}${size === "thumb" ? "-thumb" : ""}.webp`);
@@ -26,6 +27,10 @@ export function booksRepository(): BooksRepository {
     repo = createSqliteBooksRepository(fallbackDb);
   }
   return repo;
+}
+
+export function isbndbBudgetUsedToday(now?: number): number {
+  return booksRepository().typesafeUsage(utcDay(now ?? Date.now()), "isbndb");
 }
 
 export function useBooksRepository(next: BooksRepository): void {

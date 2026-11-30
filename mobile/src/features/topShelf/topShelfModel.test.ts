@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TopShelf, TopShelfBook, TopShelfGame } from "@scripta/shared";
-import { barFraction, boardTitle, gameScoreLabel, gameStats, genreMenu, emptySections, valueLabel, visibleBoards } from "./topShelfModel.js";
+import { bannerLines, barFraction, boardTitle, gameScoreLabel, gameStats, genreMenu, emptySections, topShelfTeaser, valueLabel, visibleBoards } from "./topShelfModel.js";
 
 const book = (value: number): TopShelfBook => ({ workId: "w", title: "Dune", author: "Herbert", coverUrl: null, value });
 const data = (overrides: Partial<TopShelf> = {}): TopShelf => ({ period: "month", genre: null, genres: [], boards: {}, genreChampions: [], games: [], ...overrides });
@@ -90,4 +90,49 @@ test("tier lists and quizzes count votes", () => {
     const stats = gameStats(statGame({ kind }, { votes: 5 }), "en");
     assert.deepEqual(stats.map((stat) => [stat.icon, stat.value, stat.label]), [["like", "1", "1 like"], ["community", "5", "5 votes"], ["comment", "1", "1 comment"]]);
   }
+});
+
+const teaserGame = { item: {}, likes: 0, votes: 0, comments: 0 } as unknown as TopShelfGame;
+
+test("topShelfTeaser waits for the month", () => {
+  assert.equal(topShelfTeaser(undefined, undefined), null);
+});
+
+test("topShelfTeaser prefers the month", () => {
+  const month = data({ boards: { champions: [book(9)] }, games: [teaserGame] });
+  const all = data({ period: "all", boards: { champions: [book(3)] }, games: [teaserGame] });
+  assert.deepEqual(topShelfTeaser(month, all), { champion: book(9), game: teaserGame, period: "month", podium: [book(9)] });
+});
+
+test("topShelfTeaser shows a month game without a champion", () => {
+  assert.deepEqual(topShelfTeaser(data({ games: [teaserGame] }), undefined), { champion: null, game: teaserGame, period: "month", podium: [] });
+});
+
+test("topShelfTeaser waits for all-time when the month is empty", () => {
+  assert.equal(topShelfTeaser(data(), undefined), null);
+});
+
+test("topShelfTeaser falls back to all-time", () => {
+  assert.deepEqual(topShelfTeaser(data(), data({ period: "all", boards: { champions: [book(3)] } })), { champion: book(3), game: null, period: "all", podium: [book(3)] });
+});
+
+test("topShelfTeaser hides when both are empty", () => {
+  assert.equal(topShelfTeaser(data(), data({ period: "all" })), null);
+});
+
+test("topShelfTeaser keeps three podium books", () => {
+  const month = data({ boards: { champions: [book(9), book(8), book(7), book(6)] } });
+  assert.deepEqual(topShelfTeaser(month, undefined)?.podium, [book(9), book(8), book(7)]);
+});
+
+test("bannerLines names the live leader", () => {
+  const teaser = (period: "month" | "all") => ({ champion: book(9), game: null, period, podium: [book(9)] });
+  assert.deepEqual(bannerLines(teaser("month"), "en", "2026-11"), { caption: "Top Shelf · November", body: "Dune leads" });
+  assert.deepEqual(bannerLines(teaser("all"), "en", "2026-11"), { caption: "Top Shelf · All time", body: "Dune leads" });
+});
+
+test("bannerLines falls back without a champion", () => {
+  const fallback = { caption: "Top Shelf", body: "This month's champions and hottest games" };
+  assert.deepEqual(bannerLines(null, "en", "2026-11"), fallback);
+  assert.deepEqual(bannerLines({ champion: null, game: teaserGame, period: "month", podium: [] }, "en", "2026-11"), fallback);
 });
