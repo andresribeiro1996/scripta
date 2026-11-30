@@ -58,7 +58,8 @@ export function SearchIdle({ scope, active, owned, recent, onRecent, onClearRece
   const rows = readNextRows(readNext.data, owned ? { highestTier: highest.data?.boards.highestTier, tiered: tiered.data?.boards.tiered } : {}, owned ?? EMPTY_OWNED, locale);
   const tierFailed = highest.isError && !highest.data ? highest : tiered.isError && !tiered.data ? tiered : null;
   const readersShown = show.readers && (readers.isPending || !readers.data || readers.data.length > 0);
-  const prompt = scope === "people" && !readersShown ? "People" : null;
+  const noSuggestions = wanted && readNext.isSuccess && rows.length === 0 && !highest.isFetching && !tiered.isFetching && !tierFailed;
+  const prompt = scope === "books" && noSuggestions ? "Books" : scope === "people" && !readersShown ? "People" : null;
 
   const tierError = (query: { refetch: () => unknown }) => (
     <View key="tierFailed" style={styles.pad}><ErrorState body={t("book.readNextLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void query.refetch()} /></View>
