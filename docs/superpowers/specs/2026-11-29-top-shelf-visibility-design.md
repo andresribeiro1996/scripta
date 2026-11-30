@@ -20,7 +20,7 @@ Top Shelf (the community hall of fame) is only reachable from an unlabelled trop
   - Champion: cover, caption "Book of the month", title. Opens the work.
   - Hottest game: `games[0]`, caption "Hottest game", name. Opens the game.
 - Data: `fetchTopShelf({ period: "month", genre: null })` with query key `["topShelf", "month", null]` — the same key `TopShelfScreen` uses, so opening the screen is instant.
-- *My call:* with a 5-voter minimum, a month can be empty early on. If the month has no champion and no game, fall back to `period: "all"` and caption the champion "All-time champion". Hide the teaser if both periods are empty, and while loading (no skeleton jump on Home) — or on error.
+- *My call:* with a 5-voter minimum, a month can be empty early on. If the month has no champion and no game, fall back to `period: "all"` and caption the champion "All-time champion". Hide the teaser if both periods are empty, and while loading (no skeleton jump on Home) — or when the first load fails. A failed refresh keeps the last result on screen, as New games does.
 - Its two exact query keys are invalidated on Home focus/pull-to-refresh like the other Home sections.
 - The `top-shelf` routes move from `(arena)` to `(home,arena)` so Home opens Top Shelf in its own stack.
 
