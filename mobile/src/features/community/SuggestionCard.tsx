@@ -18,7 +18,7 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
   const { username } = person.user;
   const size = SIZES[layout];
   const input = suggestionCardInput(person, locale);
-  const covers = input ? person.sharedBooks.slice(0, 3) : [];
+  const covers = person.sharedBooks.slice(0, 3);
   const glyphLabel = readerGlyphLabel(person.private ? undefined : person.user.readerGlyph, locale);
   const caption = personCaption(person, locale);
   const follow = person.private ? null : (
@@ -35,24 +35,20 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
       <Pressable
         accessible={false}
         onPress={() => openProfile(username)}
-        style={[styles.shelf, { height: layout === "narrow" ? 140 : 156, backgroundColor: colors.surfacePressed, borderBottomColor: colors.border }]}
+        style={[styles.shelf, layout === "narrow" ? styles.shelfNarrow : styles.shelfWide, { height: layout === "narrow" ? 140 : 156, backgroundColor: colors.surfacePressed, borderBottomColor: colors.border }]}
       >
-        {input ? (
-          <>
-            <ReaderCardImage input={input} width={size.card} />
-            {covers.length ? (
-              <View style={styles.books}>
-                {covers.map((book, index) => (
-                  <View key={`${index}:${book.coverUrl}`} style={index > 0 ? { marginLeft: -size.cover / 4 } : undefined}>
-                    <BookCover cover={book.coverUrl} title={book.title} width={size.cover} height={size.cover * 1.5} />
-                  </View>
-                ))}
+        {input ? <ReaderCardImage input={input} width={size.card} /> : null}
+        {covers.length ? (
+          <View style={styles.books}>
+            {covers.map((book, index) => (
+              <View key={`${index}:${book.coverUrl}`} style={index > 0 ? { marginLeft: -size.cover / 4 } : undefined}>
+                <BookCover cover={book.coverUrl} title={book.title} width={size.cover} height={size.cover * 1.5} />
               </View>
-            ) : (
-              <Text {...dynamicType} style={[typography.caption, styles.empty, { color: colors.textDim }]}>{sharedT(locale)("shared.helpers.noBooksInCommon")}</Text>
-            )}
-          </>
-        ) : null}
+            ))}
+          </View>
+        ) : (
+          <Text {...dynamicType} style={[typography.caption, styles.empty, { color: colors.textDim }]}>{sharedT(locale)("shared.helpers.noBooksInCommon")}</Text>
+        )}
       </Pressable>
       <View style={styles.nameRow}>
         <Pressable
@@ -76,7 +72,9 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
 
 const styles = StyleSheet.create({
   card: { borderRadius: radii.lg, overflow: "hidden" },
-  shelf: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: spacing.md, paddingHorizontal: spacing.md, borderBottomWidth: 3 },
+  shelf: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", borderBottomWidth: 3 },
+  shelfNarrow: { gap: spacing.sm, paddingHorizontal: spacing.sm },
+  shelfWide: { gap: spacing.md, paddingHorizontal: spacing.md },
   books: { flexDirection: "row", alignItems: "flex-end" },
   empty: { alignSelf: "center", fontStyle: "italic", flexShrink: 1 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
