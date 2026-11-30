@@ -191,7 +191,7 @@ export function buildApp() {
         }
       : undefined
   });
-  app.register(registerSocialsModule);
+  app.register(registerSocialsModule, { isEmailVerified });
   app.register(registerWaitlistModule, { sendEmail: emailEnabled ? sendAccountEmail : undefined });
   app.register(registerMuralsModule, {
     resolveOwnerTheme: getUserTheme,

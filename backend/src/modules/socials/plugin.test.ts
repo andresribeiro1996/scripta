@@ -24,7 +24,7 @@ async function socialsApp() {
   const app = Fastify();
   app.decorate("authenticateAccessToken", () => ({ id: "viewer", email: "v@example.test", username: "v", avatarId: null }));
   await app.register(fastifyCookie);
-  await app.register(socialsPlugin);
+  await app.register(socialsPlugin, { isEmailVerified: () => true });
   return app;
 }
 

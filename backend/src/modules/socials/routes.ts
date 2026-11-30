@@ -9,6 +9,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { localeOf, t, validationMessage } from "../../i18n/index.js";
 import { authGuard } from "../auth/index.js";
+import { EmailUnverifiedError } from "../../emailUnverified.js";
 import { instagramOAuthConfigured, socialsEncryptionConfigured, threadsOAuthConfigured, tiktokOAuthConfigured, xOAuthConfigured } from "../../config/env.js";
 import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialsNotConfiguredError } from "./domain/errors.js";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./domain/types.js";
@@ -38,13 +39,14 @@ const blueskyConnectSchema = z.object({
 
 const postSchema = z.object({ text: z.string().min(1).max(2000) });
 
-export function buildSocialsRoutes(service: SocialsService) {
+export function buildSocialsRoutes(service: SocialsService, isEmailVerified: (userId: string) => boolean) {
   return async function socialsRoutes(app: FastifyInstance) {
     app.get("/socials", { preHandler: authGuard }, async (request, reply) => {
       reply.send({ socials: service.listStatuses(request.user.id, enabledByProvider) });
     });
 
     app.post<{ Params: { provider: string } }>("/socials/:provider/link-session", { preHandler: authGuard }, async (request, reply) => {
+      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
       const { provider } = request.params;
       if (!OAUTH_PROVIDER_IDS.includes(provider)) {
         return reply.code(400).send({ error: t(localeOf(request), "socials.notOAuthProvider", { provider }) });
@@ -57,6 +59,7 @@ export function buildSocialsRoutes(service: SocialsService) {
     });
 
     app.post("/socials/bluesky/connect", { preHandler: authGuard }, async (request, reply) => {
+      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
       const parsed = blueskyConnectSchema.safeParse(request.body);
       if (!parsed.success) {
         return reply.code(400).send({ error: validationMessage(localeOf(request), parsed.error) });
