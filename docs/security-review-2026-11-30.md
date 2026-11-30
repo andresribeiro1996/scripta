@@ -75,6 +75,30 @@ Confidence: **CONFIRMED** = code path traced end to end. **PLAUSIBLE** = traced,
 | L11 | zod 3.25.76 memory exhaustion on oversized collections (GHSA-mrhx-c7xc-m3w5); bounded by Fastify's 1 MB body limit; fix is zod 4 (major) | root `package-lock.json` | CONFIRMED present |
 | L12 | Dev/build-only advisories: vite (launch-editor), shell-quote (critical, devtools), brace-expansion, source-map-js; not shipped | `npm audit` | CONFIRMED |
 
+Found during the fixes:
+- **L13:** `/books/details` spends the shared non-search ISBNdb budget (4,800 a day) through the interactive catalog. One account could drain it in about 16 minutes. Fixed in phase 3 with a per-user cap of 300 ISBNdb-backed details calls a day. The external-search cap is 100 a day, not 500.
+- `/covers/candidates` (cover picker) shares that same 300/day cap.
+- **Follow-up:** new catalog rows from `/covers/resolve` queue cover lookups in the cover worker. Those lookups can reach ISBNdb without a user context, so they're bounded only by the 10k/day row quota. They need a design for each owner's share of the background budget.
+- **Follow-up (phase 3, Codex blocking):** `fillMissingIdentity` fills a blank title or author on an existing row without the 500-character bound or the quota, so large text can still reach the catalog DB.
+- **Follow-up (phase 3):**
+  - A cover resolve refused by the quota returns a result that web and mobile cache for 7 days, so they don't retry after the reset.
+  - A details response during a source outage can still return empty genres. This predates the branch.
+- Accepted: interactive search still doesn't count against `ISBNDB_SEARCH_RESERVE`. Per-user caps reduce exhaustion of the shared quota but don't remove it for someone using many accounts.
+
+## Fix status
+
+| Phase | PR | State |
+|---|---|---|
+| 1 uploads, deps | #475 | merged |
+| 2 auth, socials | #479, #481 | merged |
+| 3 catalog quotas | #483, #485 | merged |
+| 4 games | #477 | merged; the quiz-screen device pass must gate the OTA |
+| 5 web headers | #474 | merged |
+| 6 mobile App Link | #482 | open, no auto-merge; merges once the device pass passes. No OTA from `main` can reach vc22 anyway, because #467 added the native `expo-iap`. So phases 2, 4 and 6 reach phones only through the next native build, and the allowlist entry must be set before that build goes out. |
+| 7 zod 4 | #486 | auto-merge; Codex r2 on the fix commit was skipped by the user |
+
+Nothing is deployed yet. The site and API go live only when `production` moves.
+
 ## Hardening (no exploit path found)
 - `logout-everywhere` and theft-detection revoke don't bump `auth_version`, so access tokens live up to 15 more min (`auth/service.ts:194,214`).
 - `OAuthAccountConflictError` in the Google callback returns a 500 (`auth/plugin.ts:211`).
@@ -119,16 +143,24 @@ Confidence: **CONFIRMED** = code path traced end to end. **PLAUSIBLE** = traced,
 
 ## Decisions (2026-11-30)
 - **Fix all.** Every finding gets fixed, except the accepted risks below.
-- **OTA signing (M5):** expo-updates code signing, with the private key as an EAS secret so the production-update workflow keeps publishing. This protects against tampering on the update server, not against someone taking over the Expo account. 2FA on the Expo account is the user's to turn on.
+- **OTA signing (M5):** expo-updates code signing, with the private key as an EAS secret so the production-update workflow keeps publishing. This protects against tampering on the update server, not against someone taking over the Expo account. 2FA on the Expo account is the user's to turn on. **Deferred:** Expo offers EAS Update code signing only on the Production and Enterprise plans, and this account is on Free. Phase 6 ships without it. On 2026-11-30 the user chose to defer M5 and rely on Expo account 2FA.
 - **Anonymous votes (M2):** anonymous votes, ballots and plays still count and still show on the game. Duel winners, Top Shelf and quiz leaderboard rank use signed-in votes first. Anonymous votes break a tie among signed-in votes, which includes 0–0.
 - **zod:** migrate the backend, the only package that uses zod, to zod 4 as its own last PR.
 - **Mobile Google redirect (L4):** switch to the verified App Link `https://atmyshelf.com/oauth-redirect`. `scripta://oauth-redirect` stays on the production allowlist until testers have the new build, because installed apps can't be updated from here. Only removing it closes L4.
 - **Cloudflare zone (M4):** applied 2026-11-30. Minimum TLS 1.2, Always Use HTTPS on, HSTS 6 months with includeSubDomains and no preload.
 
+- **H2 scope:** when an unverified account is claimed by Google sign-in, the fix does all of the following:
+  - clears the password and revokes sessions
+  - revokes share links (library, mural, reader card)
+  - unpublishes the community profile
+  - deletes follows in both directions
+
+  A genuine unverified user loses publish state and followers on their first Google sign-in. Attacker-created content that the owner can see and remove is accepted.
+
 ### Accepted risks
 - **L1 and the M3 answer oracle:** a quiz that shows the right answers after a play can always be replayed under a second identity to learn the key. Server timing, signed-in-first ranking and the username guard limit the damage. They can't remove it.
 - **Tracking pixels (L8):** an https-only rule blocks LAN probes. A user-chosen https host can still see who views a shared page. A host allowlist would break covers from arbitrary sources.
-- **L9 blank fill:** `fillMissingIdentity` can still fill a blank title or author on a catalog row. Rows with a blank title are rare, and the text is not executable.
+- **L9, whole finding:** a lookup can still attach an ISBN to a matching ISBN-less row, or fill a blank title or author. The fix broke deliberate ISBN adoption, which three tests pin, and would create a bare duplicate row on every later ISBN-only lookup. The text is not executable, and a wrong match can be fixed by an admin.
 - **Hardening items not taken:**
   - Signup returning 409 (fixing it needs a verify-first signup flow).
   - Google-only accounts confirming deletion with the username (fixing it needs re-auth with Google).
@@ -138,6 +170,8 @@ Confidence: **CONFIRMED** = code path traced end to end. **PLAUSIBLE** = traced,
   - Verification-email sends to any address, which is already limited to 3/min per IP.
   - Per-user AsyncStorage keys surviving sign-out. They're keyed by user id, so another account never reads them.
   - Login lockout by someone who knows an identifier (from the M7 fix). Google sign-in and password reset still work.
+  - The shared email/username login budget lets someone test whether an email and a username belong to the same account.
+- **Moved to phase 6:** a malicious app that owns `scripta://` could catch the mobile socials OAuth return and confirm with its own token. This is the same class as L4. The return moves to the App Link `https://atmyshelf.com/socials-redirect`. It's latent while no socials provider is configured.
   - Swallowed mobile logout network error.
   - Non-atomic gallery quota.
   - IP-keyed import slots.

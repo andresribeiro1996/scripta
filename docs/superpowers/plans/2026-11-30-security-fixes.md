@@ -26,13 +26,10 @@
 
 Each step needs the user's yes and goes through `deploy-ops`.
 
-1. Ship the mobile JS from phases 2 and 4 as an OTA before phase 6 reaches `production`. Phase 6 changes the fingerprint, and installed vc22 builds get no OTAs after that.
-2. Before phase 6 merges:
-   - Create the file-type EAS secret with the OTA private key.
-   - Add `https://atmyshelf.com/oauth-redirect` to `MOBILE_OAUTH_REDIRECT_ALLOWLIST`.
+1. No OTA can reach vc22: `main` already carries #467's native `expo-iap`, so the mobile JS from phases 2, 4 and 6 ships together in the next native build. (Superseded: an OTA of phases 2 and 4 before phase 6.)
+2. Before the next native build goes out, add `https://atmyshelf.com/oauth-redirect` to `MOBILE_OAUTH_REDIRECT_ALLOWLIST`. OTA signing (M5) is deferred to Expo 2FA, so there is no EAS secret.
 3. After phase 6 merges:
    - Do the native Android build and send it to Play review.
-   - From then on, every OTA must be signed, including manual ones from the Mac.
    - Remove `scripta://oauth-redirect` from the allowlist once testers run the new build. That is what closes L4.
 4. Phase 5 goes live as soon as Cloudflare Pages deploys `main`, separate from the batched Railway deploy. Its Pages preview check is its only gate.
 5. Phase 2's H2 change: before deploy, the user runs a production read counting password accounts with `email_verified_at IS NULL`. Those accounts lose their password and other sessions on their first Google sign-in.
