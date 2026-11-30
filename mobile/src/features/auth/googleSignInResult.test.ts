@@ -14,3 +14,14 @@ test("rejects the authorization code when the returned state does not match", ()
     GoogleSignInStateMismatchError,
   );
 });
+
+test("accepts the authorization code returned on the App Link when the state matches", () => {
+  assert.equal(authorizationCodeFromGoogleRedirect("https://atmyshelf.com/oauth-redirect?code=code-2&state=nonce-2", "nonce-2"), "code-2");
+});
+
+test("rejects the App Link redirect when the state does not match", () => {
+  assert.throws(
+    () => authorizationCodeFromGoogleRedirect("https://atmyshelf.com/oauth-redirect?code=other-code&state=wrong", "nonce-2"),
+    GoogleSignInStateMismatchError,
+  );
+});

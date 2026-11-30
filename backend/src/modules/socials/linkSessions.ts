@@ -30,8 +30,6 @@ import { randomUUID } from "node:crypto";
 import type { Locale } from "@scripta/shared/i18n";
 import type { SaveConnectionInput } from "./service.js";
 
-export const MOBILE_SOCIALS_REDIRECT = "scripta://socials-redirect";
-
 const LINK_TTL_MS = 10 * 60 * 1000; // 10 minutes — plenty for a redirect round trip
 
 interface PendingLink {

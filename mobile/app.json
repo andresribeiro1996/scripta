@@ -27,6 +27,7 @@
     },
     "android": {
       "package": "com.atmyshelf.app",
+      "allowBackup": false,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -50,6 +51,16 @@
               "scheme": "https",
               "host": "atmyshelf.com",
               "pathPrefix": "/arena"
+            },
+            {
+              "scheme": "https",
+              "host": "atmyshelf.com",
+              "pathPrefix": "/oauth-redirect"
+            },
+            {
+              "scheme": "https",
+              "host": "atmyshelf.com",
+              "pathPrefix": "/socials-redirect"
             },
             {
               "scheme": "https",
