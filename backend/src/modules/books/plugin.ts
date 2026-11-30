@@ -35,7 +35,7 @@ import type { FetchCoverImage } from "./coverResolver.js";
 import { encodeCover } from "./domain/images.js";
 import type { BookLookup } from "./domain/normalize.js";
 import type { CoverBlobReader, CoverBlobStore } from "./domain/ports.js";
-import { coverUrlFor, useBooksRepository } from "./publicCoverLookup.js";
+import { booksRepository, coverUrlFor, useBooksRepository } from "./publicCoverLookup.js";
 import { buildAdminRoutes, buildCatalogRoutes, buildCoverFileRoutes, buildCoverPickerRoutes, buildGenreReviewRoutes, buildResolveRoutes, buildSynopsisReviewRoutes, buildTranslationReviewRoutes } from "./routes.js";
 import { RETITLE_BATCH_SIZE, retitleWanted } from "./retitleJob.js";
 import { refreshAwards } from "./seed/awardsFill.js";
@@ -77,10 +77,8 @@ export function enqueueBookCovers(lookups: BookLookup[], ownerId?: string) {
   activeService.enqueueCovers(lookups, ownerId);
 }
 
-let erasingBooks: ReturnType<typeof createSqliteBooksRepository> | undefined;
-
 export function deleteBooksUserData(userId: string) {
-  (erasingBooks ??= createSqliteBooksRepository(openBooksDb())).deleteUserData(userId);
+  booksRepository().deleteUserData(userId);
 }
 
 export interface BooksPluginOptions {
