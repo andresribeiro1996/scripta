@@ -63,7 +63,6 @@ export const book: CatalogOf<typeof en> = {
   "book.readersYouMightLike": "Leitores de que poderá gostar",
   "book.seeAll": "Ver todos →",
   "book.suggestionsLoadFailed": "Não foi possível carregar as sugestões.",
-  "book.followAria": "Seguir {name}",
   "book.follow": "Seguir",
   "book.yourReading": "A sua leitura",
   "book.libraryArrow": "Biblioteca →",

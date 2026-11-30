@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { readerGlyphLabel } from "@scripta/shared";
-import { personCaption, suggestionCardInput, suggestionReason, type SuggestedReader } from "@scripta/shared/community";
+import { suggestionCardInput, suggestionReason, type SuggestedReader } from "@scripta/shared/community";
 import { sharedT } from "@scripta/shared/i18n";
 import { Button, dynamicType, radii, spacing, typography, useTheme } from "../../ui";
 import { Text } from "../../ui/Text";
@@ -20,7 +20,7 @@ export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: 
   const input = suggestionCardInput(person, locale);
   const covers = person.sharedBooks.slice(0, 3);
   const glyphLabel = readerGlyphLabel(person.private ? undefined : person.user.readerGlyph, locale);
-  const caption = personCaption(person, locale);
+  const caption = suggestionReason(person, locale);
   const follow = person.private ? null : (
     <Button
       label={person.viewerFollows ? t("book.following") : t("book.follow")}

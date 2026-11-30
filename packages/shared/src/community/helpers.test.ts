@@ -32,14 +32,6 @@ test("suggestionReason says Recently active when no books are shared", () => {
 const person = (overrides: Partial<PersonResult> = {}): PersonResult => ({ user: { username: "reader", avatarUrl: null, userId: "u1" }, followerCount: 0, private: false, ...overrides });
 const suggestion = (sharedCount: number): SuggestedReader => ({ ...person(), sharedCount, sharedBooks: [] });
 
-test("personCaption gives a suggestion that shares books its reason", () => {
-  assert.equal(personCaption(suggestion(3), "en"), "You share 3 books");
-});
-
-test("personCaption gives a suggestion that shares none Recently active", () => {
-  assert.equal(personCaption(suggestion(0), "en"), "Recently active");
-});
-
 test("personCaption says Private for a private person, whatever their followers", () => {
   assert.equal(personCaption(person({ private: true, followerCount: 4 }), "en"), "Private");
 });
@@ -193,7 +185,6 @@ test("Portuguese names activity events and content", () => {
   assert.equal(activityRow({ id: "e", type: "book_added", payload: { title: "Dune", status: 2 }, createdAt: at }, "pt-PT")?.meta, "Lido");
   assert.equal(contentDetail(quiz({ questionCount: 1, playCount: 3, playOpen: false }), "pt-PT"), "1 pergunta · 3 partidas · encerrado");
   assert.equal(gameActionLabel(quiz(), "pt-PT"), "Jogar quiz");
-  assert.equal(personCaption({ sharedCount: 2 } as SuggestedReader, "pt-PT"), "Partilha 2 livros consigo");
 });
 
 test("suggestionCardInput draws public readers' cards and nothing for private or cardless ones", () => {

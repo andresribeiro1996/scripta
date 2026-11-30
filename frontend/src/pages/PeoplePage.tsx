@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { followFailureMessage, personCaption, type PersonResult, type SuggestedReader } from "@scripta/shared/community";
+import { followFailureMessage, personCaption, type PersonResult } from "@scripta/shared/community";
 import { AuthorAvatar } from "../components/CommunityAuthorAvatar";
 import { EmptyState } from "../components/EmptyState";
 import { CommunityIcon } from "../components/NavIcons";
 import { ReaderGlyph } from "../components/ReaderGlyph";
+import { SuggestionCard } from "../components/SuggestionCard";
 import { Page } from "../components/page/Page";
 import { SkeletonCardGrid } from "../components/Skeleton";
 import { followUser, unfollowUser } from "../api/community";
@@ -13,7 +14,7 @@ import { invalidateAfterFollow, useCommunityPeople, useSuggestedPeople } from ".
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { area } from "../lib/areas";
 import { BUTTON_SECONDARY } from "../components/page/buttonClasses";
-import { LIST_PANEL, LIST_ROW, PANEL, PANEL_HEADING } from "../components/page/surfaceClasses";
+import { LIST_PANEL, LIST_ROW, PANEL_HEADING } from "../components/page/surfaceClasses";
 import { SearchField, ToolbarRow } from "../components/Toolbar";
 import { useLocale, useT } from "../i18n";
 
@@ -73,7 +74,13 @@ function PeoplePane() {
         (suggested.people.length > 0 ? (
           <>
             <h2 className={`${PANEL_HEADING} mb-3`}>{t("community.readersYouMightLike")}</h2>
-            <PersonCards people={suggested.people} busyId={busyId} onToggle={toggle} />
+            <ul className="grid [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))] gap-4">
+              {suggested.people.map((person) => (
+                <li key={person.user.userId} className="flex flex-col">
+                  <SuggestionCard person={person} busy={busyId === person.user.userId} onToggleFollow={() => void toggle(person)} />
+                </li>
+              ))}
+            </ul>
           </>
         ) : suggested.error ? (
           <EmptyState title={t("book.suggestionsLoadFailed")} action={<RetryButton refetch={suggested.refetch} />} />
@@ -86,11 +93,6 @@ function PeoplePane() {
       {needle.length > 0 && !isLoading && !error && people.length > 0 && <PersonList people={people} busyId={busyId} onToggle={toggle} />}
     </div>
   );
-}
-
-function SharedCover({ src }: { src: string | null }) {
-  const className = "h-9 w-6 rounded-[3px] ring-2 ring-(--color-surface)";
-  return src ? <img src={src} alt="" loading="lazy" className={`${className} object-cover`} /> : <span className={`${className} bg-(--color-border)`} />;
 }
 
 function FollowButton({ person, busy, onToggle }: { person: PersonResult; busy: boolean; onToggle: (person: PersonResult) => Promise<void> }) {
@@ -109,7 +111,7 @@ function FollowButton({ person, busy, onToggle }: { person: PersonResult; busy: 
   );
 }
 
-function PersonName({ person }: { person: PersonResult | SuggestedReader }) {
+function PersonName({ person }: { person: PersonResult }) {
   const locale = useLocale();
   return (
     <span className="min-w-0">
@@ -123,38 +125,10 @@ function PersonName({ person }: { person: PersonResult | SuggestedReader }) {
 }
 
 type PersonListProps = {
-  people: (PersonResult | SuggestedReader)[];
+  people: PersonResult[];
   busyId: string | null;
   onToggle: (person: PersonResult) => Promise<void>;
 };
-
-function PersonCards({ people, busyId, onToggle }: PersonListProps) {
-  return (
-    <ul className="grid [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))] gap-4">
-      {people.map((person) => {
-        const covers = "sharedCount" in person ? person.sharedBooks.slice(0, 3) : [];
-        return (
-          <li key={person.user.userId} className={`${PANEL} flex flex-col gap-3 p-4`}>
-            <Link to={`/community/u/${person.user.username}`} className="flex min-h-11 min-w-0 items-center gap-3">
-              <AuthorAvatar author={person.user} size={48} />
-              <PersonName person={person} />
-            </Link>
-            {(covers.length > 0 || !person.private) && (
-              <div className="mt-auto flex items-center justify-between gap-3">
-                <span className="flex -space-x-1.5">
-                  {covers.map((book, index) => (
-                    <SharedCover key={`${index}:${book.coverUrl}`} src={book.coverUrl} />
-                  ))}
-                </span>
-                {!person.private && <FollowButton person={person} busy={busyId === person.user.userId} onToggle={onToggle} />}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 function PersonList({ people, busyId, onToggle }: PersonListProps) {
   return (

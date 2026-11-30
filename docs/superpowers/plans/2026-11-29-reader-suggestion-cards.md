@@ -190,6 +190,8 @@ git commit -m "Draw suggested readers as card-and-books shelves on mobile"
 **Files:**
 - Create: `frontend/src/components/SuggestionCard.tsx`
 - Test: `frontend/scripts/test-suggestion-card.mts`
+- Test: `frontend/scripts/test-dashboard-cards.mts`
+- Modify: `mobile/src/features/community/SuggestionCard.tsx`
 - Modify: `frontend/src/pages/PeoplePage.tsx`
 - Modify: `frontend/src/components/home/SuggestedReaders.tsx`
 - Modify: `frontend/src/i18n/messages/en/book.ts`

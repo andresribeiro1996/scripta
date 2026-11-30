@@ -307,9 +307,8 @@ export function suggestionCardInput(person: SuggestedReader, locale: Locale): Re
   return readerCardInputOf([], [], person.user.username, locale, person.readerCard);
 }
 
-export function personCaption(person: PersonResult | SuggestedReader, locale: Locale): string {
+export function personCaption(person: PersonResult, locale: Locale): string {
   const t = sharedT(locale);
-  if ("sharedCount" in person) return suggestionReason(person, locale);
   if (person.private) return t("shared.helpers.private");
   return t("shared.helpers.followers", { count: person.followerCount });
 }
