@@ -52,7 +52,7 @@ export interface MuralsService {
    *  convention as modules/gallery/service.ts's deleteImage. */
   deleteMural(userId: string, id: string): boolean;
   /** undefined if not owned. */
-  setCover(userId: string, id: string, imageId: string, url: string): WireMural | undefined;
+  setCover(userId: string, id: string, imageId: string | null, url: string | null): WireMural | undefined;
   /** undefined if not owned. */
   clearCover(userId: string, id: string): WireMural | undefined;
   /** Idempotent: a mural that's already shared keeps its existing token
@@ -79,7 +79,8 @@ export interface MuralsService {
 export function createMuralsService(
   repo: MuralsRepository,
   publicUrlFor: (token: string) => string,
-  resolveOwnerTheme: (userId: string) => ThemeId
+  resolveOwnerTheme: (userId: string) => ThemeId,
+  imageUrlFor: (userId: string, imageId: string) => string | null
 ): MuralsService {
   return {
     listMurals(userId) {
@@ -135,7 +136,9 @@ export function createMuralsService(
     },
 
     setCover(userId, id, imageId, url) {
-      const row = repo.update(id, userId, { cover_image_id: imageId, cover_image_url: url });
+      const coverUrl = imageId === null ? url : imageUrlFor(userId, imageId);
+      if (coverUrl === null) return undefined;
+      const row = repo.update(id, userId, { cover_image_id: imageId, cover_image_url: coverUrl });
       return row ? toMural(row, publicUrlFor) : undefined;
     },
 

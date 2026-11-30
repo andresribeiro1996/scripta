@@ -114,7 +114,7 @@ test("savePlay stores answers; one play per voter is enforced by the index", () 
   assert.throws(() => repo.savePlay(playRow("p2", "quiz-1", "u9"), []));
 });
 
-test("listPlays orders by score DESC then duration ASC; stats aggregate", () => {
+test("listPlays orders signed-in first, then score DESC then duration ASC; stats aggregate", () => {
   const repo = makeRepo();
   repo.insert(quizRow());
   const answer = (playId: string, q: string, choice: number, correct: number) => ({ play_id: playId, quiz_id: "quiz-1", question_id: q, choice_index: choice, correct });
@@ -123,7 +123,7 @@ test("listPlays orders by score DESC then duration ASC; stats aggregate", () => 
   repo.savePlay(playRow("p3", "quiz-1", "u7", 2, 3000), [answer("p3", "q0", 2, 0), answer("p3", "q1", 2, 1)]);
   repo.savePlay(playRow("p4", "quiz-1", null, 2, 1000), [answer("p4", "q0", 0, 1), answer("p4", "q1", 0, 0)]);
   const plays = repo.listPlays("quiz-1").map((p) => p.id);
-  assert.deepEqual(plays, ["p4", "p3", "p2", "p1"]);
+  assert.deepEqual(plays, ["p3", "p2", "p1", "p4"]);
   const stats = repo.questionStats("quiz-1");
   const q0 = stats.find((s) => s.questionId === "q0")!;
   assert.equal(q0.answerCount, 4);
@@ -346,6 +346,27 @@ test("topShelfFacts returns published quizzes with plays excluding the owner", (
   assert.equal(facts[0]!.voters, 3);
   assert.equal(facts[0]!.votesSince, 3);
   assert.deepEqual([...facts[0]!.workIds].sort(), ["w1", "w2"]);
+});
+
+test("shelf facts count signed-in voters separately", () => {
+  const repo = makeRepo();
+  repo.insert(quizRow({ id: "pub", vote_code: "code-pub", play_open: 1 }));
+  repo.savePlay(playRow("p1", "pub", "u2"), []);
+  repo.savePlay(playRow("p2", "pub", null), []);
+  repo.savePlay(playRow("p3", "pub", "daily-guest:abc"), []);
+  const fact = repo.topShelfFacts(null, null)[0]!;
+  assert.equal(fact.voters, 3);
+  assert.equal(fact.signedInVotesSince, 1);
+});
+
+test("a signed-in 1/10 ranks above an anonymous 10/10", () => {
+  const repo = makeRepo();
+  repo.insert(quizRow({ id: "pub", vote_code: "code-pub", play_open: 1 }));
+  repo.savePlay(playRow("anon", "pub", null, 10, 1000), []);
+  repo.savePlay(playRow("low", "pub", "u2", 1, 9000), []);
+  repo.savePlay(playRow("high", "pub", "u3", 5, 9000), []);
+  repo.savePlay(playRow("guest", "pub", "daily-guest:g1", 10, 500), []);
+  assert.deepEqual(repo.listPlays("pub").map((p) => p.id), ["high", "low", "guest", "anon"]);
 });
 
 test("topShelfFacts votesSince counts plays at or after since", () => {

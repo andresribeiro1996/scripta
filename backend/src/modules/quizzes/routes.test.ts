@@ -125,7 +125,10 @@ test("the public leaderboard lists plays best-first and hides ids", async () => 
   const { service, code, answerKey } = publishedQuiz();
   const answers = answerKey.map((q) => ({ questionId: q.id, choiceIndex: q.answerIndex }));
   await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 9000, playerName: "Slow" } });
-  await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1000, playerName: "Fast" } });
+  const started = await call(service, { method: "POST", url: `/quizzes/voting/${code}/start` });
+  assert.equal(started.status, 200);
+  const { startId } = started.body as unknown as { startId: string };
+  await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1000, playerName: "Fast", startId } });
   const { status, body } = await call(service, { method: "GET", url: `/quizzes/voting/${code}/results` });
   assert.equal(status, 200);
   const plays = (body as unknown as { plays: Array<{ playerName: string; score: number; durationMs: number }> }).plays;
@@ -134,6 +137,14 @@ test("the public leaderboard lists plays best-first and hides ids", async () => 
     assert.equal("playId" in play, false);
     assert.equal("voter_user_id" in play, false);
   }
+});
+
+test("starting a play on an unknown code is a 404 and a malformed startId is a 400", async () => {
+  const { service, code, answerKey } = publishedQuiz();
+  assert.equal((await call(service, { method: "POST", url: `/quizzes/voting/nope/start` })).status, 404);
+  const answers = answerKey.map((q) => ({ questionId: q.id, choiceIndex: q.answerIndex }));
+  const bad = await call(service, { method: "POST", url: `/quizzes/voting/${code}/play`, body: { answers, durationMs: 1, startId: "x" } });
+  assert.equal(bad.status, 400);
 });
 
 type PublicPlay = Record<string, unknown> & { isYou: boolean };
@@ -612,4 +623,23 @@ test("GET /quizzes reports each quiz's plays", async () => {
   const listed = res.json().quizzes as Array<{ id: string; voteCode: string | null; playCount?: number }>;
   assert.equal(listed.find((quiz) => quiz.voteCode === code)!.playCount, 1);
   assert.equal(listed.find((quiz) => quiz.id === draft.id)!.playCount, 0);
+});
+
+test("quiz coverUrl data: URL is stored as null", async () => {
+  const db = new DatabaseSync(":memory:");
+  applyQuizzesMigrations(db);
+  const service = createQuizzesService(createSqliteQuizzesRepository(db), quizWorks);
+  const app = Fastify();
+  app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
+  await app.register(buildQuizRoutes(service));
+  const books = [
+    { ...worksBook("Cover Data One"), coverUrl: "data:text/html;base64,AAAA" },
+    { ...worksBook("Cover Http Two"), coverUrl: "javascript:alert(1)" },
+    worksBook("Cover Https Three")
+  ];
+  const res = await app.inject({ method: "POST", url: "/quizzes", headers: { authorization: "Bearer u1" }, payload: { name: "Covers", data: { books } } });
+  assert.equal(res.statusCode, 201);
+  const stored = (res.json() as { data: { books: Array<{ coverUrl: string | null }> } }).data.books.map((b) => b.coverUrl);
+  assert.deepEqual(stored, [null, null, "https://covers.test/Cover%20Https%20Three.jpg"]);
+  await app.close();
 });

@@ -34,6 +34,7 @@ export interface GameShelfFact {
   createdAt: string;
   voters: number;
   votesSince: number;
+  signedInVotesSince: number;
   workIds: string[];
   placements: TierPlacementFact[];
   champion: { workId: string; settledAt: string } | null;

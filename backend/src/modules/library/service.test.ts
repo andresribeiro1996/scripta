@@ -653,11 +653,12 @@ test("deriveLibraryData stores a title and author cut to 200 characters, and no 
   assert.deepEqual(keyLengths(296), []);
 });
 
-test("deriveLibraryData stores a cover only when it is an http or https URL of at most 2,048 characters", () => {
+test("deriveLibraryData stores a cover only when it is an https URL of at most 2,048 characters", () => {
   const coverOf = (_coverUrl: unknown) => deriveLibraryData({ books: [{ Title: "Dune", Attribution: "Frank Herbert", _coverUrl }] }).keys[0]?.cover;
   const url = (length: number) => `https://covers.test/${"c".repeat(length - 20)}`;
   assert.equal(coverOf("https://covers.test/dune.jpg"), "https://covers.test/dune.jpg");
-  assert.equal(coverOf("http://covers.test/dune.jpg"), "http://covers.test/dune.jpg");
+  assert.equal(coverOf("http://covers.test/dune.jpg"), null);
+  assert.equal(coverOf("http://localhost:3000/files/covers/dune.webp"), "http://localhost:3000/files/covers/dune.webp");
   assert.equal(coverOf(url(2048)), url(2048));
   assert.equal(coverOf(url(2049)), null);
   assert.equal(coverOf(url(24000)), null);
@@ -1728,7 +1729,7 @@ test("typed columns hold a value only when its type matches, as numbers, and a p
 
   const { books } = rowsInDb(db, "u1");
   assert.deepEqual(books.map((row) => row.position), [0, 2]);
-  assert.deepEqual([books[0]!.read_status, books[0]!.series_number, books[0]!.isbn, books[0]!.image_id, books[0]!.cover_url, books[0]!.finished_year], [null, null, null, "img", "", null]);
+  assert.deepEqual([books[0]!.read_status, books[0]!.series_number, books[0]!.isbn, books[0]!.image_id, books[0]!.cover_url, books[0]!.finished_year], [null, null, null, "img", null, null]);
   assert.equal(books[0]!.sort_order, 2 ** 60);
   assert.equal(books[0]!.book_key, "isbn:9780441013593");
   assert.deepEqual([books[1]!.title, books[1]!.read_status, books[1]!.cover_url, books[1]!.finished_year], [null, 2, "https://c/x.jpg", 2021]);
@@ -2135,4 +2136,33 @@ test("every library document answer carries the catalog genres of each copy's wo
   assert.deepEqual(service.getLibraryText("u1")!.genres, genres);
   assert.deepEqual(service.getLibrary("u1")!.genres, genres);
   assert.deepEqual(service.share("u1").genres, genres);
+});
+
+test("library save drops a non-https _coverUrl to null", () => {
+  const { db, service, events } = setup();
+  const first = service.saveLibrary("user-1", { books: [] });
+  service.saveLibrary("user-1", { books: [{ ContentID: "k1", Title: "Bad", Attribution: "A", ReadStatus: 0, _coverUrl: "javascript:alert(1)" }, { ContentID: "k2", Title: "Plain", Attribution: "B", ReadStatus: 0, _coverUrl: "http://covers.test/x.jpg" }] }, first.updatedAt);
+  const stored = db.prepare("SELECT cover_url FROM library_books WHERE user_id = 'user-1' ORDER BY position").all() as Array<{ cover_url: string | null }>;
+  assert.deepEqual(stored.map((row) => row.cover_url), [null, null]);
+  assert.deepEqual(events.map((event) => event.payload.coverUrl), [null, null]);
+  assert.ok((db.prepare("SELECT cover FROM library_match_keys").all() as Array<{ cover: string | null }>).every((row) => row.cover === null));
+  db.close();
+});
+
+test("an own-origin http cover is kept", () => {
+  const { db, service } = setup();
+  const own = "http://localhost:3000/files/covers/a.webp";
+  service.saveLibrary("user-1", { books: [{ ContentID: "k1", Title: "Own", Attribution: "A", ReadStatus: 0, _coverUrl: own }] });
+  assert.equal((db.prepare("SELECT cover_url FROM library_books").get() as { cover_url: string }).cover_url, own);
+  db.close();
+});
+
+test("opening the library schema clears stored covers that are not https or own-origin", () => {
+  const db = memoryDb();
+  const insert = db.prepare("INSERT INTO library_books (user_id, position, book_key, title, author, cover_url, row_hash) VALUES ('u', ?, ?, 't', 'a', ?, 'h')");
+  ["https://c.test/a.jpg", "http://c.test/b.jpg", "data:text/html,x", "http://localhost:3000/files/covers/c.webp"].forEach((url, i) => insert.run(i, `k${i}`, url));
+  applyLibrarySchema(db);
+  const covers = (db.prepare("SELECT cover_url FROM library_books ORDER BY position").all() as Array<{ cover_url: string | null }>).map((row) => row.cover_url);
+  assert.deepEqual(covers, ["https://c.test/a.jpg", null, null, "http://localhost:3000/files/covers/c.webp"]);
+  db.close();
 });

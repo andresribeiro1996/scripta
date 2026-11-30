@@ -39,6 +39,8 @@ export interface QuizzesRepository {
 
   getPlayById(quizId: string, playId: string): PlayRow | undefined;
   getPlayByVoter(quizId: string, voterUserId: string): PlayRow | undefined;
+  savePlayStart(id: string, quizId: string, startedAt: string, staleBefore: string): void;
+  takePlayStart(id: string, quizId: string): string | undefined;
   /** Insert a play and its answers in one transaction. A play is never
    *  updated — submission is final. */
   savePlay(play: PlayRow, answers: AnswerRow[]): void;
