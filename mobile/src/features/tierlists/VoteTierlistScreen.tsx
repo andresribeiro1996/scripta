@@ -3,17 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ballotBoard, blankBoard, characterBooks, toPlacements, type AggregationMode, type TierlistData } from "@scripta/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { router, Stack, useSegments } from "expo-router";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { router, Stack } from "expo-router";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { useAuth } from "../../core/auth";
 import { ApiError } from "../../core/api";
 import { isPermanentError } from "../../core/apiClient";
-import { Button, EmptyState, ErrorState, Fab, IconButton, Screen, Sheet, Skeleton, SwipeableTabs, Toast, dynamicType, spacing, typography, useTheme } from "../../ui";
-import { AddBookSheet } from "../community/AddBookSheet";
-import { workPath } from "../works/workPath";
+import { Button, EmptyState, ErrorState, Fab, IconButton, Screen, Skeleton, SwipeableTabs, Toast, dynamicType, spacing, typography, useTheme } from "../../ui";
 import { fetchBallot, fetchMyBallot, fetchVotingBoard, submitBallot, type BallotResponse } from "./api";
-import type { PublicBookData } from "@scripta/shared";
 import { TierBoard, TierHead } from "./TierBoard";
 import { workOf, type TierBook } from "./tierBook";
 import { TierlistResults } from "./TierlistResults";
@@ -43,9 +40,6 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
   const [ballotError, setBallotError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [booksOpen, setBooksOpen] = useState(false);
-  const [addBook, setAddBook] = useState<PublicBookData | null>(null);
-  const segments = useSegments();
   const [sharing, setSharing] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -125,12 +119,6 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
     }
   }
 
-  function openBook(book: PublicBookData) {
-    setBooksOpen(false);
-    if (book.workId) router.push(workPath(book.workId, segments) as never);
-    else setAddBook(book);
-  }
-
   return <Screen bottom top={false} style={styles.screen}>
     <Stack.Screen options={{ headerShown: true, title: board.name, headerRight: () => <IconButton accessibilityLabel={t("tierlists.shareTierlist")} name="share" onPress={showShare} /> }} />
     {error ? <Toast visible message={error} tone="error" /> : null}
@@ -154,19 +142,6 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
       </View>;
     }} />
     {board.votingOpen && !board.promotedAt && !blocked && view === "board" && (ballot && !editing || canEdit && data.pool.length > 0) ? <Fab icon="tierlist" label={ballot && !editing ? data.pool.length ? t("tierlists.continueRanking") : t("tierlists.editVotes") : t("tierlists.rankLeft", { count: data.pool.length })} onPress={() => { if (ballot) setEditing(true); setView(data.pool.length ? "rank" : "board"); }} /> : null}
-    <Sheet visible={booksOpen} title={t("book.books")} onClose={() => setBooksOpen(false)}>
-      <FlatList
-        data={boardQuery.data.books}
-        keyExtractor={(book) => book.key}
-        style={styles.list}
-        contentContainerStyle={styles.listContent}
-        renderItem={({ item }) => <Pressable accessibilityLabel={t("arena.titleByAuthor", { title: item.title, author: item.author ?? "" })} onPress={() => openBook(item)} style={styles.bookRow}>
-          <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{item.title}</Text>
-          <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{item.author ?? ""}</Text>
-        </Pressable>}
-      />
-    </Sheet>
-    {addBook ? <AddBookSheet book={{ title: addBook.title, author: addBook.author ?? "", isbn: addBook.isbn ?? null, coverUrl: addBook.coverUrl ?? null }} onClose={() => setAddBook(null)} /> : null}
     <ContentShareSheet visible={sharing} onClose={() => setSharing(false)} title={board.name} url={shareUrl} linkError={linkError} onRetryLink={() => setLinkAttempt((value) => value + 1)} imageReady={imageReady && (shareView === "community" ? hasCommunity : hasMyBoard)} previewControls={<>{hasCommunity && hasMyBoard ? <View style={styles.shareOptions}><Button label={t("tierlists.myRanking")} variant={shareView === "board" ? "primary" : "secondary"} onPress={() => { if (shareView !== "board") { setImageReady(false); setShareView("board"); } }} /><Button label={t("tierlists.community")} variant={shareView === "community" ? "primary" : "secondary"} onPress={() => { if (shareView !== "community") { setImageReady(false); setShareView("community"); } }} /></View> : undefined}{shareView === "community" ? <View style={{ flexDirection: "row" }}><RankingMethodSelector mode={resultMode} onChange={(next) => { if (next !== resultMode) { setImageReady(false); setResultMode(next); } }} /></View> : null}</>}>
       {hasCommunity || hasMyBoard ? <TierlistShareImage key={`${shareView}:${resultMode}`} title={board.name} subject={subject} data={shareView === "community" ? blankBoard(cleanBoard) : data} books={books} community={shareView === "community"} histogram={histogram ?? undefined} ballotCount={board.ballotCount} mode={resultMode} onReadyChange={setImageReady} /> : null}
     </ContentShareSheet>
@@ -180,8 +155,5 @@ const styles = StyleSheet.create({
   complete: { gap: spacing.sm },
   fabClearance: { paddingBottom: 72 },
   strong: { fontWeight: "700" },
-  list: { flexGrow: 0 },
-  listContent: { gap: spacing.md, paddingBottom: spacing.md },
-  bookRow: { gap: spacing.xs },
   shareOptions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm },
 });
