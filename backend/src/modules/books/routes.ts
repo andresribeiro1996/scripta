@@ -32,16 +32,16 @@ const mergeSchema = z.object({ from: lookupSchema, into: lookupSchema });
 const detachSchema = z.object({ edition: lookupSchema });
 const GENRES_FORBIDDEN = { error: "Only the admin can review genres." };
 const reviewParamsSchema = z.object({ workId: z.string().min(1).max(64) });
-const reviewActionSchema = z.union([z.object({ genres: z.array(z.string().max(64)).max(10) }).strict(), z.object({ retry: z.literal(true) }).strict()]);
+const reviewActionSchema = z.union([z.strictObject({ genres: z.array(z.string().max(64)).max(10) }), z.strictObject({ retry: z.literal(true) })]);
 const SYNOPSES_FORBIDDEN = { error: "Only the admin can review synopses." };
 const synopsisParamsSchema = z.object({ hash: z.string().regex(/^[0-9a-f]{40}$/) });
-const synopsisDecisionSchema = z.object({ decision: z.enum(["keep", "hide"]) }).strict();
+const synopsisDecisionSchema = z.strictObject({ decision: z.enum(["keep", "hide"]) });
 const TRANSLATIONS_FORBIDDEN = { error: "Only the admin can review translations." };
 const translationParamsSchema = z.object({ workId: z.string().min(1).max(64) });
 const translationActionSchema = z.union([
-  z.object({ merge: z.string().min(1).max(64) }).strict(),
-  z.object({ reject: z.literal(true) }).strict(),
-  z.object({ undo: z.literal(true) }).strict()
+  z.strictObject({ merge: z.string().min(1).max(64) }),
+  z.strictObject({ reject: z.literal(true) }),
+  z.strictObject({ undo: z.literal(true) })
 ]);
 
 const MAX_BATCH = 100;

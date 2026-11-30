@@ -28,9 +28,9 @@ export interface EmbeddedMuralRow {
 
 // Close enough to whatever crypto.randomUUID() actually produces (see
 // frontend/src/lib/murals.ts's newId()) — every route Task 1 added
-// validates `:id` via zod's own (similarly permissive, see
-// zod/v3/types.js's uuidRegex) `.uuid()` check, so this decides whether a
-// legacy id still resolves through the new API.
+// validates `:id` via zod's `.uuid()` check (which also requires RFC
+// version/variant bits, as randomUUID() ids have), so this decides
+// whether a legacy id still resolves through the new API.
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The old frontend id generator falls back to `m_<random base36>` when
