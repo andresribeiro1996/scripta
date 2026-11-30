@@ -18,7 +18,7 @@ export function TopShelfBanner() {
     <View style={[styles.iconTile, { backgroundColor: colors.accentSoft }]}><Icon name="champion" size={24} color={colors.accent} /></View>
     <View style={styles.text}>
       <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{t("sharing.topShelf")}</Text>
-      <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("sharing.topShelfBannerBody")}</Text>
+      <Text numberOfLines={2} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("sharing.topShelfBannerBody")}</Text>
     </View>
     <Icon name="chevronRight" size={16} color={colors.textDim} />
   </Pressable>;
