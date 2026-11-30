@@ -7,6 +7,7 @@ import { Text } from "../../ui/Text";
 import { Button, ConfirmDialog, Dialog, EmptyState, ErrorState, Fab, IconButton, Screen, SearchDock, Sheet, Skeleton, SwipeableTabs, Toast, dynamicType, searchDockFabClearance, spacing, typography, useTheme, type IconName } from "../../ui";
 import { useLibrary, useWorkBooks } from "../library";
 import { DiscoverPane } from "../community/DiscoverPane";
+import { TopShelfBanner } from "../topShelf/TopShelfBanner";
 import { GameRow, type RowCover } from "../community/DiscoverRow";
 import { deleteQuiz, fetchQuizzes, type Quiz } from "../quizzes/api";
 import { deleteTierlist, fetchTierlists, fetchVotedTierlists, type Tierlist, type VotedTierlist } from "../tierlists/api";
@@ -107,7 +108,7 @@ export function ArenaHomeScreen({ pane, t: nonce }: { pane?: string; t?: string 
       value={tab}
       onChange={setTab}
       renderPage={(pageTab) => {
-        if (pageTab === "browse") return <DiscoverPane fab={<Fab label={t("arena.fabNew")} accessibilityLabel={t("arena.newGame")} onPress={() => setChoosing(true)} />} />;
+        if (pageTab === "browse") return <DiscoverPane header={<TopShelfBanner />} fab={<Fab label={t("arena.fabNew")} accessibilityLabel={t("arena.newGame")} onPress={() => setChoosing(true)} />} />;
         const owned = ownedItems(pageTab, tournaments.data ?? [], tierlists.data ?? [], locale, quizzes.data ?? []);
         const voted = pageTab === "tournaments" ? votedTournaments : pageTab === "tierlists" ? votedTierlists : noVoted;
         return <ArenaList

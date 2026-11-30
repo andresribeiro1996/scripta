@@ -68,6 +68,7 @@ export const sharing: CatalogOf<typeof en> = {
   "sharing.libraryUnavailable": "Biblioteca indisponível",
   "sharing.libraryEmpty": "Esta biblioteca está vazia",
   "sharing.topShelf": "Estante de Honra",
+  "sharing.topShelfBannerBody": "Os campeões e os jogos mais populares do mês",
   "sharing.topShelfLoadFailed": "Não foi possível carregar a Estante de Honra.",
   "sharing.leaderboardLoadFailed": "Não foi possível carregar esta classificação.",
   "sharing.recapLoadFailed": "Não foi possível carregar este resumo.",

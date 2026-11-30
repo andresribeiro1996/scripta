@@ -67,6 +67,7 @@ export const sharing = {
   "sharing.libraryUnavailable": "Library unavailable",
   "sharing.libraryEmpty": "This library is empty",
   "sharing.topShelf": "Top Shelf",
+  "sharing.topShelfBannerBody": "This month's champions and hottest games",
   "sharing.topShelfLoadFailed": "Couldn't load Top Shelf.",
   "sharing.leaderboardLoadFailed": "Couldn't load this leaderboard.",
   "sharing.recapLoadFailed": "Couldn't load this recap.",
