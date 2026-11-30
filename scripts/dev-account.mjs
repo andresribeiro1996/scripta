@@ -126,6 +126,7 @@ async function main() {
       throw error;
     }
   }
+  authRepository.markEmailVerified(user.id);
   authDb.close();
 
   let bookCount = null;
