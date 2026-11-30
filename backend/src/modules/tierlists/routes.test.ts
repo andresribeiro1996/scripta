@@ -196,6 +196,18 @@ test("the id an empty ballot returns can be reused for a real ballot", async () 
   assert.deepEqual(real.body.placements, [{ workId: b2, tierId: topTierId }]);
 });
 
+test("an empty ballot sent to an existing ballot id clears that ballot", async () => {
+  const { service, code, topTierId } = openPoll();
+  const first = await call(service, { method: "POST", url: `/tierlists/voting/${code}/ballot`, payload: { placements: [{ workId: b2, tierId: topTierId }] } });
+  const ballotId = first.body.ballotId as unknown as string;
+  assert.equal((first.body.results as unknown as { ballotCount: number }).ballotCount, 2);
+  const cleared = await call(service, { method: "PUT", url: `/tierlists/voting/${code}/ballot/${ballotId}`, payload: { placements: [] } });
+  assert.equal(cleared.status, 200);
+  assert.deepEqual(cleared.body.results, { histogram: [], ballotCount: 0 });
+  const next = await call(service, { method: "POST", url: `/tierlists/voting/${code}/ballot`, payload: { placements: [{ workId: b2, tierId: topTierId }] } });
+  assert.equal((next.body.results as unknown as { ballotCount: number }).ballotCount, 2);
+});
+
 test("empty ballots don't count toward ballotCount", async () => {
   const { service, code } = openPoll();
   const before = (await call(service, { method: "GET", url: `/tierlists/voting/${code}` })).body.board as unknown as { ballotCount: number };

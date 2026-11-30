@@ -356,7 +356,6 @@ test("shelf facts count signed-in voters separately", () => {
   repo.savePlay(playRow("p3", "pub", "daily-guest:abc"), []);
   const fact = repo.topShelfFacts(null, null)[0]!;
   assert.equal(fact.voters, 3);
-  assert.equal(fact.signedInVoters, 1);
   assert.equal(fact.signedInVotesSince, 1);
 });
 
@@ -366,7 +365,8 @@ test("a signed-in 1/10 ranks above an anonymous 10/10", () => {
   repo.savePlay(playRow("anon", "pub", null, 10, 1000), []);
   repo.savePlay(playRow("low", "pub", "u2", 1, 9000), []);
   repo.savePlay(playRow("high", "pub", "u3", 5, 9000), []);
-  assert.deepEqual(repo.listPlays("pub").map((p) => p.id), ["high", "low", "anon"]);
+  repo.savePlay(playRow("guest", "pub", "daily-guest:g1", 10, 500), []);
+  assert.deepEqual(repo.listPlays("pub").map((p) => p.id), ["high", "low", "guest", "anon"]);
 });
 
 test("topShelfFacts votesSince counts plays at or after since", () => {

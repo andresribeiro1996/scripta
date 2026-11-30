@@ -5,7 +5,7 @@ import { addMonths, lisbonMonth, lisbonMonthStart, rankTopShelf, topShelfMonthSt
 
 process.env.TZ = "America/Sao_Paulo";
 
-const game = (over: Partial<GameShelfFact> & Pick<GameShelfFact, "kind" | "id">): GameShelfFact => ({ ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince: 0, signedInVoters: 0, signedInVotesSince: 0, workIds: [], placements: [], champion: null, ...over });
+const game = (over: Partial<GameShelfFact> & Pick<GameShelfFact, "kind" | "id">): GameShelfFact => ({ ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince: 0, signedInVotesSince: 0, workIds: [], placements: [], champion: null, ...over });
 const input = (over: Partial<ShelfInput> = {}): ShelfInput => ({ games: [], engagement: new Map(), visibleOwners: new Set(["u1"]), canonical: new Map(), genres: new Map(), ...over });
 const all = { since: null, genre: null };
 const ids = (r: Array<{ workId: string }> | undefined) => (r ?? []).map((x) => x.workId);
@@ -170,7 +170,7 @@ test("a game with 1 signed-in voter outranks a game with 50 anonymous voters", (
   const r = rankTopShelf(input({
     games: [
       game({ kind: "quiz", id: "anon", voters: 50, votesSince: 50, workIds: ["w1"] }),
-      game({ kind: "quiz", id: "signed", voters: 5, votesSince: 5, signedInVoters: 1, signedInVotesSince: 1, workIds: ["w2"] })
+      game({ kind: "quiz", id: "signed", voters: 5, votesSince: 5, signedInVotesSince: 1, workIds: ["w2"] })
     ]
   }), all);
   assert.deepEqual(r.games.map((g) => g.ref.id), ["signed", "anon"]);

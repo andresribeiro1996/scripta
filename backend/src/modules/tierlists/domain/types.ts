@@ -90,7 +90,6 @@ export interface TierlistShelfFacts {
   createdAt: string;
   voters: number;
   votesSince: number;
-  signedInVoters: number;
   signedInVotesSince: number;
   workIds: string[];
   placements: TierPlacementFact[];

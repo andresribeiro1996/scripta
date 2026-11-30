@@ -23,7 +23,6 @@ export function createSqliteQuizzesRepository(db: DatabaseSync): QuizzesReposito
   const shelfQuizzesStmt = db.prepare(`
     SELECT q.id, q.owner_user_id, q.created_at, q.play_open AS open,
       (SELECT COUNT(*) FROM quiz_plays p WHERE p.quiz_id = q.id AND (p.voter_user_id IS NULL OR p.voter_user_id != q.owner_user_id) AND ($until IS NULL OR p.created_at < $until)) AS voters,
-      (SELECT COUNT(*) FROM quiz_plays p WHERE p.quiz_id = q.id AND p.voter_user_id IS NOT NULL AND p.voter_user_id NOT LIKE 'daily-guest:%' AND p.voter_user_id != q.owner_user_id AND ($until IS NULL OR p.created_at < $until)) AS signed_in_voters,
       (SELECT COUNT(*) FROM quiz_plays p WHERE p.quiz_id = q.id AND (p.voter_user_id IS NULL OR p.voter_user_id != q.owner_user_id) AND ($since IS NULL OR p.created_at >= $since) AND ($until IS NULL OR p.created_at < $until)) AS votes_since,
       (SELECT COUNT(*) FROM quiz_plays p WHERE p.quiz_id = q.id AND p.voter_user_id IS NOT NULL AND p.voter_user_id NOT LIKE 'daily-guest:%' AND p.voter_user_id != q.owner_user_id AND ($since IS NULL OR p.created_at >= $since) AND ($until IS NULL OR p.created_at < $until)) AS signed_in_votes_since
     FROM quizzes q WHERE q.vote_code IS NOT NULL
@@ -64,7 +63,7 @@ export function createSqliteQuizzesRepository(db: DatabaseSync): QuizzesReposito
   const getPlayByIdStmt = db.prepare(`SELECT * FROM quiz_plays WHERE quiz_id = ? AND id = ?`);
   const getPlayByVoterStmt = db.prepare(`SELECT * FROM quiz_plays WHERE quiz_id = ? AND voter_user_id = ?`);
   const getAnswersStmt = db.prepare(`SELECT * FROM quiz_play_answers WHERE play_id = ? ORDER BY question_id ASC`);
-  const listPlaysStmt = db.prepare(`SELECT * FROM quiz_plays WHERE quiz_id = ? ORDER BY (voter_user_id IS NULL), score DESC, duration_ms ASC, created_at ASC`);
+  const listPlaysStmt = db.prepare(`SELECT * FROM quiz_plays WHERE quiz_id = ? ORDER BY (voter_user_id IS NULL OR voter_user_id LIKE 'daily-guest:%'), score DESC, duration_ms ASC, created_at ASC`);
   const playCountStmt = db.prepare(`SELECT COUNT(*) AS n FROM quiz_plays WHERE quiz_id = ?`);
   const statsStmt = db.prepare(`
     SELECT question_id, choice_index, COUNT(*) AS picks, SUM(correct) AS correct
@@ -284,14 +283,13 @@ export function createSqliteQuizzesRepository(db: DatabaseSync): QuizzesReposito
         if (ids) ids.push(row.work_id);
         else works.set(row.quiz_id, [row.work_id]);
       }
-      return (shelfQuizzesStmt.all({ since, until }) as unknown as Array<{ id: string; owner_user_id: string; created_at: string; open: number; voters: number; votes_since: number; signed_in_voters: number; signed_in_votes_since: number }>).map((row) => ({
+      return (shelfQuizzesStmt.all({ since, until }) as unknown as Array<{ id: string; owner_user_id: string; created_at: string; open: number; voters: number; votes_since: number; signed_in_votes_since: number }>).map((row) => ({
         id: row.id,
         ownerUserId: row.owner_user_id,
         createdAt: row.created_at,
         open: row.open === 1,
         voters: Number(row.voters),
         votesSince: Number(row.votes_since),
-        signedInVoters: Number(row.signed_in_voters),
         signedInVotesSince: Number(row.signed_in_votes_since),
         workIds: works.get(row.id) ?? []
       }));

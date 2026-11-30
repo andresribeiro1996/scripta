@@ -52,6 +52,7 @@ export interface TierlistsRepository {
   /** Insert-or-replace a ballot and REPLACE its placements wholesale (a
    *  re-vote that moves a book must not leave the old placement behind). */
   saveBallot(ballot: BallotRow, placements: Placement[]): void;
+  deleteBallot(ballotId: string): void;
   getPlacements(ballotId: string): Placement[];
   histogram(tierlistId: string): HistogramCell[];
   ballotCount(tierlistId: string): number;

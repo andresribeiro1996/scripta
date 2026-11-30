@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { GameCard, GameShelfFact } from "./domain/games.js";
 import { createShelfGatherer, createTopShelfService, type TopShelfDeps } from "./topShelfService.js";
 
-const facts = (id: string, workIds: string[], votesSince = 3): GameShelfFact => ({ kind: "tierlist", id, ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince, signedInVoters: 0, signedInVotesSince: 0, workIds, placements: [], champion: null });
+const facts = (id: string, workIds: string[], votesSince = 3): GameShelfFact => ({ kind: "tierlist", id, ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince, signedInVotesSince: 0, workIds, placements: [], champion: null });
 
 function setup(clock = { at: Date.parse("2026-10-21T10:00:00Z") }) {
   const calls = { facts: [] as Array<string | null>, pages: [] as string[] };

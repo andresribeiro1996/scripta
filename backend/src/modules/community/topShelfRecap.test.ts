@@ -6,7 +6,7 @@ import { freezeRecap, recapHasCards } from "./topShelfRecap.js";
 
 process.env.TZ = "America/Sao_Paulo";
 
-const game = (over: Partial<GameShelfFact> & Pick<GameShelfFact, "kind" | "id">): GameShelfFact => ({ ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince: 0, signedInVoters: 0, signedInVotesSince: 0, workIds: [], placements: [], champion: null, ...over });
+const game = (over: Partial<GameShelfFact> & Pick<GameShelfFact, "kind" | "id">): GameShelfFact => ({ ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince: 0, signedInVotesSince: 0, workIds: [], placements: [], champion: null, ...over });
 const input = (over: Partial<ShelfInput> = {}): ShelfInput => ({ games: [], engagement: new Map(), visibleOwners: new Set(["u1"]), canonical: new Map(), genres: new Map(), ...over });
 const range = { since: "2026-09-30T23:00:00.000Z", until: "2026-11-01T00:00:00.000Z" };
 

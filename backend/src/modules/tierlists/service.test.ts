@@ -165,6 +165,10 @@ function createInMemoryRepo(): TierlistsRepository {
       return [...ballots.values()].find((b) => b.tierlist_id === tierlistId && b.voter_user_id === voterUserId);
     },
 
+    deleteBallot(ballotId) {
+      ballots.delete(ballotId);
+      placements.delete(ballotId);
+    },
     saveBallot(ballot, ps) {
       const clash = [...ballots.values()].find(
         (b) => b.tierlist_id === ballot.tierlist_id && b.voter_user_id !== null && b.voter_user_id === ballot.voter_user_id && b.id !== ballot.id

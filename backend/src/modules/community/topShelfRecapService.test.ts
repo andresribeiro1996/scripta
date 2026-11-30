@@ -11,7 +11,7 @@ import type { ShelfGatherer, TopShelfDeps } from "./topShelfService.js";
 
 process.env.TZ = "America/Sao_Paulo";
 
-const tierlist = (id: string, over: Partial<GameShelfFact> = {}): GameShelfFact => ({ kind: "tierlist", id, ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince: 3, signedInVoters: 0, signedInVotesSince: 0, workIds: ["w1"], placements: [], champion: null, ...over });
+const tierlist = (id: string, over: Partial<GameShelfFact> = {}): GameShelfFact => ({ kind: "tierlist", id, ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince: 3, signedInVotesSince: 0, workIds: ["w1"], placements: [], champion: null, ...over });
 const input = (over: Partial<ShelfInput> = {}): ShelfInput => ({ games: [], engagement: new Map(), visibleOwners: new Set(["u1"]), canonical: new Map(), genres: new Map(), ...over });
 
 type DailyFacts = ReturnType<NonNullable<TopShelfDeps["dailyChapterMonth"]>>;
@@ -20,7 +20,7 @@ function setup(now = "2026-10-21T10:00:00Z", daily: DailyFacts = null) {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./adapters/sqlite/schema.sql", import.meta.url), "utf8"));
   const repo = createRecapRepository(db);
-  const state = { live: input(), gathered: [] as Array<[string | null, string | null]>, gatherInput: input({ games: [{ kind: "quiz", id: "q", ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-09-10T00:00:00.000Z", voters: 5, votesSince: 2, signedInVoters: 0, signedInVotesSince: 0, workIds: ["w1"], placements: [], champion: null }] }), now: Date.parse(now) };
+  const state = { live: input(), gathered: [] as Array<[string | null, string | null]>, gatherInput: input({ games: [{ kind: "quiz", id: "q", ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-09-10T00:00:00.000Z", voters: 5, votesSince: 2, signedInVotesSince: 0, workIds: ["w1"], placements: [], champion: null }] }), now: Date.parse(now) };
   const gatherer: ShelfGatherer = {
     gather: (since, until) => { state.gathered.push([since, until]); return state.gatherInput; },
     cached: () => state.live,

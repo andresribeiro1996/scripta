@@ -619,7 +619,6 @@ test("shelf facts count signed-in voters separately", () => {
   }
   const fact = repo.topShelfFacts(null, null)[0]!;
   assert.equal(fact.voters, 2);
-  assert.equal(fact.signedInVoters, 1);
   assert.equal(fact.signedInVotesSince, 1);
 });
 
