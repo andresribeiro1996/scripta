@@ -14,6 +14,18 @@ const local = new MemoryStorage();
 const temporary = new MemoryStorage();
 Object.defineProperty(globalThis, "localStorage", { value: local, configurable: true });
 Object.defineProperty(globalThis, "sessionStorage", { value: temporary, configurable: true });
+const storageListeners: Array<(event: { key: string | null }) => void> = [];
+Object.defineProperty(globalThis, "window", {
+  value: { addEventListener: (type: string, listener: (event: { key: string | null }) => void) => { if (type === "storage") storageListeners.push(listener); } },
+  configurable: true
+});
+const deleted: string[] = [];
+let deleteGate: Promise<void> = Promise.resolve();
+Object.defineProperty(globalThis, "caches", {
+  value: { delete: async (name: string) => { deleted.push(name); await deleteGate; return true; } },
+  configurable: true
+});
+const fireStorage = (key: string | null) => storageListeners.forEach((listener) => listener({ key }));
 const legacy = { user: { id: "reader", email: "reader@example.com", username: "reader", avatarId: null }, accessToken: "access", refreshToken: "refresh" };
 local.setItem("kobo_session", JSON.stringify(legacy));
 const store = await import("../src/auth/tokenStore.ts");
@@ -61,4 +73,50 @@ test("web signup and Google destinations survive account-tree remounts", async (
   assert.equal(flow.afterSignIn("reader"), "/welcome-avatar");
   assert.equal(flow.takeAuthReturnTo(), "/vote/books?edition=2#ballot");
   assert.equal(flow.afterSignIn("reader"), "/dashboard");
+});
+
+test("a storage event clearing kobo_session signs this tab out", () => {
+  store.setSession(legacy, true);
+  let notified = 0;
+  const unsubscribe = store.subscribeToSession(() => { notified += 1; });
+  local.removeItem("kobo_session");
+  fireStorage("kobo_session");
+  unsubscribe();
+  assert.equal(notified, 1);
+  assert.equal(store.getSession(), null);
+});
+
+test("a storage event with a new session replaces this tab's session", () => {
+  const other = { ...legacy, user: { ...legacy.user, id: "other" } };
+  local.setItem("kobo_session", JSON.stringify(other));
+  fireStorage("kobo_session");
+  assert.deepEqual(store.getSession(), other);
+  local.clear();
+  fireStorage(null);
+  assert.equal(store.getSession(), null);
+});
+
+test("setSession awaits cache deletion before notifying", async () => {
+  let release!: () => void;
+  deleteGate = new Promise<void>((resolve) => { release = resolve; });
+  let notified = 0;
+  const unsubscribe = store.subscribeToSession(() => { notified += 1; });
+  const pending = store.setSession(legacy, true);
+  assert.deepEqual(store.getSession(), legacy);
+  await Promise.resolve();
+  assert.equal(notified, 0);
+  release();
+  await pending;
+  unsubscribe();
+  assert.equal(notified, 1);
+  deleteGate = Promise.resolve();
+  await store.setSession(null);
+});
+
+test("module load with no stored session clears account caches", async () => {
+  local.clear();
+  temporary.clear();
+  deleted.length = 0;
+  await import("../src/auth/tokenStore.ts?empty");
+  assert.deepEqual(deleted.sort(), ["api-library", "media-covers"]);
 });
