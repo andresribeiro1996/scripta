@@ -74,7 +74,12 @@ export function buildSocialsRoutes(service: SocialsService) {
       if (pending.userId !== request.user.id) {
         return reply.code(403).send({ error: t(localeOf(request), "socials.confirmForbidden") });
       }
-      service.saveConnection({ userId: pending.userId, ...pending.connection });
+      try {
+        service.saveConnection({ userId: pending.userId, ...pending.connection });
+      } catch (err) {
+        if (err instanceof SocialsNotConfiguredError) return reply.code(503).send({ error: t(localeOf(request), err.key, err.vars) });
+        throw err;
+      }
       reply.send({ connected: true });
     });
 
