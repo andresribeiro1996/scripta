@@ -3820,7 +3820,7 @@ test("details lookups that reach ISBNdb stop for one user after the daily limit,
     for (let i = 1; i <= EXTERNAL_DETAILS_PER_DAY; i++) await h.service.getDetails({ isbn: isbn13(i), title: `Book ${i}`, author: "A" }, "u1");
     assert.equal(shared(), EXTERNAL_DETAILS_PER_DAY);
     const next = { isbn: isbn13(EXTERNAL_DETAILS_PER_DAY + 1), title: "Next", author: "A" };
-    await assert.rejects(h.service.getDetails(next, "u1"), DailyLimitError);
+    assert.equal(await h.service.getDetails(next, "u1"), null);
     assert.equal(shared(), EXTERNAL_DETAILS_PER_DAY);
     assert.equal(requests.length, EXTERNAL_DETAILS_PER_DAY);
     assert.equal(h.repo.findBookByKey(`isbn:${next.isbn}`)!.details_status, null);
@@ -3842,7 +3842,7 @@ test("the cover picker draws on the same daily limit as details lookups", async 
     await h.service.listCoverCandidates("u1", { isbn: isbn13(2), title: "", author: "" }, "quick");
     assert.equal(requests.length, 2);
     await assert.rejects(h.service.listCoverCandidates("u1", { isbn: isbn13(3), title: "", author: "" }, "quick"), DailyLimitError);
-    await assert.rejects(h.service.getDetails({ isbn: isbn13(4), title: "Four", author: "A" }, "u1"), DailyLimitError);
+    assert.equal(await h.service.getDetails({ isbn: isbn13(4), title: "Four", author: "A" }, "u1"), null);
     assert.equal(requests.length, 2);
     await h.service.listCoverCandidates("u2", { isbn: isbn13(3), title: "", author: "" }, "quick");
     assert.equal(requests.length, 3);
@@ -3870,7 +3870,7 @@ test("answers that do not reach ISBNdb, and background lookups, take nothing fro
   assert.deepEqual(taken, []);
 });
 
-test("a partial Open Library answer is not saved when the ISBNdb lookup is refused by the daily limit", async () => {
+test("a partial Open Library answer is returned but not saved when the daily limit skips ISBNdb", async () => {
   const partial: CatalogDetails = { metadata: { summary: "Spice.", rating: null, ratingCount: 0, sourceUrl: "https://openlibrary.org/works/OL1W", genres: [], pages: null, publisher: null, year: null, translator: null }, sources: ["openlibrary"], summarySource: "openlibrary" };
   const original = globalThis.fetch;
   let requests = 0;
@@ -3879,7 +3879,7 @@ test("a partial Open Library answer is not saved when the ISBNdb lookup is refus
     const isbndb = createIsbndbCatalog("k", <T>(task: () => Promise<T>) => task(), createIsbndbGate({ onPause: () => {} }));
     const catalog = createCompositeCatalog({ fetchDetails: async () => partial, search: async () => [] }, isbndb);
     const h = harness({ externalDetailsQuota: { take: () => false }, catalog });
-    await assert.rejects(h.service.getDetails(dune, "u1"), DailyLimitError);
+    assert.equal((await h.service.getDetails(dune, "u1"))?.summary, "Spice.");
     assert.equal(requests, 0);
     assert.equal(h.repo.findBookByKey(`isbn:${dune.isbn}`)!.details_status, null);
   } finally {

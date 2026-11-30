@@ -126,7 +126,6 @@ export function buildCatalogRoutes(service: BooksService, externalSearchQuota: {
       try {
         return reply.send({ metadata: await service.getDetails(parsed.data, request.user.id) });
       } catch (error) {
-        if (error instanceof DailyLimitError) return reply.code(429).send({ error: t(localeOf(request), error.key, error.vars) });
         if (error instanceof SourceUnavailableError) return reply.code(502).send({ error: t(localeOf(request), "books.detailsUnavailable") });
         throw error;
       }

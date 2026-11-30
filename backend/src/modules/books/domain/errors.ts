@@ -1,4 +1,5 @@
 import { LocalizedError } from "../../../i18n/index.js";
+import type { CatalogDetails } from "./ports.js";
 
 export interface SourceErrorOptions {
   status?: number;
@@ -44,7 +45,7 @@ export class BookNotFoundError extends LocalizedError {
 }
 
 export class DailyLimitError extends LocalizedError {
-  constructor() {
+  constructor(readonly partial: CatalogDetails | null = null) {
     super("books.searchLimitReached");
     this.name = "DailyLimitError";
   }

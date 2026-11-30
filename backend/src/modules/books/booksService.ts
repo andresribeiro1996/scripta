@@ -461,6 +461,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       try {
         await lookupDetails(book, deps.catalog, ownerId === undefined ? undefined : userSpend(ownerId));
       } catch (error) {
+        if (error instanceof DailyLimitError) return error.partial ? { ...error.partial.metadata, summarySource: error.partial.summarySource } : book.summary ? detailsOf(book) : null;
         if (error instanceof SourceUnavailableError && book.summary) return detailsOf(book);
         throw error;
       }
