@@ -45,12 +45,12 @@ import {
   userHasUsername
 } from "./modules/auth/index.js";
 import { deleteArenaUserData, getArenaPublicApi, getCompletedTournaments, getTournamentGameSource, registerArenaModule } from "./modules/arena/index.js";
-import { createBestEffortRecorder, deleteCommunityUserData, getCommunityPublicApi, registerCommunityModule } from "./modules/community/index.js";
+import { createBestEffortRecorder, deleteCommunityUserData, revokeCommunityShares, getCommunityPublicApi, registerCommunityModule } from "./modules/community/index.js";
 import type { RankingTierPreview } from "@scripta/shared/community";
 import { awardWinners, canonicalWorks, catalogGenres, enqueueBookCovers, getRecentAwards, getWorkCast, getWorkCharacters, getWorkPage, ISBNDB_DAILY_BUDGET, isbndbBudgetUsedToday, matchWorks, ratedGenreWorks, readNextCards, registerBooksModule, seriesOfWorks, worksByAuthor } from "./modules/books/index.js";
 import { deleteGalleryUserData, galleryImageUrl, registerGalleryModule } from "./modules/gallery/index.js";
-import { communityRatings, copyOfWork, deleteLibraryUserData, heldWorks, holdersOfWorks, koboCoverLookups, readerRows, registerLibraryModule, resolvePublicLibrary, resolveProfileReaderCard, readerGlyphFor, resolveEntryWorks, WorkResolutionError, sharedBookCounts, sharedBooks, sweepLibraryWorks, sweepWorks, WORKS_SWEEP_INTERVAL_MS, type BookEvent } from "./modules/library/index.js";
-import { deleteMuralsUserData, getMuralsPublicApi, registerMuralsModule, rekeyMuralsBooks, sweepMuralsWorks } from "./modules/murals/index.js";
+import { communityRatings, copyOfWork, deleteLibraryUserData, revokeLibraryShares, heldWorks, holdersOfWorks, koboCoverLookups, readerRows, registerLibraryModule, resolvePublicLibrary, resolveProfileReaderCard, readerGlyphFor, resolveEntryWorks, WorkResolutionError, sharedBookCounts, sharedBooks, sweepLibraryWorks, sweepWorks, WORKS_SWEEP_INTERVAL_MS, type BookEvent } from "./modules/library/index.js";
+import { deleteMuralsUserData, revokeMuralsShares, getMuralsPublicApi, registerMuralsModule, rekeyMuralsBooks, sweepMuralsWorks } from "./modules/murals/index.js";
 import { deleteQuizzesUserData, getDailyChapterPublicApi, getQuizGameSource, getQuizzesPublicApi, registerQuizzesModule } from "./modules/quizzes/index.js";
 import { deleteReportsUserData, registerReportsModule } from "./modules/reports/index.js";
 import { deleteSocialsUserData, registerSocialsModule } from "./modules/socials/index.js";
@@ -169,6 +169,9 @@ export function buildApp() {
     authRoot: app,
     deleteUserData: async (userId: string) => {
       for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData]) await erase(userId);
+    },
+    revokePublicShares: (userId: string) => {
+      for (const revoke of [revokeLibraryShares, revokeMuralsShares, revokeCommunityShares]) revoke(userId);
     }
   });
   const alertOwner =

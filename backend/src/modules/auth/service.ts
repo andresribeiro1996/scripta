@@ -87,7 +87,7 @@ function normalizeUsername(username: string): string {
   return username.trim().toLowerCase();
 }
 
-export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobStore): AuthService {
+export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobStore, revokePublicShares: (userId: string) => void): AuthService {
   const loginFailures = new Map<string, { count: number; resetAt: number }>();
 
   function reserveLoginAttempt(key: string): void {
@@ -263,6 +263,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
             user = { ...byEmail, google_id: profile.googleId };
           } else {
             repo.linkGoogleIdClearingPassword(byEmail.id, profile.googleId);
+            revokePublicShares(byEmail.id);
             const relinked = repo.findUserById(byEmail.id);
             if (!relinked) throw new Error(`loginWithGoogle: user ${byEmail.id} vanished mid-request.`);
             user = relinked;

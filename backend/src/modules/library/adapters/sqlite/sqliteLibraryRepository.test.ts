@@ -40,3 +40,14 @@ test("a reader card style is stored per user, replaced on write and erased with 
   assert.equal(repo.getReaderCardStyle("u1"), undefined);
   assert.equal(repo.getReaderCardStyle("u2"), `{"counter":"dial"}`);
 });
+
+test("clearing the share token stops the shared lookup resolving", () => {
+  const db = new DatabaseSync(":memory:");
+  applyLibrarySchema(db);
+  const repo = createSqliteLibraryRepository(db);
+  repo.upsertDocument("u1", "{}", { glyph: null, keys: [] }, deriveLibraryRows({ books: [] }, () => undefined));
+  repo.setShareToken("u1", "tok");
+  assert.equal(repo.getShareOwner("tok"), "u1");
+  repo.setShareToken("u1", null);
+  assert.equal(repo.getShareOwner("tok"), undefined);
+});

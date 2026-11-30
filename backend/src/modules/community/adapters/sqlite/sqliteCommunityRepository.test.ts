@@ -901,3 +901,11 @@ test("readers visible to a viewer follow publication, follows and reading sharin
   assert.equal(signedOut.get("pub")!.followed, false);
   assert.equal(api.readerVisibility("v", []).size, 0);
 });
+
+test("clearing the card share token stops the shared lookup resolving", () => {
+  const r = repo();
+  r.setCardShareToken("sharer", "tok");
+  assert.equal(r.getCardShareOwner("tok"), "sharer");
+  r.setCardShareToken("sharer", null);
+  assert.equal(r.getCardShareOwner("tok"), null);
+});

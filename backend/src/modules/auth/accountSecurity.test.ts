@@ -27,14 +27,15 @@ function setup(enabled = true) {
   const repo = createSqliteAuthRepository(db);
   const emails: { to: string; subject: string; text: string; html?: string }[] = [];
   const erased: string[] = [];
+  const revoked: string[] = [];
   let eraseFails = false;
   const security = createAccountSecurity(repo, async (to, subject, text, html) => { emails.push({ to, subject, text, html }); }, "https://scripta.example", enabled, async (userId) => {
     if (eraseFails) throw new Error("erase failed");
     erased.push(userId);
   });
-  const auth = createAuthService(repo, { save: async () => {}, delete: async () => {} });
+  const auth = createAuthService(repo, { save: async () => {}, delete: async () => {} }, (userId) => { revoked.push(userId); });
   const token = () => new URLSearchParams(new URL(emails.at(-1)!.text.match(/https:\/\/\S+/)![0]).hash.slice(1)).get("token")!;
-  return { db, repo, emails, erased, security, auth, token, failErase: () => { eraseFails = true; } };
+  return { db, repo, emails, erased, revoked, security, auth, token, failErase: () => { eraseFails = true; } };
 }
 
 test("reset revokes required and optional access, refresh rotation grace, and reused links", async () => {
@@ -348,7 +349,7 @@ test("auth errors follow the request's language and English is unchanged", async
 });
 
 test("google link to an unverified password account clears the password and revokes old sessions", async () => {
-  const { db, repo, auth } = setup();
+  const { db, repo, auth, revoked } = setup();
   try {
     const session = await auth.signup("v@example.com", "victim", "a password");
     const linked = await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
@@ -357,27 +358,30 @@ test("google link to an unverified password account clears the password and revo
     await assert.rejects(auth.refresh(session.tokens.refreshToken));
     assert.equal(getAuthenticatedUserFromAccessToken(session.tokens.accessToken, repo.findUserById), null);
     assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
+    assert.deepEqual(revoked, [session.user.id]);
   } finally { db.close(); }
 });
 
 test("already-linked account keeps password", async () => {
-  const { db, repo, auth } = setup();
+  const { db, repo, auth, revoked } = setup();
   try {
     const session = await auth.signup("v@example.com", "victim", "a password");
     repo.linkGoogleId(session.user.id, "g1");
     await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
     await auth.login("v@example.com", "a password");
+    assert.deepEqual(revoked, []);
   } finally { db.close(); }
 });
 
 test("verified password account keeps password on first Google link", async () => {
-  const { db, repo, auth } = setup();
+  const { db, repo, auth, revoked } = setup();
   try {
     const session = await auth.signup("v@example.com", "victim", "a password");
     repo.markEmailVerified(session.user.id);
     await auth.loginWithGoogle({ googleId: "g1", email: "v@example.com" });
     await auth.login("v@example.com", "a password");
     assert.equal(repo.findUserById(session.user.id)?.google_id, "g1");
+    assert.deepEqual(revoked, []);
   } finally { db.close(); }
 });
 
