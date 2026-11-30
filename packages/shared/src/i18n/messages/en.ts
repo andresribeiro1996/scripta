@@ -556,6 +556,7 @@ export const en = {
   "shared.works.readers": { one: "{count} reader", other: "{count} readers" },
   "shared.works.readersFinished": "{readers} · {finished} finished",
   "shared.works.editionUnknown": "Edition details unknown",
+  "shared.works.seriesBook": "Book {position} · {series}",
   "shared.awards.booker": "Booker Prize",
   "shared.awards.internationalBooker": "International Booker Prize",
   "shared.awards.hugo": "Hugo Award",

@@ -15,7 +15,7 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { applyBooksMigrations, openBooksDb, UNKEYED_ORIGINALS_SQL } = await import("./connection.js");
 const { findOrCreateBook } = await import("../../domain/findOrCreate.js");
-const { createSqliteBooksRepository, ORIGINAL_CLAIMS_SQL, ORIGINAL_KEYS_OF_WHOLE_SQL, UNCHECKED_COVERS_SQL, UPGRADE_WANTED_SQL, UNCHECKED_DETAILS_SQL, HELD_BNP_DETAILS_SQL, WORK_LOOKUP_SQL, EDITION_YEAR_SQL } = await import("./sqliteBooksRepository.js");
+const { createSqliteBooksRepository, ORIGINAL_CLAIMS_SQL, ORIGINAL_KEYS_OF_WHOLE_SQL, UNCHECKED_COVERS_SQL, UPGRADE_WANTED_SQL, UNCHECKED_DETAILS_SQL, HELD_BNP_DETAILS_SQL, WORK_LOOKUP_SQL, EDITION_YEAR_SQL, AUTHOR_WORKS_SQL, WORK_CARDS_SQL, SERIES_WORK_IDS_SQL, AWARD_WINNERS_SQL, RATED_WORKS_SQL } = await import("./sqliteBooksRepository.js");
 const { WorkMergeError } = await import("../../domain/errors.js");
 const { summaryHashOf } = await import("../../domain/synopsis.js");
 const { authorPattern, originalKey, originalWholeKey, seriesLikeOriginals } = await import("../../domain/translation.js");
@@ -3360,4 +3360,109 @@ test("castRows answers an alias with the canonical work and a seriesless work al
   assert.equal(rows.work.id, canonical);
   assert.equal(rows.series, null);
   assert.deepEqual(rows.members, [{ id: canonical, position: null, people: ["Ann Lee"] }]);
+});
+
+const planOf = (db: DatabaseSync, sql: string, ...params: Array<string | number>) => (db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...params) as Array<{ detail: string }>).map((row) => row.detail).join(" | ");
+
+test("authorWorks orders an author's canonical works by rating count and seeks the author index", () => {
+  const { db, repo } = freshRepo();
+  const edition = (title: string, author: string, isbn: string, ratingCount: number) => {
+    const book = repo.createBook({ title, author, isbn }, [`isbn:${isbn}`], NOW);
+    db.prepare("UPDATE books SET title_key = ?, rating_count = ? WHERE id = ?").run(catalogTitleKey(title, author), ratingCount, book.id);
+    return book;
+  };
+  const low = edition("Low", "Ann Lee, Bo Ray", "9780000000101", 5);
+  const high = edition("High", "Ann Lee", "9780000000102", 50);
+  const second = edition("High", "Ann Lee", "9780000000103", 7);
+  db.prepare("UPDATE books SET work_id = ? WHERE id = ?").run(high.work_id, second.id);
+  const merged = edition("Merged", "Ann Lee", "9780000000104", 500);
+  edition("Other", "Cy Dee", "9780000000105", 900);
+  const target = repo.createBook({ title: "Target", author: "Ann Lee", isbn: "9780000000106" }, ["isbn:9780000000106"], NOW);
+  repo.mergeWorks(merged.work_id!, target.work_id!);
+  assert.deepEqual(repo.authorWorks("ann lee", 10), [target.work_id, high.work_id, low.work_id]);
+  assert.deepEqual(repo.authorWorks("ann lee", 2), [target.work_id, high.work_id]);
+  assert.match(planOf(db, AUTHOR_WORKS_SQL, "ann lee|*", 10), /USING INDEX idx_books_author_key/);
+});
+
+test("workCards takes the cover of the most-rated edition that has one", () => {
+  const { db, repo } = freshRepo();
+  const work = repo.createBook({ title: "Dune", author: "Frank Herbert", isbn: "9780000000111" }, ["isbn:9780000000111"], NOW);
+  const rated = repo.createBook({ title: "Dune", author: "Frank Herbert", isbn: "9780000000112", workKey: null }, ["isbn:9780000000112"], NOW);
+  const bare = repo.createBook({ title: "Bare", author: "Nobody", isbn: "9780000000113" }, ["isbn:9780000000113"], NOW);
+  db.prepare("UPDATE books SET work_id = ? WHERE id = ?").run(work.work_id, rated.id);
+  repo.insertImage({ id: "img-a", book_id: work.id, source: "apple", source_url: "https://img.test/a", width: 900, height: 1400, byte_size: 10, color: "#111111", created_at: NOW });
+  repo.insertImage({ id: "img-b", book_id: rated.id, source: "apple", source_url: "https://img.test/b", width: 900, height: 1400, byte_size: 10, color: "#222222", created_at: NOW });
+  repo.setCover(work.id, { imageId: "img-a", status: "good", checkedAt: NOW });
+  repo.setCover(rated.id, { imageId: "img-b", status: "good", checkedAt: NOW });
+  db.prepare("UPDATE books SET rating_count = ? WHERE id = ?").run(3, work.id);
+  db.prepare("UPDATE books SET rating_count = ? WHERE id = ?").run(30, rated.id);
+  const cards = repo.workCards([work.work_id!, bare.work_id!]).map((row) => ({ ...row }));
+  assert.deepEqual(cards.find((card) => card.id === work.work_id), { id: work.work_id, title: "Dune", author: "Frank Herbert", cover_image_id: "img-b", cover_color: "#222222" });
+  assert.deepEqual(cards.find((card) => card.id === bare.work_id), { id: bare.work_id, title: "Bare", author: "Nobody", cover_image_id: null, cover_color: null });
+  assert.deepEqual(repo.workCards([]), []);
+});
+
+test("series name lookup seeks the name_key index", () => {
+  const { db } = freshRepo();
+  assert.match(planOf(db, SERIES_WORK_IDS_SQL, "x"), /idx_work_series_name_key/);
+});
+
+test("work cards seek editions by work", () => {
+  const { db } = freshRepo();
+  assert.match(planOf(db, WORK_CARDS_SQL, "[]"), /SEARCH books USING (COVERING )?INDEX idx_books_work_years/);
+});
+
+test("seriesMembers takes each member's best series and position", () => {
+  const { repo } = freshRepo();
+  const x = seriesBook(repo, "Leviathan Wakes", "9780000000121", "James Corey");
+  const y = seriesBook(repo, "Caliban's War", "9780000000122", "James Corey");
+  repo.addWorkSeries(x.work_id!, [{ name: "The Expanse", position: "3" }], "wikidata", AT);
+  repo.addWorkSeries(x.work_id!, [{ name: "The Expanse", position: "1" }], "ol-subject", AT);
+  repo.addWorkSeries(y.work_id!, [{ name: "Expanse Universe", position: "2" }], "wikidata", AT);
+  repo.addWorkSeries(y.work_id!, [{ name: "The Expanse", position: "2" }], "ol-subject", AT);
+  assert.deepEqual(repo.seriesMembers("the expanse"), [{ workId: x.work_id, position: "3" }]);
+  assert.deepEqual(repo.seriesMembers("nothing"), []);
+  assert.deepEqual(repo.seriesOf([x.work_id!, y.work_id!]).get(x.work_id!), { name: "The Expanse", nameKey: "the expanse", position: "3" });
+});
+
+test("awardWinners lists canonical winners newest first", () => {
+  const { repo } = freshRepo();
+  const make = (title: string, isbn: string) => repo.createBook({ title, author: "A Writer", isbn }, [`isbn:${isbn}`], NOW).work_id!;
+  const [nominee, alias, target, other] = [make("Nominee", "9780000000141"), make("Alias", "9780000000142"), make("Target", "9780000000143"), make("Other", "9780000000144")];
+  repo.addWorkAward(award(nominee, "booker", 2020, false), NOW);
+  repo.addWorkAward(award(alias, "booker", 2019, true), NOW);
+  repo.addWorkAward(award(other, "hugo-novel", 2021, true), NOW);
+  repo.addWorkAward(award(other, "booker", 2021, true), NOW);
+  repo.mergeWorks(alias, target);
+  assert.deepEqual(repo.awardWinners().map((row) => ({ ...row })), [
+    { work_id: other, prize: "booker", year: 2021 },
+    { work_id: other, prize: "hugo-novel", year: 2021 },
+    { work_id: target, prize: "booker", year: 2019 }
+  ]);
+});
+
+test("ratedWorks returns each canonical work's most-rated edition at or above the count", () => {
+  const { db, repo } = freshRepo();
+  const rated = (work: { id: string }, rating: number, count: number) => db.prepare("UPDATE books SET rating = ?, rating_count = ? WHERE id = ?").run(rating, count, work.id);
+  const first = repo.createBook({ title: "A", author: "X Y", isbn: "9780000000151" }, ["isbn:9780000000151"], NOW);
+  const second = repo.createBook({ title: "A", author: "X Y", isbn: "9780000000152" }, ["isbn:9780000000152"], NOW);
+  db.prepare("UPDATE books SET work_id = ? WHERE id = ?").run(first.work_id, second.id);
+  const small = repo.createBook({ title: "B", author: "X Y", isbn: "9780000000153" }, ["isbn:9780000000153"], NOW);
+  const alias = repo.createBook({ title: "C", author: "X Y", isbn: "9780000000154" }, ["isbn:9780000000154"], NOW);
+  rated(first, 3, 5);
+  rated(second, 4.2, 60);
+  rated(small, 4.9, 10);
+  rated(alias, 4, 80);
+  repo.mergeWorks(alias.work_id!, first.work_id!);
+  assert.deepEqual(repo.ratedWorks(50).map((row) => ({ ...row })), [{ work_id: first.work_id, rating: 4, rating_count: 80 }]);
+  assert.deepEqual(repo.ratedWorks(10).map((row) => ({ ...row })).sort((a, b) => a.rating_count - b.rating_count), [
+    { work_id: small.work_id, rating: 4.9, rating_count: 10 },
+    { work_id: first.work_id, rating: 4, rating_count: 80 }
+  ]);
+});
+
+test("winner and rated-work statements keep their planned shape", () => {
+  const { db } = freshRepo();
+  assert.equal(planOf(db, AWARD_WINNERS_SQL), "SCAN a USING INDEX idx_work_awards_recent | SEARCH w USING INDEX sqlite_autoindex_works_1 (id=?) LEFT-JOIN | USE TEMP B-TREE FOR LAST TERM OF ORDER BY");
+  assert.equal(planOf(db, RATED_WORKS_SQL, 50), "CO-ROUTINE (subquery-1) | CO-ROUTINE (subquery-3) | SCAN b | SEARCH w USING INDEX sqlite_autoindex_works_1 (id=?) | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-3) | SCAN (subquery-1) | USE TEMP B-TREE FOR ORDER BY");
 });

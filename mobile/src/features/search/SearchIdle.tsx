@@ -1,17 +1,29 @@
+import { useEffect, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { router, useSegments } from "expo-router";
 import { Text } from "../../ui/Text";
 import { EmptyState, ErrorState, Icon, Skeleton, dynamicType, searchDockClearance, spacing, typography, useTheme, type SearchDockScrollProps } from "../../ui";
 import { DiscoverRow } from "../community/DiscoverRow";
 import { fetchDiscover, fetchSuggestedPeople } from "../community/api";
 import type { useFollowToggle } from "../community/useFollowToggle";
-import { useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
+import { fetchReadNext } from "../works/api";
+import { workPath } from "../works/workPath";
+import { fetchTopShelf } from "../topShelf/api";
+import { topShelfHref } from "../topShelf/TopShelfScreen";
+import { ReadNextShelf } from "./ReadNextShelf";
+import { needsTieredBoard, readNextRows } from "./readNextModel";
 import { NEW_GAMES, idleSections, type SearchScope } from "./searchModel";
 import { SectionTitle } from "./SearchResultRow";
 import { NARROW_CARD_HEIGHT, NARROW_CARD_MIN_WIDTH, SuggestionCard } from "../community/SuggestionCard";
 
-export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scrollProps }: {
+const EMPTY_OWNED: ReadonlySet<string> = new Set();
+
+export function SearchIdle({ scope, active, owned, recent, onRecent, onClearRecent, follow, scrollProps }: {
   scope: SearchScope;
+  active: boolean;
+  owned: ReadonlySet<string> | null;
   recent: string[];
   onRecent: (query: string) => void;
   onClearRecent: () => void;
@@ -19,6 +31,8 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
   scrollProps: SearchDockScrollProps;
 }) {
   const t = useT();
+  const locale = useLocale();
+  const segments = useSegments();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const readerWidth = Math.max(NARROW_CARD_MIN_WIDTH, Math.min(220, (width - spacing.lg * 2) * 0.6));
@@ -33,8 +47,23 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
     retry: false,
   });
   const newGames = games.data?.pages[0]?.items.slice(0, NEW_GAMES) ?? [];
+  const [seen, setSeen] = useState(active);
+  useEffect(() => {
+    if (active) setSeen(true);
+  }, [active]);
+  const wanted = show.readNext && seen;
+  const readNext = useQuery({ queryKey: ["readNext"], queryFn: fetchReadNext, enabled: wanted, retry: false });
+  const highest = useQuery({ queryKey: ["topShelf", "all", null, "highestTier"], queryFn: () => fetchTopShelf({ period: "all", genre: null, view: "highestTier" }), enabled: wanted && owned !== null, retry: false });
+  const tiered = useQuery({ queryKey: ["topShelf", "all", null, "tiered"], queryFn: () => fetchTopShelf({ period: "all", genre: null, view: "tiered" }), enabled: wanted && owned !== null && needsTieredBoard(highest.data?.boards.highestTier, owned), retry: false });
+  const rows = readNextRows(readNext.data, owned ? { highestTier: highest.data?.boards.highestTier, tiered: tiered.data?.boards.tiered } : {}, owned ?? EMPTY_OWNED, locale);
+  const tierFailed = highest.isError && !highest.data ? highest : tiered.isError && !tiered.data ? tiered : null;
   const readersShown = show.readers && (readers.isPending || !readers.data || readers.data.length > 0);
-  const prompt = scope === "books" ? "Books" : scope === "people" && !readersShown ? "People" : null;
+  const noSuggestions = wanted && readNext.isSuccess && rows.length === 0 && !highest.isFetching && !tiered.isFetching && !tierFailed;
+  const prompt = scope === "books" && noSuggestions ? "Books" : scope === "people" && !readersShown ? "People" : null;
+
+  const tierError = (query: { refetch: () => unknown }) => (
+    <View key="tierFailed" style={styles.pad}><ErrorState body={t("book.readNextLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void query.refetch()} /></View>
+  );
 
   return (
     <ScrollView {...scrollProps} contentContainerStyle={styles.list}>
@@ -58,6 +87,22 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
       {prompt && recent.length === 0 ? (
         <View style={styles.pad}><EmptyState title={t(`book.search${prompt}PromptTitle`)} body={t(`book.search${prompt}PromptBody`)} /></View>
       ) : null}
+      {wanted && !readNext.data && readNext.isPending ? <View style={styles.pad}><Skeleton height={200} /></View> : null}
+      {wanted && !readNext.data && readNext.isError ? (
+        <View style={styles.pad}><ErrorState body={t("book.readNextLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void readNext.refetch()} /></View>
+      ) : null}
+      {wanted ? rows.flatMap((row) => {
+        const shelf = (
+          <ReadNextShelf
+            key={row.key}
+            row={row}
+            onOpen={(workId) => router.push(workPath(workId, segments) as never)}
+            onSeeAll={row.key === "tierLists" ? () => router.push(topShelfHref(row.board!, "all", null)) : undefined}
+          />
+        );
+        return tierFailed && row.key === "prizes" ? [tierError(tierFailed), shelf] : [shelf];
+      }) : null}
+      {wanted && tierFailed && !rows.some((row) => row.key === "prizes") ? tierError(tierFailed) : null}
       {readersShown ? (
         <View>
           <SectionTitle title={t("book.readersYouMightLike")} />

@@ -1,6 +1,7 @@
-import { cleanSummary, QUIZ_MIN_CHARACTERS, QUIZ_PROMPT_CHARACTERS, validBookRating, workGenres, type AwardAnnouncement, type IdentityKey, type ReaderProfile, type RecentAwards, type WorkCast, type WorkGameRef, type WorkPage, type WorkReader } from "@scripta/shared";
+import { cleanSummary, firstAuthor, QUIZ_MIN_CHARACTERS, QUIZ_PROMPT_CHARACTERS, validBookRating, workGenres, type AwardAnnouncement, type IdentityKey, type ReadNext, type ReadNextBook, type ReadNextSection, type ReaderProfile, type RecentAwards, type WorkCast, type WorkGameRef, type WorkPage, type WorkReader } from "@scripta/shared";
 import { summaryMatchesLanguage, type CatalogWorkPage } from "../books/index.js";
 import type { ViewerCopy } from "../library/index.js";
+import { BOOKS_PER_AUTHOR, buildReadNext, lovedAuthors, type ReadNextGlobals, type ReadNextPicks } from "./readNext.js";
 
 export type GameByWork = { id: string; name: string; path: string; ownerUserId: string | null };
 type Visibility = { followed: boolean; published: boolean; showGlyph: boolean };
@@ -19,6 +20,13 @@ export type WorksDeps = {
   getRecentAwards(): AwardAnnouncement[];
   charactersOf(workIds: string[]): Map<string, string[]>;
   getWorkCast(id: string): WorkCast | undefined;
+  readerRows(userId: string): Array<{ workId: string | null; author: string; readStatus: 0 | 1 | 2; rating: number | null }>;
+  canonicalWorks(ids: string[]): Map<string, string>;
+  seriesOfWorks(workIds: string[]): Array<{ workId: string; name: string; members: Array<{ workId: string; position: number }> }>;
+  worksByAuthor(authorKey: string, limit: number): string[];
+  catalogGenres(workIds: string[]): Map<string, { genres: string[] }>;
+  readNextGlobals(): ReadNextGlobals;
+  readNextCards(workIds: string[]): Map<string, ReadNextBook>;
 };
 
 const READER_CAP = 50;
@@ -79,7 +87,66 @@ export function createWorksService(deps: WorksDeps) {
     };
   }
 
+  function readNext(userId: string): ReadNext {
+    const rows = deps.readerRows(userId);
+    const canon = deps.canonicalWorks([...new Set(rows.flatMap((row) => (row.workId ? [row.workId] : [])))]);
+    const reader = rows.map((row) => ({ ...row, workId: row.workId ? canon.get(row.workId) ?? row.workId : null }));
+    const startedIds = [...new Set(reader.flatMap((row) => (row.workId && row.readStatus !== 0 ? [row.workId] : [])))];
+    const ownedByAuthor = new Map<string, number>();
+    for (const row of reader) {
+      const key = firstAuthor(row.author);
+      if (key) ownedByAuthor.set(key, (ownedByAuthor.get(key) ?? 0) + 1);
+    }
+    const authorWorks = new Map(lovedAuthors(reader).map((key) => [key, deps.worksByAuthor(key, BOOKS_PER_AUTHOR + (ownedByAuthor.get(key) ?? 0))]));
+    const readerGenres = new Map([...deps.catalogGenres(startedIds)].map(([workId, entry]) => [workId, [...new Set(entry.genres)]]));
+    const globals = deps.readNextGlobals();
+    const rawPicks = buildReadNext({
+      reader,
+      series: startedIds.length ? deps.seriesOfWorks(startedIds) : [],
+      authorWorks,
+      winners: globals.winners,
+      genreRanking: globals.genreRanking,
+      readerGenres
+    });
+    const pickedIds = [...new Set(rawPicks.flatMap((pick) => (pick.kind === "series" || pick.kind === "prizes" ? pick.books.map((book) => book.workId) : pick.workIds)))];
+    const pickCanon = deps.canonicalWorks(pickedIds);
+    const seen = new Set(reader.flatMap((row) => (row.workId ? [row.workId] : [])));
+    const fresh = (id: string) => {
+      const canonical = pickCanon.get(id) ?? id;
+      if (seen.has(canonical)) return undefined;
+      seen.add(canonical);
+      return canonical;
+    };
+    const picks = rawPicks.map((pick): ReadNextPicks[number] => {
+      if (pick.kind === "series" || pick.kind === "prizes") {
+        return { ...pick, books: pick.books.flatMap((book) => { const workId = fresh(book.workId); return workId ? [{ ...book, workId }] : []; }) } as typeof pick;
+      }
+      return { ...pick, workIds: pick.workIds.flatMap((id) => fresh(id) ?? []) };
+    });
+    const cards = deps.readNextCards([...new Set(picks.flatMap((pick) => (pick.kind === "series" || pick.kind === "prizes" ? pick.books.map((book) => book.workId) : pick.workIds)))]);
+    const hydrate = (ids: string[]) => ids.flatMap((id) => cards.get(id) ?? []);
+    const sections: ReadNextSection[] = [];
+    for (const pick of picks) {
+      if (pick.kind === "series") {
+        const books = pick.books.flatMap((book) => { const card = cards.get(book.workId); return card ? [{ ...card, series: book.series, position: book.position }] : []; });
+        if (books.length) sections.push({ kind: "series", books });
+      } else if (pick.kind === "prizes") {
+        const books = pick.books.flatMap((book) => { const card = cards.get(book.workId); return card ? [{ ...card, prize: book.prize, year: book.year }] : []; });
+        if (books.length) sections.push({ kind: "prizes", books });
+      } else if (pick.kind === "authors") {
+        const books = hydrate(pick.workIds);
+        if (books.length) sections.push({ kind: "authors", books });
+      } else {
+        const books = hydrate(pick.workIds);
+        if (books.length) sections.push({ kind: "genre", genre: pick.genre, books });
+      }
+    }
+    return { sections };
+  }
+
   return {
+    readNext,
+
     recentAwards(): RecentAwards {
       return { announcements: deps.getRecentAwards() };
     },

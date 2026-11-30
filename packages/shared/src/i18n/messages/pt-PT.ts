@@ -557,6 +557,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "shared.works.readers": { one: "{count} leitor", other: "{count} leitores" },
   "shared.works.readersFinished": "{readers} · {finished} lidos",
   "shared.works.editionUnknown": "Detalhes da edição desconhecidos",
+  "shared.works.seriesBook": "Livro {position} · {series}",
   "shared.awards.booker": "Prémio Booker",
   "shared.awards.internationalBooker": "Prémio Booker Internacional",
   "shared.awards.hugo": "Prémio Hugo",
