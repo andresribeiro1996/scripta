@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { claimThisWorktreeSlot } from "./devClaim.mjs";
 import { devDataDirEnv } from "./devDataDir.mjs";
-import { assertAdoptedBackendMatches, ensureSharedBuilt, resetDevDataIfRequested, seedCommunityGraph, seedDailyChapter, seedDevAccount, seedEditionWorks, seedFixtureUsers } from "./devFixtureSetup.mjs";
+import { assertAdoptedBackendMatches, ensureSharedBuilt, resetDevDataIfRequested, seedCommunityGraph, seedDailyChapter, seedDevAccount, seedEditionWorks, seedFixtureUsers, seedReadNextCatalog, seedReadNextTierLists } from "./devFixtureSetup.mjs";
 import { isPortOpen, spawnDetached, waitFor } from "./devProcess.mjs";
 import { readDevUserId, webBackendEnv, webUrls } from "./devWeb.mjs";
 import { CERT_PATH, KEY_PATH, mobileCertsExist } from "./mobileCertPaths.mjs";
@@ -29,8 +29,10 @@ async function main() {
   resetDevDataIfRequested(resetRequested, log);
   seedDevAccount(resetRequested, log);
   seedEditionWorks(log);
+  seedReadNextCatalog(log);
   seedFixtureUsers(log);
   seedCommunityGraph(log);
+  seedReadNextTierLists(log);
   seedDailyChapter(log);
 
   const account = JSON.parse(readFileSync(join(repoRoot, "scripts", "fixtures", "account.json"), "utf8"));
