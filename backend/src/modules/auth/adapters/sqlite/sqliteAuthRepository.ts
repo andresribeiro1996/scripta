@@ -17,6 +17,9 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
   const findByIdStmt = db.prepare(`SELECT * FROM users WHERE id = ?`);
   const findByGoogleIdStmt = db.prepare(`SELECT * FROM users WHERE google_id = ?`);
   const linkGoogleIdStmt = db.prepare(`UPDATE users SET google_id = ? WHERE id = ?`);
+  const claimUnverifiedForGoogleStmt = db.prepare(
+    `UPDATE users SET google_id = ?, password_hash = NULL, email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL`
+  );
   const setUsernameStmt = db.prepare(`UPDATE users SET username = ? WHERE id = ?`);
   const setAvatarIdStmt = db.prepare(`UPDATE users SET avatar_id = ? WHERE id = ?`);
 
@@ -81,8 +84,8 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
         const token = db.prepare("SELECT * FROM account_tokens WHERE token_hash = ? AND purpose = 'reset' AND expires_at > ?")
           .get(hash, new Date().toISOString()) as AccountToken | undefined;
         if (!token) return false;
-        const result = db.prepare("UPDATE users SET password_hash = ? WHERE id = ? AND email = ? AND password_hash IS NOT NULL")
-          .run(passwordHash, token.user_id, token.email);
+        const result = db.prepare("UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ? AND email = ? AND password_hash IS NOT NULL")
+          .run(passwordHash, new Date().toISOString(), token.user_id, token.email);
         if (!result.changes) return false;
         revokeSessions(token.user_id);
         return true;
@@ -152,7 +155,12 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
     },
 
     linkGoogleId(userId, googleId) {
-      linkGoogleIdStmt.run(googleId, userId);
+      transaction(() => {
+        const claimed = claimUnverifiedForGoogleStmt.run(googleId, new Date().toISOString(), userId);
+        if (claimed.changes) revokeSessions(userId);
+        else linkGoogleIdStmt.run(googleId, userId);
+        return true;
+      });
     },
 
     setUsername(userId, username) {

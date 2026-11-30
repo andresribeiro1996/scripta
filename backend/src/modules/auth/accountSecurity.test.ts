@@ -345,3 +345,48 @@ test("auth errors follow the request's language and English is unchanged", async
     assert.equal(resetPt.json().error, "Esta ligação expirou ou já foi utilizada. Peça uma nova.");
   } finally { await app.close(); db.close(); }
 });
+
+test("Google claiming an unverified password account drops its password, sessions and pending links", async () => {
+  const { db, repo, auth, security, token } = setup();
+  try {
+    const attacker = await auth.signup("victim@example.com", "attacker", "attacker password");
+    await security.forgotPassword("victim@example.com", "en");
+    const resetToken = token();
+    const google = await auth.loginWithGoogle({ googleId: "g-1", email: "victim@example.com" });
+    assert.equal(google.user.id, attacker.user.id);
+    assert.equal(security.status(google.user.id).hasPassword, false);
+    assert.equal(security.status(google.user.id).emailVerified, true);
+    assert.equal(getAuthenticatedUserFromAccessToken(google.tokens.accessToken, repo.findUserById)?.id, google.user.id);
+    await auth.refresh(google.tokens.refreshToken);
+    await assert.rejects(auth.refresh(attacker.tokens.refreshToken));
+    assert.equal(getAuthenticatedUserFromAccessToken(attacker.tokens.accessToken, repo.findUserById), null);
+    await assert.rejects(security.resetPassword(resetToken, "new password", "en"));
+    await assert.rejects(auth.login("attacker", "attacker password"));
+  } finally { db.close(); }
+});
+
+test("Google linking to a verified password account keeps its password and sessions", async () => {
+  const { db, repo, auth, security, token } = setup();
+  try {
+    const session = await auth.signup("reader@example.com", "reader", "reader password");
+    await security.requestVerification(session.user.id, undefined, undefined, "en");
+    security.verifyEmail(token());
+    const verifiedSession = await auth.login("reader", "reader password");
+    await auth.loginWithGoogle({ googleId: "g-2", email: "reader@example.com" });
+    assert.equal(security.status(session.user.id).hasPassword, true);
+    assert.equal(getAuthenticatedUserFromAccessToken(verifiedSession.tokens.accessToken, repo.findUserById)?.id, session.user.id);
+    await auth.refresh(verifiedSession.tokens.refreshToken);
+    await auth.login("reader", "reader password");
+  } finally { db.close(); }
+});
+
+test("completing a password reset marks the email verified", async () => {
+  const { db, auth, security, token } = setup();
+  try {
+    const session = await auth.signup("reader@example.com", "reader", "old password");
+    assert.equal(security.status(session.user.id).emailVerified, false);
+    await security.forgotPassword("reader@example.com", "en");
+    await security.resetPassword(token(), "new password", "en");
+    assert.equal(security.status(session.user.id).emailVerified, true);
+  } finally { db.close(); }
+});
