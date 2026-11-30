@@ -77,7 +77,7 @@ export function createGalleryService(repo: GalleryRepository, blobStore: ImageBl
       // fighting that.)
       let metadata;
       try {
-        metadata = await sharp(buffer, { limitInputPixels: MAX_INPUT_DIMENSION * MAX_INPUT_DIMENSION }).metadata();
+        metadata = await sharp(buffer).metadata();
       } catch {
         throw new InvalidImageError();
       }

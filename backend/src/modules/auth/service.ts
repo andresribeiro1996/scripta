@@ -281,7 +281,7 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
       // same "verify by magic bytes" check as gallery's upload pipeline.
       let metadata;
       try {
-        metadata = await sharp(buffer, { limitInputPixels: MAX_AVATAR_INPUT_DIMENSION * MAX_AVATAR_INPUT_DIMENSION }).metadata();
+        metadata = await sharp(buffer).metadata();
       } catch {
         throw new InvalidAvatarError();
       }
