@@ -109,5 +109,10 @@ export const settings = {
   "settings.reportBugRemoveScreenshot": "Remove",
   "settings.reportBugAlsoSent": "Also sent: your browser and device type, and the site version.",
   "settings.reportBugSend": "Send",
-  "settings.reportBugSent": "Thanks — your report was sent."
+  "settings.reportBugSent": "Thanks — your report was sent.",
+  "settings.suggestIdea": "Suggest an idea",
+  "settings.suggestIdeaHint": "Something you'd like Atmyshelf to do?",
+  "settings.suggestIdeaButton": "Suggest",
+  "settings.suggestIdeaIntro": "What would make Atmyshelf better for you? A sketch or screenshot helps.",
+  "settings.suggestIdeaSent": "Thanks — your idea was sent."
 } satisfies Messages;
