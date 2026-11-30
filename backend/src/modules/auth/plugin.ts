@@ -84,17 +84,17 @@ export async function authPlugin(app: FastifyInstance, options: { authRoot?: Fas
   const db = openAuthDb();
   const authRepository = createSqliteAuthRepository(db);
   setAvatarUrlFor(avatarUrlFor);
+  const authService = createAuthService(authRepository, avatarBlobStore(), (userId) => {
+    if (!options.revokePublicShares) throw new Error("Account takeover recovery needs the other modules' share revokers, and none were configured.");
+    options.revokePublicShares(userId);
+  });
   const security = createAccountSecurity(authRepository, async (to, subject, text, html) => {
     try { await sendAccountEmail(to, subject, text, html); }
     catch (error) { app.log.error("Account email delivery failed; check email configuration and provider status."); throw error; }
   }, env.FRONTEND_URL, emailEnabled, createUserDataEraser(authRepository, avatarBlobStore(), async (userId) => {
     if (!options.deleteUserData) throw new Error("Account deletion needs the other modules' data erasers, and none were configured.");
     await options.deleteUserData(userId);
-  }));
-  const authService = createAuthService(authRepository, avatarBlobStore(), (userId) => {
-    if (!options.revokePublicShares) throw new Error("Account takeover recovery needs the other modules' share revokers, and none were configured.");
-    options.revokePublicShares(userId);
-  });
+  }), (userId) => authService.clearLoginFailures(userId));
   (options.authRoot ?? app).decorate("authenticateAccessToken", (token: string) => getAuthenticatedUserFromAccessToken(token, authRepository.findUserById));
   app.addHook("onClose", async () => { db.close(); });
   // -----------------------------------------------------------------------

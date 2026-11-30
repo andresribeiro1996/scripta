@@ -34,6 +34,7 @@ export interface AuthService {
   refresh(refreshToken: string): Promise<TokenPair>;
   logout(refreshToken: string): void;
   logoutEverywhere(userId: string): void;
+  clearLoginFailures(userId: string): void;
   loginWithGoogle(profile: { googleId: string; email: string }): Promise<{ user: AuthenticatedUser; tokens: TokenPair }>;
   /** Claims a username for an already-authenticated user — the path a
    *  Google sign-in without one yet uses on its first login. Works
@@ -233,6 +234,10 @@ export function createAuthService(repo: AuthRepository, avatarStore: AvatarBlobS
     logout(refreshToken) {
       const row = repo.findRefreshTokenByHash(hashRefreshToken(refreshToken));
       if (row) repo.revokeRefreshToken(row.id);
+    },
+
+    clearLoginFailures(userId) {
+      loginFailures.delete(`user:${userId}`);
     },
 
     logoutEverywhere(userId) {
