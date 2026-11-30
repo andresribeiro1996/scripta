@@ -1,0 +1,87 @@
+import { Pressable, StyleSheet, View } from "react-native";
+import { readerGlyphLabel } from "@scripta/shared";
+import { personCaption, suggestionCardInput, suggestionReason, type SuggestedReader } from "@scripta/shared/community";
+import { sharedT } from "@scripta/shared/i18n";
+import { Button, dynamicType, radii, spacing, typography, useTheme } from "../../ui";
+import { Text } from "../../ui/Text";
+import { BookCover } from "../arena/BookCover";
+import { ReaderCardImage } from "../murals/ReaderCardImage";
+import { AuthorAvatar, openProfile } from "./AuthorAvatar";
+import { useLocale, useT } from "../../i18n";
+
+const SIZES = { narrow: { card: 72, cover: 40 }, wide: { card: 88, cover: 48 } };
+
+export function SuggestionCard({ person, layout, width, busy, onToggleFollow }: { person: SuggestedReader; layout: "narrow" | "wide"; width?: number; busy: boolean; onToggleFollow: () => void }) {
+  const locale = useLocale();
+  const t = useT();
+  const { colors } = useTheme();
+  const { username } = person.user;
+  const size = SIZES[layout];
+  const input = suggestionCardInput(person, locale);
+  const covers = input ? person.sharedBooks.slice(0, 3) : [];
+  const glyphLabel = readerGlyphLabel(person.private ? undefined : person.user.readerGlyph, locale);
+  const caption = personCaption(person, locale);
+  const follow = person.private ? null : (
+    <Button
+      label={person.viewerFollows ? t("book.following") : t("book.follow")}
+      accessibilityLabel={t(person.viewerFollows ? "book.unfollowUser" : "book.followUser", { username })}
+      variant={person.viewerFollows ? "secondary" : "primary"}
+      loading={busy}
+      onPress={onToggleFollow}
+    />
+  );
+  return (
+    <View style={[styles.card, layout === "narrow" ? { width } : null, { backgroundColor: colors.surface }]}>
+      <Pressable
+        accessible={false}
+        onPress={() => openProfile(username)}
+        style={[styles.shelf, { height: layout === "narrow" ? 140 : 156, backgroundColor: colors.surfacePressed, borderBottomColor: colors.border }]}
+      >
+        {input ? (
+          <>
+            <ReaderCardImage input={input} width={size.card} />
+            {covers.length ? (
+              <View style={styles.books}>
+                {covers.map((book, index) => (
+                  <View key={`${index}:${book.coverUrl}`} style={index > 0 ? { marginLeft: -size.cover / 4 } : undefined}>
+                    <BookCover cover={book.coverUrl} title={book.title} width={size.cover} height={size.cover * 1.5} />
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text {...dynamicType} style={[typography.caption, styles.empty, { color: colors.textDim }]}>{sharedT(locale)("shared.helpers.noBooksInCommon")}</Text>
+            )}
+          </>
+        ) : null}
+      </Pressable>
+      <View style={styles.nameRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={[t("book.openProfile", { username }), glyphLabel, caption].filter(Boolean).join(", ")}
+          onPress={() => openProfile(username)}
+          style={styles.who}
+        >
+          <AuthorAvatar username={username} avatarUrl={person.user.avatarUrl} size={36} />
+          <View style={styles.text}>
+            <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.name, { color: colors.text }]}>{username}</Text>
+            <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{suggestionReason(person, locale)}</Text>
+          </View>
+        </Pressable>
+        {layout === "wide" ? follow : null}
+      </View>
+      {layout === "narrow" && follow ? <View style={styles.full}>{follow}</View> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: radii.lg, overflow: "hidden" },
+  shelf: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: spacing.md, paddingHorizontal: spacing.md, borderBottomWidth: 3 },
+  books: { flexDirection: "row", alignItems: "flex-end" },
+  empty: { alignSelf: "center", fontStyle: "italic", flexShrink: 1 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
+  who: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  text: { flex: 1 },
+  name: { fontWeight: "700" },
+  full: { alignSelf: "stretch", paddingHorizontal: spacing.md, paddingBottom: spacing.md },
+});

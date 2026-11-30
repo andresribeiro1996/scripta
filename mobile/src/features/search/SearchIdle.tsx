@@ -3,12 +3,14 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Text } from "../../ui/Text";
 import { EmptyState, ErrorState, Icon, Skeleton, dynamicType, searchDockClearance, spacing, typography, useTheme, type SearchDockScrollProps } from "../../ui";
 import { DiscoverRow } from "../community/DiscoverRow";
-import { fetchDiscover, fetchSuggestedReaderPortraits } from "../community/api";
+import { fetchDiscover, fetchSuggestedPeople } from "../community/api";
 import type { useFollowToggle } from "../community/useFollowToggle";
 import { useT } from "../../i18n";
 import { NEW_GAMES, idleSections, type SearchScope } from "./searchModel";
 import { SectionTitle } from "./SearchResultRow";
-import { ReaderPortraitCard } from "./ReaderPortraitCard";
+import { SuggestionCard } from "../community/SuggestionCard";
+
+const READER_CARD_HEIGHT = 140 + 60 + 52;
 
 export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scrollProps }: {
   scope: SearchScope;
@@ -21,9 +23,9 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
   const t = useT();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const readerWidth = Math.min(220, (width - spacing.lg * 2) * 0.68) * 0.6;
+  const readerWidth = Math.min(220, (width - spacing.lg * 2) * 0.6);
   const show = idleSections(scope);
-  const readers = useQuery({ queryKey: ["community", "people", "suggested", "portraits"], queryFn: fetchSuggestedReaderPortraits, enabled: show.readers, retry: false });
+  const readers = useQuery({ queryKey: ["community", "people", "suggested"], queryFn: fetchSuggestedPeople, enabled: show.readers, retry: false });
   const games = useInfiniteQuery({
     queryKey: ["community", "discover", "all", ""],
     queryFn: ({ pageParam }) => fetchDiscover("all", "", pageParam),
@@ -64,7 +66,7 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
           {!readers.data && readers.isError ? (
             <View style={styles.pad}><ErrorState body={t("book.readersLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void readers.refetch()} /></View>
           ) : readers.isPending ? (
-            <View style={styles.pad}><Skeleton width={readerWidth} height={220} /></View>
+            <View style={styles.pad}><Skeleton width={readerWidth} height={READER_CARD_HEIGHT} /></View>
           ) : (
             <FlatList
               horizontal
@@ -76,7 +78,7 @@ export function SearchIdle({ scope, recent, onRecent, onClearRecent, follow, scr
               maxToRenderPerBatch={2}
               windowSize={3}
               extraData={follow.busyId}
-              renderItem={({ item }) => <ReaderPortraitCard person={item} width={readerWidth} canvasWidth={width - spacing.sm * 2} busy={follow.busyId === item.user.userId} onToggleFollow={() => void follow.toggle(item)} />}
+              renderItem={({ item }) => <SuggestionCard layout="narrow" person={item} width={readerWidth} busy={follow.busyId === item.user.userId} onToggleFollow={() => void follow.toggle(item)} />}
             />
           )}
         </View>
