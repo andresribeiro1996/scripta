@@ -39,7 +39,7 @@ const usernameSchema = z
 const signupSchema = z.object({
   email: z.string().trim().email("auth.signupInvalidEmail"),
   username: usernameSchema,
-  password: z.string().min(8, "auth.passwordMin").max(128, "auth.passwordMax")
+  password: z.string().refine((value) => value.length >= 8, "auth.passwordMin").max(128, "auth.passwordMax")
 });
 
 const loginSchema = z.object({
@@ -65,9 +65,8 @@ const setUsernameSchema = z.object({
 const avatarIdParamSchema = z.object({ id: z.string().uuid() });
 
 const setAppearanceSchema = z
-  .object({ theme: z.enum(THEME_PREFERENCES), displayFont: z.enum(DISPLAY_FONT_PREFERENCES), textFont: z.enum(TEXT_FONT_PREFERENCES), locale: z.enum(LOCALE_PREFERENCES) })
+  .strictObject({ theme: z.enum(THEME_PREFERENCES), displayFont: z.enum(DISPLAY_FONT_PREFERENCES), textFont: z.enum(TEXT_FONT_PREFERENCES), locale: z.enum(LOCALE_PREFERENCES) })
   .partial()
-  .strict()
   .refine((body) => Object.keys(body).length > 0);
 
 function statusForAvatarError(err: AvatarError): number {

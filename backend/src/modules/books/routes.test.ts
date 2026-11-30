@@ -524,3 +524,12 @@ test("details and cover candidates answer 429 once the daily limit is spent", as
   assert.equal(candidates.statusCode, 429);
   assert.deepEqual(candidates.json(), { error: "Atingiu o limite de consultas de hoje. Tente novamente amanhã." });
 });
+
+test("resolve bounds a title in UTF-16 units, the same as the lookup itself", async () => {
+  const { service } = makeService();
+  const title = "😀".repeat(251);
+  assert.ok(title.length > 500 && [...title].length <= 500);
+  assert.equal((await call(service, { method: "GET", url: `/covers/resolve?title=${encodeURIComponent(title)}` }, "u1")).statusCode, 400);
+  const fits = "😀".repeat(250);
+  assert.equal((await call(service, { method: "GET", url: `/covers/resolve?title=${encodeURIComponent(fits)}` }, "u1")).statusCode, 200);
+});
