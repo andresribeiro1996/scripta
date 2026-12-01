@@ -66,6 +66,9 @@ export default defineRailway(() => {
       STRIPE_SECRET_KEY: preserve(),
       STRIPE_WEBHOOK_SECRET: preserve(),
       TIERLISTS_DB_PATH: preserve(),
+      TIKTOK_CALLBACK_URL: preserve(),
+      TIKTOK_CLIENT_KEY: preserve(),
+      TIKTOK_CLIENT_SECRET: preserve(),
       TYPESAFE_API_KEY: preserve(),
     },
   });
