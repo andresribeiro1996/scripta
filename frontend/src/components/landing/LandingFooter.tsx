@@ -12,6 +12,9 @@ export function LandingFooter() {
           <Link to="/privacy" className="flex min-h-11 items-center transition-colors hover:text-(--color-text)">
             {t("shell.privacyTitle")}
           </Link>
+          <Link to="/terms" className="flex min-h-11 items-center transition-colors hover:text-(--color-text)">
+            {t("shell.termsTitle")}
+          </Link>
         </nav>
       </div>
     </footer>

@@ -119,6 +119,8 @@ export const shell: CatalogOf<typeof en> = {
   "shell.privacyTitle": "Privacidade",
   "shell.privacyUpdated": "Atualizado em {date}",
   "shell.privacyDate": "30 de novembro de 2026",
+  "shell.termsTitle": "Termos",
+  "shell.termsDate": "1 de dezembro de 2026",
   "shell.signInAndEmail": "Início de sessão e email",
   "shell.loadingAccount": "A carregar a conta…",
   "shell.accountLoadFailed": "Não foi possível carregar a conta. Tente novamente",
