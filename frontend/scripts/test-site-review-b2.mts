@@ -24,6 +24,7 @@ const { MobileBlockPreview } = await import("../src/components/murals/MobileBloc
 const { Disclosure } = await import("../src/components/Disclosure");
 const { SearchField } = await import("../src/components/Toolbar");
 const { PrivacyPage } = await import("../src/pages/PrivacyPage");
+const { TermsPage } = await import("../src/pages/TermsPage");
 const { NotFoundPage } = await import("../src/pages/NotFoundPage");
 const { AddBookModal } = await import("../src/components/AddBookModal");
 const { canHoldBallot } = await import("../src/hooks/useTierlistVoting");
@@ -145,4 +146,12 @@ test("the privacy page sections are the shared Disclosure", () => {
   const html = renderToString(createElement(MemoryRouter, null, createElement(AuthProvider, null, createElement(PrivacyPage))));
   assert.match(html, /<details class="group[^"]*border-b[^"]*"><summary class="[^"]*list-none[^"]*"><h2 class="[^"]*min-h-14[^"]*">Sharing<svg/);
   assert.doesNotMatch(src("pages/PrivacyPage.tsx"), /<details/);
+});
+
+test("the terms page uses the same sections and links back to privacy", () => {
+  const html = renderToString(createElement(MemoryRouter, null, createElement(AuthProvider, null, createElement(TermsPage))));
+  assert.match(html, /<h1[^>]*>Terms<\/h1>/);
+  assert.match(html, /<h2 class="[^"]*min-h-14[^"]*">Connected accounts<svg/);
+  assert.match(html, /href="\/privacy"/);
+  assert.match(html, /href="\/terms"/);
 });

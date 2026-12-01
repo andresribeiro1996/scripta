@@ -39,6 +39,7 @@ import { AdminReportsPage } from "./pages/AdminReportsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PlayQuizPage } from "./pages/PlayQuizPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
+import { TermsPage } from "./pages/TermsPage";
 import { OAuthRedirectPage } from "./pages/OAuthRedirectPage";
 import { OAuthSuccessPage } from "./pages/OAuthSuccessPage";
 import { PeoplePage } from "./pages/PeoplePage";
@@ -69,6 +70,7 @@ export function App() {
         <Route path="/verify-email" element={<AccountActionPage key="verify" action="verify" />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route path="/oauth-success" element={<OAuthSuccessPage />} />
         <Route path="/oauth-redirect" element={<OAuthRedirectPage />} />
         <Route path="/socials-redirect" element={<OAuthRedirectPage />} />
