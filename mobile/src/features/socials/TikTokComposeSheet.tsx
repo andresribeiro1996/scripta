@@ -94,14 +94,16 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
       fetchTikTokPostStatus(publishId).then((status) => {
         if (cancelled) return;
         if (status.status === "processing") {
-          if (polls >= MAX_POLLS) { clearInterval(timer); setOutcome("slow"); }
+          if (polls >= MAX_POLLS) { cancelled = true; clearInterval(timer); setOutcome("slow"); }
           return;
         }
+        cancelled = true;
         clearInterval(timer);
         setOutcome(status.status);
         setReason(status.reason ?? null);
       }, (failure) => {
         if (cancelled) return;
+        cancelled = true;
         clearInterval(timer);
         if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500) {
           setOutcome("failed");
