@@ -1,4 +1,4 @@
-export { communityPlugin as registerCommunityModule, getCommunityPublicApi, deleteCommunityUserData, revokeCommunityPublicAccess, freezeTopShelfRecap } from "./plugin.js";
+export { communityPlugin as registerCommunityModule, getCommunityPublicApi, deleteCommunityUserData, revokeCommunityPublicAccess, freezeTopShelfRecap, profileMuralId, adminUnpublishProfile, findComment, adminDeleteComment, findCardShareOwner, cardShared, adminUnshareCard } from "./plugin.js";
 export { createBestEffortRecorder } from "./service.js";
 export type { CommunityPublicApi } from "./service.js";
 export { applyHomeMuralMigration } from "./migration.js";

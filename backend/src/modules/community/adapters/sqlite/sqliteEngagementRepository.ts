@@ -18,6 +18,7 @@ export function createSqliteEngagementRepository(db: DatabaseSync): EngagementRe
   const olderComments = db.prepare("SELECT * FROM activity_comments WHERE event_id = ? AND (created_at, id) < (?, ?) ORDER BY created_at DESC, id DESC LIMIT ?");
   const findComment = db.prepare("SELECT * FROM activity_comments WHERE id = ?");
   const deleteComment = db.prepare("DELETE FROM activity_comments WHERE id = ? AND user_id = ?");
+  const deleteCommentById = db.prepare("DELETE FROM activity_comments WHERE id = ?");
   const save = db.prepare("INSERT OR IGNORE INTO saved_content (user_id, kind, ref_id, owner_id, saved_at) VALUES (?, ?, ?, ?, ?)");
   const unsave = db.prepare("DELETE FROM saved_content WHERE user_id = ? AND kind = ? AND ref_id = ?");
   const saved = db.prepare("SELECT kind, ref_id, owner_id, saved_at FROM saved_content WHERE user_id = ? ORDER BY saved_at DESC, kind || ':' || ref_id DESC LIMIT ?");
@@ -56,6 +57,7 @@ export function createSqliteEngagementRepository(db: DatabaseSync): EngagementRe
     listComments: (eventId, keyset, limit) => (keyset ? olderComments.all(eventId, keyset.createdAt, keyset.id, limit) : comments.all(eventId, limit)) as unknown as CommentRow[],
     getComment: (id) => findComment.get(id) as CommentRow | undefined,
     deleteComment: (id, viewerId) => deleteComment.run(id, viewerId).changes > 0,
+    deleteCommentById: (id) => deleteCommentById.run(id).changes > 0,
     setSaved(viewerId, ref, saved, at) { if (saved) save.run(viewerId, ref.kind, ref.id, ref.kind === "mural" ? ref.ownerId : null, at); else unsave.run(viewerId, ref.kind, ref.id); },
     listSaved: (viewerId, keyset, limit) => (keyset ? olderSaved.all(viewerId, keyset.createdAt, keyset.id, limit) : saved.all(viewerId, limit)) as unknown as SavedContentRow[],
     savedState: (viewerId, refs) => (savedState.all(JSON.stringify(refs), viewerId) as Array<{ kind: string; ref_id: string }>).map((row) => `${row.kind}:${row.ref_id}`)

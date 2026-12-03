@@ -25,6 +25,7 @@ export interface EngagementRepository {
   listComments(eventId: string, keyset: CursorKeyset | undefined, limit: number): CommentRow[];
   getComment(id: string): CommentRow | undefined;
   deleteComment(id: string, viewerId: string): boolean;
+  deleteCommentById(id: string): boolean;
   setSaved(viewerId: string, ref: SavedContentRef, saved: boolean, at: string): void;
   listSaved(viewerId: string, keyset: CursorKeyset | undefined, limit: number): SavedContentRow[];
   savedState(viewerId: string, refs: SavedContentRef[]): string[];
