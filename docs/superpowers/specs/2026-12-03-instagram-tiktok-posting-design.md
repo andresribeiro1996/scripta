@@ -78,8 +78,8 @@ TikTok (Content Posting API, `open.tiktokapis.com`):
   - Taller → cut into 4:5 slides, each cut at the last row boundary that fits, else at the slide height; each slide padded to 4:5. At most 10 slides; if more would be needed, scale the image down until it fits 10.
   - Slides are at most 1080 wide.
 - Slides go to the existing R2 images bucket (`images.atmyshelf.com`) under a dedicated prefix with random names, and are deleted by an R2 lifecycle rule after 1 day.
-- Tier-list videos: the server's existing render is stored the same way and posted to TikTok only.
-- The reader card on the website uses its existing server image (`renderCardImage`), padded to 4:5 the same way.
+- Tier-list videos: the phone uploads the MP4 it already gets from "Send video"; stored the same way; TikTok only.
+- The reader card on the website: the browser fetches the card's existing public image (`/community/cards/shared/:token/image.jpg`) and uploads it like the phone does, so the socials module needs nothing from the community module.
 
 ### Posting
 
@@ -93,8 +93,8 @@ TikTok (Content Posting API, `open.tiktokapis.com`):
 - In `ContentShareSheet`'s image view, add Instagram and TikTok buttons next to Save and Share, shown for connected accounts.
 - Instagram: a compose step with the slide preview and a caption prefilled with the title and share link, then Post.
 - TikTok: the required posting screen (nickname, preview, title prefilled with the content title, description with the share link, privacy dropdown with no default, Allow comments, commercial disclosure, consent line), then Post, then a processing state.
-- The caption always carries the content's share link. When the content has none yet (a mural without a public link, a tier list not opened for voting, an unshared library), posting creates it through that surface's existing enable-link call (`ContentShareSheet`'s `onEnableLink`), so anyone seeing the post can open it on Atmyshelf (user's decision, 2026-12-03). The compose step says so before Post ("Posting creates a public link to this mural"), and the link is created only when Post is pressed. A surface with no way to make a link (none known today) posts without one.
-- Published tier lists offer photo or video for TikTok; the video is the MP4 the server already renders, posted from its stored copy rather than re-uploaded by the phone.
+- The caption always carries the content's share link. When the content has none yet (a mural without a public link, a tier list not opened for voting, an unshared library), posting creates it through that surface's existing enable-link call (`ContentShareSheet`'s `onEnableLink`), so anyone seeing the post can open it on Atmyshelf (user's decision, 2026-12-03). The compose step says so before Post ("Posting creates a public link to this mural"), and the link is created only when Post is pressed. A tier list that isn't open for voting posts without a link: its only way to get one is opening voting, which is more than a link (call, 2026-12-03). Recaps, Daily Chapter and open tier lists already have their link.
+- Published tier lists offer photo or video for TikTok; the video is the MP4 "Send video" already gets from the server (`renderTierlistShareVideo`), which the phone then uploads like an image (the server doesn't keep it today).
 - Every surface that already uses `ContentShareSheet` with an image (murals, tier lists, recaps, library, reader card, Daily Chapter poster) gets this; surfaces without an image (tournaments, works, quizzes) don't change.
 
 ### Website
