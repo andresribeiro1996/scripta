@@ -290,5 +290,12 @@ export const en = {
   "supporters.invalidProduct": "Unknown product.",
   "supporters.playNotCompleted": "This purchase is not completed.",
   "supporters.playAccountMismatch": "This purchase belongs to a different account.",
-  "supporters.playUnavailable": "Google Play is unavailable right now. Try again later."
+  "supporters.playUnavailable": "Google Play is unavailable right now. Try again later.",
+  "moderation.alertSubject": "Content report: {type} — {title}",
+  "moderation.alertBody": "Reason: {reason}\n{note}",
+  "moderation.receiptSubject": "We received your report",
+  "moderation.receiptHeading": "Thanks for the report",
+  "moderation.receiptBody": "We received your report and will review it. If we take action, we will let you know.",
+  "moderation.targetNotFound": "That page is no longer available.",
+  "moderation.emailSignedIn": "Signed-in reports use your account email."
 } satisfies Messages;

@@ -291,5 +291,12 @@ export const ptPT: CatalogOf<typeof en> = {
   "supporters.invalidProduct": "Produto desconhecido.",
   "supporters.playNotCompleted": "Esta compra não está concluída.",
   "supporters.playAccountMismatch": "Esta compra pertence a outra conta.",
-  "supporters.playUnavailable": "O Google Play não está disponível neste momento. Tente novamente mais tarde."
+  "supporters.playUnavailable": "O Google Play não está disponível neste momento. Tente novamente mais tarde.",
+  "moderation.alertSubject": "Denúncia de conteúdo: {type} — {title}",
+  "moderation.alertBody": "Motivo: {reason}\n{note}",
+  "moderation.receiptSubject": "Recebemos a sua denúncia",
+  "moderation.receiptHeading": "Obrigado pela denúncia",
+  "moderation.receiptBody": "Recebemos a sua denúncia e vamos analisá-la. Se tomarmos medidas, avisamos.",
+  "moderation.targetNotFound": "Esta página já não está disponível.",
+  "moderation.emailSignedIn": "As denúncias com sessão iniciada usam o email da sua conta."
 };
