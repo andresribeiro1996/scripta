@@ -10,6 +10,7 @@ process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 delete process.env.WAITLIST_DB_PATH;
 delete process.env.SUPPORTERS_DB_PATH;
 delete process.env.REPORTS_DB_PATH;
+delete process.env.MODERATION_DB_PATH;
 
 const { env } = await import("./env.js");
 
@@ -23,6 +24,10 @@ test("the supporters database defaults to the directory that holds the accounts 
 
 test("the reports database defaults to the directory that holds the accounts database", () => {
   assert.equal(env.REPORTS_DB_PATH, "/srv/volume/reports.sqlite");
+});
+
+test("the moderation database defaults to the directory that holds the accounts database", () => {
+  assert.equal(env.MODERATION_DB_PATH, "/srv/volume/moderation.sqlite");
 });
 
 const requiredEnv = {

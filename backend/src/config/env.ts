@@ -95,6 +95,7 @@ const envSchema = z.object({
   WAITLIST_DB_PATH: z.string().min(1).optional(),
   SUPPORTERS_DB_PATH: z.string().min(1).optional(),
   REPORTS_DB_PATH: z.string().min(1).optional(),
+  MODERATION_DB_PATH: z.string().min(1).optional(),
   // This API's own externally-reachable base URL — needed to build
   // absolute URLs (the filesystem object store's GET /files/*, shared
   // mural images) that resolve correctly from the frontend's own origin,
@@ -199,7 +200,7 @@ const envSchema = z.object({
 });
 
 const parsed = envSchema
-  .transform((e) => ({ ...e, WAITLIST_DB_PATH: e.WAITLIST_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "waitlist.sqlite"), REPORTS_DB_PATH: e.REPORTS_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "reports.sqlite"), SUPPORTERS_DB_PATH: e.SUPPORTERS_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "supporters.sqlite") }))
+  .transform((e) => ({ ...e, WAITLIST_DB_PATH: e.WAITLIST_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "waitlist.sqlite"), REPORTS_DB_PATH: e.REPORTS_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "reports.sqlite"), SUPPORTERS_DB_PATH: e.SUPPORTERS_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "supporters.sqlite"), MODERATION_DB_PATH: e.MODERATION_DB_PATH ?? join(dirname(e.AUTH_DB_PATH), "moderation.sqlite") }))
   .superRefine((e, ctx) => {
     const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
     if (volume || e.R2_IMAGES_BUCKET) {
