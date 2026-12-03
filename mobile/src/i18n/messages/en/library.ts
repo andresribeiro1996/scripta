@@ -54,8 +54,9 @@ export const library = {
   "library.addedToFinishedFavourites": "Added to Finished on your shelf, and to Favourites",
   "library.notFinishedUndo": "Not finished? Undo",
 
-  "library.nameThisCollection": "Name this collection",
-  "library.nameThisSeries": "Name this series",
+  "library.newSeries": "New series",
+  "library.createCollection": "Create collection",
+  "library.createSeries": "Create series",
   "library.noCollectionsYet": "No collections yet.",
   "library.noSeriesYet": "No series yet.",
   "library.emptyAllBody": "Series are picked up automatically from your books' Series field on import — or create your own collection with the New button.",
