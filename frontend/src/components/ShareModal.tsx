@@ -290,13 +290,13 @@ export function ShareModal({
               <div className="mt-3 flex flex-wrap gap-2">
                 {(socialImageUrl ? (["x", "threads", "instagram", "tiktok"] as const) : (["x", "threads"] as const)).map((platform) => {
                   const status = socials?.find((s) => s.provider === platform);
-                  const connected = status?.connected ?? false;
+                  const connected = (status?.connected ?? false) && !status?.needsReconnect;
                   return (
                     <button
                       key={platform}
                       onClick={() => openCompose(platform)}
                       disabled={!connected}
-                      title={connected ? undefined : t("addBook.shareConnect", { platform: PLATFORM_LABELS[platform] })}
+                      title={connected ? undefined : status?.needsReconnect ? t("community.reconnectToPost") : t("addBook.shareConnect", { platform: PLATFORM_LABELS[platform] })}
                       className={`${BUTTON_SECONDARY} flex-1 gap-2 disabled:cursor-not-allowed`}
                     >
                       <SocialIcon provider={platform} className="h-4 w-4" />
@@ -364,7 +364,7 @@ export function ShareModal({
             <div className="mt-4 border-t border-(--color-border) pt-3">
               <button
                 onClick={() => void handleStopSharing()}
-                disabled={unsharing}
+                disabled={unsharing || posting || tiktokBusy}
                 className={BUTTON_DANGER_OUTLINE}
               >
                 {unsharing ? t("addBook.shareStopping") : t("addBook.shareStop")}
