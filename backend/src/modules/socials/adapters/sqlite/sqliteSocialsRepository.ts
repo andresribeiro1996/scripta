@@ -20,8 +20,18 @@ export function createSqliteSocialsRepository(db: DatabaseSync): SocialsReposito
       access_token_enc = excluded.access_token_enc,
       refresh_token_enc = excluded.refresh_token_enc,
       expires_at = excluded.expires_at,
-      connected_at = excluded.connected_at
+      connected_at = excluded.connected_at,
+      needs_reconnect = 0
   `);
+  const updateTokensStmt = db.prepare(`
+    UPDATE social_connections SET
+      access_token_enc = $access_token_enc,
+      refresh_token_enc = COALESCE($refresh_token_enc, refresh_token_enc),
+      expires_at = $expires_at
+    WHERE user_id = $user_id AND provider = $provider AND connected_at = $connected_at
+  `);
+  const clearStmt = db.prepare(`UPDATE social_connections SET needs_reconnect = 0 WHERE user_id = ? AND provider = ? AND needs_reconnect = 1`);
+  const markStmt = db.prepare(`UPDATE social_connections SET needs_reconnect = 1 WHERE user_id = ? AND provider = ?`);
   const deleteStmt = db.prepare(`DELETE FROM social_connections WHERE user_id = ? AND provider = ?`);
 
   return {
@@ -56,8 +66,29 @@ export function createSqliteSocialsRepository(db: DatabaseSync): SocialsReposito
         access_token_enc: input.accessTokenEnc,
         refresh_token_enc: input.refreshTokenEnc,
         expires_at: input.expiresAt,
-        connected_at: connectedAt
+        connected_at: connectedAt,
+        needs_reconnect: 0
       };
+    },
+
+    updateTokens(userId, provider, tokens, connectedAt) {
+      const result = updateTokensStmt.run({
+        $connected_at: connectedAt,
+        $user_id: userId,
+        $provider: provider,
+        $access_token_enc: tokens.accessTokenEnc,
+        $refresh_token_enc: tokens.refreshTokenEnc,
+        $expires_at: tokens.expiresAt
+      });
+      return result.changes > 0;
+    },
+
+    markNeedsReconnect(userId, provider) {
+      markStmt.run(userId, provider);
+    },
+
+    clearNeedsReconnect(userId, provider) {
+      clearStmt.run(userId, provider);
     },
 
     deleteConnection(userId, provider) {

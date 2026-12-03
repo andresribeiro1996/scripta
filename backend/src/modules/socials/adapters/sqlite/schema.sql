@@ -12,5 +12,6 @@ CREATE TABLE IF NOT EXISTS social_connections (
   refresh_token_enc    TEXT,
   expires_at           TEXT,
   connected_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  needs_reconnect      INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, provider)
 );

@@ -18,4 +18,5 @@ export interface SocialConnectionRow {
   refresh_token_enc: string | null;
   expires_at: string | null;
   connected_at: string;
+  needs_reconnect: number;
 }
