@@ -6,6 +6,8 @@
 
 import type { MuralFolderRow, MuralRow } from "./types.js";
 
+export type MuralTarget = { id: string; ownerId: string; name: string; shareToken: string | null };
+
 export interface MuralsRepository {
   deleteUserData(userId: string): void;
   revokeShares(userId: string): void;
@@ -52,4 +54,12 @@ export interface MuralsRepository {
   ): MuralFolderRow | undefined;
   reparentFolderChildren(folderId: string, userId: string, parentId: string | null): void;
   deleteFolder(id: string, userId: string): boolean;
+}
+
+export interface MuralsAdminRepository {
+  findByShareToken(token: string): MuralTarget | undefined;
+  findById(id: string): MuralTarget | undefined;
+  adminUnshare(id: string): void;
+  galleryImageIds(id: string): string[];
+  clearCoverImage(imageId: string): void;
 }

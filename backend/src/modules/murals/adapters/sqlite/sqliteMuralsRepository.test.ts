@@ -94,3 +94,13 @@ test("revokeShares clears the share token of every mural the user owns and no on
   assert.equal(repository.getByShareToken("t-b"), undefined);
   assert.equal(repository.getByShareToken("t-c")?.id, "c");
 });
+
+test("findMuralByShareToken returns id, owner and name; undefined after adminUnshareMural", () => {
+  const db = freshDb();
+  db.prepare("INSERT INTO murals (id, user_id, name, share_token) VALUES ('m1', 'u1', 'Mine', 'tok')").run();
+  const repo = createSqliteMuralsRepository(db);
+  assert.deepEqual(repo.findByShareToken("tok"), { id: "m1", ownerId: "u1", name: "Mine", shareToken: "tok" });
+  repo.adminUnshare("m1");
+  assert.equal(repo.findByShareToken("tok"), undefined);
+  assert.equal(repo.findById("m1")?.shareToken, null);
+});

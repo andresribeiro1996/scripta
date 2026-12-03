@@ -23,6 +23,9 @@ export interface GalleryRepository {
   /** Sum of byte_size across every image this user owns — the quota
    *  check in service.ts's uploadImage. */
   totalBytesForUser(userId: string): number;
+  ownerOf(id: string): string | undefined;
+  existingIds(ids: readonly string[]): Set<string>;
+  deleteAnyImage(id: string): boolean;
 }
 
 export interface ImageBlobStore {

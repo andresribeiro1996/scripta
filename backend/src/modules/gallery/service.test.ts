@@ -11,11 +11,17 @@ const scratch = mkdtempSync(join(tmpdir(), "gallery-service-test-"));
 process.env.AUTH_DB_PATH = join(scratch, "auth.sqlite");
 process.env.LIBRARY_DB_PATH = join(scratch, "library.sqlite");
 process.env.GALLERY_DB_PATH = join(scratch, "gallery.sqlite");
+process.env.R2_IMAGES_BUCKET = "";
+process.env.FILES_STORAGE_PATH = join(scratch, "files");
 process.env.JWT_ACCESS_SECRET = "a".repeat(64);
 process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { createSqliteGalleryRepository } = await import("./adapters/sqlite/sqliteGalleryRepository.js");
 const { createGalleryService, deleteAllGalleryImages } = await import("./service.js");
+const { adminDeleteGalleryImage, galleryImageOwner } = await import("./plugin.js");
+const { openGalleryDb } = await import("./adapters/sqlite/connection.js");
+const { createObjectStore } = await import("../../storage/createObjectStore.js");
+const { env } = await import("../../config/env.js");
 const { InvalidImageError } = await import("./domain/errors.js");
 const { blockUnsafeImageLoaders } = await import("../../storage/uploadFormats.js");
 
@@ -113,4 +119,18 @@ test("blocked loaders refuse SVG and still decode PNG", async () => {
   blockUnsafeImageLoaders();
   await assert.rejects(sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>')).metadata());
   assert.equal((await sharp(await png()).metadata()).format, "png");
+});
+
+test("adminDeleteGalleryImage deletes another user's image and its blob", async () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const key = `gallery/${id}.webp`;
+  const store = createObjectStore();
+  await store.put(key, Buffer.from("x"), "image/webp");
+  createSqliteGalleryRepository(openGalleryDb()).insertImage({ id, user_id: "other", filename: "a.png", mime_type: "image/webp", extension: "webp", width: 1, height: 1, byte_size: 1, created_at: "2020-01-01T00:00:00.000Z" });
+  assert.equal(galleryImageOwner(id), "other");
+
+  assert.deepEqual(await adminDeleteGalleryImage(id), [store.urlFor(key), `${env.PUBLIC_API_URL}/gallery/${id}/file`]);
+  assert.equal(galleryImageOwner(id), undefined);
+  assert.equal(await store.get(key), null);
+  assert.equal(await adminDeleteGalleryImage(id), undefined);
 });

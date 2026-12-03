@@ -2,14 +2,16 @@ import { blockReferences, dropRetiredBlocks, muralThemeId, type MuralBlock, type
 import type { Locale } from "@scripta/shared/i18n";
 import { env } from "../../../config/env.js";
 import { t } from "../../../i18n/index.js";
+import { existingGalleryImageIds } from "../../gallery/index.js";
 import { resolvePublicReaderProfile } from "../../auth/index.js";
 import { resolvePublicBooksByWork, resolvePublicLibraryData } from "../../library/index.js";
 import type { MuralRow } from "./types.js";
 
 export type { MuralPublicPayload };
 
-export function muralCoverImageUrl(row: MuralRow): string | null {
-  return row.cover_image_id ? `${env.PUBLIC_API_URL}/gallery/${row.cover_image_id}/file` : row.cover_image_url;
+export function muralCoverImageUrl(row: MuralRow, existing: Set<string> = existingGalleryImageIds(row.cover_image_id ? [row.cover_image_id] : [])): string | null {
+  if (!row.cover_image_id) return row.cover_image_url;
+  return existing.has(row.cover_image_id) ? `${env.PUBLIC_API_URL}/gallery/${row.cover_image_id}/file` : null;
 }
 
 export function resolveMuralPublicPayload(
@@ -56,7 +58,8 @@ export function resolveMuralPublicPayload(
   }
 
   const imageIds = [...refs.imageIds, ...(row.cover_image_id ? [row.cover_image_id] : [])];
-  const imageUrls = Object.fromEntries(imageIds.map((id) => [id, `${env.PUBLIC_API_URL}/gallery/${id}/file`]));
+  const existing = existingGalleryImageIds(imageIds);
+  const imageUrls = Object.fromEntries(imageIds.map((id) => [id, existing.has(id) ? `${env.PUBLIC_API_URL}/gallery/${id}/file` : null]));
 
   return {
     mural: {
@@ -72,7 +75,7 @@ export function resolveMuralPublicPayload(
         }
         return block;
       }) as MuralBlock[],
-      coverImageUrl: muralCoverImageUrl(row)
+      coverImageUrl: muralCoverImageUrl(row, existing)
     },
     library: libraryData,
     profile: refs.needsShelfTheme ? resolvePublicReaderProfile(row.user_id) : undefined,
