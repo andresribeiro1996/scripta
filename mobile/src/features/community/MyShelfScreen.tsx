@@ -326,6 +326,7 @@ export function MyShelfScreen() {
           title={t("readerCard.title")}
           url={cardShare.data?.shareUrl}
           onEnableLink={enableCardLink}
+          createLinkForPost={enableCardLink}
           onDisableLink={disableCardLink}
         >
           {styleQuery.isSuccess ? <View style={styles.sharePreview}><ReaderCardImage input={card.input} width={Math.min(SHARE_CARD_WIDTH, width - SHARE_SHEET_CHROME_WIDTH, (height - SHARE_SHEET_CHROME_HEIGHT) / PLATE_RATIO)} /></View> : null}

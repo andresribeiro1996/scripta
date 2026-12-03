@@ -12,6 +12,12 @@ import { useT } from "../../i18n";
 import { isEmailUnverified } from "@scripta/shared";
 import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { snapshotSize } from "./shareImage";
+import { useSocials } from "../socials/useSocials";
+import { InstagramComposeSheet } from "../socials/InstagramComposeSheet";
+import { TikTokComposeSheet } from "../socials/TikTokComposeSheet";
+import { scaleBoundaries } from "../socials/boundaries";
+import { uploadCapture } from "../socials/postMedia";
+import type { SocialMediaUpload, SocialProvider } from "../socials/api";
 
 type Props = {
   visible: boolean;
@@ -30,9 +36,11 @@ type Props = {
   onRetryLink?: () => void;
   onExportVideo?: (pngUri: string) => Promise<string>;
   textMessage?: string;
+  createLinkForPost?: () => Promise<string>;
+  rowBoundaries?: () => number[];
 };
 
-export function ContentShareSheet({ visible, onClose, title, description, url, children, previewControls, linkActions, imageReady = true, onEnableLink, enableLinkLabel, onDisableLink, linkError, onRetryLink, onExportVideo, textMessage }: Props) {
+export function ContentShareSheet({ visible, onClose, title, description, url, children, previewControls, linkActions, imageReady = true, onEnableLink, enableLinkLabel, onDisableLink, linkError, onRetryLink, onExportVideo, textMessage, createLinkForPost, rowBoundaries }: Props) {
   const t = useT();
   const promptVerify = useVerifyEmailPrompt();
   const dismiss = useDismissThen(visible, onClose);
@@ -47,6 +55,9 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
   const [notice, setNotice] = useState<string | null>(null);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
   const shareUrl = url || createdUrl;
+  const { data: socials = [] } = useSocials();
+  const [compose, setCompose] = useState<{ provider: "instagram" | "tiktok"; upload: SocialMediaUpload; url: string | null } | null>(null);
+  const canPostTo = (provider: SocialProvider) => socials.some((status) => status.provider === provider && status.connected && !status.needsReconnect);
 
   useEffect(() => {
     if (!visible) {
@@ -93,7 +104,19 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
     } finally { releaseCapture(uri); }
   }
 
-  return <ListSheet isPresented={visible} onDismiss={() => { if (!busy) onClose(); dismiss.onDismiss(); }} containerColor={colors.surface} dismissible={!busy}>
+  async function postImage(provider: "instagram" | "tiktok") {
+    if (!imageReady || !capture.current) throw new Error(t("sharing.waitForImage"));
+    const { width: viewWidth, height: viewHeight } = size.current;
+    const pixels = snapshotSize(viewWidth, viewHeight);
+    const uri = await captureRef(capture, { format: "png", result: "tmpfile", ...pixels });
+    try {
+      const upload = await uploadCapture(uri, "image/png", scaleBoundaries(rowBoundaries?.() ?? [], viewHeight, pixels.height));
+      dismiss.then(() => setCompose({ provider, upload, url: shareUrl || null }));
+    } finally { releaseCapture(uri); }
+  }
+
+  return <>
+  <ListSheet isPresented={visible} onDismiss={() => { if (!busy) onClose(); dismiss.onDismiss(); }} containerColor={colors.surface} dismissible={!busy}>
     <RNHostView>
       <View pointerEvents={busy ? "none" : "auto"} style={{ width: Math.min(width, 560), alignSelf: "center", flexGrow: 1, height: 0, paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.lg), gap: spacing.lg }}>
         <View style={styles.header}>
@@ -117,6 +140,8 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
             <View style={styles.actions}>
               <IconButton framed name="save" accessibilityLabel={t("sharing.saveImage")} disabled={busy || !imageReady} onPress={() => void run(() => exportImage("save"))} />
               <View style={styles.rowItem}><Button label={t("sharing.shareImage")} icon="share" numberOfLines={1} disabled={busy || !imageReady} onPress={() => void run(() => exportImage("send"))} /></View>
+              {canPostTo("instagram") ? <View style={styles.rowItem}><Button label={t("sharing.postToInstagram")} variant="secondary" numberOfLines={1} disabled={busy || !imageReady} onPress={() => void run(() => postImage("instagram"))} /></View> : null}
+              {canPostTo("tiktok") ? <View style={styles.rowItem}><Button label={t("sharing.postToTikTok")} variant="secondary" numberOfLines={1} disabled={busy || !imageReady} onPress={() => void run(() => postImage("tiktok"))} /></View> : null}
               {onExportVideo ? <View style={styles.rowItem}><Button label={t("sharing.sendVideo")} variant="secondary" disabled={busy || !imageReady} onPress={() => void run(() => exportImage("video"))} /></View> : null}
             </View>
           </View>
@@ -156,7 +181,10 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
         {notice ? <View style={[styles.note, { backgroundColor: colors.successSoft }]}><Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{notice}</Text></View> : null}
       </View>
     </RNHostView>
-  </ListSheet>;
+  </ListSheet>
+  <InstagramComposeSheet visible={compose?.provider === "instagram"} onClose={() => setCompose(null)} title={title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={createLinkForPost} />
+  <TikTokComposeSheet visible={compose?.provider === "tiktok"} onClose={() => setCompose(null)} title={title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={createLinkForPost} />
+  </>;
 }
 
 function ShareChoice({ icon, label, detail, primary = false, disabled, onPress }: { icon: IconName; label: string; detail: string; primary?: boolean; disabled: boolean; onPress: () => void }) {

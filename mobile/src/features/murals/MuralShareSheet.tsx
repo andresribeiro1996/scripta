@@ -37,6 +37,7 @@ export function MuralShareSheet({ mural, books, groups, images, tierlists, profi
     description={draft ? t("murals.shareDraftNote") : undefined}
     url={mural?.shareUrl}
     onEnableLink={onEnableLink}
+    createLinkForPost={async () => { const link = await onEnableLink(); if (!link) throw new Error(t("sharing.publicLinkFailed")); return link; }}
     enableLinkLabel={t("murals.createPublicLink")}
     onDisableLink={onDisableLink}
     imageReady={contentReady && !contentError && imageReady}

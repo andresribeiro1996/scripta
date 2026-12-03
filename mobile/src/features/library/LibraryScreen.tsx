@@ -356,6 +356,7 @@ export function LibraryScreen() {
         title={library?.data.name || t("shell.tabLibrary")}
         url={library?.shareUrl ?? null}
         onEnableLink={async () => (await share()).shareUrl ?? undefined}
+        createLinkForPost={async () => { const { shareUrl } = await share(); if (!shareUrl) throw new Error(t("sharing.publicLinkFailed")); return shareUrl; }}
         onDisableLink={async () => { await unshare(); }}
         imageReady={shareImageReady}
         linkActions={library?.shareUrl ? <ShareActions message={library.shareUrl} /> : null}
