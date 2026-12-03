@@ -423,3 +423,141 @@ test("a second request for a media that is already being posted answers 404", as
   assert.equal(calls, 1);
   await app.close();
 });
+
+const tiktokInfo = {
+  nickname: "Reader",
+  avatarUrl: "https://a/x.jpg",
+  privacyLevelOptions: ["SELF_ONLY", "PUBLIC_TO_EVERYONE"],
+  commentDisabled: false,
+  duetDisabled: false,
+  stitchDisabled: false,
+  maxVideoPostDurationSec: 600
+};
+const tiktokBody = {
+  title: "My shelf",
+  description: "",
+  privacyLevel: "SELF_ONLY",
+  allowComments: true,
+  allowDuet: false,
+  allowStitch: false,
+  commercial: { on: false, yourBrand: false, brandedContent: false }
+};
+const postTikTok = (app: Awaited<ReturnType<typeof socialsApp>>, headers: Record<string, string>, payload: unknown) =>
+  app.inject({ method: "POST", url: "/socials/tiktok/post-media", headers, payload: payload as Record<string, unknown> });
+
+test("tiktok post-media reaches the TikTok handler, not the generic one, and removes the media on success", async () => {
+  let received: unknown;
+  const app = await socialsApp({
+    tiktokCreatorInfo: async () => tiktokInfo,
+    postMedia: async (_userId: string, provider: string, _media: unknown, input: unknown) => {
+      received = { provider, input };
+      return { publishId: "p1" };
+    }
+  } as Partial<SocialsService>);
+  const mediaId = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
+  const res = await postTikTok(app, auth, { mediaId, ...tiktokBody });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json(), { publishId: "p1" });
+  assert.deepEqual(received, { provider: "tiktok", input: tiktokBody });
+  assert.equal(mediaSessions.get("viewer", mediaId), null);
+  await app.close();
+});
+
+test("tiktok post-media without privacyLevel answers 400", async () => {
+  const app = await socialsApp({ tiktokCreatorInfo: async () => tiktokInfo, postMedia: async () => ({ publishId: "p" }) } as Partial<SocialsService>);
+  const mediaId = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
+  const { privacyLevel: _omitted, ...rest } = tiktokBody;
+  assert.equal((await postTikTok(app, auth, { mediaId, ...rest })).statusCode, 400);
+  assert.notEqual(mediaSessions.get("viewer", mediaId), null);
+  await app.close();
+});
+
+test("a privacyLevel the creator doesn't offer answers 400 and keeps the media", async () => {
+  let posted = false;
+  const app = await socialsApp({
+    tiktokCreatorInfo: async () => ({ ...tiktokInfo, privacyLevelOptions: ["SELF_ONLY"] }),
+    postMedia: async () => {
+      posted = true;
+      return { publishId: "p" };
+    }
+  } as Partial<SocialsService>);
+  const mediaId = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
+  const res = await postTikTok(app, auth, { mediaId, ...tiktokBody, privacyLevel: "PUBLIC_TO_EVERYONE" });
+  assert.equal(res.statusCode, 400);
+  assert.equal(posted, false);
+  assert.notEqual(mediaSessions.get("viewer", mediaId), null);
+  await app.close();
+});
+
+test("tiktok titles are capped at 90 for photos and 2200 for videos", async () => {
+  const app = await socialsApp({ tiktokCreatorInfo: async () => tiktokInfo, postMedia: async () => ({ publishId: "p" }) } as Partial<SocialsService>);
+  const photo = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
+  assert.equal((await postTikTok(app, auth, { mediaId: photo, ...tiktokBody, title: "x".repeat(91) })).statusCode, 400);
+  assert.equal((await postTikTok(app, auth, { mediaId: photo, ...tiktokBody, description: "x".repeat(4001) })).statusCode, 400);
+  const video = mediaSessions.put("viewer", { kind: "video", url: "http://store.test/v.mp4" });
+  assert.equal((await postTikTok(app, auth, { mediaId: video, ...tiktokBody, title: "x".repeat(2201) })).statusCode, 400);
+  assert.equal((await postTikTok(app, auth, { mediaId: video, ...tiktokBody, title: "x".repeat(2200) })).statusCode, 200);
+  await app.close();
+});
+
+test("tiktok session lifecycle: 4xx keeps the media, an ambiguous init removes it", async () => {
+  const { TikTokPublishUncertainError } = await import("./tiktok.js");
+  const cases: [Error, boolean][] = [
+    [new SocialPostRejectedError("TikTok", "HTTP 400"), true],
+    [new TikTokPublishUncertainError("HTTP 503"), false]
+  ];
+  for (const [error, kept] of cases) {
+    const app = await socialsApp({
+      tiktokCreatorInfo: async () => tiktokInfo,
+      postMedia: async () => {
+        throw error;
+      }
+    } as Partial<SocialsService>);
+    const mediaId = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
+    assert.equal((await postTikTok(app, auth, { mediaId, ...tiktokBody })).statusCode, 502);
+    assert.equal(mediaSessions.get("viewer", mediaId) !== null, kept);
+    await app.close();
+  }
+});
+
+test("tiktok routes map reconnect to 409 and speak Portuguese on request", async () => {
+  const { SocialReconnectRequiredError, SocialPostRejectedError: Rejected } = await import("./domain/errors.js");
+  const app = await socialsApp({
+    tiktokCreatorInfo: async () => {
+      throw new SocialReconnectRequiredError("TikTok");
+    },
+    tiktokPostStatus: async () => {
+      throw new Rejected("TikTok", undefined, "socials.tiktokPrivateOnly");
+    }
+  } as Partial<SocialsService>);
+  const info = await app.inject({ method: "GET", url: "/socials/tiktok/creator-info", headers: auth });
+  assert.equal(info.statusCode, 409);
+  const status = await app.inject({ method: "GET", url: "/socials/tiktok/status/p1", headers: portuguese });
+  assert.equal(status.statusCode, 502);
+  assert.deepEqual(status.json(), { error: "Até o TikTok aprovar o Atmyshelf, só pode publicar numa conta privada do TikTok." });
+  await app.close();
+});
+
+test("tiktok status validates the publish id and returns the status", async () => {
+  const ids: string[] = [];
+  const app = await socialsApp({
+    tiktokPostStatus: async (_userId: string, publishId: string) => {
+      ids.push(publishId);
+      return { status: "published" };
+    }
+  } as Partial<SocialsService>);
+  const ok = await app.inject({ method: "GET", url: "/socials/tiktok/status/v2_pub.1", headers: auth });
+  assert.deepEqual(ok.json(), { status: "published" });
+  assert.deepEqual(ids, ["v2_pub.1"]);
+  const tooLong = await app.inject({ method: "GET", url: "/socials/tiktok/status/a%20b", headers: auth });
+  assert.equal(tooLong.statusCode, 400);
+  assert.equal(ids.length, 1);
+  await app.close();
+});
+
+test("creator-info returns the service's creator info", async () => {
+  const app = await socialsApp({ tiktokCreatorInfo: async () => tiktokInfo } as Partial<SocialsService>);
+  const res = await app.inject({ method: "GET", url: "/socials/tiktok/creator-info", headers: auth });
+  assert.deepEqual(res.json(), tiktokInfo);
+  await app.close();
+});

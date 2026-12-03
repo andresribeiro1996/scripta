@@ -3,7 +3,7 @@
 // particular platform's SDK) — same separation as every other module's
 // service.ts. Nothing here knows about HTTP or Fastify; see routes.ts.
 
-import type { TikTokPostInput } from "@scripta/shared";
+import type { TikTokCreatorInfo, TikTokPostInput, TikTokPostStatus } from "@scripta/shared";
 import { decryptSecret, encryptSecret } from "./crypto.js";
 import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialReconnectRequiredError, SocialsNotConfiguredError } from "./domain/errors.js";
 import type { SocialsRepository } from "./domain/ports.js";
@@ -11,6 +11,7 @@ import { SOCIAL_PROVIDERS, type SocialProvider, type SocialStatus } from "./doma
 import { getOAuthProviderConfig } from "./providerConfig.js";
 import { publishInstagram } from "./instagram.js";
 import type { SocialMedia } from "./mediaSessions.js";
+import { fetchTikTokStatus, publishTikTok, queryCreatorInfo } from "./tiktok.js";
 import { isReconnectError, renewalDue, renewTokens, type FetchLike } from "./tokenRenewal.js";
 
 export interface SaveConnectionInput {
@@ -56,6 +57,8 @@ export interface SocialsService {
   getDecryptedConnection(userId: string, provider: SocialProvider): DecryptedConnection | null;
   getUsableConnection(userId: string, provider: SocialProvider): Promise<DecryptedConnection>;
   postToSocial(userId: string, provider: SocialProvider, input: { text: string }): Promise<{ postUrl?: string }>;
+  tiktokCreatorInfo(userId: string): Promise<TikTokCreatorInfo>;
+  tiktokPostStatus(userId: string, publishId: string): Promise<TikTokPostStatus>;
   postMedia(userId: string, provider: "instagram" | "tiktok", media: SocialMedia, input: PostMediaInput): Promise<{ postUrl?: string; publishId?: string }>;
 }
 
@@ -136,6 +139,18 @@ export function createSocialsService(
     }
   }
 
+  async function withTikTok<T>(userId: string, run: (conn: DecryptedConnection) => Promise<T>): Promise<T> {
+    const conn = await getUsableConnection(userId, "tiktok");
+    try {
+      const result = await run(conn);
+      repo.clearNeedsReconnect(userId, "tiktok");
+      return result;
+    } catch (err) {
+      if (err instanceof SocialReconnectRequiredError) repo.markNeedsReconnect(userId, "tiktok");
+      throw err;
+    }
+  }
+
   return {
     listStatuses(userId, enabledByProvider, now = new Date()) {
       const rows = new Map(repo.listConnections(userId).map((row) => [row.provider, row]));
@@ -210,8 +225,19 @@ export function createSocialsService(
 
     getUsableConnection,
 
+    tiktokCreatorInfo(userId) {
+      return withTikTok(userId, (conn) => queryCreatorInfo(conn, fetchImpl));
+    },
+
+    tiktokPostStatus(userId, publishId) {
+      return withTikTok(userId, (conn) => fetchTikTokStatus(conn, publishId, fetchImpl));
+    },
+
     async postMedia(userId, provider, media, input) {
-      if (provider !== "instagram") throw new SocialsNotConfiguredError("socials.postUnsupported", { provider });
+      if (provider === "tiktok") {
+        if ("caption" in input) throw new SocialPostRejectedError("TikTok", "unsupported media");
+        return withTikTok(userId, (conn) => publishTikTok(conn, media, input, fetchImpl));
+      }
       if (media.kind !== "photo" || !("caption" in input)) throw new SocialPostRejectedError("Instagram", "unsupported media");
 
       const conn = await getUsableConnection(userId, provider);

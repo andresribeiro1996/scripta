@@ -131,6 +131,7 @@ export const en = {
   "socials.invalidRedirectTarget": "Invalid redirect target.",
   "socials.confirmForbidden": "This connection belongs to a different account.",
   "socials.instagramAccountType": "Instagram didn't let this account post. It must be an active business or creator account — check its type and status in Instagram's settings.",
+  "socials.tiktokPrivateOnly": "Until TikTok approves Atmyshelf, you can only post to a private TikTok account.",
   "socials.rateLimited": "{provider} is limiting posts right now. Try again later.",
   "socials.mediaExpired": "That image expired. Share it again.",
   "arena.tournamentNotFound": "No tournament with that id, or you don't own it.",

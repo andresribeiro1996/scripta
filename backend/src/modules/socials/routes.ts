@@ -6,7 +6,7 @@
 // routes.ts (see that file's own comment for why).
 
 import { randomUUID } from "node:crypto";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import sharp from "sharp";
 import { z } from "zod";
 import { localeOf, t, validationMessage } from "../../i18n/index.js";
@@ -15,9 +15,10 @@ import { EmailUnverifiedError } from "../../emailUnverified.js";
 import { instagramOAuthConfigured, socialsEncryptionConfigured, threadsOAuthConfigured, tiktokOAuthConfigured, xOAuthConfigured } from "../../config/env.js";
 import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialReconnectRequiredError, SocialsNotConfiguredError } from "./domain/errors.js";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./domain/types.js";
-import { MOBILE_SOCIALS_REDIRECT } from "@scripta/shared";
+import { canPostToTikTok, MOBILE_SOCIALS_REDIRECT } from "@scripta/shared";
 import { createLinkSession, takePendingConnection } from "./linkSessions.js";
 import { InstagramPublishUncertainError } from "./instagram.js";
+import { TikTokPublishUncertainError } from "./tiktok.js";
 import type { MediaSessions } from "./mediaSessions.js";
 import type { SocialsService } from "./service.js";
 import { toSlides } from "./slides.js";
@@ -52,6 +53,21 @@ const postSchema = z.object({ text: z.string().min(1).max(2000) });
 
 const postMediaSchema = z.object({ mediaId: z.string().min(1), caption: z.string().max(2200) });
 
+const tiktokPostSchema = z.object({
+  mediaId: z.string().min(1),
+  title: z.string().max(2200),
+  description: z.string().max(4000),
+  privacyLevel: z.string().min(1),
+  allowComments: z.boolean(),
+  allowDuet: z.boolean(),
+  allowStitch: z.boolean(),
+  commercial: z.object({ on: z.boolean(), yourBrand: z.boolean(), brandedContent: z.boolean() })
+});
+
+const TIKTOK_PHOTO_TITLE_MAX = 90;
+
+const publishIdSchema = z.string().regex(/^[\w.~-]{1,100}$/);
+
 const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
 
 const rowBoundariesSchema = z.array(z.number().nonnegative()).max(200);
@@ -70,6 +86,13 @@ export function buildSocialsRoutes(
   media: { store: ObjectStore; sessions: MediaSessions }
 ) {
   const postsInFlight = new Set<string>();
+
+  function sendPostError(request: FastifyRequest, reply: FastifyReply, err: unknown) {
+    if (err instanceof SocialNotConnectedError || err instanceof SocialReconnectRequiredError) return reply.code(409).send({ error: t(localeOf(request), err.key, err.vars) });
+    if (err instanceof SocialsNotConfiguredError) return reply.code(503).send({ error: t(localeOf(request), err.key, err.vars) });
+    if (err instanceof SocialPostRejectedError) return reply.code(502).send({ error: t(localeOf(request), err.key, err.vars) });
+    throw err;
+  }
 
   return async function socialsRoutes(app: FastifyInstance) {
     app.get("/socials", { preHandler: authGuard }, async (request, reply) => {
@@ -164,12 +187,50 @@ export function buildSocialsRoutes(
         return reply.send(result);
       } catch (err) {
         if (err instanceof InstagramPublishUncertainError) media.sessions.remove(parsed.data.mediaId);
-        if (err instanceof SocialNotConnectedError || err instanceof SocialReconnectRequiredError) return reply.code(409).send({ error: t(localeOf(request), err.key, err.vars) });
-        if (err instanceof SocialsNotConfiguredError) return reply.code(503).send({ error: t(localeOf(request), err.key, err.vars) });
-        if (err instanceof SocialPostRejectedError) return reply.code(502).send({ error: t(localeOf(request), err.key, err.vars) });
-        throw err;
+        return sendPostError(request, reply, err);
       } finally {
         postsInFlight.delete(parsed.data.mediaId);
+      }
+    });
+
+    app.get("/socials/tiktok/creator-info", { preHandler: authGuard }, async (request, reply) => {
+      try {
+        return reply.send(await service.tiktokCreatorInfo(request.user.id));
+      } catch (err) {
+        return sendPostError(request, reply, err);
+      }
+    });
+
+    app.get<{ Params: { publishId: string } }>("/socials/tiktok/status/:publishId", { preHandler: authGuard }, async (request, reply) => {
+      const publishId = publishIdSchema.safeParse(request.params.publishId);
+      if (!publishId.success) return reply.code(400).send({ error: t(localeOf(request), "common.invalidRequest") });
+      try {
+        return reply.send(await service.tiktokPostStatus(request.user.id, publishId.data));
+      } catch (err) {
+        return sendPostError(request, reply, err);
+      }
+    });
+
+    app.post("/socials/tiktok/post-media", { preHandler: authGuard }, async (request, reply) => {
+      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+      const parsed = tiktokPostSchema.safeParse(request.body);
+      if (!parsed.success) return reply.code(400).send({ error: validationMessage(localeOf(request), parsed.error) });
+      const { mediaId, ...input } = parsed.data;
+      const stored = media.sessions.get(request.user.id, mediaId);
+      if (!stored || postsInFlight.has(mediaId)) return reply.code(404).send({ error: t(localeOf(request), "socials.mediaExpired") });
+      if (stored.kind === "photo" && input.title.length > TIKTOK_PHOTO_TITLE_MAX) return reply.code(400).send({ error: t(localeOf(request), "common.invalidRequest") });
+      postsInFlight.add(mediaId);
+      try {
+        const creatorInfo = await service.tiktokCreatorInfo(request.user.id);
+        if (!canPostToTikTok(input, creatorInfo)) return reply.code(400).send({ error: t(localeOf(request), "common.invalidRequest") });
+        const result = await service.postMedia(request.user.id, "tiktok", stored, input);
+        media.sessions.remove(mediaId);
+        return reply.send({ publishId: result.publishId });
+      } catch (err) {
+        if (err instanceof TikTokPublishUncertainError) media.sessions.remove(mediaId);
+        return sendPostError(request, reply, err);
+      } finally {
+        postsInFlight.delete(mediaId);
       }
     });
 
