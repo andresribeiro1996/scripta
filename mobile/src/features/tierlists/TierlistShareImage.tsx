@@ -23,6 +23,8 @@ export function TierlistShareImage({ title, subject, data, books, community, his
   onRowBoundaries?: (ys: number[]) => void;
 }) {
   const rowBottoms = useRef<number[]>([]);
+  const rowsTop = useRef(0);
+  const publish = () => onRowBoundaries?.(rowBottoms.current.slice(0, rows.length).filter((bottom) => bottom !== undefined).map((bottom) => rowsTop.current + bottom));
   const locale = useLocale();
   const t = useT();
   const { colors } = useTheme();
@@ -55,8 +57,8 @@ export function TierlistShareImage({ title, subject, data, books, community, his
         </View>
       </> : null}
     </View>
-    <View style={{ borderRadius: radii.md, overflow: "hidden" }} onLayout={(event) => onRowBoundaries?.(rowBottoms.current.slice(0, rows.length).map((bottom) => event.nativeEvent.layout.y + bottom))}>
-      {rows.map((tier, index) => <View key={tier.id} onLayout={(event) => { rowBottoms.current[index] = event.nativeEvent.layout.y + event.nativeEvent.layout.height; }} style={{ flexDirection: "row", minHeight: 84, backgroundColor: colors.surface }}>
+    <View style={{ borderRadius: radii.md, overflow: "hidden" }} onLayout={(event) => { rowsTop.current = event.nativeEvent.layout.y; publish(); }}>
+      {rows.map((tier, index) => <View key={tier.id} onLayout={(event) => { rowBottoms.current[index] = event.nativeEvent.layout.y + event.nativeEvent.layout.height; publish(); }} style={{ flexDirection: "row", minHeight: 84, backgroundColor: colors.surface }}>
         <View style={{ width: 42, backgroundColor: tier.color, alignItems: "center", justifyContent: "center", padding: 2 }}><Text numberOfLines={3} style={[typography.caption, { color: "#fff", fontWeight: "700", textAlign: "center" }]}>{tier.label}</Text></View>
         <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 2 }}>{tier.workIds.map(cover)}</View>
       </View>)}

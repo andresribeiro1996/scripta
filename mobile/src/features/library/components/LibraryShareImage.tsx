@@ -82,7 +82,9 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
 
   const markLoaded = useCallback((key: string) => setLoaded((current) => current.has(key) ? current : new Set(current).add(key)), []);
 
-  const markBounds = useCallback((key: string, y: number, bottom: number) => { cardBounds.current.set(key, { y, bottom }); }, []);
+  const bodyTop = useRef(0);
+  const publish = useRef(() => {});
+  const markBounds = useCallback((key: string, y: number, bottom: number) => { cardBounds.current.set(key, { y, bottom }); publish.current(); }, []);
 
   function rowBoundaries(top: number) {
     if (layout === "wall" && width > 0 && wall.length) {
@@ -171,6 +173,8 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
     return shelfGrid();
   }
 
+  publish.current = () => onRowBoundaries?.(rowBoundaries(bodyTop.current));
+
   const subtitle = layout === "wall" ? t("library.bookCount", { count: ordered.length })
     : layout === "shelf" && shelf ? [shelf.label, shelf.query.trim() ? `“${shelf.query.trim()}”` : "", t("library.bookCount", { count: shelf.books.length })].filter(Boolean).join(" · ")
     : null;
@@ -180,7 +184,7 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
       <Text style={[typography.title, { color: colors.text, fontWeight: "600" }]}>{name}</Text>
       {subtitle ? <Text style={[typography.caption, { color: colors.textDim }]}>{subtitle}</Text> : null}
     </View>
-    <View style={{ gap: spacing.md }} onLayout={(event) => { setWidth(event.nativeEvent.layout.width); onRowBoundaries?.(rowBoundaries(event.nativeEvent.layout.y)); }}>{renderable ? body() : null}</View>
+    <View style={{ gap: spacing.md }} onLayout={(event) => { setWidth(event.nativeEvent.layout.width); bodyTop.current = event.nativeEvent.layout.y; publish.current(); }}>{renderable ? body() : null}</View>
     <View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.md }}>
       <Text style={[typography.caption, { color: colors.textDim, textAlign: "right" }]}>{t("library.createdWith")} <Text style={{ color: colors.text, fontWeight: "600" }}>Atmyshelf</Text></Text>
     </View>
