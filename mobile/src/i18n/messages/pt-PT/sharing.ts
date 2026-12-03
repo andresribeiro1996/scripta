@@ -182,7 +182,7 @@ export const sharing: CatalogOf<typeof en> = {
   "sharing.tiktokPaidPartnershipPhoto": "A sua fotografia será identificada como «Parceria paga».",
   "sharing.tiktokPaidPartnershipVideo": "O seu vídeo será identificado como «Parceria paga».",
   "sharing.tiktokBrandedNotPrivate": "A visibilidade de conteúdo de marca não pode ser definida como privada.",
-  "sharing.tiktokDisclosureIncomplete": "Tem de indicar se o seu conteúdo promove a si próprio, um terceiro, ou ambos.",
+  "sharing.tiktokDisclosureIncomplete": "Tem de indicar se o seu conteúdo o promove a si, a terceiros ou a ambos.",
   "sharing.tiktokBrandedConsent": "Ao publicar, concorda com a Política de Conteúdo de Marca e a Confirmação de Utilização de Música do TikTok.",
   "sharing.tiktokPhoto": "Foto",
   "sharing.tiktokVideo": "Vídeo",
