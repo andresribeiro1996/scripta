@@ -44,7 +44,7 @@ export function InstagramComposeSheet({ visible, onClose, title, upload, url, cr
     setError(null);
     try {
       let text = caption;
-      if (needsLink) { text = captionWithLink(caption, await ensureLink.current!()); setLinkCreated(true); }
+      if (needsLink) { text = captionWithLink(caption, await ensureLink.current!(), 2200); setLinkCreated(true); }
       setPosted(await postToInstagram(upload.mediaId, text));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("sharing.sharingFailed"));

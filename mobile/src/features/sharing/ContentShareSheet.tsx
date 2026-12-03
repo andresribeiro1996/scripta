@@ -188,7 +188,7 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
     </RNHostView>
   </ListSheet>
   <InstagramComposeSheet visible={compose?.provider === "instagram"} onClose={closeCompose} title={compose?.title ?? title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={compose?.createLink} />
-  <TikTokComposeSheet visible={compose?.provider === "tiktok"} onClose={closeCompose} title={compose?.title ?? title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={compose?.createLink} loadVideo={compose?.loadVideo} />
+  <TikTokComposeSheet visible={compose?.provider === "tiktok"} onClose={closeCompose} title={compose?.title ?? title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={compose?.createLink} loadVideo={compose?.loadVideo} poster={compose?.png ?? null} />
   </>;
 }
 

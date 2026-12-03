@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { Text } from "../../ui/Text";
 import { Button, Icon, Input, Sheet, ToggleSwitch, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { useT, type MessageKey } from "../../i18n";
+import { ApiError } from "../../core/apiClient";
 import { onceAsync } from "./boundaries";
 import { fetchTikTokCreatorInfo, fetchTikTokPostStatus, postToTikTok, type SocialMediaUpload } from "./api";
 
@@ -29,12 +30,13 @@ type Props = {
   url: string | null;
   createLink?: () => Promise<string>;
   loadVideo?: () => Promise<SocialMediaUpload>;
+  poster?: string | null;
 };
 
-export function TikTokComposeSheet({ visible, onClose, title, upload: photoUpload, url, createLink, loadVideo }: Props) {
+export function TikTokComposeSheet({ visible, onClose, title, upload: photoUpload, url, createLink, loadVideo, poster }: Props) {
   const t = useT();
   const { colors } = useTheme();
-  const info = useQuery({ queryKey: ["tiktok-creator-info"], queryFn: fetchTikTokCreatorInfo, enabled: visible, gcTime: 0 });
+  const info = useQuery({ queryKey: ["tiktok-creator-info"], queryFn: fetchTikTokCreatorInfo, enabled: visible, gcTime: 0, staleTime: 0 });
   const [kind, setKind] = useState<"photo" | "video">("photo");
   const [videoUpload, setVideoUpload] = useState<SocialMediaUpload | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -98,10 +100,13 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
         clearInterval(timer);
         setOutcome(status.status);
         setReason(status.reason ?? null);
-      }, () => {
+      }, (failure) => {
         if (cancelled) return;
         clearInterval(timer);
-        setOutcome("slow");
+        if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500) {
+          setOutcome("failed");
+          setReason(failure.message);
+        } else setOutcome("slow");
       });
     }, POLL_MS);
     return () => { cancelled = true; clearInterval(timer); };
@@ -138,8 +143,8 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
       const result = await postToTikTok(upload.mediaId, {
         ...input,
         privacyLevel,
-        title: video && link ? captionWithLink(postTitle, link) : postTitle,
-        description: video ? "" : link ? (description ? captionWithLink(description, link) : link) : description,
+        title: video && link ? captionWithLink(postTitle, link, 2200) : postTitle,
+        description: video ? "" : link ? (description ? captionWithLink(description, link, 4000) : link) : description,
       });
       setOutcome("processing");
       setPublishId(result.publishId);
@@ -157,7 +162,7 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
         <Text accessibilityLiveRegion="polite" style={[typography.body, { color: outcome === "failed" ? colors.danger : outcome === "published" ? colors.success : colors.text }]}>{message}</Text>
         {error ? <Text accessibilityRole="alert" selectable style={[typography.caption, { color: colors.danger }]}>{error}</Text> : null}
         {outcome !== "processing" ? <Button label={t("library.done")} onPress={onClose} /> : null}
-      </> : info.isPending ? <ActivityIndicator color={colors.accent} /> : info.isError ? <Text accessibilityRole="alert" selectable style={[typography.caption, { color: colors.danger }]}>{info.error.message}</Text> : <>
+      </> : info.isPending || info.isFetching ? <ActivityIndicator color={colors.accent} /> : info.isError ? <Text accessibilityRole="alert" selectable style={[typography.caption, { color: colors.danger }]}>{info.error.message}</Text> : <>
         <View style={styles.creator}>
           {info.data.avatarUrl ? <Image source={{ uri: info.data.avatarUrl }} style={styles.avatar} /> : null}
           <Text style={[typography.body, { color: colors.text, fontWeight: "600", flex: 1 }]}>{t("sharing.tiktokPostingAs", { nickname: info.data.nickname })}</Text>
@@ -168,8 +173,8 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
           {preparing ? <View style={styles.row}><ActivityIndicator color={colors.accent} /><Text accessibilityLiveRegion="polite" style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokPreparingVideo")}</Text></View> : null}
           {videoError ? <Text accessibilityRole="alert" selectable style={[typography.caption, { color: colors.danger }]}>{videoError}</Text> : null}
         </View> : null}
-        {video && photoUpload ? <View style={styles.slide}>
-          <Image source={{ uri: photoUpload.urls[0] }} contentFit="contain" style={[styles.slide, { backgroundColor: colors.background }]} />
+        {video && poster ? <View style={styles.slide}>
+          <Image source={{ uri: poster }} contentFit="contain" style={[styles.slide, { backgroundColor: colors.background }]} />
           <View style={[styles.badge, { backgroundColor: colors.surface }]}><Icon name="play" size={14} color={colors.text} /><Text style={[typography.caption, { color: colors.text }]}>{t("sharing.tiktokVideo")}</Text></View>
         </View> : null}
         {upload && !video ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>

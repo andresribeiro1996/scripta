@@ -6,6 +6,12 @@ test("scaleBoundaries maps view points to captured pixels", () => {
   assert.deepEqual(scaleBoundaries([100, 250], 500, 1000), [200, 500]);
   assert.deepEqual(scaleBoundaries([33.3], 100, 300), [100]);
   assert.deepEqual(scaleBoundaries([], 500, 1000), []);
+  const many = Array.from({ length: 1000 }, (_, index) => index + 1);
+  const kept = scaleBoundaries(many, 1000, 1000);
+  assert.equal(kept.length, 200);
+  assert.equal(kept[199], 1000);
+  assert.deepEqual(kept, [...kept].sort((x, y) => x - y));
+  assert.equal(scaleBoundaries(many.slice(0, 200), 1000, 1000).length, 200);
 });
 
 test("onceAsync creates once across attempts and retries after a failure", async () => {
