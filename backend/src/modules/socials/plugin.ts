@@ -17,6 +17,7 @@ import { openSocialsDb } from "./adapters/sqlite/connection.js";
 import { createSqliteSocialsRepository } from "./adapters/sqlite/sqliteSocialsRepository.js";
 import { OAUTH_PROVIDERS, type OAuthProviderConfig } from "./providerConfig.js";
 import { consumeLinkSession, createPendingConnection, peekLinkSession } from "./linkSessions.js";
+import { exchangeLongLived } from "./tokenRenewal.js";
 import { buildSocialsRoutes } from "./routes.js";
 import { createSocialsService } from "./service.js";
 
@@ -112,13 +113,18 @@ async function registerOAuthProvider(app: FastifyInstance, config: OAuthProvider
     let pendingId: string;
     try {
       const { token } = await oauthNamespace.getAccessTokenFromAuthorizationCodeFlow(request, reply);
-      const profile = await config.fetchProfile(token.access_token);
+      let accessToken = token.access_token;
+      let expiresAt = token.expires_at ? token.expires_at.toISOString() : null;
+      if (config.provider === "instagram" || config.provider === "threads") {
+        ({ accessToken, expiresAt } = await exchangeLongLived(config.provider, accessToken, config.clientSecret, fetch, new Date()));
+      }
+      const profile = await config.fetchProfile(accessToken);
 
       pendingId = createPendingConnection(userId, config.provider, {
         provider: config.provider,
-        accessToken: token.access_token,
+        accessToken,
         refreshToken: token.refresh_token ?? null,
-        expiresAt: token.expires_at ? token.expires_at.toISOString() : null,
+        expiresAt,
         accountId: profile.accountId,
         handle: profile.handle
       });

@@ -11,7 +11,7 @@ process.env.GALLERY_DB_PATH ??= join(scratch, "gallery.sqlite");
 process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
 process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 
-const { renewalDue, renewTokens } = await import("./tokenRenewal.js");
+const { exchangeLongLived, renewalDue, renewTokens } = await import("./tokenRenewal.js");
 const { SocialPostRejectedError, SocialReconnectRequiredError } = await import("./domain/errors.js");
 const { getOAuthProviderConfig } = await import("./providerConfig.js");
 
@@ -64,4 +64,27 @@ test("renewTokens throws SocialReconnectRequiredError on a 400 invalid_grant", a
 test("renewTokens throws SocialPostRejectedError on a 200 with a non-JSON body", async () => {
   const fetchImpl = (async () => new Response("<html>", { status: 200 })) as typeof fetch;
   await assert.rejects(renewTokens("x", conn("x"), getOAuthProviderConfig("x")!, fetchImpl, now), SocialPostRejectedError);
+});
+
+for (const [provider, host, grant] of [
+  ["instagram", "graph.instagram.com", "ig_exchange_token"],
+  ["threads", "graph.threads.net", "th_exchange_token"]
+] as const) {
+  test(`exchangeLongLived calls ${grant} with the client secret and returns now + expires_in${provider === "threads" ? " (Threads)" : ""}`, async () => {
+    const { calls, fetchImpl } = fakeFetch(200, { access_token: "long", expires_in: 5_184_000 });
+    const result = await exchangeLongLived(provider, "short", "the-secret", fetchImpl, now);
+    const url = new URL(calls[0]!.url);
+    assert.equal(url.origin + url.pathname, `https://${host}/access_token`);
+    assert.equal(url.searchParams.get("grant_type"), grant);
+    assert.equal(url.searchParams.get("client_secret"), "the-secret");
+    assert.equal(url.searchParams.get("access_token"), "short");
+    assert.deepEqual(result, { accessToken: "long", expiresAt: new Date(now.getTime() + 5_184_000_000).toISOString() });
+  });
+}
+
+test("exchangeLongLived throws SocialPostRejectedError on a non-JSON body and on a missing expiry", async () => {
+  const html = (async () => new Response("<html>", { status: 200 })) as typeof fetch;
+  await assert.rejects(exchangeLongLived("instagram", "s", "c", html, now), SocialPostRejectedError);
+  const { fetchImpl } = fakeFetch(200, { access_token: "long" });
+  await assert.rejects(exchangeLongLived("instagram", "s", "c", fetchImpl, now), SocialPostRejectedError);
 });

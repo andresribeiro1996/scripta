@@ -91,3 +91,35 @@ export async function renewTokens(
     expiresAt: body.expires_in ? new Date(now.getTime() + body.expires_in * 1000).toISOString() : null
   };
 }
+
+export async function exchangeLongLived(
+  provider: "instagram" | "threads",
+  shortToken: string,
+  clientSecret: string,
+  fetchImpl: FetchLike,
+  now: Date
+): Promise<{ accessToken: string; expiresAt: string }> {
+  const displayName = provider === "instagram" ? "Instagram" : "Threads";
+  const host = provider === "instagram" ? "graph.instagram.com" : "graph.threads.net";
+  const grant = provider === "instagram" ? "ig_exchange_token" : "th_exchange_token";
+  const query = new URLSearchParams({ grant_type: grant, client_secret: clientSecret, access_token: shortToken });
+
+  let res: Response;
+  try {
+    res = await fetchImpl(`https://${host}/access_token?${query}`);
+  } catch (err) {
+    throw new SocialPostRejectedError(displayName, `token exchange: ${err instanceof Error ? err.message : "network error"}`);
+  }
+  if (!res.ok) throw new SocialPostRejectedError(displayName, `token exchange: HTTP ${res.status}`);
+
+  let body: TokenResponse;
+  try {
+    body = (await res.json()) as TokenResponse;
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
+    throw new SocialPostRejectedError(displayName, "token exchange: response was not JSON");
+  }
+  if (!body.access_token || !body.expires_in) throw new SocialPostRejectedError(displayName, "token exchange: no long-lived token in response");
+
+  return { accessToken: body.access_token, expiresAt: new Date(now.getTime() + body.expires_in * 1000).toISOString() };
+}

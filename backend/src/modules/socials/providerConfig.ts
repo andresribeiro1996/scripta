@@ -87,7 +87,7 @@ export const OAUTH_PROVIDERS: readonly OAuthProviderConfig[] = [
     // "Instagram API with Instagram Login" — the direct-login product,
     // not the older Facebook-Login-mediated one. Requires a
     // business/creator Instagram account on the developer side.
-    scope: ["instagram_business_basic"],
+    scope: ["instagram_business_basic", "instagram_business_content_publish"],
     auth: {
       authorizeHost: "https://www.instagram.com",
       authorizePath: "/oauth/authorize",
@@ -95,8 +95,8 @@ export const OAUTH_PROVIDERS: readonly OAuthProviderConfig[] = [
       tokenPath: "/oauth/access_token"
     },
     async fetchProfile(accessToken) {
-      const body = await fetchJson(`https://graph.instagram.com/me?fields=id,username&access_token=${encodeURIComponent(accessToken)}`, accessToken);
-      return { accountId: String(body.id), handle: `@${String(body.username)}` };
+      const body = await fetchJson(`https://graph.instagram.com/me?fields=user_id,username&access_token=${encodeURIComponent(accessToken)}`, accessToken);
+      return { accountId: String(body.user_id), handle: `@${String(body.username)}` };
     }
   },
   {
@@ -137,7 +137,7 @@ export const OAUTH_PROVIDERS: readonly OAuthProviderConfig[] = [
     // idParamName escape hatch in plugin.ts.
     clientIdParamName: "client_key",
     callbackUrl: env.TIKTOK_CALLBACK_URL,
-    scope: ["user.info.basic"],
+    scope: ["user.info.basic", "video.publish"],
     auth: {
       authorizeHost: "https://www.tiktok.com",
       authorizePath: "/v2/auth/authorize/",

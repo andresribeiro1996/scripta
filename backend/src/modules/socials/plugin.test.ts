@@ -18,9 +18,13 @@ process.env.SOCIALS_ENCRYPTION_KEY = "c".repeat(64);
 process.env.X_CLIENT_ID = "client";
 process.env.X_CLIENT_SECRET = "secret";
 process.env.X_CALLBACK_URL = "http://localhost/socials/x/callback";
+process.env.INSTAGRAM_CLIENT_ID = "ig-client";
+process.env.INSTAGRAM_CLIENT_SECRET = "ig-secret";
+process.env.INSTAGRAM_CALLBACK_URL = "http://localhost/socials/instagram/callback";
 process.env.SOCIALS_SUCCESS_REDIRECT_URL = "http://localhost/settings";
 
 const { socialsPlugin } = await import("./plugin.js");
+const { takePendingConnection } = await import("./linkSessions.js");
 
 let currentUser = "viewer";
 
@@ -127,5 +131,55 @@ test("confirm by a different user returns 403 and saves nothing", async () => {
   assert.equal(await connectedStatus(app), false);
   const retry = await app.inject({ method: "POST", url: "/socials/x/confirm", headers: { authorization: "Bearer x" }, payload: { pendingId } });
   assert.equal(retry.statusCode, 404);
+  await app.close();
+});
+
+async function instagramCallback(app: TestApp, exchange: Response) {
+  const link = await app.inject({ method: "POST", url: "/socials/instagram/link-session", headers: { authorization: "Bearer x" } });
+  const { linkId } = link.json();
+  const oauth = (app as unknown as { instagramOAuth2: { oauth2: { getToken: () => Promise<{ token: { access_token: string; expires_at: Date } }> } } }).instagramOAuth2;
+  oauth.oauth2.getToken = async () => ({ token: { access_token: "short-token", expires_at: new Date("2026-01-01T01:00:00.000Z") } });
+  const urls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    urls.push(url);
+    if (url.includes("/access_token")) return exchange;
+    return new Response(JSON.stringify({ user_id: "17841", id: "app-scoped", username: "reader" }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const callback = await app.inject({
+      method: "GET",
+      url: `/socials/instagram/callback?state=${linkId}&code=ok`,
+      headers: { cookie: `oauth2-redirect-state=${linkId}` }
+    });
+    return { callback, urls };
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+test("the Instagram callback parks the long-lived token and its expiry", async () => {
+  const app = await socialsApp();
+  const exchange = new Response(JSON.stringify({ access_token: "long-token", expires_in: 5_184_000 }), { status: 200 });
+  const before = Date.now();
+  const { callback, urls } = await instagramCallback(app, exchange);
+  const params = new URL(callback.headers.location as string).searchParams;
+  assert.equal(params.get("social_status"), "pending");
+  const pending = takePendingConnection(params.get("social_pending")!, "instagram")!;
+  assert.equal(pending.connection.accessToken, "long-token");
+  assert.equal(pending.connection.accountId, "17841");
+  const expiresAt = new Date(pending.connection.expiresAt!).getTime();
+  assert.ok(Math.abs(expiresAt - (before + 5_184_000_000)) < 60_000);
+  assert.ok(urls.some((u) => u.includes("fields=user_id,username") && u.includes("long-token")));
+  await app.close();
+});
+
+test("a failed Instagram exchange fails the callback and parks nothing", async () => {
+  const app = await socialsApp();
+  const { callback } = await instagramCallback(app, new Response("{}", { status: 400 }));
+  const params = new URL(callback.headers.location as string).searchParams;
+  assert.equal(params.get("social_status"), "error");
+  assert.equal(params.get("social_pending"), null);
   await app.close();
 });
