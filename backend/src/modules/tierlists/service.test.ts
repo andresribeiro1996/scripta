@@ -61,6 +61,7 @@ function createInMemoryRepo(): TierlistsRepository {
       tierlists.delete(id);
       return true;
     },
+    deleteAny: (id) => tierlists.delete(id),
 
     getByVoteCode(code) {
       return [...tierlists.values()].find((t) => t.vote_code === code);

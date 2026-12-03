@@ -15,6 +15,7 @@ export function createSqliteQuizzesRepository(db: DatabaseSync): QuizzesReposito
   const getOwnedStmt = db.prepare(`SELECT * FROM quizzes WHERE id = ? AND owner_user_id = ?`);
   const getByIdStmt = db.prepare(`SELECT * FROM quizzes WHERE id = ?`);
   const updateStmt = db.prepare(`UPDATE quizzes SET name = $name, data = $data, updated_at = $updated_at WHERE id = $id AND owner_user_id = $owner_user_id`);
+  const deleteAnyStmt = db.prepare(`DELETE FROM quizzes WHERE id = ?`);
   const deleteQuizStmt = db.prepare(`DELETE FROM quizzes WHERE id = ? AND owner_user_id = ?`);
   const deletePlaysStmt = db.prepare(`DELETE FROM quiz_plays WHERE quiz_id = ?`);
   const deleteWorksStmt = db.prepare(`DELETE FROM quiz_works WHERE quiz_id = ?`);
@@ -157,6 +158,21 @@ export function createSqliteQuizzesRepository(db: DatabaseSync): QuizzesReposito
         deleteAnswersStmt.run(id);
         deletePlaysStmt.run(id);
         const result = deleteQuizStmt.run(id, userId);
+        db.exec("COMMIT");
+        return result.changes > 0;
+      } catch (error) {
+        if (db.isTransaction) db.exec("ROLLBACK");
+        throw error;
+      }
+    },
+
+    deleteAny(id) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        deleteWorksStmt.run(id);
+        deleteAnswersStmt.run(id);
+        deletePlaysStmt.run(id);
+        const result = deleteAnyStmt.run(id);
         db.exec("COMMIT");
         return result.changes > 0;
       } catch (error) {

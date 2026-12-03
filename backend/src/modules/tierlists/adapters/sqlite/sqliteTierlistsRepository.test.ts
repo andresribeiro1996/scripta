@@ -716,3 +716,17 @@ test("migrating a database without subject adds the column", () => {
   applyTierlistsMigrations(db);
   assert.ok(columnNames(db, "tierlists").includes("subject"));
 });
+
+test("deleteAny removes a promoted tier list and its placements, works and ballots", () => {
+  const db = freshDb();
+  const repo = createSqliteTierlistsRepository(db);
+  insertPublished(repo, row({ id: "c1", vote_code: "code", voting_open: 1 }), ballot({ id: "b1", tierlist_id: "c1", voter_user_id: "u2" }), [{ workId: "w1", tierId: "s" }]);
+  db.prepare(`INSERT INTO tierlist_works (tierlist_id, work_id) VALUES ('c1', 'w1')`).run();
+  repo.promote("c1", "2026-02-01T00:00:00.000Z");
+  assert.equal(repo.deleteAny("c1"), true);
+  assert.equal(repo.getPublicById("c1"), undefined);
+  for (const table of ["tierlist_ballot_placements", "tierlist_works", "tierlist_ballots"]) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n, 0, table);
+  }
+  assert.equal(repo.deleteAny("c1"), false);
+});

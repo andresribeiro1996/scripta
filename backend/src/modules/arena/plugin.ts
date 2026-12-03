@@ -57,3 +57,23 @@ let erasingArena: ReturnType<typeof createSqliteArenaRepository> | undefined;
 export function deleteArenaUserData(userId: string) {
   (erasingArena ??= createSqliteArenaRepository(openArenaDb())).deleteUserData(userId);
 }
+
+export type GameTarget = { id: string; ownerId: string; name: string; code: string };
+
+let moderatedArena: ReturnType<typeof createSqliteArenaRepository> | undefined;
+
+function moderatedArenaRepo() {
+  return (moderatedArena ??= createSqliteArenaRepository(openArenaDb()));
+}
+
+export function findTournament(id: string): GameTarget | undefined {
+  const row = moderatedArenaRepo().getTournament(id);
+  return row && { id: row.id, ownerId: row.owner_user_id, name: row.name, code: row.id };
+}
+
+export function adminDeleteTournament(id: string): boolean {
+  const repo = moderatedArenaRepo();
+  if (!repo.getTournament(id)) return false;
+  repo.deleteTournament(id);
+  return true;
+}

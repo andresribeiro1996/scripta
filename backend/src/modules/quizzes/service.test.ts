@@ -53,6 +53,7 @@ function createInMemoryRepo(): QuizzesRepository {
       quizzes.delete(id);
       return true;
     },
+    deleteAny: (id) => quizzes.delete(id),
     deleteUserData: () => {},
     getByVoteCode: (code) => [...quizzes.values()].find((q) => q.vote_code === code),
     publish: (id, userId, data, code) => {
