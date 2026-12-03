@@ -56,7 +56,7 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
   const shareUrl = url || createdUrl;
   const { data: socials = [] } = useSocials();
-  const [compose, setCompose] = useState<{ provider: "instagram" | "tiktok"; upload: SocialMediaUpload; url: string | null; png: string | null; loadVideo?: () => Promise<SocialMediaUpload> } | null>(null);
+  const [compose, setCompose] = useState<{ provider: "instagram" | "tiktok"; upload: SocialMediaUpload; title: string; url: string | null; createLink?: () => Promise<string>; png: string | null; loadVideo?: () => Promise<SocialMediaUpload> } | null>(null);
   const closeCompose = () => { if (compose?.png) releaseCapture(compose.png); setCompose(null); };
   const canPostTo = (provider: SocialProvider) => socials.some((status) => status.provider === provider && status.connected && !status.needsReconnect);
 
@@ -116,7 +116,7 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
       const upload = await uploadCapture(uri, scaleBoundaries(rowBoundaries?.() ?? [], viewHeight, pixels.height));
       const loadVideo = keep ? onceAsync(async () => uploadCapture(await onExportVideo(uri), [])) : undefined;
       kept = keep;
-      dismiss.then(() => setCompose({ provider, upload, url: shareUrl || null, png: keep ? uri : null, loadVideo }));
+      dismiss.then(() => setCompose({ provider, upload, title, url: shareUrl || null, createLink: createLinkForPost, png: keep ? uri : null, loadVideo }));
     } finally { if (!kept) releaseCapture(uri); }
   }
 
@@ -187,8 +187,8 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
       </View>
     </RNHostView>
   </ListSheet>
-  <InstagramComposeSheet visible={compose?.provider === "instagram"} onClose={closeCompose} title={title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={createLinkForPost} />
-  <TikTokComposeSheet visible={compose?.provider === "tiktok"} onClose={closeCompose} title={title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={createLinkForPost} loadVideo={compose?.loadVideo} />
+  <InstagramComposeSheet visible={compose?.provider === "instagram"} onClose={closeCompose} title={compose?.title ?? title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={compose?.createLink} />
+  <TikTokComposeSheet visible={compose?.provider === "tiktok"} onClose={closeCompose} title={compose?.title ?? title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={compose?.createLink} loadVideo={compose?.loadVideo} />
   </>;
 }
 

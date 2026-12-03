@@ -180,7 +180,8 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
         {needsLink && !linkCreated ? <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.postCreatesLink")}</Text> : null}
         <View style={{ gap: spacing.xs }}>
           <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokWho")}</Text>
-          {info.data.privacyLevelOptions.map((option) => <ChoiceRow key={option} role="radio" label={PRIVACY_LABELS[option] ? t(PRIVACY_LABELS[option]) : option} checked={privacyLevel === option} disabled={working} onPress={() => setPrivacyLevel(option)} />)}
+          {info.data.privacyLevelOptions.map((option) => <ChoiceRow key={option} role="radio" label={PRIVACY_LABELS[option] ? t(PRIVACY_LABELS[option]) : option} checked={privacyLevel === option} disabled={working || (option === "SELF_ONLY" && commercial.brandedContent)} onPress={() => setPrivacyLevel(option)} />)}
+          {commercial.brandedContent ? <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokBrandedNotPrivate")}</Text> : null}
         </View>
         <SwitchRow label={t("sharing.allowComments")} value={allowComments && !info.data.commentDisabled} disabled={working || info.data.commentDisabled} onPress={() => setAllowComments(!allowComments)} />
         {video ? <>
@@ -190,9 +191,10 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
         <SwitchRow label={t("sharing.discloseCommercial")} value={commercial.on} disabled={working} onPress={() => setCommercial({ on: !commercial.on, yourBrand: false, brandedContent: false })} />
         {commercial.on ? <>
           <ChoiceRow role="checkbox" label={t("sharing.yourBrand")} checked={commercial.yourBrand} disabled={working} onPress={() => setCommercial({ ...commercial, yourBrand: !commercial.yourBrand })} />
-          <ChoiceRow role="checkbox" label={t("sharing.brandedContent")} checked={commercial.brandedContent} disabled={working} onPress={() => setCommercial({ ...commercial, brandedContent: !commercial.brandedContent })} />
+          <ChoiceRow role="checkbox" label={t("sharing.brandedContent")} checked={commercial.brandedContent} disabled={working} onPress={() => { if (!commercial.brandedContent && privacyLevel === "SELF_ONLY") setPrivacyLevel(undefined); setCommercial({ ...commercial, brandedContent: !commercial.brandedContent }); }} />
+          {commercial.yourBrand || commercial.brandedContent ? <Text style={[typography.caption, { color: colors.textDim }]}>{t(commercial.brandedContent ? (video ? "sharing.tiktokPaidPartnershipVideo" : "sharing.tiktokPaidPartnershipPhoto") : (video ? "sharing.tiktokPromotionalVideo" : "sharing.tiktokPromotionalPhoto"))}</Text> : <Text style={[typography.caption, { color: colors.danger }]}>{t("sharing.tiktokDisclosureIncomplete")}</Text>}
         </> : null}
-        <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokMusicConsent")}</Text>
+        <Text style={[typography.caption, { color: colors.textDim }]}>{t(commercial.on && commercial.brandedContent ? "sharing.tiktokBrandedConsent" : "sharing.tiktokMusicConsent")}</Text>
         {error ? <Text accessibilityRole="alert" selectable style={[typography.caption, { color: colors.danger }]}>{error}</Text> : null}
         <Button label={t("sharing.post")} loading={busy} disabled={!canPost} onPress={() => void post()} />
       </>}
