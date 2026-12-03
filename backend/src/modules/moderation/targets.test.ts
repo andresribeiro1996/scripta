@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,6 +27,9 @@ const { createSqliteCommunityRepository } = await import("../community/adapters/
 const { createSqliteEngagementRepository } = await import("../community/adapters/sqlite/sqliteEngagementRepository.js");
 const { openLibraryDb } = await import("../library/adapters/sqlite/connection.js");
 const { createSqliteLibraryRepository } = await import("../library/adapters/sqlite/sqliteLibraryRepository.js");
+const { openGalleryDb } = await import("../gallery/adapters/sqlite/connection.js");
+const { createSqliteGalleryRepository } = await import("../gallery/adapters/sqlite/sqliteGalleryRepository.js");
+const { setAvatarUrlFor } = await import("../auth/publicProfile.js");
 const { createModerationTargets } = await import("./targets.js");
 
 const targets = createModerationTargets();
@@ -121,4 +125,51 @@ test("takeDownPage makes resolve or exists reflect the takedown", () => {
     assert.equal(targets.exists(type, s.ids[type]), survives, `${type} exists`);
     if (type !== "profile") assert.equal(targets.resolve(type, s.keys[type]), undefined, `${type} resolve`);
   }
+});
+
+function seedImage(ownerId: string, id: string) {
+  createSqliteGalleryRepository(openGalleryDb()).insertImage({ id, user_id: ownerId, filename: "f.png", mime_type: "image/webp", extension: "webp", width: 1, height: 1, byte_size: 1, created_at: at });
+}
+
+function seedProfile(tag: string) {
+  const s = seed(tag);
+  const avatarId = randomUUID();
+  const imageId = randomUUID();
+  setAvatarUrlFor((id) => `https://images.test/avatars/${id}.webp`);
+  createSqliteAuthRepository(openAuthDb()).setAvatarId(s.ownerId, avatarId);
+  seedImage(s.ownerId, imageId);
+  openMuralsDb().prepare("UPDATE murals SET cover_image_id = ? WHERE id = ?").run(imageId, s.ids.mural);
+  createSqliteCommunityRepository(openCommunityDb()).upsertProfile({ user_id: s.ownerId, published: 1, mural_id: s.ids.mural, published_at: at, updated_at: at, feed_settings: null });
+  return { s, avatarId, imageId };
+}
+
+test("images for a profile are the avatar plus its mural's existing gallery images", () => {
+  const { s, avatarId, imageId } = seedProfile("d");
+  const target = targets.resolve("profile", s.keys.profile)!;
+  assert.deepEqual(targets.images(target), [
+    { kind: "avatar", id: s.ownerId, url: `https://images.test/avatars/${avatarId}.webp` },
+    { kind: "gallery", id: imageId, url: targets.images(target)[1]!.url }
+  ]);
+  assert.match(targets.images(target)[1]!.url, new RegExp(imageId));
+  assert.deepEqual(targets.images(targets.resolve("mural", s.keys.mural)!).map((i) => i.id), [imageId]);
+  assert.deepEqual(targets.images(targets.resolve("quiz", s.keys.quiz)!), []);
+});
+
+test("removeImage deletes a gallery image and clears the mural cover", async () => {
+  const { s, imageId } = seedProfile("e");
+  const target = targets.resolve("mural", s.keys.mural)!;
+  const stale = await targets.removeImage(target, { kind: "gallery", id: imageId, url: "" });
+  assert.equal(stale.length, 2);
+  assert.deepEqual(targets.images(target), []);
+  assert.equal(openMuralsDb().prepare("SELECT cover_image_id FROM murals WHERE id = ?").get(s.ids.mural)?.cover_image_id, null);
+  assert.deepEqual(await targets.removeImage(target, { kind: "gallery", id: imageId, url: "" }), []);
+});
+
+test("removeImage removes the avatar through auth", async () => {
+  const { s } = seedProfile("f");
+  const target = targets.resolve("profile", s.keys.profile)!;
+  const stale = await targets.removeImage(target, { kind: "avatar", id: s.ownerId, url: "" });
+  assert.equal(stale.length, 2);
+  assert.equal(targets.images(target).some((i) => i.kind === "avatar"), false);
+  assert.deepEqual(await targets.removeImage(target, { kind: "avatar", id: s.ownerId, url: "" }), []);
 });

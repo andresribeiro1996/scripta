@@ -41,15 +41,15 @@ const fakeTargets = {
 
 const repo = createSqliteModerationRepository(openModerationDb());
 
-async function moderationApp() {
+async function moderationApp(sendEmail?: (to: string, subject: string) => Promise<void>) {
   const alerts: Array<{ subject: string; text: string }> = [];
   const sent: Array<{ to: string; subject: string }> = [];
-  const app = Fastify({ logger: false });
+  const app = Fastify({ logger: { level: "silent" } });
   app.decorate("authenticateAccessToken", (token: string) => users[token] ?? null);
   await app.register(moderationPlugin, {
     targets: fakeTargets,
     alert: async (subject, text) => void alerts.push({ subject, text }),
-    sendEmail: async (to, subject) => void sent.push({ to, subject })
+    sendEmail: sendEmail ?? (async (to, subject) => void sent.push({ to, subject }))
   });
   return { app, alerts, sent };
 }
@@ -137,4 +137,25 @@ test("deleteModerationUserData unlinks the reporter id", async () => {
   assert.equal(repo.listOpen().find((r) => r.target_key === "forget")?.reporter_id, pt.id);
   await deleteModerationUserData(pt.id);
   assert.equal(repo.listOpen().find((r) => r.target_key === "forget")?.reporter_id, null);
+});
+
+test("the same anonymous reporter twice yields one row and two 201s", async () => {
+  const { app } = await moderationApp();
+  assert.equal((await post(app, report("anon-twice"), undefined, "10.0.0.8")).statusCode, 201);
+  assert.equal((await post(app, report("anon-twice"), undefined, "10.0.0.8")).statusCode, 201);
+  assert.equal(repo.listOpen().filter((r) => r.target_key === "anon-twice").length, 1);
+});
+
+test("a failing receipt sender still answers 201 with the row stored", async () => {
+  const { app } = await moderationApp(async () => {
+    throw new Error("smtp down");
+  });
+  assert.equal((await post(app, report("sender-fails"), "en")).statusCode, 201);
+  assert.equal(repo.listOpen().filter((r) => r.target_key === "sender-fails").length, 1);
+});
+
+test("newlines in the target title are collapsed in the alert subject", async () => {
+  const { app, alerts } = await moderationApp();
+  assert.equal((await post(app, report("a\nb"), undefined, "10.0.0.9")).statusCode, 201);
+  assert.equal(alerts[0]!.subject, "Content report: mural — Title a b");
 });

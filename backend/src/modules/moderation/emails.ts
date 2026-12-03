@@ -6,7 +6,7 @@ import type { ReportRow } from "./domain/ports.js";
 
 export function moderationAlert(row: ReportRow): { subject: string; text: string } {
   return {
-    subject: t("en", "moderation.alertSubject", { type: row.target_type, title: row.target_title }),
+    subject: t("en", "moderation.alertSubject", { type: row.target_type, title: row.target_title.replace(/\s+/g, " ") }),
     text: `${t("en", "moderation.alertBody", { reason: row.reason, note: row.note ?? "" })}\n\n${env.FRONTEND_URL}/admin/moderation`
   };
 }

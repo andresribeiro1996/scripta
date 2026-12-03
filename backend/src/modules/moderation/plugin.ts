@@ -22,17 +22,21 @@ export async function moderationPlugin(app: FastifyInstance, options: Moderation
 
   await app.register(fastifyRateLimit, { global: false });
   await app.register(
-    buildModerationRoutes(service, (row, signedInUserId) => {
-      Promise.resolve()
-        .then(() => {
-          const { subject, text } = moderationAlert(row);
-          return options.alert?.(subject, text);
-        })
-        .catch((error) => app.log.error({ err: error }, "content report alert failed"));
-      const contact = signedInUserId ? getUserContact(signedInUserId) : undefined;
-      if (contact && options.sendEmail) {
-        const { subject, text, html } = reporterReceipt(contact.locale);
-        options.sendEmail(contact.email, subject, text, html).catch((error) => app.log.error({ err: error }, "content report receipt failed"));
+    buildModerationRoutes(service, async (row, signedInUserId) => {
+      try {
+        const { subject, text } = moderationAlert(row);
+        await options.alert?.(subject, text);
+      } catch (error) {
+        app.log.error({ err: error }, "content report alert failed");
+      }
+      try {
+        const contact = signedInUserId ? getUserContact(signedInUserId) : undefined;
+        if (contact && options.sendEmail) {
+          const { subject, text, html } = reporterReceipt(contact.locale);
+          await options.sendEmail(contact.email, subject, text, html);
+        }
+      } catch (error) {
+        app.log.error({ err: error }, "content report receipt failed");
       }
     })
   );
