@@ -1,19 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { ApiError, postToSocial, type SocialProvider } from "../api/socials";
+import { captionWithLink } from "@scripta/shared";
+import { useQuery } from "@tanstack/react-query";
+import { ApiError, fetchTikTokCreatorInfo, postToInstagram, postToSocial, uploadSocialMedia, type SocialMediaUpload, type SocialProvider } from "../api/socials";
 import { useSocials } from "../hooks/useSocials";
 import { useConfirm } from "./ConfirmDialog";
 import { SocialIcon } from "./icons/SocialIcons";
 import { BUTTON_DANGER_OUTLINE, BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "./page/buttonClasses";
 import { ShareLinkRow } from "./ShareLinkRow";
 import { Sheet } from "./Sheet";
+import { TikTokComposeFields } from "./TikTokComposeFields";
 import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { useT } from "../i18n";
 
-type Platform = Extract<SocialProvider, "x" | "threads">;
+type Platform = Extract<SocialProvider, "x" | "threads" | "instagram" | "tiktok">;
+
+const INSTAGRAM_CAPTION_MAX = 2200;
 
 const PLATFORM_LABELS: Record<Platform, string> = {
   x: "X",
-  threads: "Threads"
+  threads: "Threads",
+  instagram: "Instagram",
+  tiktok: "TikTok"
 };
 
 /** The one dialog every "Share" entry point in the app opens — a mural
@@ -39,6 +46,7 @@ export function ShareModal({
   shareToken,
   shareUrl,
   defaultCaption,
+  socialImageUrl,
   onShare,
   onUnshare,
   onClose
@@ -47,6 +55,7 @@ export function ShareModal({
   shareToken: string | null;
   shareUrl: string | null;
   defaultCaption: string;
+  socialImageUrl?: string | null;
   onShare: () => Promise<{ shareToken: string; shareUrl: string }>;
   onUnshare: () => Promise<void>;
   onClose: () => void;
@@ -73,6 +82,18 @@ export function ShareModal({
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
   const [postSuccess, setPostSuccess] = useState<{ postUrl?: string } | null>(null);
+
+  const [snapshot, setSnapshot] = useState<{ title: string; url: string } | null>(null);
+  const [upload, setUpload] = useState<SocialMediaUpload | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const prepareToken = useRef(0);
+  const creatorInfo = useQuery({
+    queryKey: ["tiktok-creator-info"],
+    queryFn: fetchTikTokCreatorInfo,
+    enabled: composing === "tiktok",
+    gcTime: 0,
+    staleTime: 0
+  });
 
   useEffect(() => {
     return () => {
@@ -118,9 +139,34 @@ export function ShareModal({
     setComposeText(`${defaultCaption}\n\n${current.shareUrl}`);
     setPostError(null);
     setPostSuccess(null);
+    setSnapshot({ title: defaultCaption, url: current.shareUrl });
+    setUpload(null);
+    prepareToken.current += 1;
+    if ((platform === "instagram" || platform === "tiktok") && socialImageUrl) {
+      void prepareImage(socialImageUrl, prepareToken.current);
+      setComposeText(captionWithLink(defaultCaption, current.shareUrl, INSTAGRAM_CAPTION_MAX));
+    }
+  }
+
+  async function prepareImage(imageUrl: string, token: number) {
+    setPreparing(true);
+    try {
+      const response = await fetch(imageUrl);
+      if (!response.ok) throw new Error(t("community.shareImageFailed"));
+      const form = new FormData();
+      form.append("file", await response.blob(), "card.jpg");
+      const uploaded = await uploadSocialMedia(form);
+      if (token === prepareToken.current) setUpload(uploaded);
+    } catch (err) {
+      if (token === prepareToken.current) setPostError(err instanceof Error ? err.message : t("addBook.sharePostFailed"));
+    } finally {
+      if (token === prepareToken.current) setPreparing(false);
+    }
   }
 
   function closeCompose() {
+    prepareToken.current += 1;
+    setPreparing(false);
     setComposing(null);
     setPostError(null);
     setPostSuccess(null);
@@ -132,7 +178,10 @@ export function ShareModal({
     setPostError(null);
     setPostSuccess(null);
     try {
-      const result = await postToSocial(composing, composeText);
+      const result =
+        composing === "instagram"
+          ? await postToInstagram(upload!.mediaId, composeText)
+          : await postToSocial(composing as "x" | "threads", composeText);
       setPostSuccess(result);
     } catch (err) {
       setPostError(err instanceof ApiError ? err.message : t("addBook.sharePostFailed"));
@@ -179,12 +228,18 @@ export function ShareModal({
               {sharing ? t("addBook.shareCreating") : t("addBook.shareCreate")}
             </button>
           </>
+        ) : composing === "tiktok" ? (
+          upload && creatorInfo.data && !creatorInfo.isFetching ? undefined : (
+            <button onClick={closeCompose} className={BUTTON_SECONDARY}>
+              {t("shell.cancel")}
+            </button>
+          )
         ) : composing ? (
           <>
             <button onClick={closeCompose} disabled={posting} className={BUTTON_SECONDARY}>
               {t("shell.cancel")}
             </button>
-            <button onClick={() => void handlePost()} disabled={posting || composeText.trim().length === 0} className={BUTTON_PRIMARY}>
+            <button onClick={() => void handlePost()} disabled={posting || preparing || composeText.trim().length === 0 || (composing === "instagram" && !upload)} className={BUTTON_PRIMARY}>
               {posting ? t("addBook.sharePosting") : t("addBook.sharePostTo", { platform: PLATFORM_LABELS[composing] })}
             </button>
           </>
@@ -212,7 +267,7 @@ export function ShareModal({
 
             {!composing && (
               <div className="mt-3 flex gap-2">
-                {(["x", "threads"] as const).map((platform) => {
+                {(socialImageUrl ? (["x", "threads", "instagram", "tiktok"] as const) : (["x", "threads"] as const)).map((platform) => {
                   const status = socials?.find((s) => s.provider === platform);
                   const connected = status?.connected ?? false;
                   return (
@@ -231,11 +286,32 @@ export function ShareModal({
               </div>
             )}
 
-            {composing && (
+            {composing && preparing && <p className="mt-3 text-xs text-(--color-text-dim)">{t("community.sharePreparing")}</p>}
+
+            {composing === "tiktok" && snapshot && (
+              <>
+                {postError && <p className="mt-2 text-xs text-(--color-danger)">{postError}</p>}
+                {upload && creatorInfo.isPending && <p className="mt-3 text-xs text-(--color-text-dim)">{t("community.sharePreparing")}</p>}
+                {upload && creatorInfo.isError && <p className="mt-2 text-xs text-(--color-danger)">{creatorInfo.error.message}</p>}
+                {upload && creatorInfo.data && !creatorInfo.isFetching && (
+                  <TikTokComposeFields
+                    info={creatorInfo.data}
+                    mediaId={upload.mediaId}
+                    previewUrl={upload.urls[0]}
+                    title={snapshot.title}
+                    link={snapshot.url}
+                    onCancel={closeCompose}
+                  />
+                )}
+              </>
+            )}
+
+            {composing && composing !== "tiktok" && (
               <div className="mt-3">
                 <textarea
                   autoFocus
-                  aria-label={t("addBook.sharePostText")}
+                  aria-label={t(composing === "instagram" ? "community.shareCaption" : "addBook.sharePostText")}
+                  maxLength={composing === "instagram" ? INSTAGRAM_CAPTION_MAX : undefined}
                   value={composeText}
                   onChange={(e) => setComposeText(e.target.value)}
                   rows={5}
