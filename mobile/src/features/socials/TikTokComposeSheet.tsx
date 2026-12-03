@@ -1,11 +1,12 @@
 import { canPostToTikTok, captionWithLink } from "@scripta/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { Button, Icon, Input, Sheet, ToggleSwitch, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { useT, type MessageKey } from "../../i18n";
+import { onceAsync } from "./boundaries";
 import { fetchTikTokCreatorInfo, fetchTikTokPostStatus, postToTikTok, type SocialMediaUpload } from "./api";
 
 const POLL_MS = 5000;
@@ -42,6 +43,8 @@ export function TikTokComposeSheet({ visible, onClose, title, upload, url, creat
   const [allowStitch, setAllowStitch] = useState(false);
   const [commercial, setCommercial] = useState({ on: false, yourBrand: false, brandedContent: false });
   const [needsLink, setNeedsLink] = useState(false);
+  const [linkCreated, setLinkCreated] = useState(false);
+  const ensureLink = useRef<(() => Promise<string>) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [publishId, setPublishId] = useState<string | null>(null);
@@ -58,6 +61,8 @@ export function TikTokComposeSheet({ visible, onClose, title, upload, url, creat
     setAllowStitch(false);
     setCommercial({ on: false, yourBrand: false, brandedContent: false });
     setNeedsLink(!url && !!createLink);
+    setLinkCreated(false);
+    ensureLink.current = createLink ? onceAsync(createLink) : null;
     setError(null);
     setOutcome(null);
     setReason(null);
@@ -78,10 +83,10 @@ export function TikTokComposeSheet({ visible, onClose, title, upload, url, creat
         clearInterval(timer);
         setOutcome(status.status);
         setReason(status.reason ?? null);
-      }, (failure) => {
+      }, () => {
         if (cancelled) return;
         clearInterval(timer);
-        setError(failure instanceof Error ? failure.message : t("sharing.sharingFailed"));
+        setOutcome("slow");
       });
     }, POLL_MS);
     return () => { cancelled = true; clearInterval(timer); };
@@ -95,7 +100,8 @@ export function TikTokComposeSheet({ visible, onClose, title, upload, url, creat
     setBusy(true);
     setError(null);
     try {
-      const link = needsLink ? await createLink!() : null;
+      const link = needsLink ? await ensureLink.current!() : null;
+      if (link) setLinkCreated(true);
       const result = await postToTikTok(upload.mediaId, {
         ...input,
         privacyLevel,
@@ -128,7 +134,7 @@ export function TikTokComposeSheet({ visible, onClose, title, upload, url, creat
         </ScrollView> : null}
         <Input label={t("sharing.tiktokTitle")} value={postTitle} onChangeText={setPostTitle} maxLength={video ? 2200 : PHOTO_TITLE_MAX} editable={!busy} />
         {video ? null : <Input label={t("sharing.tiktokDescription")} value={description} onChangeText={setDescription} maxLength={4000} multiline editable={!busy} />}
-        {needsLink ? <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.postCreatesLink")}</Text> : null}
+        {needsLink && !linkCreated ? <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.postCreatesLink")}</Text> : null}
         <View style={{ gap: spacing.xs }}>
           <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokWho")}</Text>
           {info.data.privacyLevelOptions.map((option) => <ChoiceRow key={option} role="radio" label={PRIVACY_LABELS[option] ? t(PRIVACY_LABELS[option]) : option} checked={privacyLevel === option} disabled={busy} onPress={() => setPrivacyLevel(option)} />)}

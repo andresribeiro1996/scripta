@@ -110,7 +110,7 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
     const pixels = snapshotSize(viewWidth, viewHeight);
     const uri = await captureRef(capture, { format: "png", result: "tmpfile", ...pixels });
     try {
-      const upload = await uploadCapture(uri, "image/png", scaleBoundaries(rowBoundaries?.() ?? [], viewHeight, pixels.height));
+      const upload = await uploadCapture(uri, scaleBoundaries(rowBoundaries?.() ?? [], viewHeight, pixels.height));
       dismiss.then(() => setCompose({ provider, upload, url: shareUrl || null }));
     } finally { releaseCapture(uri); }
   }
