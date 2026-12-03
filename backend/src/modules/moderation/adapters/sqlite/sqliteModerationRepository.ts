@@ -9,7 +9,8 @@ const COLUMNS = [
 
 export function createSqliteModerationRepository(db: DatabaseSync): ModerationRepository {
   const insertStmt = db.prepare(
-    `INSERT OR IGNORE INTO content_reports (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map((c) => `$${c}`).join(", ")})`
+    `INSERT INTO content_reports (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map((c) => `$${c}`).join(", ")})
+     ON CONFLICT(reporter_key_hash, target_type, target_id) WHERE status = 'open' DO NOTHING`
   );
   const listOpenStmt = db.prepare(`SELECT * FROM content_reports WHERE status = 'open' ORDER BY created_at DESC, id DESC`);
   const findStmt = db.prepare(`SELECT * FROM content_reports WHERE id = $id`);

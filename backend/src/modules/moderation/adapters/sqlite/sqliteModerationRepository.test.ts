@@ -86,3 +86,11 @@ test("listOpen excludes resolved rows, newest first", () => {
   assert.deepEqual(r.listOpen().map((x) => x.id), ["b", "a"]);
   assert.deepEqual(r.openForTarget("mural", "m1").map((x) => x.id), ["b", "a"]);
 });
+
+test("insertIfNew throws on an invalid reason instead of reporting a duplicate", () => {
+  const r = repo();
+  assert.throws(() => r.insertIfNew(row({ reason: "spam" as ReportRow["reason"] })), /CHECK/);
+  assert.throws(() => r.insertIfNew(row({ target_title: null as unknown as string })), /NOT NULL/);
+  r.insertIfNew(row());
+  assert.throws(() => r.insertIfNew(row({ reporter_key_hash: "other" })), /UNIQUE|PRIMARY/);
+});
