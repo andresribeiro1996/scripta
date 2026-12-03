@@ -295,6 +295,7 @@ decode with sharp's limitInputPixels: 16_777_216 (16 MP, the phone's snapshotSiz
 - Modify: `mobile/src/features/murals/MuralShareSheet.tsx`
 - Modify: `mobile/src/features/murals/MuralsScreen.tsx`
 - Modify: `mobile/src/features/murals/MuralEditorScreen.tsx`
+- Modify: `mobile/src/features/dailyChapter/your-chapters-screen.tsx`
 - Modify: `packages/shared/src/socials/caption.ts`
 - Test: `packages/shared/src/socials/api.test.ts`
 - Modify: `mobile/src/i18n/messages/en/sharing.ts`

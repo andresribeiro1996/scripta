@@ -46,7 +46,7 @@ function YourChaptersBody({ data }: { data: DailyChapterHistory }) {
       <DailyChapterPeriodSection history={data} period={period} afterCalendar={themeBars} />
       {hasResults ? <>
         <Button label={t("quizzes.shareMyChapters")} onPress={() => setSharing(true)} />
-        <ContentShareSheet visible={sharing} onClose={() => setSharing(false)} title={t("quizzes.myDailyChapter")} url={link.data ?? null} linkError={link.error ? link.error.message : null} onRetryLink={() => void link.refetch()} textMessage={link.data ? dailyChapterMonthShare(monthSummary, link.data, locale) : undefined}>
+        <ContentShareSheet visible={sharing} onClose={() => setSharing(false)} title={t("quizzes.myDailyChapter")} url={link.data ?? null} createLinkForPost={() => publicContentUrl("/daily")} linkError={link.error ? link.error.message : null} onRetryLink={() => void link.refetch()} textMessage={link.data ? dailyChapterMonthShare(monthSummary, link.data, locale) : undefined}>
           <DailyChapterPoster summary={monthSummary} />
         </ContentShareSheet>
       </> : null}

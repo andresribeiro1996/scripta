@@ -91,12 +91,10 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
     let polls = 0;
     const timer = setInterval(() => {
       polls += 1;
+      if (polls > MAX_POLLS) { cancelled = true; clearInterval(timer); setOutcome("slow"); return; }
       fetchTikTokPostStatus(publishId).then((status) => {
         if (cancelled) return;
-        if (status.status === "processing") {
-          if (polls >= MAX_POLLS) { cancelled = true; clearInterval(timer); setOutcome("slow"); }
-          return;
-        }
+        if (status.status === "processing") return;
         cancelled = true;
         clearInterval(timer);
         setOutcome(status.status);
