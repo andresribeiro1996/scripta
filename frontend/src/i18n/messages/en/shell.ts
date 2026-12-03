@@ -117,7 +117,7 @@ export const shell = {
   "shell.backToScripta": "Back to Scripta",
   "shell.privacyTitle": "Privacy",
   "shell.privacyUpdated": "Updated {date}",
-  "shell.privacyDate": "30 November 2026",
+  "shell.privacyDate": "3 December 2026",
   "shell.termsTitle": "Terms",
   "shell.termsDate": "1 December 2026",
   "shell.signInAndEmail": "Sign-in and email",
