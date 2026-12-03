@@ -1,6 +1,5 @@
 import { createHmac, randomUUID } from "node:crypto";
-import type { ContentReportInput } from "@scripta/shared/moderation";
-import type { ModerationImage, ModerationReport } from "@scripta/shared/moderation";
+import type { ContentReportInput, ModerationImage, ModerationReport } from "@scripta/shared/moderation";
 import { getUserContact } from "../auth/index.js";
 import type { ModerationRepository, ModerationTargets, ReportRow, ResolvedTarget } from "./domain/ports.js";
 
@@ -82,12 +81,11 @@ export function createModerationService(repo: ModerationRepository, targets: Mod
       if (typeof row === "string") return row;
       if (!targets.exists(row.target_type, row.target_id)) return "target_gone";
       targets.takeDownPage(targetOf(row));
-      const ownerNotified = await deps.notifyOwner(row, null, reason);
       const open = repo.openForTarget(row.target_type, row.target_id);
-      repo.resolve(
-        open.map((r) => r.id),
-        { status: "actioned", action: "page_removed", action_reason: reason, removed_images: null, owner_notified: ownerNotified ? 1 : 0, resolved_at: now().toISOString() }
-      );
+      const ids = open.map((r) => r.id);
+      repo.resolve(ids, { status: "actioned", action: "page_removed", action_reason: reason, removed_images: null, owner_notified: 0, resolved_at: now().toISOString() });
+      const ownerNotified = await deps.notifyOwner(row, null, reason);
+      if (ownerNotified) repo.setOwnerNotified(ids, 1);
       await deps.notifyReporters(open, true);
       return { ownerNotified };
     },
@@ -102,11 +100,17 @@ export function createModerationService(repo: ModerationRepository, targets: Mod
       if (chosen.some((image) => image === undefined)) return "bad_image";
 
       const stale = new Set<string>();
-      for (const image of chosen as ModerationImage[]) for (const url of await targets.removeImage(target, image)) stale.add(url);
+      let removalError: unknown;
+      try {
+        for (const image of chosen as ModerationImage[]) for (const url of await targets.removeImage(target, image)) stale.add(url);
+      } catch (error) {
+        removalError = error;
+      }
       const staleUrls = [...stale];
 
-      let cachePurged = false;
+      let cachePurged = true;
       if (staleUrls.length > 0) {
+        cachePurged = false;
         try {
           cachePurged = await deps.purge(staleUrls);
           if (!cachePurged) deps.logError(new Error("purge was not accepted"), "cdn purge failed");
@@ -114,20 +118,23 @@ export function createModerationService(repo: ModerationRepository, targets: Mod
           deps.logError(error, "cdn purge failed");
         }
       }
+      if (removalError !== undefined) {
+        deps.logError(removalError, `image removal failed partway; stale urls: ${staleUrls.join(" ")}`);
+        throw removalError;
+      }
 
-      const ownerNotified = await deps.notifyOwner(row, images.length, reason);
       const open = repo.openForTarget(row.target_type, row.target_id);
-      repo.resolve(
-        open.map((r) => r.id),
-        {
-          status: "actioned",
-          action: "images_removed",
-          action_reason: reason,
-          removed_images: JSON.stringify(images.map(({ kind, id: imageId }) => ({ kind, id: imageId }))),
-          owner_notified: ownerNotified ? 1 : 0,
-          resolved_at: now().toISOString()
-        }
-      );
+      const ids = open.map((r) => r.id);
+      repo.resolve(ids, {
+        status: "actioned",
+        action: "images_removed",
+        action_reason: reason,
+        removed_images: JSON.stringify(images.map(({ kind, id: imageId }) => ({ kind, id: imageId }))),
+        owner_notified: 0,
+        resolved_at: now().toISOString()
+      });
+      const ownerNotified = await deps.notifyOwner(row, images.length, reason);
+      if (ownerNotified) repo.setOwnerNotified(ids, 1);
       await deps.notifyReporters(open, true);
       return { ownerNotified, cachePurged, staleUrls };
     },

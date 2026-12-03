@@ -54,3 +54,14 @@ test("cdnPurge returns false on a non-2xx or success:false answer", async () => 
   assert.equal(await createCdnPurge(fakeFetch(500, { success: true }).impl)(["https://img.test/a.webp"]), false);
   assert.equal(await createCdnPurge(fakeFetch(200, { success: false }).impl)(["https://img.test/a.webp"]), false);
 });
+
+test("cdnPurge sends at most 30 urls per request and needs every chunk to succeed", async () => {
+  env.CLOUDFLARE_ZONE_ID = "zone1";
+  env.CLOUDFLARE_PURGE_TOKEN = "tok";
+  const urls = Array.from({ length: 31 }, (_, i) => `https://img.test/${i}.webp`);
+  const { impl, calls } = fakeFetch(200, { success: true });
+  assert.equal(await createCdnPurge(impl)(urls), true);
+  assert.deepEqual(calls.map((c) => JSON.parse(c.init.body as string).files.length), [30, 1]);
+  const failing = fakeFetch(500, { success: true });
+  assert.equal(await createCdnPurge(failing.impl)(urls), false);
+});

@@ -41,6 +41,7 @@ const fake = {
   stale: [] as string[],
   purgeCalls: [] as string[][],
   purgeResult: true,
+  failOn: "" as string,
   reset() {
     this.takenDown = [];
     this.removed = [];
@@ -48,6 +49,7 @@ const fake = {
     this.stale = [];
     this.purgeCalls = [];
     this.purgeResult = true;
+    this.failOn = "";
   }
 };
 
@@ -61,6 +63,7 @@ const fakeTargets = {
     { kind: "gallery", id: "g2", url: "https://img.test/g2.webp" }
   ],
   removeImage: async (_target: unknown, image: { kind: string; id: string }) => {
+    if (fake.failOn === image.id) throw new Error("r2 down");
     fake.removed.push({ kind: image.kind, id: image.id });
     return fake.stale.length > 0 ? [`https://img.test/${image.id}.webp`, `https://img.test/${image.id}-thumb.webp`] : [];
   }
@@ -417,4 +420,31 @@ test("GET /moderation/reports/:id/images lists the target's images", async () =>
   const res = await adminCall(app, "GET", `/moderation/reports/${row.id}/images`);
   assert.equal(res.json().images.length, 2);
   assert.equal((await adminCall(app, "GET", "/moderation/reports/missing/images")).statusCode, 404);
+});
+
+test("a removal that throws partway still purges the urls it collected", async () => {
+  fake.reset();
+  fake.stale = ["on"];
+  fake.failOn = "g2";
+  const { app } = await moderationApp();
+  const row = seed();
+  const res = await adminCall(app, "POST", `/moderation/reports/${row.id}/remove-images`, {
+    reason: "Explicit",
+    images: [
+      { kind: "gallery", id: "g1" },
+      { kind: "gallery", id: "g2" }
+    ]
+  });
+  assert.equal(res.statusCode, 500);
+  assert.deepEqual(fake.purgeCalls, [["https://img.test/g1.webp", "https://img.test/g1-thumb.webp"]]);
+  assert.equal(repo.find(row.id)?.status, "open");
+});
+
+test("remove-images with no stale urls skips the purge and answers cachePurged true", async () => {
+  fake.reset();
+  const { app } = await moderationApp();
+  const row = seed();
+  const res = await adminCall(app, "POST", `/moderation/reports/${row.id}/remove-images`, { reason: "Explicit", images: [{ kind: "gallery", id: "g1" }] });
+  assert.deepEqual(res.json(), { ownerNotified: true, cachePurged: true, staleUrls: [] });
+  assert.deepEqual(fake.purgeCalls, []);
 });

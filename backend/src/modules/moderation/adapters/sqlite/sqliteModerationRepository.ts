@@ -23,6 +23,7 @@ export function createSqliteModerationRepository(db: DatabaseSync): ModerationRe
         owner_notified = $owner_notified, resolved_at = $resolved_at, reporter_key_hash = NULL
     WHERE id = $id
   `);
+  const ownerNotifiedStmt = db.prepare(`UPDATE content_reports SET owner_notified = $owner_notified WHERE id = $id`);
   const forgetStmt = db.prepare(`UPDATE content_reports SET reporter_id = NULL WHERE reporter_id = $user_id`);
 
   return {
@@ -59,6 +60,9 @@ export function createSqliteModerationRepository(db: DatabaseSync): ModerationRe
         db.exec("ROLLBACK");
         throw error;
       }
+    },
+    setOwnerNotified(ids, notified) {
+      for (const id of ids) ownerNotifiedStmt.run({ $id: id, $owner_notified: notified });
     },
     forgetReporter(userId) {
       forgetStmt.run({ $user_id: userId });

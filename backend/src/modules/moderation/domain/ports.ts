@@ -41,6 +41,7 @@ export interface ModerationRepository {
   find(id: string): ReportRow | undefined;
   openForTarget(type: ReportTargetType, targetId: string): ReportRow[];
   resolve(ids: string[], fields: ResolveFields): void;
+  setOwnerNotified(ids: string[], notified: 0 | 1): void;
   forgetReporter(userId: string): void;
 }
 
