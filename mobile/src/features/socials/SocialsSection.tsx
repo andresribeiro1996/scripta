@@ -13,6 +13,7 @@ import { PROVIDER_MARKS } from "./providerMark";
 import { useSocials } from "./useSocials";
 
 const LABELS: Record<SocialProvider, string> = { x: "X", instagram: "Instagram", threads: "Threads", tiktok: "TikTok", bluesky: "Bluesky" };
+const HINTS: Partial<Record<SocialProvider, "sharing.hintPostText" | "sharing.hintPostImages">> = { x: "sharing.hintPostText", threads: "sharing.hintPostText", instagram: "sharing.hintPostImages", tiktok: "sharing.hintPostImages" };
 
 export function SocialsSection() {
   const t = useT();
@@ -84,7 +85,8 @@ export function SocialsSection() {
             </View>
             <View style={styles.grow}>
               <Text style={[typography.body, { color: colors.text, fontWeight: "600" }]}>{LABELS[status.provider]}</Text>
-              <Text style={[typography.caption, { color: status.enabled && status.connected ? colors.accent : colors.textDim }]}>{!status.enabled ? t("sharing.notConfigured") : status.connected ? (status.handle ? t("sharing.connectedAs", { handle: status.handle }) : t("sharing.connected")) : t("sharing.notConnected")}</Text>
+              {HINTS[status.provider] ? <Text style={[typography.caption, { color: colors.textDim }]}>{t(HINTS[status.provider]!)}</Text> : null}
+              <Text style={[typography.caption, { color: status.enabled && status.needsReconnect ? colors.danger : status.enabled && status.connected ? colors.accent : colors.textDim }]}>{!status.enabled ? t("sharing.notConfigured") : status.needsReconnect ? t("sharing.reconnectToPost") : status.connected ? (status.handle ? t("sharing.connectedAs", { handle: status.handle }) : t("sharing.connected")) : t("sharing.notConnected")}</Text>
             </View>
             <ToggleSwitch
               accessibilityLabel={LABELS[status.provider]}

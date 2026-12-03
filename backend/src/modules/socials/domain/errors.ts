@@ -45,3 +45,10 @@ export class SocialPostRejectedError extends LocalizedError {
     this.name = "SocialPostRejectedError";
   }
 }
+
+export class SocialReconnectRequiredError extends LocalizedError {
+  constructor(provider: string) {
+    super("socials.reconnectRequired", { provider });
+    this.name = "SocialReconnectRequiredError";
+  }
+}

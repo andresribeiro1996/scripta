@@ -121,6 +121,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "socials.notOAuthProvider": "\"{provider}\" não é um fornecedor baseado em OAuth.",
   "socials.providerNotConfigured": "{provider} não está configurado neste servidor.",
   "socials.unknownProvider": "Fornecedor \"{provider}\" desconhecido.",
+  "socials.reconnectRequired": "É preciso voltar a ligar {provider}. Desligue e volte a ligar nas Definições.",
   "socials.notConnected": "{provider} não está ligado — ligue-o primeiro em Definições.",
   "socials.postRejected": "{provider} rejeitou esta publicação — tente voltar a ligar {provider} em Definições.",
   "socials.postRejectedDetail": "{provider} rejeitou esta publicação ({detail}) — tente voltar a ligar {provider} em Definições.",

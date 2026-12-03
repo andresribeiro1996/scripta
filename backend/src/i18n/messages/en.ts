@@ -120,6 +120,7 @@ export const en = {
   "socials.notOAuthProvider": "\"{provider}\" isn't an OAuth-based provider.",
   "socials.providerNotConfigured": "{provider} is not configured on this server.",
   "socials.unknownProvider": "Unknown provider \"{provider}\".",
+  "socials.reconnectRequired": "{provider} needs reconnecting. Turn it off and on again in Settings.",
   "socials.notConnected": "{provider} isn't connected — connect it in Settings first.",
   "socials.postRejected": "{provider} rejected this post — try reconnecting {provider} in Settings.",
   "socials.postRejectedDetail": "{provider} rejected this post ({detail}) — try reconnecting {provider} in Settings.",

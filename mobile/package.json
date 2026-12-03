@@ -4,6 +4,16 @@
   "version": "1.0.0",
   "private": true,
   "scheme": "scripta",
+  "expo": {
+    "install": {
+      "exclude": [
+        "expo",
+        "@expo/ui",
+        "expo-file-system",
+        "expo-router"
+      ]
+    }
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
