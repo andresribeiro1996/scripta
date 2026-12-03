@@ -39,10 +39,10 @@ export async function toSlides(png: Buffer, rowBoundaries: number[]): Promise<Bu
   let imageWidth = canvasWidth;
   let imageHeight = scaledHeight;
   if (cuts.length > MAX_SLIDES) {
-    imageHeight = MAX_SLIDES * canvasHeight;
-    imageWidth = Math.max(1, Math.round((width * imageHeight) / height));
+    imageHeight = Math.min(scaledHeight, MAX_SLIDES * canvasHeight);
+    imageWidth = imageHeight === scaledHeight ? canvasWidth : Math.max(1, Math.round((width * imageHeight) / height));
     cuts.length = 0;
-    for (let i = 0; i < MAX_SLIDES; i += 1) cuts.push(i * canvasHeight);
+    for (let y = 0; y < imageHeight; y += canvasHeight) cuts.push(y);
   }
 
   const resized = await sharp(png, { limitInputPixels: MAX_PIXELS })

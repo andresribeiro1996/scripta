@@ -61,12 +61,38 @@ test("a row taller than a slide is cut at slide height", async () => {
 });
 
 test("an image needing more than 10 slides is scaled down to exactly 10", async () => {
-  const png = await banded(800, 20000, [[0, 20000, 200, 0]]);
+  const png = await banded(800, 20000, [
+    [0, 100, 0, 200],
+    [100, 20000, 200, 0],
+  ]);
   const slides = await toSlides(png, []);
   assert.equal(slides.length, 10);
-  const last = await sharp(slides[9]!).metadata();
-  assert.equal(last.height, 1000);
+  for (const slide of slides) {
+    const meta = await sharp(slide).metadata();
+    assert.equal(meta.width, 800);
+    assert.equal(meta.height, 1000);
+  }
   near(await pixel(slides[9]!, 400, 990), [200, 0, 0]);
+  near(await pixel(slides[9]!, 400, 10), [200, 0, 0]);
+  near(await pixel(slides[9]!, 5, 500), [0, 200, 0]);
+});
+
+test("many short boundaries within ten slide heights are cut evenly at the canvas width", async () => {
+  const png = await banded(1080, 12000, [
+    [0, 11000, 0, 200],
+    [11000, 12000, 200, 0],
+  ]);
+  const boundaries = Array.from({ length: 11 }, (_, i) => (i + 1) * 1000);
+  const slides = await toSlides(png, boundaries);
+  assert.ok(slides.length <= 10);
+  assert.equal(slides.length, 9);
+  for (const slide of slides) {
+    const meta = await sharp(slide).metadata();
+    assert.equal(meta.width, 1080);
+    assert.equal(meta.height, 1350);
+  }
+  near(await pixel(slides[8]!, 540, 1000 * 0 + 5), [0, 200, 0]);
+  near(await pixel(slides[8]!, 540, 12000 - 8 * 1350 - 10), [200, 0, 0]);
 });
 
 test("every slide is JPEG 4:5 and at most 1080 wide", async () => {
