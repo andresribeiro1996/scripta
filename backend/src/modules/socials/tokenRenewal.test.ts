@@ -20,7 +20,7 @@ const minutes = (n: number) => new Date(now.getTime() + n * 60_000).toISOString(
 const days = (n: number) => new Date(now.getTime() + n * 86_400_000).toISOString();
 
 function conn(provider: "x" | "tiktok" | "instagram" | "threads") {
-  return { provider, accessToken: "old-access", refreshToken: "old-refresh", expiresAt: null, accountId: "acc", handle: "h" };
+  return { provider, accessToken: "old-access", refreshToken: "old-refresh", expiresAt: null, accountId: "acc", handle: "h", connectedAt: now.toISOString() };
 }
 
 function fakeFetch(status: number, body: unknown) {

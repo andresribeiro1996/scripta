@@ -38,12 +38,23 @@ export interface OAuthProviderConfig {
   callbackUrl: string;
   scope: string[];
   scopeSeparator?: string;
+  tokenBodyAuth?: boolean;
   auth: { authorizeHost: string; authorizePath: string; tokenHost: string; tokenPath: string };
   pkce?: "S256";
   /** Called once with the freshly-obtained access token — resolves the
    *  connected account's own id + human-readable handle, so Settings can
    *  show "Connected as @handle" instead of just a green dot. */
   fetchProfile(accessToken: string): Promise<{ accountId: string; handle: string }>;
+}
+
+export function credentialOptions(config: OAuthProviderConfig): { options: object } | Record<string, never> {
+  if (!config.scopeSeparator && !config.tokenBodyAuth) return {};
+  return {
+    options: {
+      ...(config.scopeSeparator ? { scopeSeparator: config.scopeSeparator } : {}),
+      ...(config.tokenBodyAuth ? { authorizationMethod: "body" } : {})
+    }
+  };
 }
 
 async function fetchJson(url: string, accessToken: string): Promise<Record<string, unknown>> {
@@ -90,6 +101,7 @@ export const OAUTH_PROVIDERS: readonly OAuthProviderConfig[] = [
     // business/creator Instagram account on the developer side.
     scope: ["instagram_business_basic", "instagram_business_content_publish"],
     scopeSeparator: ",",
+    tokenBodyAuth: true,
     auth: {
       authorizeHost: "https://www.instagram.com",
       authorizePath: "/oauth/authorize",
@@ -109,6 +121,7 @@ export const OAUTH_PROVIDERS: readonly OAuthProviderConfig[] = [
     clientSecret: env.THREADS_CLIENT_SECRET,
     callbackUrl: env.THREADS_CALLBACK_URL,
     scope: ["threads_basic", "threads_content_publish"],
+    tokenBodyAuth: true,
     auth: {
       authorizeHost: "https://threads.net",
       authorizePath: "/oauth/authorize",
@@ -133,6 +146,7 @@ export const OAUTH_PROVIDERS: readonly OAuthProviderConfig[] = [
     callbackUrl: env.TIKTOK_CALLBACK_URL,
     scope: ["user.info.basic", "video.publish"],
     scopeSeparator: ",",
+    tokenBodyAuth: true,
     auth: {
       authorizeHost: "https://www.tiktok.com",
       authorizePath: "/v2/auth/authorize/",

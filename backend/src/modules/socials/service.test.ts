@@ -75,7 +75,7 @@ test("a refused renewal marks the connection needsReconnect and throws SocialRec
 test("a 401 from the X post endpoint marks needsReconnect", async () => {
   const fetchImpl = (async () => new Response("{}", { status: 401 })) as typeof fetch;
   const { repo, service } = setup("post401", fetchImpl);
-  repo.updateTokens("u1", "x", { accessTokenEnc: repo.getConnection("u1", "x")!.access_token_enc, refreshTokenEnc: null, expiresAt: null });
+  repo.updateTokens("u1", "x", { accessTokenEnc: repo.getConnection("u1", "x")!.access_token_enc, refreshTokenEnc: null, expiresAt: null }, repo.getConnection("u1", "x")!.connected_at);
   await assert.rejects(service.postToSocial("u1", "x", { text: "hi" }), SocialReconnectRequiredError);
   assert.equal(repo.getConnection("u1", "x")!.needs_reconnect, 1);
 });
@@ -92,7 +92,7 @@ test("isReconnectError: a Meta 400 with error code 190 or 10 is a reconnect; a 4
 test("an X post answering 403 duplicate content rejects without marking needsReconnect", async () => {
   const fetchImpl = (async () => new Response(JSON.stringify({ detail: "You are not allowed to create a Tweet with duplicate content." }), { status: 403 })) as typeof fetch;
   const { repo, service } = setup("post403", fetchImpl);
-  repo.updateTokens("u1", "x", { accessTokenEnc: repo.getConnection("u1", "x")!.access_token_enc, refreshTokenEnc: null, expiresAt: null });
+  repo.updateTokens("u1", "x", { accessTokenEnc: repo.getConnection("u1", "x")!.access_token_enc, refreshTokenEnc: null, expiresAt: null }, repo.getConnection("u1", "x")!.connected_at);
   await assert.rejects(service.postToSocial("u1", "x", { text: "hi" }), SocialPostRejectedError);
   assert.equal(repo.getConnection("u1", "x")!.needs_reconnect, 0);
 });
@@ -114,7 +114,7 @@ test("two concurrent getUsableConnection calls on an expired X token cause exact
 test("a successful post clears a stale needsReconnect flag", async () => {
   const fetchImpl = (async () => new Response(JSON.stringify({ data: { id: "7" } }), { status: 201 })) as typeof fetch;
   const { repo, service } = setup("clearflag", fetchImpl);
-  repo.updateTokens("u1", "x", { accessTokenEnc: repo.getConnection("u1", "x")!.access_token_enc, refreshTokenEnc: null, expiresAt: null });
+  repo.updateTokens("u1", "x", { accessTokenEnc: repo.getConnection("u1", "x")!.access_token_enc, refreshTokenEnc: null, expiresAt: null }, repo.getConnection("u1", "x")!.connected_at);
   repo.markNeedsReconnect("u1", "x");
   await service.postToSocial("u1", "x", { text: "hi" });
   assert.equal(repo.getConnection("u1", "x")!.needs_reconnect, 0);
@@ -160,4 +160,24 @@ test("a Threads renewal answering a non-auth Meta code posts with the old token"
 test("a failed Threads renewal on an already expired token rejects the post", async () => {
   const { service } = setupThreads("threadsexpired", new Response("{}", { status: 500 }), new Date(now.getTime() - 1000).toISOString());
   await assert.rejects(service.postToSocial("u1", "threads", { text: "hi" }), SocialPostRejectedError);
+});
+
+test("a renewal that finishes after a reconnect to another account leaves the new connection alone", async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const fetchImpl = (async () => {
+    await gate;
+    return new Response(JSON.stringify({ access_token: "stale-renewed", refresh_token: "stale-refresh", expires_in: 7200 }), { status: 200 });
+  }) as typeof fetch;
+  const { repo, service } = setup("reconnectrace", fetchImpl);
+  const pending = service.getUsableConnection("u1", "x");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  service.saveConnection({ userId: "u1", provider: "x", accessToken: "new-access", refreshToken: "new-refresh", expiresAt: new Date(now.getTime() + 7200_000).toISOString(), accountId: "other", handle: "@other" });
+  release();
+  const used = await pending;
+  assert.equal(used.accessToken, "new-access");
+  const stored = service.getDecryptedConnection("u1", "x")!;
+  assert.equal(stored.accessToken, "new-access");
+  assert.equal(stored.refreshToken, "new-refresh");
+  assert.equal(repo.getConnection("u1", "x")!.handle, "@other");
 });

@@ -28,7 +28,7 @@ export function createSqliteSocialsRepository(db: DatabaseSync): SocialsReposito
       access_token_enc = $access_token_enc,
       refresh_token_enc = COALESCE($refresh_token_enc, refresh_token_enc),
       expires_at = $expires_at
-    WHERE user_id = $user_id AND provider = $provider
+    WHERE user_id = $user_id AND provider = $provider AND connected_at = $connected_at
   `);
   const clearStmt = db.prepare(`UPDATE social_connections SET needs_reconnect = 0 WHERE user_id = ? AND provider = ? AND needs_reconnect = 1`);
   const markStmt = db.prepare(`UPDATE social_connections SET needs_reconnect = 1 WHERE user_id = ? AND provider = ?`);
@@ -71,14 +71,16 @@ export function createSqliteSocialsRepository(db: DatabaseSync): SocialsReposito
       };
     },
 
-    updateTokens(userId, provider, tokens) {
-      updateTokensStmt.run({
+    updateTokens(userId, provider, tokens, connectedAt) {
+      const result = updateTokensStmt.run({
+        $connected_at: connectedAt,
         $user_id: userId,
         $provider: provider,
         $access_token_enc: tokens.accessTokenEnc,
         $refresh_token_enc: tokens.refreshTokenEnc,
         $expires_at: tokens.expiresAt
       });
+      return result.changes > 0;
     },
 
     markNeedsReconnect(userId, provider) {

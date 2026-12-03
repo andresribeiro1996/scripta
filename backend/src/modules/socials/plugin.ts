@@ -15,7 +15,7 @@ import { env, socialsEncryptionConfigured } from "../../config/env.js";
 import { t } from "../../i18n/index.js";
 import { openSocialsDb } from "./adapters/sqlite/connection.js";
 import { createSqliteSocialsRepository } from "./adapters/sqlite/sqliteSocialsRepository.js";
-import { OAUTH_PROVIDERS, type OAuthProviderConfig } from "./providerConfig.js";
+import { credentialOptions, OAUTH_PROVIDERS, type OAuthProviderConfig } from "./providerConfig.js";
 import { consumeLinkSession, createPendingConnection, peekLinkSession } from "./linkSessions.js";
 import { exchangeLongLived } from "./tokenRenewal.js";
 import { buildSocialsRoutes } from "./routes.js";
@@ -67,7 +67,7 @@ async function registerOAuthProvider(app: FastifyInstance, config: OAuthProvider
         ...(config.clientIdParamName ? { idParamName: config.clientIdParamName } : {})
       },
       auth: config.auth,
-      ...(config.scopeSeparator ? { options: { scopeSeparator: config.scopeSeparator } as object } : {})
+      ...credentialOptions(config)
     },
     pkce: config.pkce,
     startRedirectPath: `/socials/${config.provider}/connect`,
@@ -96,7 +96,7 @@ async function registerOAuthProvider(app: FastifyInstance, config: OAuthProvider
     }
   });
 
-  const oauthNamespace = (app as unknown as Record<string, { getAccessTokenFromAuthorizationCodeFlow: (request: FastifyRequest, reply: import("fastify").FastifyReply) => Promise<{ token: { access_token: string; refresh_token?: string; expires_at?: Date } }> } | undefined>)[
+  const oauthNamespace = (app as unknown as Record<string, { getAccessTokenFromAuthorizationCodeFlow: (request: FastifyRequest, reply: import("fastify").FastifyReply) => Promise<{ token: { access_token: string; refresh_token?: string; expires_at?: Date; data?: { access_token?: unknown }[] } }> } | undefined>)[
     oauthInstanceName
   ];
   if (!oauthNamespace) {
@@ -114,7 +114,9 @@ async function registerOAuthProvider(app: FastifyInstance, config: OAuthProvider
     let pendingId: string;
     try {
       const { token } = await oauthNamespace.getAccessTokenFromAuthorizationCodeFlow(request, reply);
-      let accessToken = token.access_token;
+      const issuedToken: unknown = config.provider === "instagram" ? token.access_token ?? token.data?.[0]?.access_token : token.access_token;
+      if (typeof issuedToken !== "string" || !issuedToken) throw new Error("token response carried no access token");
+      let accessToken: string = issuedToken;
       let expiresAt = token.expires_at ? token.expires_at.toISOString() : null;
       if (config.provider === "instagram" || config.provider === "threads") {
         ({ accessToken, expiresAt } = await exchangeLongLived(config.provider, accessToken, config.clientSecret, fetch, new Date()));

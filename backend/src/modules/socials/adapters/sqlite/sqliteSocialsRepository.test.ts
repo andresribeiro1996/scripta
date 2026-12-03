@@ -36,7 +36,7 @@ const connection = {
 test("updateTokens replaces tokens and expiry, keeps handle and connected_at", () => {
   const { repo } = freshRepo("update");
   const before = repo.upsertConnection(connection);
-  repo.updateTokens("u1", "x", { accessTokenEnc: "new-access", refreshTokenEnc: "new-refresh", expiresAt: "2027-01-01T00:00:00.000Z" });
+  repo.updateTokens("u1", "x", { accessTokenEnc: "new-access", refreshTokenEnc: "new-refresh", expiresAt: "2027-01-01T00:00:00.000Z" }, before.connected_at);
   const after = repo.getConnection("u1", "x")!;
   assert.equal(after.access_token_enc, "new-access");
   assert.equal(after.refresh_token_enc, "new-refresh");
@@ -57,7 +57,7 @@ test("markNeedsReconnect sets the flag; upsertConnection clears it", () => {
 test("updateTokens with a null refresh token keeps the old one", () => {
   const { repo } = freshRepo("keep");
   repo.upsertConnection(connection);
-  repo.updateTokens("u1", "x", { accessTokenEnc: "new-access", refreshTokenEnc: null, expiresAt: null });
+  repo.updateTokens("u1", "x", { accessTokenEnc: "new-access", refreshTokenEnc: null, expiresAt: null }, repo.getConnection("u1", "x")!.connected_at);
   assert.equal(repo.getConnection("u1", "x")!.refresh_token_enc, "old-refresh");
 });
 

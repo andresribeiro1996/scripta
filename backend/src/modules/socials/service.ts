@@ -35,6 +35,7 @@ export interface DecryptedConnection {
    *  recorded one. */
   accountId: string | null;
   handle: string | null;
+  connectedAt: string;
 }
 
 export interface SocialsService {
@@ -73,7 +74,8 @@ export function createSocialsService(
       refreshToken: row.refresh_token_enc ? decryptSecret(row.refresh_token_enc, encryptionKey) : null,
       expiresAt: row.expires_at,
       accountId: row.provider_account_id,
-      handle: row.handle
+      handle: row.handle,
+      connectedAt: row.connected_at
     };
   }
 
@@ -84,14 +86,24 @@ export function createSocialsService(
     if (!config.configured) throw new SocialsNotConfiguredError("socials.providerNotConfigured", { provider: config.displayName });
     try {
       const renewed = await renewTokens(provider, conn, config, fetchImpl, now());
-      repo.updateTokens(userId, provider, {
-        accessTokenEnc: encryptSecret(renewed.accessToken, encryptionKey),
-        refreshTokenEnc: renewed.refreshToken ? encryptSecret(renewed.refreshToken, encryptionKey) : null,
-        expiresAt: renewed.expiresAt
-      });
-      return { ...conn, ...renewed };
+      const stored = repo.updateTokens(
+        userId,
+        provider,
+        {
+          accessTokenEnc: encryptSecret(renewed.accessToken, encryptionKey),
+          refreshTokenEnc: renewed.refreshToken ? encryptSecret(renewed.refreshToken, encryptionKey) : null,
+          expiresAt: renewed.expiresAt
+        },
+        conn.connectedAt
+      );
+      if (stored) return { ...conn, ...renewed };
+      const current = getDecryptedConnection(userId, provider);
+      if (!current) throw new SocialNotConnectedError(provider);
+      return current;
     } catch (err) {
-      if (err instanceof SocialReconnectRequiredError) repo.markNeedsReconnect(userId, provider);
+      if (err instanceof SocialReconnectRequiredError && repo.getConnection(userId, provider)?.connected_at === conn.connectedAt) {
+        repo.markNeedsReconnect(userId, provider);
+      }
       const opportunistic = provider === "instagram" || provider === "threads";
       if (opportunistic && err instanceof SocialPostRejectedError && conn.expiresAt && new Date(conn.expiresAt) > now()) return conn;
       throw err;

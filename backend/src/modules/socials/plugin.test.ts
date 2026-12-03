@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createServer } from "node:http";
 import { test } from "node:test";
 import fastifyCookie from "@fastify/cookie";
 import { MOBILE_SOCIALS_REDIRECT } from "@scripta/shared";
@@ -137,11 +138,11 @@ test("confirm by a different user returns 403 and saves nothing", async () => {
   await app.close();
 });
 
-async function instagramCallback(app: TestApp, exchange: Response) {
+async function instagramCallback(app: TestApp, exchange: Response, tokenResponse: Record<string, unknown> = { data: [{ access_token: "short-token", user_id: 17841, permissions: "x" }] }) {
   const link = await app.inject({ method: "POST", url: "/socials/instagram/link-session", headers: { authorization: "Bearer x" } });
   const { linkId } = link.json();
-  const oauth = (app as unknown as { instagramOAuth2: { oauth2: { getToken: () => Promise<{ token: { access_token: string; expires_at: Date } }> } } }).instagramOAuth2;
-  oauth.oauth2.getToken = async () => ({ token: { access_token: "short-token", expires_at: new Date("2026-01-01T01:00:00.000Z") } });
+  const oauth = (app as unknown as { instagramOAuth2: { oauth2: { getToken: () => Promise<{ token: Record<string, unknown> }> } } }).instagramOAuth2;
+  oauth.oauth2.getToken = async () => ({ token: tokenResponse });
   const urls: string[] = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
@@ -174,6 +175,7 @@ test("the Instagram callback parks the long-lived token and its expiry", async (
   assert.equal(pending.connection.accountId, "17841");
   const expiresAt = new Date(pending.connection.expiresAt!).getTime();
   assert.ok(Math.abs(expiresAt - (before + 5_184_000_000)) < 60_000);
+  assert.ok(urls.some((u) => u.includes("/access_token") && u.includes("access_token=short-token")));
   assert.ok(urls.some((u) => u.includes("fields=user_id,username") && u.includes("long-token")));
   await app.close();
 });
@@ -201,3 +203,54 @@ for (const [provider, scope] of [
     await app.close();
   });
 }
+
+test("an Instagram token response with no access token fails the callback and parks nothing", async () => {
+  const app = await socialsApp();
+  const { callback, urls } = await instagramCallback(app, new Response("{}", { status: 400 }), { data: [] });
+  const params = new URL(callback.headers.location as string).searchParams;
+  assert.equal(params.get("social_status"), "error");
+  assert.equal(params.get("social_pending"), null);
+  assert.equal(urls.length, 0);
+  await app.close();
+});
+
+test("TikTok sends client_key and client_secret in the token request body and X uses Basic auth", async () => {
+  const seen: { path: string; auth: string | undefined; body: URLSearchParams }[] = [];
+  const server = createServer((req, res) => {
+    let raw = "";
+    req.on("data", (chunk) => (raw += chunk));
+    req.on("end", () => {
+      seen.push({ path: req.url ?? "", auth: req.headers.authorization, body: new URLSearchParams(raw) });
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ access_token: "tok", token_type: "bearer" }));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const tokenHost = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const { OAUTH_PROVIDERS, credentialOptions } = await import("./providerConfig.js");
+  for (const provider of ["tiktok", "x"] as const) {
+    const config = OAUTH_PROVIDERS.find((c) => c.provider === provider)!;
+    const app = Fastify();
+    await app.register(fastifyCookie);
+    await app.register((await import("@fastify/oauth2")).default, {
+      name: "probe",
+      scope: config.scope,
+      credentials: {
+        client: { id: "id", secret: "secret", ...(config.clientIdParamName ? { idParamName: config.clientIdParamName } : {}) },
+        auth: { ...config.auth, tokenHost, tokenPath: "/token" },
+        ...credentialOptions(config)
+      },
+      startRedirectPath: "/start",
+      callbackUri: "http://localhost/cb"
+    });
+    await (app as unknown as { probe: { oauth2: { getToken: (p: object) => Promise<unknown> } } }).probe.oauth2.getToken({ code: "c", redirect_uri: "http://localhost/cb" });
+    await app.close();
+  }
+  server.close();
+  const [tiktok, x] = seen;
+  assert.equal(tiktok!.auth, undefined);
+  assert.equal(tiktok!.body.get("client_key"), "id");
+  assert.equal(tiktok!.body.get("client_secret"), "secret");
+  assert.ok(x!.auth?.startsWith("Basic "));
+  assert.equal(x!.body.get("client_secret"), null);
+});
