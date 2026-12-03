@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { ReaderProfile } from "@scripta/shared";
+import { resolveLocale, type Locale } from "@scripta/shared/i18n";
 import { parseThemePreference, type ThemeId } from "@scripta/shared/themes";
 import { openAuthDb } from "./adapters/sqlite/connection.js";
 
@@ -15,6 +16,7 @@ interface CachedStatements {
   getTheme: ReturnType<DatabaseSync["prepare"]>;
   joined: ReturnType<DatabaseSync["prepare"]>;
   rank: ReturnType<DatabaseSync["prepare"]>;
+  contact: ReturnType<DatabaseSync["prepare"]>;
 }
 
 let cached: CachedStatements | null = null;
@@ -38,7 +40,8 @@ function statements(): CachedStatements {
       setSeen: db.prepare("UPDATE users SET dashboard_seen_at = ? WHERE id = ?"),
       getTheme: db.prepare("SELECT theme FROM users WHERE id = ?"),
       joined: db.prepare("SELECT created_at, rowid FROM users WHERE id = ?"),
-      rank: db.prepare("SELECT COUNT(*) AS n FROM users WHERE created_at < ? OR (created_at = ? AND rowid <= ?)")
+      rank: db.prepare("SELECT COUNT(*) AS n FROM users WHERE created_at < ? OR (created_at = ? AND rowid <= ?)"),
+      contact: db.prepare("SELECT email, locale, username FROM users WHERE id = ?")
     };
   }
   return cached;
@@ -110,4 +113,11 @@ export function readerNumberOf(userId: string): number | undefined {
   const row = statements().joined.get(userId) as { created_at: string; rowid: number } | undefined;
   if (!row) return undefined;
   return (statements().rank.get(row.created_at, row.created_at, row.rowid) as { n: number }).n;
+}
+
+export function getUserContact(userId: string): { email: string; locale: Locale; username: string | null } | undefined {
+  const row = statements().contact.get(userId) as { email: string; locale: string | null; username: string | null } | undefined;
+  if (!row) return undefined;
+  const preference = row.locale === "en" || row.locale === "pt-PT" ? row.locale : null;
+  return { email: row.email, locale: resolveLocale(preference, []), username: row.username };
 }

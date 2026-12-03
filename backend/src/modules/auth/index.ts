@@ -14,7 +14,8 @@
 // JWT secret, or its route internals — only to the two things exported
 // below.
 
-export { authPlugin as registerAuthModule } from "./plugin.js";
+export { authPlugin as registerAuthModule, adminRemoveAvatar } from "./plugin.js";
+export { isAdminUser } from "./admin.js";
 export { authGuard, getOptionalAuthenticatedUser, rateLimitKey } from "./guard.js";
 export { emailEnabled, sendAccountEmail } from "./email.js";
 export { renderEmail } from "./emailLayout.js";
@@ -33,5 +34,6 @@ export {
   getDashboardSeenAt,
   setDashboardSeenAt,
   getUserTheme,
-  readerNumberOf
+  readerNumberOf,
+  getUserContact
 } from "./publicProfile.js";
