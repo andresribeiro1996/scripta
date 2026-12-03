@@ -21,6 +21,9 @@ process.env.X_CALLBACK_URL = "http://localhost/socials/x/callback";
 process.env.INSTAGRAM_CLIENT_ID = "ig-client";
 process.env.INSTAGRAM_CLIENT_SECRET = "ig-secret";
 process.env.INSTAGRAM_CALLBACK_URL = "http://localhost/socials/instagram/callback";
+process.env.TIKTOK_CLIENT_KEY = "tt-key";
+process.env.TIKTOK_CLIENT_SECRET = "tt-secret";
+process.env.TIKTOK_CALLBACK_URL = "http://localhost/socials/tiktok/callback";
 process.env.SOCIALS_SUCCESS_REDIRECT_URL = "http://localhost/settings";
 
 const { socialsPlugin } = await import("./plugin.js");
@@ -183,3 +186,18 @@ test("a failed Instagram exchange fails the callback and parks nothing", async (
   assert.equal(params.get("social_pending"), null);
   await app.close();
 });
+
+for (const [provider, scope] of [
+  ["tiktok", "user.info.basic,video.publish"],
+  ["instagram", "instagram_business_basic,instagram_business_content_publish"]
+] as const) {
+  test(`the ${provider} connect redirect joins scopes with commas`, async () => {
+    const app = await socialsApp();
+    const link = await app.inject({ method: "POST", url: `/socials/${provider}/link-session`, headers: { authorization: "Bearer x" } });
+    const { linkId } = link.json();
+    const start = await app.inject({ method: "GET", url: `/socials/${provider}/connect?linkId=${linkId}` });
+    assert.equal(start.statusCode, 302);
+    assert.equal(new URL(start.headers.location as string).searchParams.get("scope"), scope);
+    await app.close();
+  });
+}

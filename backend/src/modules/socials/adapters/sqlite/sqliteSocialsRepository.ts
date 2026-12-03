@@ -30,6 +30,7 @@ export function createSqliteSocialsRepository(db: DatabaseSync): SocialsReposito
       expires_at = $expires_at
     WHERE user_id = $user_id AND provider = $provider
   `);
+  const clearStmt = db.prepare(`UPDATE social_connections SET needs_reconnect = 0 WHERE user_id = ? AND provider = ? AND needs_reconnect = 1`);
   const markStmt = db.prepare(`UPDATE social_connections SET needs_reconnect = 1 WHERE user_id = ? AND provider = ?`);
   const deleteStmt = db.prepare(`DELETE FROM social_connections WHERE user_id = ? AND provider = ?`);
 
@@ -82,6 +83,10 @@ export function createSqliteSocialsRepository(db: DatabaseSync): SocialsReposito
 
     markNeedsReconnect(userId, provider) {
       markStmt.run(userId, provider);
+    },
+
+    clearNeedsReconnect(userId, provider) {
+      clearStmt.run(userId, provider);
     },
 
     deleteConnection(userId, provider) {

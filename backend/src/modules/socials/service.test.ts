@@ -13,6 +13,9 @@ process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 process.env.X_CLIENT_ID = "xid";
 process.env.X_CLIENT_SECRET = "xsecret";
 process.env.X_CALLBACK_URL = "http://localhost/cb";
+process.env.THREADS_CLIENT_ID = "tid";
+process.env.THREADS_CLIENT_SECRET = "tsecret";
+process.env.THREADS_CALLBACK_URL = "http://localhost/tcb";
 
 const { env } = await import("../../config/env.js");
 const { openSocialsDb } = await import("./adapters/sqlite/connection.js");
@@ -106,4 +109,55 @@ test("two concurrent getUsableConnection calls on an expired X token cause exact
   assert.equal(refreshes, 1);
   assert.equal(a.accessToken, "new-access");
   assert.equal(b.accessToken, "new-access");
+});
+
+test("a successful post clears a stale needsReconnect flag", async () => {
+  const fetchImpl = (async () => new Response(JSON.stringify({ data: { id: "7" } }), { status: 201 })) as typeof fetch;
+  const { repo, service } = setup("clearflag", fetchImpl);
+  repo.updateTokens("u1", "x", { accessTokenEnc: repo.getConnection("u1", "x")!.access_token_enc, refreshTokenEnc: null, expiresAt: null });
+  repo.markNeedsReconnect("u1", "x");
+  await service.postToSocial("u1", "x", { text: "hi" });
+  assert.equal(repo.getConnection("u1", "x")!.needs_reconnect, 0);
+});
+
+function setupThreads(name: string, renewal: Response, expiresAt: string) {
+  const calls: string[] = [];
+  const fetchImpl = (async (url: string | URL | Request) => {
+    calls.push(String(url));
+    if (String(url).includes("refresh_access_token")) return renewal.clone();
+    if (String(url).endsWith("/threads")) return new Response(JSON.stringify({ id: "c1" }), { status: 200 });
+    return new Response(JSON.stringify({ id: "p1" }), { status: 200 });
+  }) as typeof fetch;
+  (env as { SOCIALS_DB_PATH: string }).SOCIALS_DB_PATH = join(scratch, `${name}.sqlite`);
+  const repo = createSqliteSocialsRepository(openSocialsDb());
+  const service = createSocialsService(repo, KEY, { fetchImpl, now: () => now });
+  service.saveConnection({ userId: "u1", provider: "threads", accessToken: "old-threads", refreshToken: null, expiresAt, accountId: "acc", handle: "@reader" });
+  return { calls, repo, service };
+}
+
+const soon = new Date(now.getTime() + 30 * 86_400_000).toISOString();
+
+test("a Threads renewal answering 500 posts with the old token and marks nothing", async () => {
+  const { calls, repo, service } = setupThreads("threads500", new Response("{}", { status: 500 }), soon);
+  await service.postToSocial("u1", "threads", { text: "hi" });
+  assert.equal(calls.length, 3);
+  assert.equal(service.getDecryptedConnection("u1", "threads")!.accessToken, "old-threads");
+  assert.equal(repo.getConnection("u1", "threads")!.needs_reconnect, 0);
+});
+
+test("a Threads renewal answering Meta code 190 marks needsReconnect", async () => {
+  const { repo, service } = setupThreads("threads190", new Response(JSON.stringify({ error: { code: 190 } }), { status: 400 }), soon);
+  await assert.rejects(service.postToSocial("u1", "threads", { text: "hi" }), SocialReconnectRequiredError);
+  assert.equal(repo.getConnection("u1", "threads")!.needs_reconnect, 1);
+});
+
+test("a Threads renewal answering a non-auth Meta code posts with the old token", async () => {
+  const { repo, service } = setupThreads("threads4", new Response(JSON.stringify({ error: { code: 4 } }), { status: 400 }), soon);
+  await service.postToSocial("u1", "threads", { text: "hi" });
+  assert.equal(repo.getConnection("u1", "threads")!.needs_reconnect, 0);
+});
+
+test("a failed Threads renewal on an already expired token rejects the post", async () => {
+  const { service } = setupThreads("threadsexpired", new Response("{}", { status: 500 }), new Date(now.getTime() - 1000).toISOString());
+  await assert.rejects(service.postToSocial("u1", "threads", { text: "hi" }), SocialPostRejectedError);
 });

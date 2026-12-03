@@ -37,6 +37,7 @@ export interface OAuthProviderConfig {
   clientIdParamName?: string;
   callbackUrl: string;
   scope: string[];
+  scopeSeparator?: string;
   auth: { authorizeHost: string; authorizePath: string; tokenHost: string; tokenPath: string };
   pkce?: "S256";
   /** Called once with the freshly-obtained access token — resolves the
@@ -88,6 +89,7 @@ export const OAUTH_PROVIDERS: readonly OAuthProviderConfig[] = [
     // not the older Facebook-Login-mediated one. Requires a
     // business/creator Instagram account on the developer side.
     scope: ["instagram_business_basic", "instagram_business_content_publish"],
+    scopeSeparator: ",",
     auth: {
       authorizeHost: "https://www.instagram.com",
       authorizePath: "/oauth/authorize",
@@ -106,14 +108,6 @@ export const OAUTH_PROVIDERS: readonly OAuthProviderConfig[] = [
     clientId: env.THREADS_CLIENT_ID,
     clientSecret: env.THREADS_CLIENT_SECRET,
     callbackUrl: env.THREADS_CALLBACK_URL,
-    // threads_content_publish is required for the two-step create+publish
-    // posting flow (see service.ts's postToSocial) — threads_basic alone
-    // only covers profile lookup. Accounts connected before this scope
-    // was added only carry the old scope on their stored token; their
-    // first post attempt will 401, which surfaces via postToSocial's
-    // error mapping as a "reconnect Threads in Settings" style message.
-    // The existing disconnect/reconnect flow in Settings already fixes
-    // that — no extra migration code needed here.
     scope: ["threads_basic", "threads_content_publish"],
     auth: {
       authorizeHost: "https://threads.net",
@@ -138,6 +132,7 @@ export const OAUTH_PROVIDERS: readonly OAuthProviderConfig[] = [
     clientIdParamName: "client_key",
     callbackUrl: env.TIKTOK_CALLBACK_URL,
     scope: ["user.info.basic", "video.publish"],
+    scopeSeparator: ",",
     auth: {
       authorizeHost: "https://www.tiktok.com",
       authorizePath: "/v2/auth/authorize/",

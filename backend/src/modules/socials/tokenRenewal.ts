@@ -73,7 +73,20 @@ export async function renewTokens(
     throw new SocialPostRejectedError(displayName, `token renewal: ${err instanceof Error ? err.message : "network error"}`);
   }
 
-  if (res.status === 400 || res.status === 401) throw new SocialReconnectRequiredError(displayName);
+  if (provider === "instagram" || provider === "threads") {
+    if (!res.ok) {
+      let errorBody: unknown = null;
+      try {
+        errorBody = await res.json();
+      } catch (err) {
+        if (!(err instanceof SyntaxError)) throw err;
+      }
+      if (isReconnectError(provider, res.status, errorBody)) throw new SocialReconnectRequiredError(displayName);
+      throw new SocialPostRejectedError(displayName, `token renewal: HTTP ${res.status}`);
+    }
+  } else if (res.status === 400 || res.status === 401) {
+    throw new SocialReconnectRequiredError(displayName);
+  }
   if (!res.ok) throw new SocialPostRejectedError(displayName, `token renewal: HTTP ${res.status}`);
 
   let body: TokenResponse;

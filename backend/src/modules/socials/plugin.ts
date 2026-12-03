@@ -66,7 +66,8 @@ async function registerOAuthProvider(app: FastifyInstance, config: OAuthProvider
         secret: config.clientSecret,
         ...(config.clientIdParamName ? { idParamName: config.clientIdParamName } : {})
       },
-      auth: config.auth
+      auth: config.auth,
+      ...(config.scopeSeparator ? { options: { scopeSeparator: config.scopeSeparator } as object } : {})
     },
     pkce: config.pkce,
     startRedirectPath: `/socials/${config.provider}/connect`,

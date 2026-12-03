@@ -25,5 +25,6 @@ export interface SocialsRepository {
     tokens: { accessTokenEnc: string; refreshTokenEnc: string | null; expiresAt: string | null }
   ): void;
   markNeedsReconnect(userId: string, provider: SocialProvider): void;
+  clearNeedsReconnect(userId: string, provider: SocialProvider): void;
   deleteConnection(userId: string, provider: SocialProvider): void;
 }

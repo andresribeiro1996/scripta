@@ -49,14 +49,6 @@ export interface SocialsService {
   connectBluesky(userId: string, handle: string, appPassword: string): Promise<void>;
   getDecryptedConnection(userId: string, provider: SocialProvider): DecryptedConnection | null;
   getUsableConnection(userId: string, provider: SocialProvider): Promise<DecryptedConnection>;
-  /** Posts `text` on the user's behalf to a platform this module can
-   *  actually publish to today (X, Threads — see the per-platform notes
-   *  on postToSocial's implementation for why the others aren't here
-   *  yet). Throws SocialNotConnectedError if the user hasn't connected
-   *  that platform, SocialPostRejectedError if the platform's API itself
-   *  rejected the post (bad/expired token, malformed request, or any
-   *  other non-ok response) — never throws a raw fetch/network error out
-   *  to the caller uncategorized. */
   postToSocial(userId: string, provider: SocialProvider, input: { text: string }): Promise<{ postUrl?: string }>;
 }
 
@@ -100,6 +92,8 @@ export function createSocialsService(
       return { ...conn, ...renewed };
     } catch (err) {
       if (err instanceof SocialReconnectRequiredError) repo.markNeedsReconnect(userId, provider);
+      const opportunistic = provider === "instagram" || provider === "threads";
+      if (opportunistic && err instanceof SocialPostRejectedError && conn.expiresAt && new Date(conn.expiresAt) > now()) return conn;
       throw err;
     }
   }
@@ -221,6 +215,7 @@ export function createSocialsService(
         }
 
         const body = (await res.json()) as { data: { id: string } };
+        repo.clearNeedsReconnect(userId, provider);
         return { postUrl: `https://x.com/i/web/status/${body.data.id}` };
       }
 
@@ -255,6 +250,7 @@ export function createSocialsService(
         throw new SocialPostRejectedError("Threads", `publish step: HTTP ${publishRes.status}`);
       }
 
+      repo.clearNeedsReconnect(userId, provider);
       // Threads' publish response carries no browsable permalink.
       return {};
     }

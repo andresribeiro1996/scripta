@@ -95,3 +95,11 @@ test("listStatuses reports needsReconnect for an Instagram row whose expires_at 
   assert.equal(flag("tiktok"), false);
   assert.equal(flag("bluesky"), false);
 });
+
+test("clearNeedsReconnect resets the flag", () => {
+  const { repo } = freshRepo("clear");
+  repo.upsertConnection(connection);
+  repo.markNeedsReconnect("u1", "x");
+  repo.clearNeedsReconnect("u1", "x");
+  assert.equal(repo.getConnection("u1", "x")!.needs_reconnect, 0);
+});
