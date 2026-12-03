@@ -18,11 +18,18 @@ process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 process.env.X_CLIENT_ID = "client";
 process.env.X_CLIENT_SECRET = "secret";
 process.env.X_CALLBACK_URL = "http://localhost/socials/x/callback";
+process.env.INSTAGRAM_CLIENT_ID = "iid";
+process.env.INSTAGRAM_CLIENT_SECRET = "isecret";
+process.env.INSTAGRAM_CALLBACK_URL = "http://localhost/socials/instagram/callback";
 
 const { SocialNotConnectedError, SocialPostRejectedError, BlueskyAuthError, SocialsNotConfiguredError } = await import("./domain/errors.js");
 const { handleError } = await import("../../app.js");
 const { buildSocialsRoutes } = await import("./routes.js");
 const { createPendingConnection } = await import("./linkSessions.js");
+const { env } = await import("../../config/env.js");
+const { openSocialsDb } = await import("./adapters/sqlite/connection.js");
+const { createSqliteSocialsRepository } = await import("./adapters/sqlite/sqliteSocialsRepository.js");
+const { createSocialsService } = await import("./service.js");
 const { createMediaSessions } = await import("./mediaSessions.js");
 
 const mediaObjects = new Map<string, Buffer>();
@@ -287,4 +294,87 @@ test("mediaSessions: get by another user returns null; after remove, get returns
   const second = sessions.put("a", { kind: "photo", urls: ["x"] });
   sessions.remove(second);
   assert.equal(sessions.get("a", second), null);
+});
+
+const postMedia = (app: Awaited<ReturnType<typeof socialsApp>>, headers: Record<string, string>, payload: unknown) =>
+  app.inject({ method: "POST", url: "/socials/instagram/post-media", headers, payload: payload as Record<string, unknown> });
+
+test("a failed post keeps the media so Post can be retried; a successful one removes it", async () => {
+  let fail = true;
+  const app = await socialsApp({
+    postMedia: async () => {
+      if (fail) throw new SocialPostRejectedError("Instagram", "HTTP 500");
+      return { postUrl: "https://www.instagram.com/p/abc/" };
+    }
+  } as Partial<SocialsService>);
+  const mediaId = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
+  const failed = await postMedia(app, auth, { mediaId, caption: "hi" });
+  assert.equal(failed.statusCode, 502);
+  assert.notEqual(mediaSessions.get("viewer", mediaId), null);
+  fail = false;
+  const ok = await postMedia(app, auth, { mediaId, caption: "hi" });
+  assert.equal(ok.statusCode, 200);
+  assert.deepEqual(ok.json(), { postUrl: "https://www.instagram.com/p/abc/" });
+  assert.equal(mediaSessions.get("viewer", mediaId), null);
+  await app.close();
+});
+
+test("an unknown mediaId answers 404 mediaExpired", async () => {
+  const app = await socialsApp({ postMedia: async () => ({}) } as Partial<SocialsService>);
+  const english = await postMedia(app, auth, { mediaId: "nope", caption: "hi" });
+  assert.equal(english.statusCode, 404);
+  assert.deepEqual(english.json(), { error: "That image expired. Share it again." });
+  const ptPT = await postMedia(app, portuguese, { mediaId: "nope", caption: "hi" });
+  assert.deepEqual(ptPT.json(), { error: "Essa imagem expirou. Partilhe-a de novo." });
+  await app.close();
+});
+
+test("post-media validates the body, the provider and the verified email", async () => {
+  const app = await socialsApp({ postMedia: async () => ({}) } as Partial<SocialsService>);
+  const mediaId = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
+  assert.equal((await postMedia(app, auth, { mediaId, caption: "x".repeat(2201) })).statusCode, 400);
+  assert.equal((await postMedia(app, auth, { caption: "hi" })).statusCode, 400);
+  const other = await app.inject({ method: "POST", url: "/socials/x/post-media", headers: auth, payload: { mediaId, caption: "hi" } });
+  assert.equal(other.statusCode, 400);
+  await app.close();
+  const unverified = await socialsApp({ postMedia: async () => ({}) } as Partial<SocialsService>, () => false);
+  assert.equal((await postMedia(unverified, auth, { mediaId, caption: "hi" })).statusCode, 403);
+  await unverified.close();
+});
+
+test("the token is renewed at post time, not upload time", async () => {
+  const now = new Date();
+  (env as { SOCIALS_DB_PATH: string }).SOCIALS_DB_PATH = join(scratch, "renew.sqlite");
+  const repo = createSqliteSocialsRepository(openSocialsDb());
+  const requests: string[] = [];
+  const fetchImpl = (async (url: string | URL | Request) => {
+    const href = String(url);
+    requests.push(href);
+    if (href.includes("refresh_access_token")) return new Response(JSON.stringify({ access_token: "new", expires_in: 5_184_000 }), { status: 200 });
+    if (href.endsWith("/media")) return new Response(JSON.stringify({ id: "c1" }), { status: 200 });
+    if (href.includes("status_code")) return new Response(JSON.stringify({ status_code: "FINISHED" }), { status: 200 });
+    if (href.endsWith("/media_publish")) return new Response(JSON.stringify({ id: "m1" }), { status: 200 });
+    return new Response(JSON.stringify({ permalink: "https://www.instagram.com/p/z/" }), { status: 200 });
+  }) as typeof fetch;
+  const service = createSocialsService(repo, "ab".repeat(32), { fetchImpl, now: () => now, wait: async () => {} });
+  service.saveConnection({
+    userId: "viewer",
+    provider: "instagram",
+    accessToken: "old",
+    refreshToken: null,
+    expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    accountId: "17841",
+    handle: "@reader"
+  });
+  const app = await socialsApp(service as unknown as Partial<SocialsService>);
+  const png = await banded(1080, 1350, 600);
+  const uploaded = await upload(app, { rowBoundaries: "[]", file: { bytes: png, type: "image/png" } });
+  assert.equal(uploaded.statusCode, 200);
+  assert.equal(requests.some((href) => href.includes("refresh_access_token")), false);
+  const posted = await postMedia(app, auth, { mediaId: uploaded.json().mediaId, caption: "hi" });
+  assert.equal(posted.statusCode, 200);
+  assert.equal(requests.filter((href) => href.includes("refresh_access_token")).length, 1);
+  assert.deepEqual(posted.json(), { postUrl: "https://www.instagram.com/p/z/" });
+  assert.equal(repo.getConnection("viewer", "instagram")!.needs_reconnect, 0);
+  await app.close();
 });

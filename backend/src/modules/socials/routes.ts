@@ -49,6 +49,8 @@ const confirmSchema = z.object({ pendingId: z.string().min(1) });
 
 const postSchema = z.object({ text: z.string().min(1).max(2000) });
 
+const postMediaSchema = z.object({ mediaId: z.string().min(1), caption: z.string().max(2200) });
+
 const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
 
 const rowBoundariesSchema = z.array(z.number().nonnegative()).max(200);
@@ -133,6 +135,29 @@ export function buildSocialsRoutes(
       if (!parsed.success) return reply.code(400).send({ error: validationMessage(localeOf(request), parsed.error) });
       try {
         return reply.send(await service.postToSocial(request.user.id, provider, { text: parsed.data.text }));
+      } catch (err) {
+        if (err instanceof SocialNotConnectedError || err instanceof SocialReconnectRequiredError) return reply.code(409).send({ error: t(localeOf(request), err.key, err.vars) });
+        if (err instanceof SocialsNotConfiguredError) return reply.code(503).send({ error: t(localeOf(request), err.key, err.vars) });
+        if (err instanceof SocialPostRejectedError) return reply.code(502).send({ error: t(localeOf(request), err.key, err.vars) });
+        throw err;
+      }
+    });
+
+    app.post<{ Params: { provider: string } }>("/socials/:provider/post-media", { preHandler: authGuard }, async (request, reply) => {
+      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+      const { provider } = request.params;
+      if (provider !== "instagram") {
+        return reply.code(400).send({ error: t(localeOf(request), "socials.postUnsupported", { provider }) });
+      }
+      const parsed = postMediaSchema.safeParse(request.body);
+      if (!parsed.success) return reply.code(400).send({ error: validationMessage(localeOf(request), parsed.error) });
+      const stored = media.sessions.get(request.user.id, parsed.data.mediaId);
+      if (!stored) return reply.code(404).send({ error: t(localeOf(request), "socials.mediaExpired") });
+      if (stored.kind !== "photo") return reply.code(400).send({ error: t(localeOf(request), "common.invalidRequest") });
+      try {
+        const result = await service.postMedia(request.user.id, provider, stored, { caption: parsed.data.caption });
+        media.sessions.remove(parsed.data.mediaId);
+        return reply.send(result);
       } catch (err) {
         if (err instanceof SocialNotConnectedError || err instanceof SocialReconnectRequiredError) return reply.code(409).send({ error: t(localeOf(request), err.key, err.vars) });
         if (err instanceof SocialsNotConfiguredError) return reply.code(503).send({ error: t(localeOf(request), err.key, err.vars) });

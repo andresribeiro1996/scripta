@@ -39,8 +39,9 @@ export class SocialNotConnectedError extends LocalizedError {
  *  the remote platform failed, not this server, so routes.ts maps this
  *  to 502, not 500. */
 export class SocialPostRejectedError extends LocalizedError {
-  constructor(provider: string, detail?: string) {
-    if (detail) super("socials.postRejectedDetail", { provider, detail });
+  constructor(provider: string, detail?: string, key?: BackendKey) {
+    if (key) super(key, { provider });
+    else if (detail) super("socials.postRejectedDetail", { provider, detail });
     else super("socials.postRejected", { provider });
     this.name = "SocialPostRejectedError";
   }
