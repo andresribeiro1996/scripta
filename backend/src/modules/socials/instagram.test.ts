@@ -138,3 +138,21 @@ test("network throws before publishing are plain rejections", async () => {
   }) as typeof fetch;
   await assert.rejects(publishInstagram(conn, ["https://s/0.jpg"], "x", fetchImpl, noWait), (err: unknown) => err instanceof SocialPostRejectedError && !(err instanceof InstagramPublishUncertainError));
 });
+
+test("once media_publish is sent, an unreadable, non-JSON or id-less 200 is uncertain", async () => {
+  const unreadable = new Response("{}", { status: 200 });
+  Object.defineProperty(unreadable, "json", {
+    value: async () => {
+      throw new TypeError("terminated");
+    }
+  });
+  for (const answer of [unreadable, new Response("<html>", { status: 200 }), json({}), json({ id: 7 })]) {
+    const server = script((_m, path) => (path === "/17841/media_publish" ? answer : passthrough()));
+    await assert.rejects(publishInstagram(conn, ["https://s/0.jpg"], "x", server.fetchImpl, noWait), InstagramPublishUncertainError);
+  }
+});
+
+test("a container reply without an id before publishing is a plain rejection", async () => {
+  const server = script((_m, path) => (path === "/17841/media" ? json({}) : passthrough()));
+  await assert.rejects(publishInstagram(conn, ["https://s/0.jpg"], "x", server.fetchImpl, noWait), (err: unknown) => err instanceof SocialPostRejectedError && !(err instanceof InstagramPublishUncertainError));
+});

@@ -134,6 +134,8 @@ export const en = {
   "socials.tiktokPrivateOnly": "Until TikTok approves Atmyshelf, you can only post to a private TikTok account.",
   "socials.rateLimited": "{provider} is limiting posts right now. Try again later.",
   "socials.mediaExpired": "That image expired. Share it again.",
+  "socials.imageTooLarge": "That image is too big to post. Try a smaller one.",
+  "socials.postUncertain": "{provider} may have published this post. Check your profile before posting it again.",
   "arena.tournamentNotFound": "No tournament with that id, or you don't own it.",
   "arena.alreadyStarted": "This tournament has already started or completed.",
   "arena.invalidBracketSize": "Bracket size must be a power of two, at least 2 (e.g. 4, 8, 16, 32).",

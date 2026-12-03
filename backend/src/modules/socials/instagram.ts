@@ -8,8 +8,8 @@ const POLL_ATTEMPTS = 15;
 const NOT_PROFESSIONAL_SUBCODE = 2207050;
 
 export class InstagramPublishUncertainError extends SocialPostRejectedError {
-  constructor(detail: string) {
-    super("Instagram", detail);
+  constructor() {
+    super("Instagram", undefined, "socials.postUncertain");
     this.name = "InstagramPublishUncertainError";
   }
 }
@@ -50,8 +50,8 @@ export async function publishInstagram(
     try {
       return await fetchImpl(url, init);
     } catch (err) {
-      const detail = `network error: ${err instanceof Error ? err.message : "unknown"}`;
-      throw uncertain ? new InstagramPublishUncertainError(detail) : new SocialPostRejectedError("Instagram", detail);
+      if (uncertain) throw new InstagramPublishUncertainError();
+      throw new SocialPostRejectedError("Instagram", `network error: ${err instanceof Error ? err.message : "unknown"}`);
     }
   }
 
@@ -65,10 +65,16 @@ export async function publishInstagram(
       },
       uncertain
     );
-    const body = await readJson(res);
-    if (!res.ok) throw uncertain && res.status >= 500 ? new InstagramPublishUncertainError(`HTTP ${res.status}`) : rejectionFor(res.status, body);
+    let body: unknown;
+    try {
+      body = await readJson(res);
+    } catch (err) {
+      if (uncertain) throw new InstagramPublishUncertainError();
+      throw err;
+    }
+    if (!res.ok) throw uncertain && res.status >= 500 ? new InstagramPublishUncertainError() : rejectionFor(res.status, body);
     const id = (body as { id?: unknown } | null)?.id;
-    if (typeof id !== "string") throw new SocialPostRejectedError("Instagram", "no id in response");
+    if (typeof id !== "string") throw uncertain ? new InstagramPublishUncertainError() : new SocialPostRejectedError("Instagram", "no id in response");
     return { id };
   }
 

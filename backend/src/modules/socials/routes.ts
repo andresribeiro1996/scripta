@@ -21,7 +21,7 @@ import { InstagramPublishUncertainError } from "./instagram.js";
 import { TikTokPublishUncertainError } from "./tiktok.js";
 import type { MediaSessions } from "./mediaSessions.js";
 import type { SocialsService } from "./service.js";
-import { toSlides } from "./slides.js";
+import { ImageTooTallError, toSlides } from "./slides.js";
 import type { ObjectStore } from "../../storage/objectStore.js";
 
 const OAUTH_PROVIDER_IDS: readonly string[] = ["x", "instagram", "threads", "tiktok"];
@@ -283,8 +283,8 @@ export function buildSocialsRoutes(
         if (format !== "png" && format !== "jpeg") return invalid();
         slides = await toSlides(file, parsedBoundaries.data);
       } catch (error) {
-        if (isPixelLimitError(error)) return reply.code(413).send({ error: t(localeOf(request), "gallery.fileTooLarge", { mb: MAX_MEDIA_BYTES / (1024 * 1024) }) });
-        if (isUnsupportedImageError(error)) return invalid();
+        if (isPixelLimitError(error)) return reply.code(413).send({ error: t(localeOf(request), "socials.imageTooLarge") });
+        if (isUnsupportedImageError(error) || error instanceof ImageTooTallError) return invalid();
         throw error;
       }
       const urls: string[] = [];

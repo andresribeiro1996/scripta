@@ -164,15 +164,15 @@ const connectedInstagram = {
   listStatuses: () => [{ provider: "instagram", enabled: true, connected: true, handle: "me", connectedAt: "2026-12-01T00:00:00Z", needsReconnect: false }]
 } as Partial<SocialsService>;
 
-function upload(app: Awaited<ReturnType<typeof socialsApp>>, parts: { rowBoundaries?: string; file?: { bytes: Buffer; type: string } }) {
+function upload(app: Awaited<ReturnType<typeof socialsApp>>, parts: { rowBoundaries?: string; file?: { bytes: Buffer; type: string }; after?: boolean }) {
   const boundary = "media-boundary";
   const chunks: Buffer[] = [];
-  if (parts.rowBoundaries !== undefined) {
-    chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="rowBoundaries"\r\n\r\n${parts.rowBoundaries}\r\n`));
-  }
+  const field = parts.rowBoundaries !== undefined ? Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="rowBoundaries"\r\n\r\n${parts.rowBoundaries}\r\n`) : null;
+  if (field && !parts.after) chunks.push(field);
   if (parts.file) {
     chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="card"\r\nContent-Type: ${parts.file.type}\r\n\r\n`), parts.file.bytes, Buffer.from("\r\n"));
   }
+  if (field && parts.after) chunks.push(field);
   chunks.push(Buffer.from(`--${boundary}--\r\n`));
   return app.inject({ method: "POST", url: "/socials/media", headers: { ...auth, "content-type": `multipart/form-data; boundary=${boundary}` }, payload: Buffer.concat(chunks) });
 }
@@ -275,11 +275,45 @@ test("a GIF, and bytes labelled video/mp4 without ftyp, are refused with 400", a
   await app.close();
 });
 
-test("an image over the pixel cap answers 413", async () => {
+test("an image over the pixel cap answers 413 without blaming the file size", async () => {
   const app = await socialsApp(connectedInstagram);
   const huge = await sharp({ create: { width: 5000, height: 5000, channels: 3, background: "#fff" } }).png({ compressionLevel: 9 }).toBuffer();
   const res = await upload(app, { file: { bytes: huge, type: "image/png" } });
   assert.equal(res.statusCode, 413);
+  assert.deepEqual(res.json(), { error: "That image is too big to post. Try a smaller one." });
+  await app.close();
+});
+
+test("an upload over 20 MB answers 413", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const res = await upload(app, { file: { bytes: Buffer.alloc(20 * 1024 * 1024 + 1, 1), type: "image/png" } });
+  assert.equal(res.statusCode, 413);
+  await app.close();
+});
+
+test("an upload with no file part answers 400", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const res = await upload(app, { rowBoundaries: "[]" });
+  assert.equal(res.statusCode, 400);
+  await app.close();
+});
+
+test("rowBoundaries sent after the file reach toSlides", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const png = await banded(1080, 2700, 1300);
+  const res = await upload(app, { file: { bytes: png, type: "image/png" }, rowBoundaries: "[1300]", after: true });
+  assert.equal(res.statusCode, 200);
+  const first = mediaObjects.get(res.json().urls[0].replace("http://store.test/", ""))!;
+  assert.deepEqual((await pixel(first, 540, 1330)).map((v) => Math.round(v / 50)), [4, 0, 0]);
+  await app.close();
+});
+
+test("an image taller than 50 times its width answers 400", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const tall = await sharp({ create: { width: 10, height: 1000, channels: 3, background: "#fff" } }).png().toBuffer();
+  const res = await upload(app, { file: { bytes: tall, type: "image/png" } });
+  assert.equal(res.statusCode, 400);
+  assert.deepEqual(res.json(), { error: "Invalid request." });
   await app.close();
 });
 
@@ -382,7 +416,7 @@ test("the token is renewed at post time, not upload time", async () => {
 
 test("an ambiguous publish removes the media; a definite rejection and an early failure keep it", async () => {
   const cases: [Error, boolean][] = [
-    [new InstagramPublishUncertainError("HTTP 503"), false],
+    [new InstagramPublishUncertainError(), false],
     [new SocialPostRejectedError("Instagram", "HTTP 400"), true],
     [new SocialPostRejectedError("Instagram", "network error: fetch failed"), true]
   ];
@@ -396,6 +430,7 @@ test("an ambiguous publish removes the media; a definite rejection and an early 
     const res = await postMedia(app, auth, { mediaId, caption: "hi" });
     assert.equal(res.statusCode, 502);
     assert.equal(mediaSessions.get("viewer", mediaId) !== null, kept);
+    if (!kept) assert.deepEqual(res.json(), { error: "Instagram may have published this post. Check your profile before posting it again." });
     await app.close();
   }
 });
@@ -504,7 +539,7 @@ test("tiktok session lifecycle: 4xx keeps the media, an ambiguous init removes i
   const { TikTokPublishUncertainError } = await import("./tiktok.js");
   const cases: [Error, boolean][] = [
     [new SocialPostRejectedError("TikTok", "HTTP 400"), true],
-    [new TikTokPublishUncertainError("HTTP 503"), false]
+    [new TikTokPublishUncertainError(), false]
   ];
   for (const [error, kept] of cases) {
     const app = await socialsApp({
@@ -514,8 +549,10 @@ test("tiktok session lifecycle: 4xx keeps the media, an ambiguous init removes i
       }
     } as Partial<SocialsService>);
     const mediaId = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
-    assert.equal((await postTikTok(app, auth, { mediaId, ...tiktokBody })).statusCode, 502);
+    const res = await postTikTok(app, { ...portuguese }, { mediaId, ...tiktokBody });
+    assert.equal(res.statusCode, 502);
     assert.equal(mediaSessions.get("viewer", mediaId) !== null, kept);
+    if (!kept) assert.deepEqual(res.json(), { error: "O TikTok pode ter publicado esta publicação. Verifique o seu perfil antes de a publicar de novo." });
     await app.close();
   }
 });

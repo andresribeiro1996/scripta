@@ -23,7 +23,7 @@ export function PrivacyPage() {
           can view the shared content without an account. You can stop sharing at any time; revoked links stop working.
         </p>
         <p>
-          When you post to Instagram or TikTok from Atmyshelf, the image is stored for up to a day at an unguessable link so the platform can fetch it, then deleted.
+          When you post to Instagram or TikTok from Atmyshelf, the image or video is stored for about a day at an unguessable link so the platform can fetch it, then deleted.
         </p>
       </LegalSection>
 

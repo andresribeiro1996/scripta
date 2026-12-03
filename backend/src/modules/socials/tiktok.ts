@@ -8,8 +8,8 @@ const API = "https://open.tiktokapis.com";
 const RECONNECT_CODES = ["access_token_invalid", "scope_not_authorized"];
 
 export class TikTokPublishUncertainError extends SocialPostRejectedError {
-  constructor(detail: string) {
-    super("TikTok", detail);
+  constructor() {
+    super("TikTok", undefined, "socials.postUncertain");
     this.name = "TikTokPublishUncertainError";
   }
 }
@@ -33,7 +33,7 @@ function rejectionFor(status: number, body: unknown): Error {
   if (isReconnectError("tiktok", status, body) || (code && RECONNECT_CODES.includes(code))) return new SocialReconnectRequiredError("TikTok");
   if (status === 429 || code === "spam_risk_too_many_posts") return new SocialPostRejectedError("TikTok", undefined, "socials.rateLimited");
   if (code === "unaudited_client_can_only_post_to_private_accounts") return new SocialPostRejectedError("TikTok", undefined, "socials.tiktokPrivateOnly");
-  return new SocialPostRejectedError("TikTok", `HTTP ${status}`);
+  return new SocialPostRejectedError("TikTok", code && code !== "ok" ? code : `HTTP ${status}`);
 }
 
 async function call(conn: DecryptedConnection, path: string, payload: Record<string, unknown>, fetchImpl: FetchLike, uncertain = false): Promise<{ data: Record<string, unknown> }> {
@@ -45,17 +45,23 @@ async function call(conn: DecryptedConnection, path: string, payload: Record<str
       body: JSON.stringify(payload)
     });
   } catch (err) {
-    const detail = `network error: ${err instanceof Error ? err.message : "unknown"}`;
-    throw uncertain ? new TikTokPublishUncertainError(detail) : new SocialPostRejectedError("TikTok", detail);
+    if (uncertain) throw new TikTokPublishUncertainError();
+    throw new SocialPostRejectedError("TikTok", `network error: ${err instanceof Error ? err.message : "unknown"}`);
   }
-  const body = await readJson(res);
+  let body: unknown;
+  try {
+    body = await readJson(res);
+  } catch (err) {
+    if (uncertain) throw new TikTokPublishUncertainError();
+    throw err;
+  }
   const code = errorCode(body);
   if (!res.ok || (code && code !== "ok")) {
     const status = res.ok ? 400 : res.status;
-    throw uncertain && status >= 500 ? new TikTokPublishUncertainError(`HTTP ${status}`) : rejectionFor(status, body);
+    throw uncertain && status >= 500 ? new TikTokPublishUncertainError() : rejectionFor(status, body);
   }
   const data = (body as { data?: Record<string, unknown> } | null)?.data;
-  if (!data) throw new SocialPostRejectedError("TikTok", "no data in response");
+  if (!data) throw uncertain ? new TikTokPublishUncertainError() : new SocialPostRejectedError("TikTok", "no data in response");
   return { data };
 }
 
@@ -70,7 +76,7 @@ export async function queryCreatorInfo(conn: DecryptedConnection, fetchImpl: Fet
     commentDisabled: data.comment_disabled === true,
     duetDisabled: data.duet_disabled === true,
     stitchDisabled: data.stitch_disabled === true,
-    maxVideoPostDurationSec: Number(data.max_video_post_duration_sec ?? 0)
+    maxVideoPostDurationSec: Number.isFinite(Number(data.max_video_post_duration_sec)) ? Number(data.max_video_post_duration_sec) : 0
   };
 }
 
@@ -105,7 +111,7 @@ export async function publishTikTok(conn: DecryptedConnection, media: SocialMedi
           fetchImpl,
           true
         );
-  if (typeof data.publish_id !== "string") throw new TikTokPublishUncertainError("no publish id in response");
+  if (typeof data.publish_id !== "string") throw new TikTokPublishUncertainError();
   return { publishId: data.publish_id };
 }
 

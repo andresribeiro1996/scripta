@@ -135,6 +135,8 @@ export const ptPT: CatalogOf<typeof en> = {
   "socials.tiktokPrivateOnly": "Até o TikTok aprovar o Atmyshelf, só pode publicar numa conta privada do TikTok.",
   "socials.rateLimited": "O {provider} está a limitar publicações. Tente mais tarde.",
   "socials.mediaExpired": "Essa imagem expirou. Partilhe-a de novo.",
+  "socials.imageTooLarge": "Essa imagem é demasiado grande para publicar. Experimente uma mais pequena.",
+  "socials.postUncertain": "O {provider} pode ter publicado esta publicação. Verifique o seu perfil antes de a publicar de novo.",
   "arena.tournamentNotFound": "Não existe nenhum torneio com esse identificador, ou não é seu.",
   "arena.alreadyStarted": "Este torneio já começou ou terminou.",
   "arena.invalidBracketSize": "O tamanho da chave tem de ser uma potência de dois, no mínimo 2 (por exemplo, 4, 8, 16, 32).",

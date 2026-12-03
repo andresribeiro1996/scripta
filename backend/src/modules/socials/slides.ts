@@ -3,11 +3,38 @@ import sharp from "sharp";
 const MAX_WIDTH = 1080;
 const MAX_SLIDES = 10;
 const MAX_PIXELS = 16_777_216;
+const MAX_ASPECT = 50;
+const SCALE_STEP = 0.95;
+
+export class ImageTooTallError extends Error {
+  constructor() {
+    super("Image is too tall to slice");
+    this.name = "ImageTooTallError";
+  }
+}
+
+function cutAtBoundaries(rowBoundaries: number[], scale: number, imageHeight: number, canvasHeight: number): number[] | null {
+  const boundaries = rowBoundaries
+    .map((row) => Math.round(row * scale))
+    .filter((row) => row > 0 && row < imageHeight)
+    .sort((a, b) => a - b);
+  const cuts = [0];
+  let y = 0;
+  while (imageHeight - y > canvasHeight) {
+    let next = y + canvasHeight;
+    for (const row of boundaries) if (row > y && row <= y + canvasHeight) next = row;
+    y = next;
+    cuts.push(y);
+    if (cuts.length > MAX_SLIDES) return null;
+  }
+  return cuts;
+}
 
 export async function toSlides(png: Buffer, rowBoundaries: number[]): Promise<Buffer[]> {
   const source = sharp(png, { limitInputPixels: MAX_PIXELS });
   const { width, height } = await source.metadata();
   if (!width || !height) throw new Error("Image has no dimensions");
+  if (height > MAX_ASPECT * width) throw new ImageTooTallError();
 
   const pad = await sharp(png, { limitInputPixels: MAX_PIXELS })
     .extract({ left: 0, top: 0, width: 1, height: 1 })
@@ -18,31 +45,26 @@ export async function toSlides(png: Buffer, rowBoundaries: number[]): Promise<Bu
 
   const canvasWidth = Math.min(MAX_WIDTH, width);
   const canvasHeight = Math.round((canvasWidth * 5) / 4);
-  const scale = canvasWidth / width;
-  const scaledHeight = Math.max(1, Math.round(height * scale));
-  const boundaries = rowBoundaries
-    .map((row) => Math.round(row * scale))
-    .filter((row) => row > 0 && row < scaledHeight)
-    .sort((a, b) => a - b);
+  const fitScale = (MAX_SLIDES * canvasHeight) / height;
 
-  const cuts = [0];
-  if (scaledHeight > canvasHeight) {
-    let y = 0;
-    while (scaledHeight - y > canvasHeight) {
-      let next = y + canvasHeight;
-      for (const row of boundaries) if (row > y && row <= y + canvasHeight) next = row;
-      y = next;
-      cuts.push(y);
+  const widthScale = canvasWidth / width;
+  const mustShrinkToFit = widthScale > fitScale;
+  let scale = widthScale;
+  let cuts: number[] | null;
+  let imageWidth: number;
+  let imageHeight: number;
+  for (;;) {
+    imageWidth = Math.max(1, Math.round(width * scale));
+    imageHeight = Math.max(1, Math.round(height * scale));
+    cuts = cutAtBoundaries(rowBoundaries, scale, imageHeight, canvasHeight);
+    if (cuts) break;
+    if (mustShrinkToFit && scale <= fitScale) {
+      imageHeight = Math.min(imageHeight, MAX_SLIDES * canvasHeight);
+      cuts = [];
+      for (let y = 0; y < imageHeight; y += canvasHeight) cuts.push(y);
+      break;
     }
-  }
-
-  let imageWidth = canvasWidth;
-  let imageHeight = scaledHeight;
-  if (cuts.length > MAX_SLIDES) {
-    imageHeight = Math.min(scaledHeight, MAX_SLIDES * canvasHeight);
-    imageWidth = imageHeight === scaledHeight ? canvasWidth : Math.max(1, Math.round((width * imageHeight) / height));
-    cuts.length = 0;
-    for (let y = 0; y < imageHeight; y += canvasHeight) cuts.push(y);
+    scale = mustShrinkToFit ? Math.max(fitScale, scale * SCALE_STEP) : scale * SCALE_STEP;
   }
 
   const resized = await sharp(png, { limitInputPixels: MAX_PIXELS })

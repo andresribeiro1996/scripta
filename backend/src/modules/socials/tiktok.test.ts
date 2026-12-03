@@ -156,3 +156,33 @@ test("an init that may have taken effect is uncertain; a plain 4xx is not", asyn
     return true;
   });
 });
+
+test("once init is sent, an unreadable, non-JSON, data-less or id-less 200 is uncertain", async () => {
+  const unreadable = new Response("{}", { status: 200 });
+  Object.defineProperty(unreadable, "json", {
+    value: async () => {
+      throw new TypeError("terminated");
+    }
+  });
+  for (const answer of [unreadable, new Response("<html>", { status: 200 }), ok(undefined), ok({})]) {
+    const { fetchImpl } = recorder(() => answer);
+    await assert.rejects(publishTikTok(conn, { kind: "video", url: "u" }, input, fetchImpl), TikTokPublishUncertainError);
+  }
+});
+
+test("an unmapped TikTok error code becomes the rejection detail, over HTTP 200 or 403", async () => {
+  for (const res of [json({ error: { code: "spam_risk_user_banned_from_posting" } }, 403), json({ error: { code: "reached_active_user_cap" } })]) {
+    const { fetchImpl } = recorder(() => res.clone());
+    await assert.rejects(publishTikTok(conn, { kind: "video", url: "u" }, input, fetchImpl), (err: unknown) => {
+      assert.ok(err instanceof SocialPostRejectedError);
+      assert.equal(err.key, "socials.postRejectedDetail");
+      assert.match(JSON.stringify(err.vars), /spam_risk_user_banned_from_posting|reached_active_user_cap/);
+      return true;
+    });
+  }
+});
+
+test("a non-numeric max video duration becomes 0", async () => {
+  const { fetchImpl } = recorder(() => ok({ privacy_level_options: ["SELF_ONLY"], max_video_post_duration_sec: "soon" }));
+  assert.equal((await queryCreatorInfo(conn, fetchImpl)).maxVideoPostDurationSec, 0);
+});

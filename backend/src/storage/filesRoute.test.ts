@@ -57,6 +57,14 @@ test("a stored key answers 200 with the image and the immutable cache header", a
   assert.deepEqual(res.rawPayload, Buffer.from("img"));
 });
 
+test("social jpg and mp4 keys are served with their own content types", async () => {
+  const store = createObjectStore();
+  await store.put(`social/${id}-0.jpg`, Buffer.from("jpg"), "image/jpeg");
+  await store.put(`social/${id}.mp4`, Buffer.from("mp4"), "video/mp4");
+  assert.equal((await app.inject({ url: `/files/social/${id}-0.jpg` })).headers["content-type"], "image/jpeg");
+  assert.equal((await app.inject({ url: `/files/social/${id}.mp4` })).headers["content-type"], "video/mp4");
+});
+
 test("a reports key is never served by /files", async () => {
   mkdirSync(join(dir, "report-screenshots", "reports"), { recursive: true });
   writeFileSync(join(dir, "report-screenshots", "reports", `${id}.webp`), Buffer.from("secret"));
