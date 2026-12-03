@@ -43,6 +43,10 @@ export interface CommunityRepository {
   deleteFollow(followerId: string, followeeId: string): boolean;
   getFollow(followerId: string, followeeId: string): FollowRow | undefined;
   listFollowees(followerId: string): string[];
+  insertBlock(blockerId: string, blockedId: string, at: string): void;
+  deleteBlock(blockerId: string, blockedId: string): boolean;
+  listBlocked(blockerId: string): string[];
+  hiddenUserIds(viewerId: string): Set<string>;
   listFollowerIds(followeeId: string): string[];
   listFollowersByFollowee(followeeId: string, keyset: CursorKeyset | undefined, limit: number): FollowRow[];
   listFollowersSince(followeeId: string, since: string, limit: number): FollowRow[];

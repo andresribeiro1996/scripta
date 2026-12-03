@@ -31,6 +31,10 @@ function createRepoFake() {
   const repo: CommunityRepository = {
     deleteUserData() {},
     revokePublicAccess() {},
+    insertBlock() {},
+    deleteBlock: () => false,
+    listBlocked: () => [],
+    hiddenUserIds: () => new Set(),
     getCardShareToken: () => null,
     setCardShareToken() {},
     getCardShareOwner: () => null,

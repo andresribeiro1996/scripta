@@ -47,11 +47,12 @@ export function createVisibility(repo: CommunityRepository, viewerId: string | n
     followees ??= new Set(repo.listFollowees(viewerId));
     return followees.has(userId);
   };
+  const hiddenIds: ReadonlySet<string> = viewerId === null ? new Set() : repo.hiddenUserIds(viewerId);
   const make = (userId: string, published: boolean, settings: FeedSettings): Standing => ({
-    published,
+    published: published && !hiddenIds.has(userId),
     isViewer: userId === viewerId,
     get followedByViewer() {
-      return follows(userId);
+      return !hiddenIds.has(userId) && follows(userId);
     },
     settings
   });
@@ -66,6 +67,7 @@ export function createVisibility(repo: CommunityRepository, viewerId: string | n
   };
   return {
     standing,
+    hidden: (userId: string): boolean => hiddenIds.has(userId),
     standings(userIds: string[]): Map<string, Standing> {
       const found = new Map<string, Standing>();
       if (userIds.length === 0) return found;
@@ -78,6 +80,7 @@ export function createVisibility(repo: CommunityRepository, viewerId: string | n
     showsSupporterMark: (userId: string): boolean => showsSupporterMark(standing(userId)),
     canNameAsParticipant: (userId: string): boolean => canNameAsParticipant(standing(userId)),
     canFollow(userId: string): boolean {
+      if (hiddenIds.has(userId)) return false;
       const s = standing(userId);
       return canFollow(s, !s.published && viewerId !== null && repo.getFollow(userId, viewerId) !== undefined);
     }

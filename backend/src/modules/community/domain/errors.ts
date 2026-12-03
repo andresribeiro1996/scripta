@@ -22,6 +22,12 @@ export class FollowLimitError extends CommunityError {
   }
 }
 
+export class SelfBlockError extends CommunityError {
+  constructor() {
+    super("community.selfBlock");
+  }
+}
+
 export class NotFollowingError extends CommunityError {
   constructor() {
     super("community.notFollowing");

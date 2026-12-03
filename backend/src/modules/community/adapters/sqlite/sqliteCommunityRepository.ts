@@ -80,6 +80,10 @@ export function createSqliteCommunityRepository(db: DatabaseSync): CommunityRepo
     ) e LEFT JOIN profiles p ON p.user_id = e.user_id
     WHERE ${authorShows}
   `);
+  const insertBlockStmt = db.prepare(`INSERT OR IGNORE INTO blocks (blocker_id, blocked_id, created_at) VALUES (?, ?, ?)`);
+  const deleteBlockStmt = db.prepare(`DELETE FROM blocks WHERE blocker_id = ? AND blocked_id = ?`);
+  const listBlockedStmt = db.prepare(`SELECT blocked_id FROM blocks WHERE blocker_id = ? ORDER BY created_at DESC, blocked_id`);
+  const hiddenUserIdsStmt = db.prepare(`SELECT blocked_id AS id FROM blocks WHERE blocker_id = ? UNION SELECT blocker_id FROM blocks WHERE blocked_id = ?`);
   const deleteInboxFromAuthorStmt = db.prepare(`DELETE FROM feed_inbox WHERE viewer_id = ? AND author_id = ?`);
   const listInboxStmt = db.prepare(`SELECT e.* ${inboxFrom} WHERE ${inboxWhere} ORDER BY i.created_at DESC, i.event_id DESC LIMIT ?`);
   const listInboxBeforeStmt = db.prepare(`SELECT e.* ${inboxFrom} WHERE ${inboxWhere} AND (i.created_at, i.event_id) < (?, ?) ORDER BY i.created_at DESC, i.event_id DESC LIMIT ?`);
@@ -142,6 +146,7 @@ export function createSqliteCommunityRepository(db: DatabaseSync): CommunityRepo
         db.prepare(`DELETE FROM activity_comments WHERE user_id = ? OR event_id IN (${owned})`).run(userId, userId, userId);
         db.prepare("DELETE FROM saved_content WHERE user_id = ? OR owner_id = ?").run(userId, userId);
         db.prepare("DELETE FROM follows WHERE follower_id = ? OR followee_id = ?").run(userId, userId);
+        db.prepare("DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?").run(userId, userId);
         db.prepare("DELETE FROM feed_inbox WHERE viewer_id = ? OR author_id = ?").run(userId, userId);
         db.prepare("DELETE FROM profiles WHERE user_id = ?").run(userId);
         deleteCardShareStmt.run(userId);
@@ -156,6 +161,22 @@ export function createSqliteCommunityRepository(db: DatabaseSync): CommunityRepo
         db.prepare("DELETE FROM feed_inbox WHERE viewer_id = ? OR author_id = ?").run(userId, userId);
         deleteCardShareStmt.run(userId);
       });
+    },
+    insertBlock(blockerId, blockedId, at) {
+      inTransaction(db, () => {
+        insertBlockStmt.run(blockerId, blockedId, at);
+        deleteInboxFromAuthorStmt.run(blockerId, blockedId);
+        deleteInboxFromAuthorStmt.run(blockedId, blockerId);
+      });
+    },
+    deleteBlock(blockerId, blockedId) {
+      return deleteBlockStmt.run(blockerId, blockedId).changes > 0;
+    },
+    listBlocked(blockerId) {
+      return (listBlockedStmt.all(blockerId) as Array<{ blocked_id: string }>).map((row) => row.blocked_id);
+    },
+    hiddenUserIds(viewerId) {
+      return new Set((hiddenUserIdsStmt.all(viewerId, viewerId) as Array<{ id: string }>).map((row) => row.id));
     },
     insertFollow(row) {
       return inTransaction(db, () => {

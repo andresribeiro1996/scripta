@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import type { Locale } from "@scripta/shared/i18n";
 import { normalizeWords, type IdentityKey, type PublicReaderCard, type ReaderProfile, type SharedReaderCardPayload } from "@scripta/shared";
 import { categoryFor, contentDetail, contentTarget, decodeCursor, encodeCursor, parseRankingPreview, DEFAULT_FEED_SETTINGS } from "@scripta/shared/community";
+import type { BlockedUser } from "@scripta/shared/moderation";
 import type { ActivityEventType, ActivityItem, CardShare, LiveCardShare, CommunityAuthor, CommunityProfileView, CommunityEventType, DiscoverItem, DiscoverType, FeedSettings, FollowState, OwnProfile, Page, PersonResult, PublishProfileInput, PublishedContent, RankingTierPreview, SavedContentRef, SharedBook, SuggestedReader } from "@scripta/shared/community";
 import type { CompletionItem, DashboardFeedPage, DigestItem, ParticipationItem } from "@scripta/shared/dashboard";
 import type { MuralsPublicApi } from "../murals/index.js";
 import { currentTrace } from "../../trace.js";
-import { FollowLimitError, InvalidCursorError, MuralNotOwnedError, NotFollowingError, ProfileNotFoundError, SelfFollowError, UsernameRequiredError } from "./domain/errors.js";
+import { FollowLimitError, InvalidCursorError, MuralNotOwnedError, NotFollowingError, ProfileNotFoundError, SelfBlockError, SelfFollowError, UsernameRequiredError } from "./domain/errors.js";
 import { ACTIVITY_EVENT_TYPES, ARCHIVE_BATCH, BACKFILL_BATCH, BOOK_EVENTS_PER_DAY, BOOK_EVENTS_WINDOW_MS, DIGEST_EVENT_TYPES, FEED_EVENT_TYPES, FEED_WINDOW_MS, FOLLOW_LIMIT, READING_EVENT_TYPES } from "./domain/feed.js";
 import { GAME_KINDS, asGameKind, type GameCard, type GameKind, type GameSources } from "./domain/games.js";
 import type { CommunityRepository, CursorKeyset } from "./domain/ports.js";
@@ -111,6 +112,10 @@ export interface CommunityService {
   resolveSavedContent(viewerId: string, ref: SavedContentRef, savedAt: string): DigestItem;
   follow(followerId: string, followeeId: string): void;
   unfollow(followerId: string, followeeId: string): void;
+  block(viewerId: string, username: string): void;
+  unblock(viewerId: string, username: string): void;
+  listBlocked(viewerId: string): BlockedUser[];
+  hiddenUserIds(viewerId: string): ReadonlySet<string>;
   getFollowState(viewerId: string, userId: string): FollowState;
   emitEvent(userId: string, type: ActivityEventType, refType: CommunityRefType, refId: string, payload?: Record<string, unknown>): void;
   publishProfile(userId: string, input: PublishProfileInput, emailVerified: boolean): void;
@@ -239,7 +244,8 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
     participation.filter((item) => withinBound(bound, item.createdAt, item.id)).map((item) => ({ id: item.id, createdAt: item.createdAt, participation: item }));
 
   const completionItems = (viewerId: string, since: string): CompletionItem[] => {
-    const completed = deps.completedTournaments(viewerId, since);
+    const visibility = createVisibility(repo, viewerId);
+    const completed = deps.completedTournaments(viewerId, since).filter(({ card }) => !visibility.hidden(card.ownerUserId));
     const profiles = deps.resolveProfiles(completed.map(({ card }) => card.ownerUserId));
     const badgesOf = badgesLookup();
     return completed.map(({ card, completedAt, winner }) => ({ kind: "completion", id: `completed:${card.id}`, actor: withBadges(profiles.get(card.ownerUserId) ?? { username: "Creator unavailable", avatarUrl: null, unavailable: true }, card.ownerUserId, badgesOf), tournament: feedContent(card.content), winner: { title: winner.title, author: winner.author, coverUrl: winner.cover, workId: winner.workId }, createdAt: completedAt }));
@@ -347,7 +353,7 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
         return this.resolveEvent(viewerId, event);
       }
       const card = deps.games[ref.kind].get(ref.id);
-      if (!card) throw new ProfileNotFoundError();
+      if (!card || createVisibility(repo, viewerId).hidden(card.ownerUserId)) throw new ProfileNotFoundError();
       const author = deps.resolveProfiles([card.ownerUserId]).get(card.ownerUserId) ?? (card.promoted ? { username: "Original creator unavailable", avatarUrl: null, unavailable: true } : undefined);
       if (!author) throw new ProfileNotFoundError();
       return { kind: "publication", id: `saved:${ref.kind}:${ref.id}`, actor: withBadges(author, card.ownerUserId, badgesLookup()), type: `${ref.kind}_published` as const, content: feedContent(card.content), createdAt: savedAt };
@@ -367,6 +373,28 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
     unfollow(followerId, followeeId) {
       if (!repo.deleteFollow(followerId, followeeId)) throw new NotFollowingError();
     },
+    block(viewerId, username) {
+      const userId = deps.findUserIdByUsername(username);
+      if (!userId) throw new ProfileNotFoundError();
+      if (userId === viewerId) throw new SelfBlockError();
+      repo.deleteFollow(viewerId, userId);
+      repo.deleteFollow(userId, viewerId);
+      repo.insertBlock(viewerId, userId, new Date().toISOString());
+    },
+    unblock(viewerId, username) {
+      const userId = deps.findUserIdByUsername(username);
+      if (!userId) throw new ProfileNotFoundError();
+      repo.deleteBlock(viewerId, userId);
+    },
+    listBlocked(viewerId) {
+      const ids = repo.listBlocked(viewerId);
+      const profiles = deps.resolveProfiles(ids);
+      return ids.flatMap((id) => {
+        const profile = profiles.get(id);
+        return profile ? [{ username: profile.username, avatarUrl: profile.avatarUrl }] : [];
+      });
+    },
+    hiddenUserIds: (viewerId) => repo.hiddenUserIds(viewerId),
     getFollowState(viewerId, userId) {
       return {
         following: repo.getFollow(viewerId, userId) !== undefined,
@@ -435,6 +463,7 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
       const author = deps.resolveProfiles([userId]).get(userId);
       if (!author) throw new ProfileNotFoundError();
       const visibility = createVisibility(repo, viewerId ?? null);
+      if (visibility.hidden(userId)) throw new ProfileNotFoundError();
       const shown = visibility.canViewContent(userId);
       const published = visibility.standing(userId).published;
       const row = repo.getProfileRow(userId);
@@ -527,8 +556,10 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
         const byBook = workIds.length === 0 ? [] : source.discoverByWorks(workIds, DISCOVER_SCAN_CAP);
         for (const listing of [...source.discoverWindow(needle, window), ...byBook]) entries.set(`${kind}:${listing.id}`, { kind, id: listing.id, userId: listing.ownerUserId, createdAt: listing.createdAt, promoted: listing.promoted });
       }
-      const authors = deps.resolveProfiles([...new Set([...entries.values()].map((e) => e.userId))]);
-      const visible = [...entries.values()]
+      const visibility = createVisibility(repo, viewerId ?? null);
+      const listed = [...entries.values()].filter((entry) => !visibility.hidden(entry.userId));
+      const authors = deps.resolveProfiles([...new Set(listed.map((e) => e.userId))]);
+      const visible = listed
         .flatMap((entry) => {
           const author = authors.get(entry.userId) ?? (entry.promoted ? { username: "Original creator unavailable", avatarUrl: null, unavailable: true } : undefined);
           return author ? [{ ...entry, author }] : [];
@@ -543,10 +574,10 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
     searchPeople(viewerId, q, limit) {
       const needle = q.trim();
       if (!needle) return [];
-      const found = deps.searchUsernameOwners(needle, limit).filter((id) => id !== viewerId);
+      const visibility = createVisibility(repo, viewerId);
+      const found = deps.searchUsernameOwners(needle, limit).filter((id) => id !== viewerId && !visibility.hidden(id));
       const authors = deps.resolveProfiles(found);
       const badgesOf = badgesLookup();
-      const visibility = createVisibility(repo, viewerId);
       return found.flatMap((id) => {
         const user = authors.get(id);
         if (!user) return [];
@@ -555,10 +586,11 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
     },
     suggestPeople(viewerId, limit, locale, previews = false) {
       const followees = new Set(repo.listFollowees(viewerId));
+      const visibility = createVisibility(repo, viewerId);
       const candidates = repo
         .listPublishedProfiles(SUGGESTION_SCAN_CAP)
         .map((row) => row.user_id)
-        .filter((id) => id !== viewerId && !followees.has(id));
+        .filter((id) => id !== viewerId && !followees.has(id) && !visibility.hidden(id));
       const profiles = deps.resolveProfiles(candidates);
       const counts = deps.sharedBookCounts(viewerId, candidates);
       const scored = candidates.flatMap((id, recency) => {
@@ -568,7 +600,6 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
       const overlapping = scored.filter((entry) => entry.shared > 0).sort((a, b) => b.shared - a.shared || a.recency - b.recency);
       const fill = overlapping.length < SUGGESTION_OVERLAP_FLOOR ? scored.filter((entry) => entry.shared === 0) : [];
       const badgesOf = badgesLookup();
-      const visibility = createVisibility(repo, viewerId);
       return [...overlapping, ...fill].slice(0, limit).map((entry) => {
         const person: SuggestedReader = {
           user: withBadges(entry.user, entry.id, badgesOf),

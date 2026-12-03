@@ -7,7 +7,7 @@ import type { EngagementRepository } from "./domain/ports.js";
 import { InvalidCursorError, ProfileNotFoundError, UsernameRequiredError } from "./domain/errors.js";
 import type { CommunityService } from "./service.js";
 
-export function createEngagementService({ repo, community, resolveProfiles, now = Date.now }: { repo: EngagementRepository; community: Pick<CommunityService, "resolveEvent" | "visibleEventIds" | "resolveSavedContent" | "authorBadges">; resolveProfiles: (ids: string[]) => Map<string, ReaderProfile>; now?: () => number }) {
+export function createEngagementService({ repo, community, resolveProfiles, now = Date.now }: { repo: EngagementRepository; community: Pick<CommunityService, "resolveEvent" | "visibleEventIds" | "hiddenUserIds" | "resolveSavedContent" | "authorBadges">; resolveProfiles: (ids: string[]) => Map<string, ReaderProfile>; now?: () => number }) {
   function requireEvent(viewerId: string, id: string) {
     const event = repo.getEvent(id);
     if (!event) throw new ProfileNotFoundError();
@@ -31,10 +31,12 @@ export function createEngagementService({ repo, community, resolveProfiles, now 
     getComments(viewerId: string, id: string, cursor: string | undefined, limit: number): Page<ActivityComment> {
       requireEvent(viewerId, id);
       const rows = repo.listComments(id, keyset(cursor), limit + 1);
-      const shown = rows.slice(0, limit);
+      const hidden = community.hiddenUserIds(viewerId);
+      const page = rows.slice(0, limit);
+      const shown = page.filter((row) => !hidden.has(row.user_id));
       const profiles = resolveProfiles(shown.map((row) => row.user_id));
       const badges = community.authorBadges(shown.map((row) => row.user_id));
-      const last = shown.at(-1);
+      const last = page.at(-1);
       return { items: shown.flatMap((row) => {
         const author = profiles.get(row.user_id);
         return author ? [{ id: row.id, author: { ...author, userId: row.user_id, ...badges.get(row.user_id) } satisfies CommunityAuthor, text: row.text, createdAt: row.created_at, own: row.user_id === viewerId }] : [];
