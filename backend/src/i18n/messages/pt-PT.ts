@@ -304,11 +304,19 @@ export const ptPT: CatalogOf<typeof en> = {
   "moderation.emailSignedIn": "As denúncias com sessão iniciada usam o email da sua conta.",
   "moderation.ownerSubject": "Conteúdo removido da sua conta Atmyshelf",
   "moderation.ownerHeading": "Removemos parte do seu conteúdo",
-  "moderation.ownerPageRemoved": "Removemos \"{title}\" do Atmyshelf.",
+  "moderation.ownerPageRemoved": "Removemos do Atmyshelf o seu conteúdo ({type}) \"{title}\".",
   "moderation.ownerImagesRemoved": {
-    one: "Removemos {count} imagem em \"{title}\".",
-    other: "Removemos {count} imagens em \"{title}\"."
+    one: "Removemos {count} imagem no seu conteúdo ({type}) \"{title}\".",
+    other: "Removemos {count} imagens no seu conteúdo ({type}) \"{title}\"."
   },
+  "moderation.type.mural": "mural",
+  "moderation.type.profile": "perfil",
+  "moderation.type.tierlist": "tabela de níveis",
+  "moderation.type.quiz": "quiz",
+  "moderation.type.tournament": "torneio",
+  "moderation.type.card": "cartão",
+  "moderation.type.library": "biblioteca",
+  "moderation.type.comment": "comentário",
   "moderation.ownerReason": "Motivo: {reason}",
   "moderation.ownerContest": "As regras estão nos termos: {url}. Se acha que foi um engano, responda a {contact} e voltamos a analisar.",
   "moderation.decisionSubject": "Sobre a sua denúncia",

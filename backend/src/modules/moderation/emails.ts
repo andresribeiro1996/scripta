@@ -1,4 +1,5 @@
 import type { Locale } from "@scripta/shared/i18n";
+import type { ReportTargetType } from "@scripta/shared/moderation";
 import { env } from "../../config/env.js";
 import { t } from "../../i18n/index.js";
 import { renderEmail } from "../auth/index.js";
@@ -18,8 +19,9 @@ export function reporterReceipt(locale: Locale): { subject: string; text: string
 
 export const LEGAL_CONTACT = "privacy@atmyshelf.com";
 
-export function ownerRemoval(locale: Locale, title: string, imageCount: number | null, reason: string): { subject: string; text: string; html: string } {
-  const what = imageCount === null ? t(locale, "moderation.ownerPageRemoved", { title }) : t(locale, "moderation.ownerImagesRemoved", { count: imageCount, title });
+export function ownerRemoval(locale: Locale, targetType: ReportTargetType, title: string, imageCount: number | null, reason: string): { subject: string; text: string; html: string } {
+  const type = t(locale, `moderation.type.${targetType}`);
+  const what = imageCount === null ? t(locale, "moderation.ownerPageRemoved", { type, title }) : t(locale, "moderation.ownerImagesRemoved", { count: imageCount, type, title });
   const mail = renderEmail(
     {
       heading: t(locale, "moderation.ownerHeading"),

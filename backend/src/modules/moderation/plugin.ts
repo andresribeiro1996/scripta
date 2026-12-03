@@ -1,7 +1,7 @@
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
 import type { Locale } from "@scripta/shared/i18n";
-import { getUserContact } from "../auth/index.js";
+import { findSavedLocale, getUserContact } from "../auth/index.js";
 import { openModerationDb } from "./adapters/sqlite/connection.js";
 import { createSqliteModerationRepository } from "./adapters/sqlite/sqliteModerationRepository.js";
 import type { ModerationTargets } from "./domain/ports.js";
@@ -28,7 +28,7 @@ export async function moderationPlugin(app: FastifyInstance, options: Moderation
       try {
         const contact = getUserContact(row.owner_id);
         if (!contact || !sendEmail) return false;
-        const { subject, text, html } = ownerRemoval(contact.locale, row.target_title, imageCount, reason);
+        const { subject, text, html } = ownerRemoval(contact.locale, row.target_type, row.target_title, imageCount, reason);
         await sendEmail(contact.email, subject, text, html);
         return true;
       } catch (error) {
@@ -42,7 +42,7 @@ export async function moderationPlugin(app: FastifyInstance, options: Moderation
           const contact = row.reporter_id ? getUserContact(row.reporter_id) : undefined;
           const to = row.reporter_email ?? contact?.email;
           if (!to || !sendEmail) continue;
-          const { subject, text, html } = reporterDecision((contact?.locale ?? row.reporter_locale ?? "en") as Locale, actioned);
+          const { subject, text, html } = reporterDecision(((row.reporter_id ? findSavedLocale(row.reporter_id) : null) ?? row.reporter_locale ?? "en") as Locale, actioned);
           await sendEmail(to, subject, text, html);
         } catch (error) {
           app.log.error({ err: error }, "content report decision email failed");

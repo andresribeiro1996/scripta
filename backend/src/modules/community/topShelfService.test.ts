@@ -101,11 +101,14 @@ test("drops expired cache entries on write", () => {
   assert.equal(calls.facts.length, 3);
 });
 
-test("a viewer's blocked owners are dropped at read time without changing what others see", () => {
+test("a viewer's blocked owners leave their games list but not the shared book boards", () => {
   const { service, calls } = setup(undefined, { a: ["u2"] });
-  const ids = (viewerId?: string) => service.getTopShelf({ period: "all", genre: null, view: "games" }, viewerId).games.map((g) => g.item.content.id);
-  assert.deepEqual(ids("a"), ["t1", "t3"]);
-  assert.deepEqual(ids("c"), ["t1", "t2", "t3"]);
-  assert.deepEqual(ids(), ["t1", "t2", "t3"]);
+  const games = (viewerId?: string) => service.getTopShelf({ period: "all", genre: null, view: "games" }, viewerId).games.map((g) => g.item.content.id);
+  assert.deepEqual(games("a"), ["t1", "t3"]);
+  assert.deepEqual(games("c"), ["t1", "t2", "t3"]);
+  assert.deepEqual(games(), ["t1", "t2", "t3"]);
+  const boards = (viewerId?: string) => service.getTopShelf({ period: "all", genre: null, view: "tiered" }, viewerId).boards;
+  assert.deepEqual(boards("a"), boards("c"));
+  assert.deepEqual(boards("a").tiered?.map((b) => b.workId), ["w1", "w2", "w3", "w4"]);
   assert.equal(calls.facts.length, 1);
 });

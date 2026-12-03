@@ -79,7 +79,7 @@ export function createShelfGatherer(deps: { engagementRepo: Pick<EngagementRepos
 export function createTopShelfService(deps: { gatherer: ShelfGatherer; community: DiscoverDeps; shelf: TopShelfDeps; now: () => number }): TopShelfService {
   const { gatherer, community, shelf, now } = deps;
 
-  const compute = ({ period, genre, view }: TopShelfQuery, since: string | null, input: ShelfInput, viewerId?: string): TopShelf => {
+  const compute = ({ period, genre, view }: TopShelfQuery, since: string | null, input: ShelfInput, viewerId?: string, hidden?: ReadonlySet<string>): TopShelf => {
     const ranked = rankTopShelf(input, { since, genre });
 
     const sizeOf = (board: TopShelfBoard) => (view === undefined ? (board === "champions" ? PODIUM : BOARD_PREVIEW) : FULL_BOARD);
@@ -100,7 +100,7 @@ export function createTopShelfService(deps: { gatherer: ShelfGatherer; community
     };
 
     const gameLimit = view === undefined ? PODIUM : view === "games" ? FULL_BOARD : 0;
-    const topGames = ranked.games.slice(0, gameLimit);
+    const topGames = (hidden && hidden.size > 0 ? ranked.games.filter((g) => !hidden.has(g.ownerUserId)) : ranked.games).slice(0, gameLimit);
     const entries: DiscoverEntry[] = topGames.map((g) => ({ kind: g.ref.kind, id: g.ref.id, userId: g.ownerUserId, promoted: g.promoted, createdAt: g.createdAt }));
     const items = new Map(buildDiscoverItems(community, entries, viewerId).map((item) => [`${item.content.kind}:${item.content.id}`, item]));
     const games = topGames.flatMap((g): TopShelfGame[] => {
@@ -121,10 +121,8 @@ export function createTopShelfService(deps: { gatherer: ShelfGatherer; community
   return {
     getTopShelf(query, viewerId) {
       const since = query.period === "month" ? topShelfMonthStart(new Date(now())) : null;
-      const input = gatherer.cached(since);
       const hidden = viewerId ? community.repo.hiddenUserIds(viewerId) : undefined;
-      const games = hidden && hidden.size > 0 ? input.games.filter((g) => !hidden.has(g.ownerUserId)) : input.games;
-      return compute(query, since, games === input.games ? input : { ...input, games }, viewerId);
+      return compute(query, since, gatherer.cached(since), viewerId, hidden);
     },
   };
 }

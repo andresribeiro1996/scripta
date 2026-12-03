@@ -58,6 +58,11 @@ export function resolvePublicReaderProfile(userId: string): ReaderProfile | unde
   return toReaderProfile(statements().find.get(userId) as { username: string | null; avatar_id: string | null } | undefined);
 }
 
+export function findSavedLocale(userId: string): Locale | null {
+  const row = statements().contact.get(userId) as { locale: string | null } | undefined;
+  return row?.locale === "en" || row?.locale === "pt-PT" ? row.locale : null;
+}
+
 export function findAvatarId(userId: string): string | null {
   return (statements().find.get(userId) as { avatar_id: string | null } | undefined)?.avatar_id ?? null;
 }

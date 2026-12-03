@@ -21,7 +21,7 @@ const { openAuthDb } = await import("../auth/adapters/sqlite/connection.js");
 const { createSqliteAuthRepository } = await import("../auth/adapters/sqlite/sqliteAuthRepository.js");
 const { t } = await import("../../i18n/index.js");
 const { env } = await import("../../config/env.js");
-const { moderationAlert } = await import("./emails.js");
+const { moderationAlert, ownerRemoval } = await import("./emails.js");
 
 const authRepo = createSqliteAuthRepository(openAuthDb());
 const pt = authRepo.createUser({ email: "pt@example.com", username: "leitora", passwordHash: null, googleId: null });
@@ -271,6 +271,25 @@ test("a signed-in reporter's decision email uses the account locale, not the req
   const row = seed({ reporter_id: pt.id, reporter_locale: "en" });
   assert.equal((await adminCall(app, "POST", `/moderation/reports/${row.id}/take-down`, { reason: "Illegal" })).statusCode, 200);
   assert.equal(sent.find((s) => s.to === "pt@example.com")!.subject, t("pt-PT", "moderation.decisionSubject"));
+});
+
+test("a signed-in reporter with no saved locale gets the language they reported from; a saved one wins", async () => {
+  fake.reset();
+  const { app, sent } = await moderationApp();
+  const saved = authRepo.createUser({ email: "saved-en@example.com", username: "savedEn", passwordHash: null, googleId: null });
+  authRepo.setAppearance(saved.id, { locale: "en" });
+  const unsaved = seed({ reporter_id: en.id, reporter_locale: "pt-PT" });
+  const explicit = seed({ reporter_id: saved.id, reporter_locale: "pt-PT" });
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${unsaved.id}/take-down`, { reason: "Illegal" })).statusCode, 200);
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${explicit.id}/take-down`, { reason: "Illegal" })).statusCode, 200);
+  assert.equal(sent.find((s) => s.to === "en@example.com" && s.subject === t("pt-PT", "moderation.decisionSubject")) !== undefined, true);
+  assert.equal(sent.find((s) => s.to === "saved-en@example.com")!.subject, t("en", "moderation.decisionSubject"));
+});
+
+test("the owner removal email names the target type in both languages", () => {
+  assert.match(ownerRemoval("en", "tierlist", "My list", null, "r").text, /tier list "My list"/);
+  assert.match(ownerRemoval("pt-PT", "tierlist", "My list", 2, "r").text, /\(tabela de níveis\) "My list"/);
+  assert.match(ownerRemoval("en", "comment", "hi", 1, "r").text, /comment "hi"/);
 });
 
 test("a long stored title is accepted and the alert subject keeps only 200 characters of it", () => {

@@ -18,6 +18,7 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
   const findByGoogleIdStmt = db.prepare(`SELECT * FROM users WHERE google_id = ?`);
   const linkGoogleIdStmt = db.prepare(`UPDATE users SET google_id = ? WHERE id = ?`);
   const setUsernameStmt = db.prepare(`UPDATE users SET username = ? WHERE id = ?`);
+  const clearAvatarIdIfStmt = db.prepare(`UPDATE users SET avatar_id = NULL WHERE id = ? AND avatar_id = ?`);
   const setAvatarIdStmt = db.prepare(`UPDATE users SET avatar_id = ? WHERE id = ?`);
 
   const insertRefreshTokenStmt = db.prepare(
@@ -174,6 +175,10 @@ export function createSqliteAuthRepository(db: DatabaseSync): AuthRepository {
 
     setAvatarId(userId, avatarId) {
       setAvatarIdStmt.run(avatarId, userId);
+    },
+
+    clearAvatarIdIf(userId, avatarId) {
+      clearAvatarIdIfStmt.run(userId, avatarId);
     },
 
     setAppearance(userId, fields) {

@@ -87,7 +87,7 @@ export async function adminRemoveAvatar(userId: string, expectedAvatarId: string
   if (!avatarId || avatarId !== expectedAvatarId) return undefined;
   const stale = [avatarUrlFor(avatarId), `${env.PUBLIC_API_URL}/auth/avatar/${avatarId}/file`];
   await avatarBlobStore().delete(avatarId);
-  repo.setAvatarId(userId, null);
+  repo.clearAvatarIdIf(userId, avatarId);
   return stale;
 }
 

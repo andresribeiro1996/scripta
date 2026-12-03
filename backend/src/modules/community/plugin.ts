@@ -88,9 +88,11 @@ let moderatedCommunity: ReturnType<typeof createSqliteCommunityRepository> | und
 let moderatedEngagement: ReturnType<typeof createSqliteEngagementRepository> | undefined;
 
 function moderatedRepos() {
-  const db = openCommunityDb();
-  moderatedCommunity ??= createSqliteCommunityRepository(db);
-  moderatedEngagement ??= createSqliteEngagementRepository(db);
+  if (!moderatedCommunity || !moderatedEngagement) {
+    const db = openCommunityDb();
+    moderatedCommunity = createSqliteCommunityRepository(db);
+    moderatedEngagement = createSqliteEngagementRepository(db);
+  }
   return { community: moderatedCommunity, engagement: moderatedEngagement };
 }
 

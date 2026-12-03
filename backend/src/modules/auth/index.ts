@@ -26,6 +26,7 @@ export {
   resolvePublicReaderProfile,
   resolvePublicReaderProfiles,
   findAvatarId,
+  findSavedLocale,
   userHasUsername,
   isEmailVerified,
   userExists,

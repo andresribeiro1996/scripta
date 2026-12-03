@@ -72,3 +72,21 @@ test("adminRemoveAvatar does nothing when the current avatar is not the expected
   assert.equal(await adminRemoveAvatar(other.id, "3e9f5d30-8f40-4d85-8f8a-6c3d4e5f6071"), undefined);
   assert.equal(repo.findUserById(other.id)?.avatar_id, "2d8f4c2f-7e3f-4c74-9f79-5b2c3d4e5f60");
 });
+
+test("adminRemoveAvatar does not clear an avatar uploaded while the blob delete was pending", async () => {
+  const racer = repo.createUser({ email: "race@example.com", username: "racer", passwordHash: null, googleId: null });
+  const oldId = "4f0a6e41-9a51-4e96-9a9b-7d4e5f607182";
+  const newId = "5a1b7f52-ab62-4fa7-8bab-8e5f60718293";
+  repo.setAvatarId(racer.id, oldId);
+  const store = createObjectStore();
+  const original = store.delete;
+  store.delete = async () => {
+    repo.setAvatarId(racer.id, newId);
+  };
+  try {
+    await adminRemoveAvatar(racer.id, oldId);
+  } finally {
+    store.delete = original;
+  }
+  assert.equal(repo.findUserById(racer.id)?.avatar_id, newId);
+});

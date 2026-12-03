@@ -303,11 +303,19 @@ export const en = {
   "moderation.emailSignedIn": "Signed-in reports use your account email.",
   "moderation.ownerSubject": "Content removed from your Atmyshelf account",
   "moderation.ownerHeading": "We removed some of your content",
-  "moderation.ownerPageRemoved": "We removed \"{title}\" from Atmyshelf.",
+  "moderation.ownerPageRemoved": "We removed your {type} \"{title}\" from Atmyshelf.",
   "moderation.ownerImagesRemoved": {
-    one: "We removed {count} image on \"{title}\".",
-    other: "We removed {count} images on \"{title}\"."
+    one: "We removed {count} image on your {type} \"{title}\".",
+    other: "We removed {count} images on your {type} \"{title}\"."
   },
+  "moderation.type.mural": "mural",
+  "moderation.type.profile": "profile",
+  "moderation.type.tierlist": "tier list",
+  "moderation.type.quiz": "quiz",
+  "moderation.type.tournament": "tournament",
+  "moderation.type.card": "card",
+  "moderation.type.library": "library",
+  "moderation.type.comment": "comment",
   "moderation.ownerReason": "Reason: {reason}",
   "moderation.ownerContest": "The rules are in the terms: {url}. If you think this was a mistake, reply to {contact} and we will look again.",
   "moderation.decisionSubject": "About your report",
