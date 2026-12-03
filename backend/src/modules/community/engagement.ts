@@ -59,9 +59,10 @@ export function createEngagementService({ repo, community, resolveProfiles, now 
     getSaved(viewerId: string, cursor: string | undefined, limit: number): Page<DigestItem> {
       const rows = repo.listSaved(viewerId, keyset(cursor), limit + 1);
       const shown = rows.slice(0, limit);
+      const hidden = community.hiddenUserIds(viewerId);
       const items = shown.flatMap((row) => {
         const ref: SavedContentRef = row.kind === "mural" ? { kind: "mural", id: row.ref_id, ownerId: row.owner_id ?? "" } : { kind: row.kind, id: row.ref_id };
-        try { return [community.resolveSavedContent(viewerId, ref, row.saved_at)]; }
+        try { return [community.resolveSavedContent(viewerId, ref, row.saved_at, hidden)]; }
         catch (error) { if (error instanceof ProfileNotFoundError) return []; throw error; }
       });
       const last = shown.at(-1);

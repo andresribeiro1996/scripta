@@ -106,10 +106,10 @@ export interface CommunityDeps {
 }
 
 export interface CommunityService {
-  resolveEvent(viewerId: string, event: EventRow): DigestItem;
-  visibleEventIds(viewerId: string, events: readonly EventRow[]): Set<string>;
+  resolveEvent(viewerId: string, event: EventRow, hidden?: ReadonlySet<string>): DigestItem;
+  visibleEventIds(viewerId: string, events: readonly EventRow[], hidden?: ReadonlySet<string>): Set<string>;
   authorBadges(userIds: string[]): Map<string, Badges>;
-  resolveSavedContent(viewerId: string, ref: SavedContentRef, savedAt: string): DigestItem;
+  resolveSavedContent(viewerId: string, ref: SavedContentRef, savedAt: string, hidden?: ReadonlySet<string>): DigestItem;
   follow(followerId: string, followeeId: string): void;
   unfollow(followerId: string, followeeId: string): void;
   block(viewerId: string, username: string): void;
@@ -253,7 +253,7 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
 
   const completionRows = (items: CompletionItem[], bound: Bound): DigestRow[] => items.filter((item) => withinBound(bound, item.createdAt, item.id)).map((item) => ({ id: item.id, createdAt: item.createdAt, completion: item }));
 
-  const toDigestItem = (row: DigestRow, profiles: Map<string, ReaderProfile>, badgesOf: (userId: string) => Badges, viewerId: string, hideOwnGameVotes = false): DigestItem | undefined => {
+  const toDigestItem = (row: DigestRow, profiles: Map<string, ReaderProfile>, badgesOf: (userId: string) => Badges, viewerId: string, hidden: ReadonlySet<string>, hideOwnGameVotes = false): DigestItem | undefined => {
     if (row.event) {
       const event = row.event;
       const actor = profiles.get(event.user_id);
@@ -267,6 +267,7 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
         const card = kind ? deps.games[kind].get(event.ref_id) : undefined;
         const ownerId = card && !card.promoted ? card.ownerUserId : undefined;
         if (hideOwnGameVotes && ownerId === viewerId) return undefined;
+        if (card && hidden.has(card.ownerUserId)) return undefined;
         const content = card ? feedContent(card.content) : undefined;
         const parsedRanking = event.ref_type === "tierlist" ? parseRankingPreview(parseEventPayload(event.payload)?.ranking) : [];
         const ranking = parsedRanking.some((tier) => tier.books.some((book) => !book.coverUrl)) ? deps.rankingCovers(event.ref_id, parsedRanking) : parsedRanking;
@@ -307,11 +308,12 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
       if (row.follow) actorIds.add(row.follow.follower_id);
     }
     const profiles = deps.resolveProfiles([...actorIds]);
+    const hidden = repo.hiddenUserIds(viewerId);
     const items: DigestItem[] = [];
     let last: DigestRow | undefined;
     for (const row of rows) {
       if (items.length === limit || (horizon && withinBound({ keyset: horizon }, row.createdAt, row.id))) return { items, last, more: true };
-      const item = row.participation ?? row.completion ?? toDigestItem(row, profiles, badgesOf, viewerId, hideOwnGameVotes);
+      const item = row.participation ?? row.completion ?? toDigestItem(row, profiles, badgesOf, viewerId, hidden, hideOwnGameVotes);
       if (item) items.push(item);
       last = row;
     }
@@ -319,8 +321,8 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
   };
   const countItems = (rows: DigestRow[], viewerId: string): number => buildItems(rows, viewerId, DASHBOARD_COUNT_CAP, () => ({})).items.length;
 
-  const visibleEventIds = (viewerId: string, events: readonly EventRow[]): Set<string> => {
-    const visibility = createVisibility(repo, viewerId);
+  const visibleEventIds = (viewerId: string, events: readonly EventRow[], hidden?: ReadonlySet<string>): Set<string> => {
+    const visibility = createVisibility(repo, viewerId, hidden);
     const others = events.filter((event) => {
       if (event.user_id === viewerId) return false;
       const standing = visibility.standing(event.user_id);
@@ -341,19 +343,19 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
       }
       return badges;
     },
-    resolveEvent(viewerId, event) {
-      if (!visibleEventIds(viewerId, [event]).has(event.id)) throw new ProfileNotFoundError();
-      const item = toDigestItem({ id: event.id, createdAt: event.created_at, event }, deps.resolveProfiles([event.user_id]), badgesLookup(), viewerId);
+    resolveEvent(viewerId, event, hidden = repo.hiddenUserIds(viewerId)) {
+      if (!visibleEventIds(viewerId, [event], hidden).has(event.id)) throw new ProfileNotFoundError();
+      const item = toDigestItem({ id: event.id, createdAt: event.created_at, event }, deps.resolveProfiles([event.user_id]), badgesLookup(), viewerId, hidden);
       if (!item) throw new ProfileNotFoundError();
       return item;
     },
-    resolveSavedContent(viewerId, ref, savedAt) {
+    resolveSavedContent(viewerId, ref, savedAt, hidden = repo.hiddenUserIds(viewerId)) {
       if (ref.kind === "mural") {
         const event: EventRow = { id: `saved:mural:${ref.id}`, user_id: ref.ownerId, type: "mural_published", ref_type: "mural", ref_id: ref.id, payload: null, created_at: savedAt };
-        return this.resolveEvent(viewerId, event);
+        return this.resolveEvent(viewerId, event, hidden);
       }
       const card = deps.games[ref.kind].get(ref.id);
-      if (!card || createVisibility(repo, viewerId).hidden(card.ownerUserId)) throw new ProfileNotFoundError();
+      if (!card || hidden.has(card.ownerUserId)) throw new ProfileNotFoundError();
       const author = deps.resolveProfiles([card.ownerUserId]).get(card.ownerUserId) ?? (card.promoted ? { username: "Original creator unavailable", avatarUrl: null, unavailable: true } : undefined);
       if (!author) throw new ProfileNotFoundError();
       return { kind: "publication", id: `saved:${ref.kind}:${ref.id}`, actor: withBadges(author, card.ownerUserId, badgesLookup()), type: `${ref.kind}_published` as const, content: feedContent(card.content), createdAt: savedAt };
@@ -625,6 +627,7 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
       const keyset = cursor ? decodeCursor(cursor) : undefined;
       if (cursor && !keyset) throw new InvalidCursorError();
       const owner = viewerId === userId;
+      const hiddenIds = viewerId ? repo.hiddenUserIds(viewerId) : new Set<string>();
       const settings = settingsFor(userId);
       const hiddenTypes = owner ? [] : ACTIVITY_EVENT_TYPES.filter((type) => !settings[categoryFor(type)]);
       const toActivityItem = (event: EventRow): ActivityItem | undefined => {
@@ -640,6 +643,7 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
         if (payload !== undefined && event.type === "voted_on") {
           const kind = asGameKind(event.ref_type);
           const card = kind ? deps.games[kind].get(event.ref_id) : undefined;
+          if (card && viewerId && hiddenIds.has(card.ownerUserId)) return undefined;
           if (card) {
             const content = feedContent(card.content);
             Object.assign(payload, { covers: content.covers, href: contentTarget(content) });

@@ -40,14 +40,14 @@ const settingsOf = (row: VisibilityRow): FeedSettings => ({
   supporterMark: row.show_supporter_mark === 1
 });
 
-export function createVisibility(repo: CommunityRepository, viewerId: string | null) {
+export function createVisibility(repo: CommunityRepository, viewerId: string | null, hidden?: ReadonlySet<string>) {
   let followees: Set<string> | undefined;
   const follows = (userId: string): boolean => {
     if (viewerId === null) return false;
     followees ??= new Set(repo.listFollowees(viewerId));
     return followees.has(userId);
   };
-  const hiddenIds: ReadonlySet<string> = viewerId === null ? new Set() : repo.hiddenUserIds(viewerId);
+  const hiddenIds: ReadonlySet<string> = hidden ?? (viewerId === null ? new Set() : repo.hiddenUserIds(viewerId));
   const make = (userId: string, published: boolean, settings: FeedSettings): Standing => ({
     published: published && !hiddenIds.has(userId),
     isViewer: userId === viewerId,
