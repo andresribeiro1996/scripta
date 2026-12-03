@@ -19,5 +19,11 @@ export interface SocialsRepository {
   getConnection(userId: string, provider: SocialProvider): SocialConnectionRow | undefined;
   /** Insert-or-replace: one row per (user, provider). */
   upsertConnection(input: UpsertConnectionInput): SocialConnectionRow;
+  updateTokens(
+    userId: string,
+    provider: SocialProvider,
+    tokens: { accessTokenEnc: string; refreshTokenEnc: string | null; expiresAt: string | null }
+  ): void;
+  markNeedsReconnect(userId: string, provider: SocialProvider): void;
   deleteConnection(userId: string, provider: SocialProvider): void;
 }

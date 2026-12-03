@@ -36,7 +36,7 @@ export interface DecryptedConnection {
 }
 
 export interface SocialsService {
-  listStatuses(userId: string, enabledByProvider: Record<SocialProvider, boolean>): SocialStatus[];
+  listStatuses(userId: string, enabledByProvider: Record<SocialProvider, boolean>, now?: Date): SocialStatus[];
   saveConnection(input: SaveConnectionInput): void;
   disconnect(userId: string, provider: SocialProvider): void;
   /** Verifies a Bluesky handle + app password against Bluesky's own
@@ -76,7 +76,7 @@ export function createSocialsService(repo: SocialsRepository, encryptionKey: str
   }
 
   return {
-    listStatuses(userId, enabledByProvider) {
+    listStatuses(userId, enabledByProvider, now = new Date()) {
       const rows = new Map(repo.listConnections(userId).map((row) => [row.provider, row]));
       return SOCIAL_PROVIDERS.map((provider) => {
         const row = rows.get(provider);
@@ -85,7 +85,11 @@ export function createSocialsService(repo: SocialsRepository, encryptionKey: str
           enabled: enabledByProvider[provider],
           connected: !!row,
           handle: row?.handle ?? null,
-          connectedAt: row?.connected_at ?? null
+          connectedAt: row?.connected_at ?? null,
+          needsReconnect:
+            !!row &&
+            (row.needs_reconnect === 1 ||
+              ((provider === "instagram" || provider === "threads") && !!row.expires_at && new Date(row.expires_at) < now))
         };
       });
     },

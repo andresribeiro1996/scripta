@@ -6,4 +6,5 @@ export interface SocialStatus {
   connected: boolean;
   handle: string | null;
   connectedAt: string | null;
+  needsReconnect: boolean;
 }
