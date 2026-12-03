@@ -10,7 +10,7 @@ import { ShareLinkRow } from "./ShareLinkRow";
 import { Sheet } from "./Sheet";
 import { TikTokComposeFields } from "./TikTokComposeFields";
 import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
-import { useT } from "../i18n";
+import { getLocale, useT } from "../i18n";
 
 type Platform = Extract<SocialProvider, "x" | "threads" | "instagram" | "tiktok">;
 
@@ -136,7 +136,13 @@ export function ShareModal({
   function openCompose(platform: Platform) {
     if (!current) return;
     setComposing(platform);
-    setComposeText(`${defaultCaption}\n\n${current.shareUrl}`);
+    setComposeText(
+      platform === "instagram"
+        ? captionWithLink(defaultCaption, current.shareUrl, INSTAGRAM_CAPTION_MAX)
+        : platform === "tiktok"
+          ? ""
+          : `${defaultCaption}\n\n${current.shareUrl}`
+    );
     setPostError(null);
     setPostSuccess(null);
     setSnapshot({ title: defaultCaption, url: current.shareUrl });
@@ -144,14 +150,13 @@ export function ShareModal({
     prepareToken.current += 1;
     if ((platform === "instagram" || platform === "tiktok") && socialImageUrl) {
       void prepareImage(socialImageUrl, prepareToken.current);
-      setComposeText(captionWithLink(defaultCaption, current.shareUrl, INSTAGRAM_CAPTION_MAX));
     }
   }
 
   async function prepareImage(imageUrl: string, token: number) {
     setPreparing(true);
     try {
-      const response = await fetch(imageUrl);
+      const response = await fetch(imageUrl, { headers: { "Accept-Language": getLocale() } });
       if (!response.ok) throw new Error(t("community.shareImageFailed"));
       const form = new FormData();
       form.append("file", await response.blob(), "card.jpg");
