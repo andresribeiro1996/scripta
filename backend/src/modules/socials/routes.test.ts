@@ -3,7 +3,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import fastifyMultipart from "@fastify/multipart";
 import Fastify from "fastify";
+import sharp from "sharp";
 import type { SocialsService } from "./service.js";
 
 const scratch = mkdtempSync(join(tmpdir(), "socials-routes-test-"));
@@ -21,6 +23,20 @@ const { SocialNotConnectedError, SocialPostRejectedError, BlueskyAuthError, Soci
 const { handleError } = await import("../../app.js");
 const { buildSocialsRoutes } = await import("./routes.js");
 const { createPendingConnection } = await import("./linkSessions.js");
+const { createMediaSessions } = await import("./mediaSessions.js");
+
+const mediaObjects = new Map<string, Buffer>();
+const mediaStore = {
+  put: async (key: string, bytes: Buffer) => {
+    mediaObjects.set(key, bytes);
+  },
+  get: async (key: string) => mediaObjects.get(key) ?? null,
+  delete: async (key: string) => {
+    mediaObjects.delete(key);
+  },
+  urlFor: (key: string) => `http://store.test/${key}`
+};
+const mediaSessions = createMediaSessions();
 
 async function socialsApp(overrides: Partial<SocialsService> = {}, isEmailVerified = () => true) {
   const service = {
@@ -33,7 +49,8 @@ async function socialsApp(overrides: Partial<SocialsService> = {}, isEmailVerifi
   const app = Fastify();
   app.setErrorHandler(handleError);
   app.decorate("authenticateAccessToken", () => ({ id: "viewer", email: "v@example.test", username: "v", avatarId: null }));
-  await app.register(buildSocialsRoutes(service, isEmailVerified));
+  await app.register(fastifyMultipart, { limits: { fileSize: 20 * 1024 * 1024, files: 1 } });
+  await app.register(buildSocialsRoutes(service, isEmailVerified, { store: mediaStore, sessions: mediaSessions }));
   return app;
 }
 
@@ -133,4 +150,141 @@ test("confirming a pending connection answers 503 when socials storage is not co
   assert.equal(response.statusCode, 503);
   assert.deepEqual(response.json(), { error: "Socials storage is not configured on this server (SOCIALS_ENCRYPTION_KEY is unset)." });
   await app.close();
+});
+
+const connectedInstagram = {
+  listStatuses: () => [{ provider: "instagram", enabled: true, connected: true, handle: "me", connectedAt: "2026-12-01T00:00:00Z", needsReconnect: false }]
+} as Partial<SocialsService>;
+
+function upload(app: Awaited<ReturnType<typeof socialsApp>>, parts: { rowBoundaries?: string; file?: { bytes: Buffer; type: string } }) {
+  const boundary = "media-boundary";
+  const chunks: Buffer[] = [];
+  if (parts.rowBoundaries !== undefined) {
+    chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="rowBoundaries"\r\n\r\n${parts.rowBoundaries}\r\n`));
+  }
+  if (parts.file) {
+    chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="card"\r\nContent-Type: ${parts.file.type}\r\n\r\n`), parts.file.bytes, Buffer.from("\r\n"));
+  }
+  chunks.push(Buffer.from(`--${boundary}--\r\n`));
+  return app.inject({ method: "POST", url: "/socials/media", headers: { ...auth, "content-type": `multipart/form-data; boundary=${boundary}` }, payload: Buffer.concat(chunks) });
+}
+
+async function banded(width: number, height: number, splitRow: number, format: "png" | "jpeg" = "png") {
+  const top = await sharp({ create: { width, height: splitRow, channels: 3, background: { r: 200, g: 0, b: 0 } } }).png().toBuffer();
+  const bottom = await sharp({ create: { width, height: height - splitRow, channels: 3, background: { r: 0, g: 200, b: 0 } } }).png().toBuffer();
+  return sharp({ create: { width, height, channels: 3, background: "#000" } })
+    .composite([{ input: top, top: 0, left: 0 }, { input: bottom, top: splitRow, left: 0 }])
+    [format]()
+    .toBuffer();
+}
+
+async function pixel(jpeg: Buffer, x: number, y: number) {
+  const { data } = await sharp(jpeg).extract({ left: x, top: y, width: 1, height: 1 }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return [data[0] ?? -1, data[1] ?? -1, data[2] ?? -1];
+}
+
+test("uploading a PNG returns a mediaId and one URL per slide", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const png = await banded(1080, 2700, 1300);
+  const res = await upload(app, { rowBoundaries: "[]", file: { bytes: png, type: "image/png" } });
+  assert.equal(res.statusCode, 200);
+  const body = res.json();
+  assert.equal(body.kind, "photo");
+  assert.equal(body.urls.length, 2);
+  assert.match(body.urls[0], /^http:\/\/store\.test\/social\/[0-9a-f-]{36}-0\.jpg$/);
+  assert.equal(mediaObjects.has(body.urls[1].replace("http://store.test/", "")), true);
+  assert.deepEqual(mediaSessions.get("viewer", body.mediaId), { kind: "photo", urls: body.urls });
+  await app.close();
+});
+
+test("a JPEG labelled image/png is accepted as a photo", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const jpeg = await banded(1080, 1000, 500, "jpeg");
+  const res = await upload(app, { file: { bytes: jpeg, type: "image/png" } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json().kind, "photo");
+  await app.close();
+});
+
+test("rowBoundaries sent before the file reach toSlides", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const png = await banded(1080, 2700, 1300);
+  const res = await upload(app, { rowBoundaries: "[1300]", file: { bytes: png, type: "image/png" } });
+  assert.equal(res.statusCode, 200);
+  const first = mediaObjects.get(res.json().urls[0].replace("http://store.test/", ""))!;
+  assert.deepEqual((await pixel(first, 540, 1330)).map((v) => Math.round(v / 50)), [4, 0, 0]);
+  await app.close();
+});
+
+test("a video with ftyp is stored as an mp4", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(32)]);
+  const res = await upload(app, { file: { bytes: mp4, type: "video/mp4" } });
+  assert.equal(res.statusCode, 200);
+  const body = res.json();
+  assert.equal(body.kind, "video");
+  assert.match(body.urls[0], /\/social\/[0-9a-f-]{36}\.mp4$/);
+  assert.deepEqual(mediaSessions.get("viewer", body.mediaId), { kind: "video", url: body.urls[0] });
+  await app.close();
+});
+
+test("malformed rowBoundaries answer 400", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const png = await banded(100, 100, 50);
+  for (const rowBoundaries of ["not json", '{"a":1}', "[-1]", '["x"]', JSON.stringify(Array.from({ length: 201 }, (_, i) => i))]) {
+    const res = await upload(app, { rowBoundaries, file: { bytes: png, type: "image/png" } });
+    assert.equal(res.statusCode, 400, rowBoundaries);
+  }
+  await app.close();
+});
+
+test("an unverified account gets 403", async () => {
+  const app = await socialsApp(connectedInstagram, () => false);
+  const res = await upload(app, { file: { bytes: await banded(100, 100, 50), type: "image/png" } });
+  assert.equal(res.statusCode, 403);
+  await app.close();
+});
+
+test("no Instagram or TikTok connection answers 409", async () => {
+  const noPosting = [
+    { provider: "x", enabled: true, connected: true, handle: "me", connectedAt: "2026-12-01T00:00:00Z", needsReconnect: false },
+    { provider: "tiktok", enabled: true, connected: true, handle: "me", connectedAt: "2026-12-01T00:00:00Z", needsReconnect: true }
+  ];
+  for (const listStatuses of [() => [], () => noPosting]) {
+    const app = await socialsApp({ listStatuses } as unknown as Partial<SocialsService>);
+    const res = await upload(app, { file: { bytes: await banded(100, 100, 50), type: "image/png" } });
+    assert.equal(res.statusCode, 409);
+    await app.close();
+  }
+});
+
+test("a GIF, and bytes labelled video/mp4 without ftyp, are refused with 400", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const gif = await sharp({ create: { width: 10, height: 10, channels: 3, background: "#fff" } }).gif().toBuffer();
+  assert.equal((await upload(app, { file: { bytes: gif, type: "image/gif" } })).statusCode, 400);
+  assert.equal((await upload(app, { file: { bytes: Buffer.alloc(64, 7), type: "video/mp4" } })).statusCode, 400);
+  assert.equal((await upload(app, { rowBoundaries: "[]" })).statusCode, 400);
+  await app.close();
+});
+
+test("an image over the pixel cap answers 413", async () => {
+  const app = await socialsApp(connectedInstagram);
+  const huge = await sharp({ create: { width: 5000, height: 5000, channels: 3, background: "#fff" } }).png({ compressionLevel: 9 }).toBuffer();
+  const res = await upload(app, { file: { bytes: huge, type: "image/png" } });
+  assert.equal(res.statusCode, 413);
+  await app.close();
+});
+
+test("mediaSessions: get by another user returns null; after remove, get returns null", () => {
+  let now = 0;
+  const sessions = createMediaSessions(() => now);
+  const id = sessions.put("a", { kind: "video", url: "u" });
+  assert.deepEqual(sessions.get("a", id), { kind: "video", url: "u" });
+  assert.equal(sessions.get("b", id), null);
+  now = 60 * 60 * 1000 + 1;
+  assert.equal(sessions.get("a", id), null);
+  now = 0;
+  const second = sessions.put("a", { kind: "photo", urls: ["x"] });
+  sessions.remove(second);
+  assert.equal(sessions.get("a", second), null);
 });

@@ -5,7 +5,9 @@
 // the same place Google's OAuth routes live rather than in auth's
 // routes.ts (see that file's own comment for why).
 
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import sharp from "sharp";
 import { z } from "zod";
 import { localeOf, t, validationMessage } from "../../i18n/index.js";
 import { authGuard } from "../auth/index.js";
@@ -15,7 +17,10 @@ import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, Soc
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./domain/types.js";
 import { MOBILE_SOCIALS_REDIRECT } from "@scripta/shared";
 import { createLinkSession, takePendingConnection } from "./linkSessions.js";
+import type { MediaSessions } from "./mediaSessions.js";
 import type { SocialsService } from "./service.js";
+import { toSlides } from "./slides.js";
+import type { ObjectStore } from "../../storage/objectStore.js";
 
 const OAUTH_PROVIDER_IDS: readonly string[] = ["x", "instagram", "threads", "tiktok"];
 
@@ -44,7 +49,23 @@ const confirmSchema = z.object({ pendingId: z.string().min(1) });
 
 const postSchema = z.object({ text: z.string().min(1).max(2000) });
 
-export function buildSocialsRoutes(service: SocialsService, isEmailVerified: (userId: string) => boolean) {
+const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
+
+const rowBoundariesSchema = z.array(z.number().nonnegative()).max(200);
+
+function isPixelLimitError(error: unknown): boolean {
+  return error instanceof Error && /pixel limit/i.test(error.message);
+}
+
+function isUnsupportedImageError(error: unknown): boolean {
+  return error instanceof Error && /unsupported image format/i.test(error.message);
+}
+
+export function buildSocialsRoutes(
+  service: SocialsService,
+  isEmailVerified: (userId: string) => boolean,
+  media: { store: ObjectStore; sessions: MediaSessions }
+) {
   return async function socialsRoutes(app: FastifyInstance) {
     app.get("/socials", { preHandler: authGuard }, async (request, reply) => {
       reply.send({ socials: service.listStatuses(request.user.id, enabledByProvider) });
@@ -118,6 +139,68 @@ export function buildSocialsRoutes(service: SocialsService, isEmailVerified: (us
         if (err instanceof SocialPostRejectedError) return reply.code(502).send({ error: t(localeOf(request), err.key, err.vars) });
         throw err;
       }
+    });
+
+    app.post("/socials/media", { preHandler: authGuard, bodyLimit: MAX_MEDIA_BYTES + 64 * 1024 }, async (request, reply) => {
+      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+      const posting = service.listStatuses(request.user.id, enabledByProvider).some((status) => (status.provider === "instagram" || status.provider === "tiktok") && status.connected && !status.needsReconnect);
+      if (!posting) return reply.code(409).send({ error: t(localeOf(request), "socials.notConnected", { provider: "Instagram / TikTok" }) });
+
+      let rowBoundariesField = "[]";
+      let file: Buffer | null = null;
+      try {
+        for await (const part of request.parts()) {
+          if (part.type === "file") {
+            const bytes = await part.toBuffer();
+            if (part.fieldname === "file") file = bytes;
+          } else if (part.fieldname === "rowBoundaries" && typeof part.value === "string") {
+            rowBoundariesField = part.value;
+          }
+        }
+      } catch (error) {
+        if (error instanceof app.multipartErrors.RequestFileTooLargeError) {
+          return reply.code(413).send({ error: t(localeOf(request), "gallery.fileTooLarge", { mb: MAX_MEDIA_BYTES / (1024 * 1024) }) });
+        }
+        throw error;
+      }
+
+      let boundaries: unknown = null;
+      try {
+        boundaries = JSON.parse(rowBoundariesField);
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+      }
+      const parsedBoundaries = rowBoundariesSchema.safeParse(boundaries);
+      if (!parsedBoundaries.success) return reply.code(400).send({ error: validationMessage(localeOf(request), parsedBoundaries.error) });
+
+      const invalid = () => reply.code(400).send({ error: t(localeOf(request), "common.invalidRequest") });
+      if (!file) return invalid();
+      const id = randomUUID();
+
+      if (file.subarray(4, 8).toString("latin1") === "ftyp") {
+        const key = `social/${id}.mp4`;
+        await media.store.put(key, file, "video/mp4");
+        const url = media.store.urlFor(key);
+        return reply.send({ mediaId: media.sessions.put(request.user.id, { kind: "video", url }), kind: "video", urls: [url] });
+      }
+
+      let slides: Buffer[];
+      try {
+        const format = (await sharp(file).metadata()).format;
+        if (format !== "png" && format !== "jpeg") return invalid();
+        slides = await toSlides(file, parsedBoundaries.data);
+      } catch (error) {
+        if (isPixelLimitError(error)) return reply.code(413).send({ error: t(localeOf(request), "gallery.fileTooLarge", { mb: MAX_MEDIA_BYTES / (1024 * 1024) }) });
+        if (isUnsupportedImageError(error)) return invalid();
+        throw error;
+      }
+      const urls: string[] = [];
+      for (const [index, slide] of slides.entries()) {
+        const key = `social/${id}-${index}.jpg`;
+        await media.store.put(key, slide, "image/jpeg");
+        urls.push(media.store.urlFor(key));
+      }
+      reply.send({ mediaId: media.sessions.put(request.user.id, { kind: "photo", urls }), kind: "photo", urls });
     });
 
     app.delete<{ Params: { provider: string } }>("/socials/:provider", { preHandler: authGuard }, async (request, reply) => {

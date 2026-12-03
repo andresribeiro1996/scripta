@@ -1,7 +1,8 @@
 import { AwsClient } from "aws4fetch";
-import { assertObjectKey, ObjectStoreUnavailableError, type ObjectStore } from "./objectStore.js";
+import { assertObjectKey, isSocialKey, ObjectStoreUnavailableError, type ObjectStore } from "./objectStore.js";
 
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+const SOCIAL_CACHE_CONTROL = "public, max-age=3600";
 
 function failed(method: string, key: string, status: number): Error {
   const message = `R2 ${method} ${key} failed: HTTP ${status}`;
@@ -25,7 +26,7 @@ export function createR2ObjectStore(options: { endpoint: string; accessKeyId: st
   return {
     async put(key, bytes, contentType) {
       assertObjectKey(key);
-      await request("PUT", key, { body: new Uint8Array(bytes), headers: { "Content-Type": contentType, "Cache-Control": IMMUTABLE_CACHE_CONTROL } }, async (res) => {
+      await request("PUT", key, { body: new Uint8Array(bytes), headers: { "Content-Type": contentType, "Cache-Control": isSocialKey(key) ? SOCIAL_CACHE_CONTROL : IMMUTABLE_CACHE_CONTROL } }, async (res) => {
         if (!res.ok) throw failed("PUT", key, res.status);
       });
     },

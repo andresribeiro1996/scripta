@@ -16,9 +16,14 @@ export class ObjectStoreUnavailableError extends Error {
 }
 
 const OBJECT_KEY = /^(covers|gallery|avatars|reports)\/[0-9a-f-]{36}(-thumb)?\.webp$/;
+const SOCIAL_KEY = /^social\/[0-9a-f-]{36}(-\d+)?\.(jpg|mp4)$/;
 
 export function isObjectKey(key: string): boolean {
-  return OBJECT_KEY.test(key);
+  return OBJECT_KEY.test(key) || SOCIAL_KEY.test(key);
+}
+
+export function isSocialKey(key: string): boolean {
+  return key.startsWith("social/");
 }
 
 export function assertObjectKey(key: string): void {
