@@ -20,23 +20,50 @@ const { createSqliteModerationRepository } = await import("./adapters/sqlite/sql
 const { openAuthDb } = await import("../auth/adapters/sqlite/connection.js");
 const { createSqliteAuthRepository } = await import("../auth/adapters/sqlite/sqliteAuthRepository.js");
 const { t } = await import("../../i18n/index.js");
+const { env } = await import("../../config/env.js");
 
 const authRepo = createSqliteAuthRepository(openAuthDb());
 const pt = authRepo.createUser({ email: "pt@example.com", username: "leitora", passwordHash: null, googleId: null });
 authRepo.setAppearance(pt.id, { locale: "pt-PT" });
 const en = authRepo.createUser({ email: "en@example.com", username: "reader", passwordHash: null, googleId: null });
+const admin = authRepo.createUser({ email: "admin@example.com", username: "boss", passwordHash: null, googleId: null });
+env.ADMIN_USER_ID = admin.id;
 const users: Record<string, { id: string; email: string; username: string | null; avatarId: null }> = {
   pt: { id: pt.id, email: "pt@example.com", username: "leitora", avatarId: null },
-  en: { id: en.id, email: "en@example.com", username: "reader", avatarId: null }
+  en: { id: en.id, email: "en@example.com", username: "reader", avatarId: null },
+  admin: { id: admin.id, email: "admin@example.com", username: "boss", avatarId: null }
+};
+
+const fake = {
+  takenDown: [] as string[],
+  removed: [] as Array<{ kind: string; id: string }>,
+  gone: new Set<string>(),
+  stale: [] as string[],
+  purgeCalls: [] as string[][],
+  purgeResult: true,
+  reset() {
+    this.takenDown = [];
+    this.removed = [];
+    this.gone = new Set();
+    this.stale = [];
+    this.purgeCalls = [];
+    this.purgeResult = true;
+  }
 };
 
 const fakeTargets = {
   resolve: (type: string, key: string) => (key === "gone" ? undefined : { type, id: `id-${key}`, ownerId: "owner", ownerUsername: "owner", title: `Title ${key}` }),
-  exists: () => true,
+  exists: (_type: string, id: string) => !fake.gone.has(id),
   url: () => null,
-  takeDownPage: () => undefined,
-  images: () => [],
-  removeImage: async () => []
+  takeDownPage: (target: { id: string }) => void fake.takenDown.push(target.id),
+  images: () => [
+    { kind: "gallery", id: "g1", url: "https://img.test/g1.webp" },
+    { kind: "gallery", id: "g2", url: "https://img.test/g2.webp" }
+  ],
+  removeImage: async (_target: unknown, image: { kind: string; id: string }) => {
+    fake.removed.push({ kind: image.kind, id: image.id });
+    return fake.stale.length > 0 ? [`https://img.test/${image.id}.webp`, `https://img.test/${image.id}-thumb.webp`] : [];
+  }
 } as never;
 
 const repo = createSqliteModerationRepository(openModerationDb());
@@ -48,6 +75,10 @@ async function moderationApp(sendEmail?: (to: string, subject: string) => Promis
   app.decorate("authenticateAccessToken", (token: string) => users[token] ?? null);
   await app.register(moderationPlugin, {
     targets: fakeTargets,
+    purge: async (urls) => {
+      fake.purgeCalls.push(urls);
+      return fake.purgeResult;
+    },
     alert: async (subject, text) => void alerts.push({ subject, text }),
     sendEmail: sendEmail ?? (async (to, subject) => void sent.push({ to, subject }))
   });
@@ -158,4 +189,232 @@ test("newlines in the target title are collapsed in the alert subject", async ()
   const { app, alerts } = await moderationApp();
   assert.equal((await post(app, report("a\nb"), undefined, "10.0.0.9")).statusCode, 201);
   assert.equal(alerts[0]!.subject, "Content report: mural — Title a b");
+});
+
+let seeded = 0;
+function seed(overrides: Partial<import("./domain/ports.js").ReportRow> = {}) {
+  seeded += 1;
+  const row: import("./domain/ports.js").ReportRow = {
+    id: `seed-${seeded}`,
+    target_type: "mural",
+    target_key: `key-${seeded}`,
+    target_id: `target-${seeded}`,
+    owner_id: en.id,
+    owner_username: "reader",
+    target_title: "My mural",
+    reason: "sexual",
+    note: null,
+    reporter_id: null,
+    reporter_email: null,
+    reporter_key_hash: `hash-${seeded}`,
+    reporter_locale: "en",
+    status: "open",
+    action: null,
+    action_reason: null,
+    removed_images: null,
+    owner_notified: null,
+    created_at: new Date(Date.now() + seeded * 1000).toISOString(),
+    resolved_at: null,
+    ...overrides
+  };
+  assert.equal(repo.insertIfNew(row), true);
+  return row;
+}
+
+const adminCall = (app: Awaited<ReturnType<typeof moderationApp>>["app"], method: "GET" | "POST", url: string, payload?: object, token = "admin") =>
+  app.inject({ method, url, payload, headers: { authorization: `Bearer ${token}` } });
+
+test("non-admin gets 403 on every admin route", async () => {
+  const { app } = await moderationApp();
+  const row = seed();
+  for (const [method, url, payload] of [
+    ["GET", "/moderation/reports", undefined],
+    ["GET", `/moderation/reports/${row.id}/images`, undefined],
+    ["POST", `/moderation/reports/${row.id}/dismiss`, undefined],
+    ["POST", `/moderation/reports/${row.id}/take-down`, { reason: "x" }],
+    ["POST", `/moderation/reports/${row.id}/remove-images`, { reason: "x", images: [{ kind: "gallery", id: "g1" }] }]
+  ] as const) {
+    assert.equal((await adminCall(app, method, url, payload, "en")).statusCode, 403, url);
+  }
+  assert.equal((await app.inject({ method: "GET", url: "/moderation/reports" })).statusCode, 401);
+  assert.equal(repo.find(row.id)?.status, "open");
+});
+
+test("take-down unshares via targets, resolves all open reports on the target, emails owner and each reporter", async () => {
+  fake.reset();
+  const { app, sent } = await moderationApp();
+  const first = seed({ reporter_id: pt.id, reporter_locale: "pt-PT" });
+  const second = seed({ target_id: first.target_id, target_key: first.target_key, reporter_email: "who@example.com" });
+  const res = await adminCall(app, "POST", `/moderation/reports/${first.id}/take-down`, { reason: "Explicit content" });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json(), { ownerNotified: true });
+  assert.deepEqual(fake.takenDown, [first.target_id]);
+  for (const id of [first.id, second.id]) {
+    const row = repo.find(id)!;
+    assert.equal(row.status, "actioned");
+    assert.equal(row.action, "page_removed");
+    assert.equal(row.action_reason, "Explicit content");
+    assert.equal(row.owner_notified, 1);
+    assert.equal(row.reporter_key_hash, null);
+  }
+  assert.deepEqual(sent.map((s) => s.to).sort(), ["en@example.com", "pt@example.com", "who@example.com"]);
+  assert.equal(sent.find((s) => s.to === "pt@example.com")!.subject, t("pt-PT", "moderation.decisionSubject"));
+});
+
+test("take-down with no owner contact still succeeds, answers ownerNotified false and stores owner_notified 0", async () => {
+  fake.reset();
+  const { app, sent } = await moderationApp();
+  const row = seed({ owner_id: "no-such-user" });
+  const res = await adminCall(app, "POST", `/moderation/reports/${row.id}/take-down`, { reason: "Illegal" });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json(), { ownerNotified: false });
+  assert.equal(repo.find(row.id)?.status, "actioned");
+  assert.equal(repo.find(row.id)?.owner_notified, 0);
+  assert.equal(sent.length, 0);
+});
+
+test("a failing owner email does not fail the take-down", async () => {
+  fake.reset();
+  const { app } = await moderationApp(async () => {
+    throw new Error("smtp down");
+  });
+  const row = seed();
+  const res = await adminCall(app, "POST", `/moderation/reports/${row.id}/take-down`, { reason: "Illegal" });
+  assert.deepEqual(res.json(), { ownerNotified: false });
+  assert.equal(repo.find(row.id)?.owner_notified, 0);
+});
+
+test("take-down on a deleted target is 409 and changes nothing", async () => {
+  fake.reset();
+  const { app, sent } = await moderationApp();
+  const row = seed();
+  fake.gone.add(row.target_id);
+  const res = await adminCall(app, "POST", `/moderation/reports/${row.id}/take-down`, { reason: "Illegal" });
+  assert.equal(res.statusCode, 409);
+  assert.deepEqual(fake.takenDown, []);
+  assert.equal(repo.find(row.id)?.status, "open");
+  assert.equal(sent.length, 0);
+});
+
+test("take-down needs a reason of 1 to 500 characters", async () => {
+  fake.reset();
+  const { app } = await moderationApp();
+  const row = seed();
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${row.id}/take-down`, { reason: "" })).statusCode, 400);
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${row.id}/take-down`, { reason: "x".repeat(501) })).statusCode, 400);
+  assert.equal(repo.find(row.id)?.status, "open");
+});
+
+test("remove-images rejects an image not on the target (400) and removes listed ones", async () => {
+  fake.reset();
+  const { app } = await moderationApp();
+  const row = seed();
+  const bad = await adminCall(app, "POST", `/moderation/reports/${row.id}/remove-images`, { reason: "Explicit", images: [{ kind: "gallery", id: "g1" }, { kind: "gallery", id: "nope" }] });
+  assert.equal(bad.statusCode, 400);
+  assert.deepEqual(fake.removed, []);
+  assert.equal(repo.find(row.id)?.status, "open");
+
+  const images = [
+    { kind: "gallery", id: "g1" },
+    { kind: "gallery", id: "g2" }
+  ];
+  const ok = await adminCall(app, "POST", `/moderation/reports/${row.id}/remove-images`, { reason: "Explicit", images });
+  assert.equal(ok.statusCode, 200);
+  assert.deepEqual(fake.removed, images);
+  const stored = repo.find(row.id)!;
+  assert.equal(stored.status, "actioned");
+  assert.equal(stored.action, "images_removed");
+  assert.deepEqual(JSON.parse(stored.removed_images!), images);
+});
+
+test("remove-images purges every stale URL in one call and answers cachePurged", async () => {
+  fake.reset();
+  fake.stale = ["on"];
+  const { app } = await moderationApp();
+  const row = seed();
+  const images = [
+    { kind: "gallery", id: "g1" },
+    { kind: "gallery", id: "g2" }
+  ];
+  const urls = ["https://img.test/g1.webp", "https://img.test/g1-thumb.webp", "https://img.test/g2.webp", "https://img.test/g2-thumb.webp"];
+  const res = await adminCall(app, "POST", `/moderation/reports/${row.id}/remove-images`, { reason: "Explicit", images });
+  assert.deepEqual(res.json(), { ownerNotified: true, cachePurged: true, staleUrls: urls });
+  assert.deepEqual(fake.purgeCalls, [urls]);
+
+  fake.reset();
+  fake.stale = ["on"];
+  fake.purgeResult = false;
+  const second = seed();
+  const failed = await adminCall(app, "POST", `/moderation/reports/${second.id}/remove-images`, { reason: "Explicit", images });
+  assert.equal(failed.statusCode, 200);
+  assert.deepEqual(failed.json(), { ownerNotified: true, cachePurged: false, staleUrls: urls });
+  assert.deepEqual(fake.removed, images);
+  assert.equal(repo.find(second.id)?.status, "actioned");
+});
+
+test("dismiss resolves only that report and emails its reporter \"no action\"", async () => {
+  fake.reset();
+  const { app, sent } = await moderationApp();
+  const first = seed({ reporter_id: en.id });
+  const second = seed({ target_id: first.target_id, target_key: first.target_key });
+  const res = await adminCall(app, "POST", `/moderation/reports/${first.id}/dismiss`);
+  assert.equal(res.statusCode, 204);
+  assert.equal(repo.find(first.id)?.status, "dismissed");
+  assert.equal(repo.find(first.id)?.reporter_key_hash, null);
+  assert.equal(repo.find(second.id)?.status, "open");
+  assert.deepEqual(fake.takenDown, []);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0]!.to, "en@example.com");
+  assert.equal(sent[0]!.subject, t("en", "moderation.decisionSubject"));
+});
+
+test("an already resolved report is 409 on every action and a missing one is 404", async () => {
+  fake.reset();
+  const { app } = await moderationApp();
+  const row = seed();
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${row.id}/dismiss`)).statusCode, 204);
+  const resolvedAt = repo.find(row.id)?.resolved_at;
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${row.id}/dismiss`)).statusCode, 409);
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${row.id}/take-down`, { reason: "x" })).statusCode, 409);
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${row.id}/remove-images`, { reason: "x", images: [{ kind: "gallery", id: "g1" }] })).statusCode, 409);
+  assert.deepEqual(fake.takenDown, []);
+  assert.deepEqual(fake.removed, []);
+  assert.equal(repo.find(row.id)?.status, "dismissed");
+  assert.equal(repo.find(row.id)?.resolved_at, resolvedAt);
+  assert.equal((await adminCall(app, "POST", "/moderation/reports/missing/dismiss")).statusCode, 404);
+});
+
+test("GET /moderation/reports lists open reports with the reporter label and open count", async () => {
+  fake.reset();
+  const { app } = await moderationApp();
+  const signedIn = seed({ reporter_id: en.id });
+  seed({ target_id: signedIn.target_id, target_key: signedIn.target_key, reporter_email: "who@example.com" });
+  const res = await adminCall(app, "GET", "/moderation/reports");
+  assert.equal(res.statusCode, 200);
+  const reports = res.json().reports as Array<{ id: string; reporter: string; openReportsOnTarget: number; targetExists: boolean }>;
+  const mine = reports.find((r) => r.id === signedIn.id)!;
+  assert.equal(mine.reporter, "@reader");
+  assert.equal(mine.openReportsOnTarget, 1);
+  assert.equal(reports.find((r) => r.reporter === "who@example.com")?.openReportsOnTarget, 1);
+  const anonymous = seed();
+  const again = (await adminCall(app, "GET", "/moderation/reports")).json().reports as Array<{ id: string; reporter: string; openReportsOnTarget: number }>;
+  assert.deepEqual(again.find((r) => r.id === anonymous.id), { ...again.find((r) => r.id === anonymous.id)!, reporter: "anonymous", openReportsOnTarget: 0 });
+});
+
+test("GET /moderation/reports shows targetExists false after the owner deletes the target", async () => {
+  fake.reset();
+  const { app } = await moderationApp();
+  const row = seed();
+  fake.gone.add(row.target_id);
+  const reports = (await adminCall(app, "GET", "/moderation/reports")).json().reports as Array<{ id: string; targetExists: boolean }>;
+  assert.equal(reports.find((r) => r.id === row.id)?.targetExists, false);
+});
+
+test("GET /moderation/reports/:id/images lists the target's images", async () => {
+  fake.reset();
+  const { app } = await moderationApp();
+  const row = seed();
+  const res = await adminCall(app, "GET", `/moderation/reports/${row.id}/images`);
+  assert.equal(res.json().images.length, 2);
+  assert.equal((await adminCall(app, "GET", "/moderation/reports/missing/images")).statusCode, 404);
 });

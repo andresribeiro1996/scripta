@@ -297,5 +297,18 @@ export const en = {
   "moderation.receiptHeading": "Thanks for the report",
   "moderation.receiptBody": "We received your report and will review it. If we take action, we will let you know.",
   "moderation.targetNotFound": "That page is no longer available.",
-  "moderation.emailSignedIn": "Signed-in reports use your account email."
+  "moderation.emailSignedIn": "Signed-in reports use your account email.",
+  "moderation.ownerSubject": "Content removed from your Atmyshelf account",
+  "moderation.ownerHeading": "We removed some of your content",
+  "moderation.ownerPageRemoved": "We removed \"{title}\" from Atmyshelf.",
+  "moderation.ownerImagesRemoved": {
+    one: "We removed {count} image on \"{title}\".",
+    other: "We removed {count} images on \"{title}\"."
+  },
+  "moderation.ownerReason": "Reason: {reason}",
+  "moderation.ownerContest": "The rules are in the terms: {url}. If you think this was a mistake, reply to {contact} and we will look again.",
+  "moderation.decisionSubject": "About your report",
+  "moderation.decisionHeading": "Update on your report",
+  "moderation.decisionActioned": "We reviewed your report and took action. Thank you for helping keep Atmyshelf safe.",
+  "moderation.decisionDismissed": "We reviewed your report and decided no action was needed."
 } satisfies Messages;

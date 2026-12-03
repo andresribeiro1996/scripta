@@ -20,6 +20,7 @@ import { devHttps } from "./config/devCerts.js";
 import { TRUSTED_PROXIES } from "./config/trustedProxies.js";
 import { EmailUnverifiedError } from "./emailUnverified.js";
 import { localeOf, t } from "./i18n/index.js";
+import { createCdnPurge } from "./storage/cdnPurge.js";
 import { assertObjectKey } from "./storage/objectStore.js";
 import { blockUnsafeImageLoaders } from "./storage/uploadFormats.js";
 import { createObjectStore } from "./storage/createObjectStore.js";
@@ -229,7 +230,7 @@ export function buildApp() {
     alert: alertOwner
   });
   app.register(registerReportsModule, { alert: alertOwner });
-  app.register(registerModerationModule, { alert: alertOwner, sendEmail: emailEnabled ? sendAccountEmail : undefined, targets: createModerationTargets() });
+  app.register(registerModerationModule, { alert: alertOwner, purge: createCdnPurge(), sendEmail: emailEnabled ? sendAccountEmail : undefined, targets: createModerationTargets() });
   app.register(registerSocialsModule, { isEmailVerified });
   app.register(registerSupportersModule, { userExists });
   app.register(registerWaitlistModule, { sendEmail: emailEnabled ? sendAccountEmail : undefined });

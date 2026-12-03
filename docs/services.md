@@ -57,6 +57,7 @@ No Sentry, analytics, push notifications, crash reporting or Google Fonts. Serve
 - Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `OAUTH_SUCCESS_REDIRECT_URL`, `MOBILE_OAUTH_REDIRECT_ALLOWLIST`
 - ISBNdb: `ISBNDB_API_KEY` (also a GitHub Actions secret)
 - TypeSafe (Jev genre classification): `TYPESAFE_API_KEY`
+- Cloudflare cache purge: `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_PURGE_TOKEN` (token permission: Zone → Cache Purge on `atmyshelf.com`, nothing else)
 - Socials: `SOCIALS_ENCRYPTION_KEY`, `X_*`, `INSTAGRAM_*`, `THREADS_*`, `TIKTOK_*`
 - Grafana Cloud: `METRICS_TOKEN` (also pasted into the scrape job in Grafana)
 - Web build: `VITE_API_URL`, `VITE_IMAGES_URL`

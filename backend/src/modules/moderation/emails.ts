@@ -15,3 +15,27 @@ export function reporterReceipt(locale: Locale): { subject: string; text: string
   const mail = renderEmail({ heading: t(locale, "moderation.receiptHeading"), paragraphs: [t(locale, "moderation.receiptBody")] }, env.FRONTEND_URL, locale);
   return { subject: t(locale, "moderation.receiptSubject"), ...mail };
 }
+
+export const LEGAL_CONTACT = "privacy@atmyshelf.com";
+
+export function ownerRemoval(locale: Locale, title: string, imageCount: number | null, reason: string): { subject: string; text: string; html: string } {
+  const what = imageCount === null ? t(locale, "moderation.ownerPageRemoved", { title }) : t(locale, "moderation.ownerImagesRemoved", { count: imageCount, title });
+  const mail = renderEmail(
+    {
+      heading: t(locale, "moderation.ownerHeading"),
+      paragraphs: [what, t(locale, "moderation.ownerReason", { reason }), t(locale, "moderation.ownerContest", { url: `${env.FRONTEND_URL}/terms`, contact: LEGAL_CONTACT })]
+    },
+    env.FRONTEND_URL,
+    locale
+  );
+  return { subject: t(locale, "moderation.ownerSubject"), ...mail };
+}
+
+export function reporterDecision(locale: Locale, actioned: boolean): { subject: string; text: string; html: string } {
+  const mail = renderEmail(
+    { heading: t(locale, "moderation.decisionHeading"), paragraphs: [t(locale, actioned ? "moderation.decisionActioned" : "moderation.decisionDismissed")] },
+    env.FRONTEND_URL,
+    locale
+  );
+  return { subject: t(locale, "moderation.decisionSubject"), ...mail };
+}

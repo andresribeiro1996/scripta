@@ -138,6 +138,8 @@ const envSchema = z.object({
   TYPESAFE_API_KEY: z.string().optional().default(""),
   ALERT_EMAIL: z.string().optional().default(""),
   ADMIN_USER_ID: z.string().optional().default(""),
+  CLOUDFLARE_ZONE_ID: z.string().optional().default(""),
+  CLOUDFLARE_PURGE_TOKEN: z.string().optional().default(""),
   METRICS_TOKEN: z
     .string()
     .optional()

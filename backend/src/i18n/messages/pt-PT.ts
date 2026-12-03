@@ -298,5 +298,18 @@ export const ptPT: CatalogOf<typeof en> = {
   "moderation.receiptHeading": "Obrigado pela denúncia",
   "moderation.receiptBody": "Recebemos a sua denúncia e vamos analisá-la. Se tomarmos medidas, avisamos.",
   "moderation.targetNotFound": "Esta página já não está disponível.",
-  "moderation.emailSignedIn": "As denúncias com sessão iniciada usam o email da sua conta."
+  "moderation.emailSignedIn": "As denúncias com sessão iniciada usam o email da sua conta.",
+  "moderation.ownerSubject": "Conteúdo removido da sua conta Atmyshelf",
+  "moderation.ownerHeading": "Removemos parte do seu conteúdo",
+  "moderation.ownerPageRemoved": "Removemos \"{title}\" do Atmyshelf.",
+  "moderation.ownerImagesRemoved": {
+    one: "Removemos {count} imagem em \"{title}\".",
+    other: "Removemos {count} imagens em \"{title}\"."
+  },
+  "moderation.ownerReason": "Motivo: {reason}",
+  "moderation.ownerContest": "As regras estão nos termos: {url}. Se acha que foi um engano, responda a {contact} e voltamos a analisar.",
+  "moderation.decisionSubject": "Sobre a sua denúncia",
+  "moderation.decisionHeading": "Novidades sobre a sua denúncia",
+  "moderation.decisionActioned": "Analisámos a sua denúncia e tomámos medidas. Obrigado por ajudar a manter o Atmyshelf seguro.",
+  "moderation.decisionDismissed": "Analisámos a sua denúncia e decidimos que não era necessária qualquer medida."
 };
