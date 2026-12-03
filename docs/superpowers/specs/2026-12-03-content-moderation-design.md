@@ -75,10 +75,14 @@ Success means:
   | mural block image (gallery) | delete the blob and gallery row, as the owner's own delete does | a neutral "image removed" placeholder tile in that block |
   | mural cover (gallery) | same, and clear the mural's `cover_image_id` | the mural's default cover, as when none was chosen |
   | avatar | delete it: new admin-side removal in auth, mirroring `DELETE /auth/avatar` | the default avatar, as for users who never set one |
-  | catalog book cover on any page | the existing admin cover reject (`POST /books/cover/reject`) | the default book cover, everywhere that book appears |
+  | catalog book cover on any page | the existing admin "Reject cover" item in the book screen's menu (`POST /books/cover/reject`). The admin opens the book and uses it; no new code. | the default book cover, everywhere that book appears |
 
   - **Murals handle deleted images on the server.** Mural blocks hold `imageId`s, the public payload builds image URLs without checking them (`murals/domain/publicPayload.ts:58`), and only the owner's client scrubs deleted ids. So the payload must map a gallery id whose row is gone to "removed", and web and mobile render the placeholder tile for it.
   - **Images are deleted, never just hidden.** `/gallery/:id/file` answers with a cacheable 301 to the public R2 URL, so only deleting the blob takes an image off the web.
+  - **Then Cloudflare's cache is purged.** Images are served with a one-year immutable cache header, so a deleted blob keeps being served from Cloudflare's edge until purged.
+    - After deleting, the backend asks Cloudflare to purge the image's public URL and its `/gallery/:id/file` or `/auth/avatar/:id/file` redirect (owner's choice: automatic, not manual).
+    - It uses a token limited to cache purge on the zone (`CLOUDFLARE_PURGE_TOKEN`, `CLOUDFLARE_ZONE_ID`).
+    - If the purge fails or isn't configured, the removal still stands, and the Moderation tab warns and lists the URLs to purge by hand.
 - **Take down the page, for problems in the user's own text:**
 
   | Target | Action |
@@ -95,7 +99,8 @@ Success means:
   - The takedown always goes through.
   - The record stores whether the owner was notified, and the Moderation tab shows "owner not notified" when they weren't.
 - **Reporter emails** (my call, from DSA Article 16(4)–(5)).
-  - When an email is known, the reporter gets a short receipt once the report is stored, and a short decision (removed, or no action) once it's resolved. The email is the reporter's account email, or the one a signed-out reporter typed.
+  - When an email is known, the reporter gets a short decision (removed, or no action) once the report is resolved. The email is the reporter's account email, or the one a signed-out reporter typed.
+  - Signed-in reporters also get a short receipt email once the report is stored. A signed-out reporter's typed address gets no receipt; the on-screen thank-you is the confirmation. Otherwise anyone could make the app email arbitrary addresses, 10 an hour per IP.
   - Locale: the account's, or for signed-out reporters the request locale at submit time, stored on the report.
   - Best effort, as above.
 - **Content that disappears before review** (my call). If the owner deletes the target, or their account, while a report is open, the report stays open. The tab shows it as "no longer exists", Take down is disabled, and the admin dismisses it.
@@ -123,7 +128,7 @@ Success means:
   - prevents following, commenting on or liking each other's activity until unblocked
 - **The blocked user is not told.**
 - **How far a block reaches** (my call):
-  - The public tier-list directory also leaves out a blocked user's lists for a signed-in viewer, because it's a browse surface like Discover.
+  - The browse surface for games is community Discover, which blocking already filters. `GET /tierlists/public` is left alone: no web or mobile client calls it.
   - Direct links still open: a vote code, a quiz code, a tournament id, a share link. Blocking hides people from browsing; it doesn't break links.
   - The admin's Moderation tab ignores blocks.
 
