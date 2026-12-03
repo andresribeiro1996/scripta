@@ -4,9 +4,11 @@
 // service.ts. Nothing here knows about HTTP or Fastify; see routes.ts.
 
 import { decryptSecret, encryptSecret } from "./crypto.js";
-import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialsNotConfiguredError } from "./domain/errors.js";
+import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialReconnectRequiredError, SocialsNotConfiguredError } from "./domain/errors.js";
 import type { SocialsRepository } from "./domain/ports.js";
 import { SOCIAL_PROVIDERS, type SocialProvider, type SocialStatus } from "./domain/types.js";
+import { getOAuthProviderConfig } from "./providerConfig.js";
+import { isReconnectError, renewalDue, renewTokens, type FetchLike } from "./tokenRenewal.js";
 
 export interface SaveConnectionInput {
   userId: string;
@@ -46,6 +48,7 @@ export interface SocialsService {
    *  the encryption key isn't set. */
   connectBluesky(userId: string, handle: string, appPassword: string): Promise<void>;
   getDecryptedConnection(userId: string, provider: SocialProvider): DecryptedConnection | null;
+  getUsableConnection(userId: string, provider: SocialProvider): Promise<DecryptedConnection>;
   /** Posts `text` on the user's behalf to a platform this module can
    *  actually publish to today (X, Threads — see the per-platform notes
    *  on postToSocial's implementation for why the others aren't here
@@ -57,7 +60,14 @@ export interface SocialsService {
   postToSocial(userId: string, provider: SocialProvider, input: { text: string }): Promise<{ postUrl?: string }>;
 }
 
-export function createSocialsService(repo: SocialsRepository, encryptionKey: string): SocialsService {
+export function createSocialsService(
+  repo: SocialsRepository,
+  encryptionKey: string,
+  deps: { fetchImpl?: FetchLike; now?: () => Date } = {}
+): SocialsService {
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const now = deps.now ?? (() => new Date());
+
   function requireEncryptionKey(): void {
     if (!encryptionKey) throw new SocialsNotConfiguredError();
   }
@@ -73,6 +83,34 @@ export function createSocialsService(repo: SocialsRepository, encryptionKey: str
       accountId: row.provider_account_id,
       handle: row.handle
     };
+  }
+
+  async function getUsableConnection(userId: string, provider: SocialProvider): Promise<DecryptedConnection> {
+    const conn = getDecryptedConnection(userId, provider);
+    if (!conn) throw new SocialNotConnectedError(provider);
+    if (provider === "bluesky") return conn;
+    const config = getOAuthProviderConfig(provider)!;
+    if (!renewalDue(provider, conn.expiresAt, now())) return conn;
+    try {
+      const renewed = await renewTokens(provider, conn, config, fetchImpl, now());
+      repo.updateTokens(userId, provider, {
+        accessTokenEnc: encryptSecret(renewed.accessToken, encryptionKey),
+        refreshTokenEnc: renewed.refreshToken ? encryptSecret(renewed.refreshToken, encryptionKey) : null,
+        expiresAt: renewed.expiresAt
+      });
+      return { ...conn, ...renewed };
+    } catch (err) {
+      if (err instanceof SocialReconnectRequiredError) repo.markNeedsReconnect(userId, provider);
+      throw err;
+    }
+  }
+
+  async function rejectIfReconnect(userId: string, provider: SocialProvider, displayName: string, res: Response): Promise<void> {
+    const body = await res.json().catch(() => null);
+    if (isReconnectError(provider, res.status, body)) {
+      repo.markNeedsReconnect(userId, provider);
+      throw new SocialReconnectRequiredError(displayName);
+    }
   }
 
   return {
@@ -147,16 +185,17 @@ export function createSocialsService(repo: SocialsRepository, encryptionKey: str
 
     getDecryptedConnection,
 
+    getUsableConnection,
+
     async postToSocial(userId, provider, input) {
       if (provider !== "x" && provider !== "threads") {
         throw new SocialsNotConfiguredError("socials.postUnsupported", { provider });
       }
 
-      const conn = getDecryptedConnection(userId, provider);
-      if (!conn) throw new SocialNotConnectedError(provider);
+      const conn = await getUsableConnection(userId, provider);
 
       if (provider === "x") {
-        const res = await fetch("https://api.x.com/2/tweets", {
+        const res = await fetchImpl("https://api.x.com/2/tweets", {
           method: "POST",
           headers: {
             Authorization: `Bearer ${conn.accessToken}`,
@@ -166,7 +205,7 @@ export function createSocialsService(repo: SocialsRepository, encryptionKey: str
         });
 
         if (!res.ok) {
-          if (res.status === 401 || res.status === 403) throw new SocialPostRejectedError("X");
+          await rejectIfReconnect(userId, provider, "X", res);
           throw new SocialPostRejectedError("X", `HTTP ${res.status}`);
         }
 
@@ -181,27 +220,27 @@ export function createSocialsService(repo: SocialsRepository, encryptionKey: str
         throw new SocialPostRejectedError("Threads", "missing linked account id");
       }
 
-      const createRes = await fetch(`https://graph.threads.net/v1.0/${conn.accountId}/threads`, {
+      const createRes = await fetchImpl(`https://graph.threads.net/v1.0/${conn.accountId}/threads`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ media_type: "TEXT", text: input.text, access_token: conn.accessToken })
       });
 
       if (!createRes.ok) {
-        if (createRes.status === 401) throw new SocialPostRejectedError("Threads");
+        await rejectIfReconnect(userId, provider, "Threads", createRes);
         throw new SocialPostRejectedError("Threads", `create step: HTTP ${createRes.status}`);
       }
 
       const { id: creationId } = (await createRes.json()) as { id: string };
 
-      const publishRes = await fetch(`https://graph.threads.net/v1.0/${conn.accountId}/threads_publish`, {
+      const publishRes = await fetchImpl(`https://graph.threads.net/v1.0/${conn.accountId}/threads_publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ creation_id: creationId, access_token: conn.accessToken })
       });
 
       if (!publishRes.ok) {
-        if (publishRes.status === 401) throw new SocialPostRejectedError("Threads");
+        await rejectIfReconnect(userId, provider, "Threads", publishRes);
         throw new SocialPostRejectedError("Threads", `publish step: HTTP ${publishRes.status}`);
       }
 

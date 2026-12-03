@@ -11,7 +11,7 @@ import { localeOf, t, validationMessage } from "../../i18n/index.js";
 import { authGuard } from "../auth/index.js";
 import { EmailUnverifiedError } from "../../emailUnverified.js";
 import { instagramOAuthConfigured, socialsEncryptionConfigured, threadsOAuthConfigured, tiktokOAuthConfigured, xOAuthConfigured } from "../../config/env.js";
-import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialsNotConfiguredError } from "./domain/errors.js";
+import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialReconnectRequiredError, SocialsNotConfiguredError } from "./domain/errors.js";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./domain/types.js";
 import { MOBILE_SOCIALS_REDIRECT } from "@scripta/shared";
 import { createLinkSession, takePendingConnection } from "./linkSessions.js";
@@ -113,7 +113,7 @@ export function buildSocialsRoutes(service: SocialsService, isEmailVerified: (us
       try {
         return reply.send(await service.postToSocial(request.user.id, provider, { text: parsed.data.text }));
       } catch (err) {
-        if (err instanceof SocialNotConnectedError) return reply.code(409).send({ error: t(localeOf(request), err.key, err.vars) });
+        if (err instanceof SocialNotConnectedError || err instanceof SocialReconnectRequiredError) return reply.code(409).send({ error: t(localeOf(request), err.key, err.vars) });
         if (err instanceof SocialPostRejectedError) return reply.code(502).send({ error: t(localeOf(request), err.key, err.vars) });
         throw err;
       }
