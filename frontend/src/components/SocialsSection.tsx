@@ -12,10 +12,10 @@ import { LIST_PANEL } from "./page/surfaceClasses";
 import { Sheet } from "./Sheet";
 
 const PROVIDER_META = {
-  x: { label: "X", hint: "community.hintPostAndRead" },
-  instagram: { label: "Instagram", hint: "community.hintPostAndRead" },
-  threads: { label: "Threads", hint: "community.hintPostAndRead" },
-  tiktok: { label: "TikTok", hint: "community.hintPostAndRead" },
+  x: { label: "X", hint: "community.hintPostText" },
+  instagram: { label: "Instagram", hint: "community.hintPostImages" },
+  threads: { label: "Threads", hint: "community.hintPostText" },
+  tiktok: { label: "TikTok", hint: "community.hintPostImages" },
   bluesky: { label: "Bluesky", hint: "community.hintBluesky" }
 } as const satisfies Record<SocialProvider, { label: string; hint: string }>;
 
@@ -128,7 +128,9 @@ export function SocialsSection() {
                 description={
                   !status.enabled
                     ? t("community.notSetUp")
-                    : status.connected
+                    : status.needsReconnect
+                      ? t("community.reconnectToPost")
+                      : status.connected
                       ? status.handle
                         ? t("community.connectedAs", { handle: status.handle })
                         : t("community.connected")
