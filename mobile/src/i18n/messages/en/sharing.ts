@@ -176,4 +176,7 @@ export const sharing = {
   "sharing.yourBrand": "Your brand",
   "sharing.brandedContent": "Branded content",
   "sharing.tiktokMusicConsent": "By posting, you agree to TikTok's Music Usage Confirmation.",
+  "sharing.tiktokPhoto": "Photo",
+  "sharing.tiktokVideo": "Video",
+  "sharing.tiktokPreparingVideo": "Preparing video…",
 } satisfies Messages;

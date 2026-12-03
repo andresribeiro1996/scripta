@@ -177,4 +177,7 @@ export const sharing: CatalogOf<typeof en> = {
   "sharing.yourBrand": "A sua marca",
   "sharing.brandedContent": "Conteúdo de marca",
   "sharing.tiktokMusicConsent": "Ao publicar, aceita a Confirmação de Utilização de Música do TikTok.",
+  "sharing.tiktokPhoto": "Foto",
+  "sharing.tiktokVideo": "Vídeo",
+  "sharing.tiktokPreparingVideo": "A preparar o vídeo…",
 };

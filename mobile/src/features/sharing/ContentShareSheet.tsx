@@ -15,7 +15,7 @@ import { snapshotSize } from "./shareImage";
 import { useSocials } from "../socials/useSocials";
 import { InstagramComposeSheet } from "../socials/InstagramComposeSheet";
 import { TikTokComposeSheet } from "../socials/TikTokComposeSheet";
-import { scaleBoundaries } from "../socials/boundaries";
+import { onceAsync, scaleBoundaries } from "../socials/boundaries";
 import { uploadCapture } from "../socials/postMedia";
 import type { SocialMediaUpload, SocialProvider } from "../socials/api";
 
@@ -56,7 +56,8 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
   const shareUrl = url || createdUrl;
   const { data: socials = [] } = useSocials();
-  const [compose, setCompose] = useState<{ provider: "instagram" | "tiktok"; upload: SocialMediaUpload; url: string | null } | null>(null);
+  const [compose, setCompose] = useState<{ provider: "instagram" | "tiktok"; upload: SocialMediaUpload; url: string | null; png: string | null; loadVideo?: () => Promise<SocialMediaUpload> } | null>(null);
+  const closeCompose = () => { if (compose?.png) releaseCapture(compose.png); setCompose(null); };
   const canPostTo = (provider: SocialProvider) => socials.some((status) => status.provider === provider && status.connected && !status.needsReconnect);
 
   useEffect(() => {
@@ -109,10 +110,14 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
     const { width: viewWidth, height: viewHeight } = size.current;
     const pixels = snapshotSize(viewWidth, viewHeight);
     const uri = await captureRef(capture, { format: "png", result: "tmpfile", ...pixels });
+    const keep = provider === "tiktok" && !!onExportVideo;
+    let kept = false;
     try {
       const upload = await uploadCapture(uri, scaleBoundaries(rowBoundaries?.() ?? [], viewHeight, pixels.height));
-      dismiss.then(() => setCompose({ provider, upload, url: shareUrl || null }));
-    } finally { releaseCapture(uri); }
+      const loadVideo = keep ? onceAsync(async () => uploadCapture(await onExportVideo(uri), [])) : undefined;
+      kept = keep;
+      dismiss.then(() => setCompose({ provider, upload, url: shareUrl || null, png: keep ? uri : null, loadVideo }));
+    } finally { if (!kept) releaseCapture(uri); }
   }
 
   return <>
@@ -182,8 +187,8 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
       </View>
     </RNHostView>
   </ListSheet>
-  <InstagramComposeSheet visible={compose?.provider === "instagram"} onClose={() => setCompose(null)} title={title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={createLinkForPost} />
-  <TikTokComposeSheet visible={compose?.provider === "tiktok"} onClose={() => setCompose(null)} title={title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={createLinkForPost} />
+  <InstagramComposeSheet visible={compose?.provider === "instagram"} onClose={closeCompose} title={title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={createLinkForPost} />
+  <TikTokComposeSheet visible={compose?.provider === "tiktok"} onClose={closeCompose} title={title} upload={compose?.upload ?? null} url={compose?.url ?? null} createLink={createLinkForPost} loadVideo={compose?.loadVideo} />
   </>;
 }
 

@@ -28,12 +28,19 @@ type Props = {
   upload: SocialMediaUpload | null;
   url: string | null;
   createLink?: () => Promise<string>;
+  loadVideo?: () => Promise<SocialMediaUpload>;
 };
 
-export function TikTokComposeSheet({ visible, onClose, title, upload, url, createLink }: Props) {
+export function TikTokComposeSheet({ visible, onClose, title, upload: photoUpload, url, createLink, loadVideo }: Props) {
   const t = useT();
   const { colors } = useTheme();
   const info = useQuery({ queryKey: ["tiktok-creator-info"], queryFn: fetchTikTokCreatorInfo, enabled: visible, gcTime: 0 });
+  const [kind, setKind] = useState<"photo" | "video">("photo");
+  const [videoUpload, setVideoUpload] = useState<SocialMediaUpload | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const loadToken = useRef(0);
+  const upload = kind === "video" ? videoUpload : photoUpload;
   const video = upload?.kind === "video";
   const [postTitle, setPostTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -52,6 +59,14 @@ export function TikTokComposeSheet({ visible, onClose, title, upload, url, creat
   const [reason, setReason] = useState<string | null>(null);
 
   useEffect(() => {
+    loadToken.current += 1;
+    setKind("photo");
+    setVideoUpload(null);
+    setPreparing(false);
+    setVideoError(null);
+  }, [visible, loadVideo]);
+
+  useEffect(() => {
     if (!visible) { setPublishId(null); return; }
     setPostTitle(video ? captionWithLink(title, url) : title.slice(0, PHOTO_TITLE_MAX));
     setDescription(url ?? "");
@@ -66,7 +81,7 @@ export function TikTokComposeSheet({ visible, onClose, title, upload, url, creat
     setError(null);
     setOutcome(null);
     setReason(null);
-  }, [visible]);
+  }, [visible, video]);
 
   useEffect(() => {
     if (!publishId) return;
@@ -94,6 +109,23 @@ export function TikTokComposeSheet({ visible, onClose, title, upload, url, creat
 
   const input = { title: postTitle, description, privacyLevel, allowComments, allowDuet, allowStitch, commercial };
   const canPost = !!upload && !!info.data && canPostToTikTok(input, info.data) && postTitle.trim().length > 0;
+
+  function choose(next: "photo" | "video") {
+    setKind(next);
+    setVideoError(null);
+    if (next === "photo" || videoUpload || preparing || !loadVideo) return;
+    const token = loadToken.current;
+    setPreparing(true);
+    loadVideo().then((loaded) => {
+      if (token === loadToken.current) setVideoUpload(loaded);
+    }, (failure) => {
+      if (token !== loadToken.current) return;
+      setKind("photo");
+      setVideoError(failure instanceof Error ? failure.message : t("sharing.sharingFailed"));
+    }).finally(() => {
+      if (token === loadToken.current) setPreparing(false);
+    });
+  }
 
   async function post() {
     if (!upload || !privacyLevel) return;
@@ -129,6 +161,16 @@ export function TikTokComposeSheet({ visible, onClose, title, upload, url, creat
           {info.data.avatarUrl ? <Image source={{ uri: info.data.avatarUrl }} style={styles.avatar} /> : null}
           <Text style={[typography.body, { color: colors.text, fontWeight: "600", flex: 1 }]}>{t("sharing.tiktokPostingAs", { nickname: info.data.nickname })}</Text>
         </View>
+        {loadVideo ? <View style={{ gap: spacing.xs }}>
+          <ChoiceRow role="radio" label={t("sharing.tiktokPhoto")} checked={kind === "photo"} disabled={busy} onPress={() => choose("photo")} />
+          <ChoiceRow role="radio" label={t("sharing.tiktokVideo")} checked={kind === "video"} disabled={busy} onPress={() => choose("video")} />
+          {preparing ? <View style={styles.row}><ActivityIndicator color={colors.accent} /><Text accessibilityLiveRegion="polite" style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokPreparingVideo")}</Text></View> : null}
+          {videoError ? <Text accessibilityRole="alert" selectable style={[typography.caption, { color: colors.danger }]}>{videoError}</Text> : null}
+        </View> : null}
+        {video && photoUpload ? <View style={styles.slide}>
+          <Image source={{ uri: photoUpload.urls[0] }} contentFit="contain" style={[styles.slide, { backgroundColor: colors.background }]} />
+          <View style={[styles.badge, { backgroundColor: colors.surface }]}><Icon name="play" size={14} color={colors.text} /><Text style={[typography.caption, { color: colors.text }]}>{t("sharing.tiktokVideo")}</Text></View>
+        </View> : null}
         {upload && !video ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
           {upload.urls.map((uri) => <Image key={uri} source={{ uri }} contentFit="contain" style={[styles.slide, { backgroundColor: colors.background }]} />)}
         </ScrollView> : null}
@@ -180,6 +222,7 @@ const styles = StyleSheet.create({
   creator: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   avatar: { width: 40, height: 40, borderRadius: radii.full },
   slide: { width: 120, height: 180, borderRadius: radii.lg },
+  badge: { position: "absolute", left: spacing.sm, bottom: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.full },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: minimumTouchTarget },
   mark: { width: 24, height: 24, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });
