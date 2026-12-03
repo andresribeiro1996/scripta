@@ -1654,6 +1654,25 @@ test("discover filters by type and by name substring, and paginates by offset", 
   assert.equal(page3.nextOffset, null);
 });
 
+test("discover keeps paginating when a blocked owner's listing falls inside the first window", () => {
+  const { repo } = createRepoFake();
+  repo.hiddenUserIds = () => new Set(["blocked"]);
+  const { deps, readerProfiles, tierlistRefs } = createDeps(repo);
+  const service = createCommunityService(deps);
+  readerProfiles.set("alice", reader("alice"));
+  readerProfiles.set("blocked", reader("blocked"));
+  for (let i = 0; i < 25; i++) {
+    const id = `t${String(i).padStart(2, "0")}`;
+    tierlistRefs.set(id, tierRef(id, i === 3 ? "blocked" : "alice", { createdAt: `2026-09-${String(30 - i).padStart(2, "0")}T00:00:00.000Z` }));
+  }
+  const first = service.getDiscover("all", "", 20, 0, "viewer");
+  assert.equal(first.items.length, 20);
+  assert.equal(first.nextOffset, 20);
+  const second = service.getDiscover("all", "", 20, 20, "viewer");
+  assert.equal(second.items.length, 4);
+  assert.equal(second.nextOffset, null);
+});
+
 test("a single-type discover filter reports its next page", () => {
   const { repo } = createRepoFake();
   const { deps, readerProfiles, tierlistRefs } = createDeps(repo);

@@ -81,13 +81,13 @@ function avatarBlobStore(): AvatarBlobStore {
 
 let adminRepository: ReturnType<typeof createSqliteAuthRepository> | undefined;
 
-export async function adminRemoveAvatar(userId: string): Promise<string[] | undefined> {
+export async function adminRemoveAvatar(userId: string, expectedAvatarId: string): Promise<string[] | undefined> {
   const repo = (adminRepository ??= createSqliteAuthRepository(openAuthDb()));
   const avatarId = repo.findUserById(userId)?.avatar_id;
-  if (!avatarId) return undefined;
+  if (!avatarId || avatarId !== expectedAvatarId) return undefined;
   const stale = [avatarUrlFor(avatarId), `${env.PUBLIC_API_URL}/auth/avatar/${avatarId}/file`];
-  repo.setAvatarId(userId, null);
   await avatarBlobStore().delete(avatarId);
+  repo.setAvatarId(userId, null);
   return stale;
 }
 

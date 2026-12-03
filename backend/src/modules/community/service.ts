@@ -549,7 +549,8 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
     },
     getDiscover(type, q, limit, offset, viewerId) {
       const needle = normalizeWords(q);
-      const window = needle ? DISCOVER_SCAN_CAP : Math.min(offset + limit + 1, DISCOVER_SCAN_CAP);
+      const visibility = createVisibility(repo, viewerId ?? null);
+      const window = needle || visibility.hasHidden() ? DISCOVER_SCAN_CAP : Math.min(offset + limit + 1, DISCOVER_SCAN_CAP);
       const workIds = needle ? deps.matchWorks(q, DISCOVER_BOOK_WORKS) : [];
       const entries = new Map<string, DiscoverEntry>();
       for (const kind of GAME_KINDS) {
@@ -558,7 +559,6 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
         const byBook = workIds.length === 0 ? [] : source.discoverByWorks(workIds, DISCOVER_SCAN_CAP);
         for (const listing of [...source.discoverWindow(needle, window), ...byBook]) entries.set(`${kind}:${listing.id}`, { kind, id: listing.id, userId: listing.ownerUserId, createdAt: listing.createdAt, promoted: listing.promoted });
       }
-      const visibility = createVisibility(repo, viewerId ?? null);
       const listed = [...entries.values()].filter((entry) => !visibility.hidden(entry.userId));
       const authors = deps.resolveProfiles([...new Set(listed.map((e) => e.userId))]);
       const visible = listed

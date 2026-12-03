@@ -207,7 +207,7 @@ export function createSqliteMuralsRepository(db: DatabaseSync): MuralsRepository
     },
 
     clearCoverImage(imageId) {
-      db.prepare("UPDATE murals SET cover_image_id = NULL WHERE cover_image_id = ?").run(imageId);
+      db.prepare("UPDATE murals SET cover_image_id = NULL, cover_image_url = NULL WHERE cover_image_id = ?").run(imageId);
     },
 
     listFoldersByUser(userId) {

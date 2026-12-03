@@ -42,7 +42,7 @@ export async function moderationPlugin(app: FastifyInstance, options: Moderation
           const contact = row.reporter_id ? getUserContact(row.reporter_id) : undefined;
           const to = row.reporter_email ?? contact?.email;
           if (!to || !sendEmail) continue;
-          const { subject, text, html } = reporterDecision((row.reporter_locale ?? contact?.locale ?? "en") as Locale, actioned);
+          const { subject, text, html } = reporterDecision((contact?.locale ?? row.reporter_locale ?? "en") as Locale, actioned);
           await sendEmail(to, subject, text, html);
         } catch (error) {
           app.log.error({ err: error }, "content report decision email failed");

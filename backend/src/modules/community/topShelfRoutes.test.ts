@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import Fastify from "fastify";
 import type { TopShelf } from "@scripta/shared";
-import { buildTopShelfRoutes } from "./topShelfRoutes.js";
+
+const scratch = mkdtempSync(join(tmpdir(), "top-shelf-routes-test-"));
+process.env.AUTH_DB_PATH = join(scratch, "auth.sqlite");
+process.env.LIBRARY_DB_PATH = join(scratch, "library.sqlite");
+process.env.GALLERY_DB_PATH = join(scratch, "gallery.sqlite");
+process.env.JWT_ACCESS_SECRET = "a".repeat(64);
+process.env.JWT_REFRESH_SECRET = "b".repeat(64);
+
+const { buildTopShelfRoutes } = await import("./topShelfRoutes.js");
 
 const empty: TopShelf = { period: "month", genre: null, genres: [], boards: {}, genreChampions: [], games: [] };
 
@@ -10,9 +21,10 @@ const index = { months: ["2026-09"], currentMonth: "2026-10", announce: false };
 const seenRecaps: unknown[] = [];
 const recaps = { freezeMonth: () => undefined, freezeDue: () => undefined, getIndex: () => index, getRecap: (month: string, options?: { daily?: boolean }) => { seenRecaps.push(options); return month === "2026-09" ? { month, cards: [] } : null; } };
 
-function appWith(seen: unknown[] = []) {
+function appWith(seen: unknown[] = [], viewers: unknown[] = []) {
   const app = Fastify();
-  void app.register(buildTopShelfRoutes({ getTopShelf: (query) => { seen.push(query); return empty; } }, recaps));
+  app.decorate("authenticateAccessToken", (token: string) => (token === "good" ? { id: "viewer", email: "v@example.test", username: "v", avatarId: null } : null));
+  void app.register(buildTopShelfRoutes({ getTopShelf: (query, viewerId) => { seen.push(query); viewers.push(viewerId); return empty; } }, recaps));
   return app;
 }
 
@@ -24,6 +36,15 @@ test("GET /top-shelf?period=month returns 200 with no-store", async () => {
   assert.equal(res.headers["cache-control"], "no-store");
   assert.deepEqual(res.json(), empty);
   assert.deepEqual(seen, [{ period: "month", genre: "Fantasy", view: "games" }]);
+  await app.close();
+});
+
+test("GET /top-shelf passes the signed-in viewer, and none when signed out", async () => {
+  const viewers: unknown[] = [];
+  const app = appWith([], viewers);
+  await app.inject({ url: "/top-shelf?period=all", headers: { authorization: "Bearer good" } });
+  await app.inject({ url: "/top-shelf?period=all" });
+  assert.deepEqual(viewers, ["viewer", undefined]);
   await app.close();
 });
 

@@ -100,9 +100,13 @@ export function createModerationService(repo: ModerationRepository, targets: Mod
       if (chosen.some((image) => image === undefined)) return "bad_image";
 
       const stale = new Set<string>();
+      const removed: string[] = [];
       let removalError: unknown;
       try {
-        for (const image of chosen as ModerationImage[]) for (const url of await targets.removeImage(target, image)) stale.add(url);
+        for (const image of chosen as ModerationImage[]) {
+          for (const url of await targets.removeImage(target, image)) stale.add(url);
+          removed.push(`${image.kind}:${image.id}`);
+        }
       } catch (error) {
         removalError = error;
       }
@@ -119,7 +123,7 @@ export function createModerationService(repo: ModerationRepository, targets: Mod
         }
       }
       if (removalError !== undefined) {
-        deps.logError(removalError, `image removal failed partway; stale urls: ${staleUrls.join(" ")}`);
+        deps.logError(removalError, `image removal failed partway; removed images: ${removed.join(" ")}; stale urls: ${staleUrls.join(" ")}`);
         throw removalError;
       }
 

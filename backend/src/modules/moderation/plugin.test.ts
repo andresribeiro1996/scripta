@@ -21,6 +21,7 @@ const { openAuthDb } = await import("../auth/adapters/sqlite/connection.js");
 const { createSqliteAuthRepository } = await import("../auth/adapters/sqlite/sqliteAuthRepository.js");
 const { t } = await import("../../i18n/index.js");
 const { env } = await import("../../config/env.js");
+const { moderationAlert } = await import("./emails.js");
 
 const authRepo = createSqliteAuthRepository(openAuthDb());
 const pt = authRepo.createUser({ email: "pt@example.com", username: "leitora", passwordHash: null, googleId: null });
@@ -262,6 +263,22 @@ test("take-down unshares via targets, resolves all open reports on the target, e
   }
   assert.deepEqual(sent.map((s) => s.to).sort(), ["en@example.com", "pt@example.com", "who@example.com"]);
   assert.equal(sent.find((s) => s.to === "pt@example.com")!.subject, t("pt-PT", "moderation.decisionSubject"));
+});
+
+test("a signed-in reporter's decision email uses the account locale, not the request locale", async () => {
+  fake.reset();
+  const { app, sent } = await moderationApp();
+  const row = seed({ reporter_id: pt.id, reporter_locale: "en" });
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${row.id}/take-down`, { reason: "Illegal" })).statusCode, 200);
+  assert.equal(sent.find((s) => s.to === "pt@example.com")!.subject, t("pt-PT", "moderation.decisionSubject"));
+});
+
+test("a long stored title is accepted and the alert subject keeps only 200 characters of it", () => {
+  const title = `${"long ".repeat(300)}end`;
+  const row = seed({ target_title: title });
+  assert.equal(repo.find(row.id)?.target_title, title);
+  const { subject } = moderationAlert(row);
+  assert.equal(subject, t("en", "moderation.alertSubject", { type: "mural", title: title.slice(0, 200) }));
 });
 
 test("take-down with no owner contact still succeeds, answers ownerNotified false and stores owner_notified 0", async () => {

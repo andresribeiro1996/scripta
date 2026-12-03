@@ -68,6 +68,7 @@ export function createVisibility(repo: CommunityRepository, viewerId: string | n
   return {
     standing,
     hidden: (userId: string): boolean => hiddenIds.has(userId),
+    hasHidden: (): boolean => hiddenIds.size > 0,
     standings(userIds: string[]): Map<string, Standing> {
       const found = new Map<string, Standing>();
       if (userIds.length === 0) return found;

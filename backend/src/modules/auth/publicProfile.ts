@@ -58,6 +58,10 @@ export function resolvePublicReaderProfile(userId: string): ReaderProfile | unde
   return toReaderProfile(statements().find.get(userId) as { username: string | null; avatar_id: string | null } | undefined);
 }
 
+export function findAvatarId(userId: string): string | null {
+  return (statements().find.get(userId) as { avatar_id: string | null } | undefined)?.avatar_id ?? null;
+}
+
 export function resolvePublicReaderProfiles(userIds: string[]): Map<string, ReaderProfile> {
   const out = new Map<string, ReaderProfile>();
   for (const userId of userIds) {

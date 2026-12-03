@@ -1,7 +1,7 @@
 import type { ReportTargetType } from "@scripta/shared/moderation";
 import { env } from "../../config/env.js";
 import { findTournament, adminDeleteTournament } from "../arena/index.js";
-import { adminRemoveAvatar, findUserIdByUsername, getUserContact, resolvePublicReaderProfile } from "../auth/index.js";
+import { adminRemoveAvatar, findAvatarId, findUserIdByUsername, getUserContact, resolvePublicReaderProfile } from "../auth/index.js";
 import { adminDeleteComment, adminUnpublishProfile, adminUnshareCard, cardShared, findCardShareOwner, findComment, profileMuralId } from "../community/index.js";
 import { adminDeleteGalleryImage, existingGalleryImageIds, galleryImageUrl } from "../gallery/index.js";
 import { findLibraryShareOwner, libraryShared, revokeLibraryShares } from "../library/index.js";
@@ -42,7 +42,7 @@ const kinds: Record<ReportTargetType, Kind> = {
     path: null,
     find: (key) => {
       const comment = findComment(key);
-      return comment && { id: comment.id, ownerId: comment.authorId, title: comment.text.slice(0, 200) };
+      return comment && { id: comment.id, ownerId: comment.authorId, title: comment.text };
     },
     exists: (id) => findComment(id) !== undefined,
     takeDown: (id) => void adminDeleteComment(id)
@@ -69,16 +69,20 @@ export function createModerationTargets(): ModerationTargets {
       const { path } = kinds[type];
       return path === null ? null : `${env.FRONTEND_URL}${path}/${encodeURIComponent(key)}`;
     },
-    takeDownPage: (target) => kinds[target.type].takeDown(target.id),
+    takeDownPage(target) {
+      kinds[target.type].takeDown(target.id);
+      if (target.type === "mural" && profileMuralId(target.ownerId) === target.id) adminUnpublishProfile(target.ownerId);
+    },
     images(target) {
       if (target.type === "mural") return galleryImages(target.ownerId, target.id);
       if (target.type !== "profile") return [];
       const avatarUrl = resolvePublicReaderProfile(target.id)?.avatarUrl;
+      const avatarId = findAvatarId(target.id);
       const muralId = profileMuralId(target.id);
-      return [...(avatarUrl ? [{ kind: "avatar" as const, id: target.id, url: avatarUrl }] : []), ...(muralId ? galleryImages(target.ownerId, muralId) : [])];
+      return [...(avatarUrl && avatarId ? [{ kind: "avatar" as const, id: avatarId, url: avatarUrl }] : []), ...(muralId ? galleryImages(target.ownerId, muralId) : [])];
     },
     async removeImage(target, image) {
-      if (image.kind === "avatar") return (await adminRemoveAvatar(target.ownerId)) ?? [];
+      if (image.kind === "avatar") return (await adminRemoveAvatar(target.ownerId, image.id)) ?? [];
       const stale = await adminDeleteGalleryImage(image.id);
       clearMuralCoverImage(image.id);
       return stale ?? [];

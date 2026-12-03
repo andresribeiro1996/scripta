@@ -25,6 +25,7 @@ export { EmailInUseError, InvalidCredentialsError } from "./domain/errors.js";
 export {
   resolvePublicReaderProfile,
   resolvePublicReaderProfiles,
+  findAvatarId,
   userHasUsername,
   isEmailVerified,
   userExists,
