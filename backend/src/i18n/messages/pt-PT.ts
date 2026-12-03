@@ -131,7 +131,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "socials.connectFailed": "Não foi possível concluir a ligação a {provider}.",
   "socials.invalidRedirectTarget": "Destino de redirecionamento inválido.",
   "socials.confirmForbidden": "Esta ligação pertence a outra conta.",
-  "socials.instagramAccountType": "O Instagram só deixa contas profissionais ou de criador publicar a partir de outras apps. Mude o tipo de conta nas definições do Instagram.",
+  "socials.instagramAccountType": "O Instagram não deixou esta conta publicar. Tem de ser uma conta profissional ou de criador ativa — verifique o tipo e o estado da conta nas definições do Instagram.",
   "socials.rateLimited": "O {provider} está a limitar publicações. Tente mais tarde.",
   "socials.mediaExpired": "Essa imagem expirou. Partilhe-a de novo.",
   "arena.tournamentNotFound": "Não existe nenhum torneio com esse identificador, ou não é seu.",

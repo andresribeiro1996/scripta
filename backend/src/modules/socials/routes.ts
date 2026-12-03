@@ -17,6 +17,7 @@ import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, Soc
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./domain/types.js";
 import { MOBILE_SOCIALS_REDIRECT } from "@scripta/shared";
 import { createLinkSession, takePendingConnection } from "./linkSessions.js";
+import { InstagramPublishUncertainError } from "./instagram.js";
 import type { MediaSessions } from "./mediaSessions.js";
 import type { SocialsService } from "./service.js";
 import { toSlides } from "./slides.js";
@@ -68,6 +69,8 @@ export function buildSocialsRoutes(
   isEmailVerified: (userId: string) => boolean,
   media: { store: ObjectStore; sessions: MediaSessions }
 ) {
+  const postsInFlight = new Set<string>();
+
   return async function socialsRoutes(app: FastifyInstance) {
     app.get("/socials", { preHandler: authGuard }, async (request, reply) => {
       reply.send({ socials: service.listStatuses(request.user.id, enabledByProvider) });
@@ -152,17 +155,21 @@ export function buildSocialsRoutes(
       const parsed = postMediaSchema.safeParse(request.body);
       if (!parsed.success) return reply.code(400).send({ error: validationMessage(localeOf(request), parsed.error) });
       const stored = media.sessions.get(request.user.id, parsed.data.mediaId);
-      if (!stored) return reply.code(404).send({ error: t(localeOf(request), "socials.mediaExpired") });
+      if (!stored || postsInFlight.has(parsed.data.mediaId)) return reply.code(404).send({ error: t(localeOf(request), "socials.mediaExpired") });
       if (stored.kind !== "photo") return reply.code(400).send({ error: t(localeOf(request), "common.invalidRequest") });
+      postsInFlight.add(parsed.data.mediaId);
       try {
         const result = await service.postMedia(request.user.id, provider, stored, { caption: parsed.data.caption });
         media.sessions.remove(parsed.data.mediaId);
         return reply.send(result);
       } catch (err) {
+        if (err instanceof InstagramPublishUncertainError) media.sessions.remove(parsed.data.mediaId);
         if (err instanceof SocialNotConnectedError || err instanceof SocialReconnectRequiredError) return reply.code(409).send({ error: t(localeOf(request), err.key, err.vars) });
         if (err instanceof SocialsNotConfiguredError) return reply.code(503).send({ error: t(localeOf(request), err.key, err.vars) });
         if (err instanceof SocialPostRejectedError) return reply.code(502).send({ error: t(localeOf(request), err.key, err.vars) });
         throw err;
+      } finally {
+        postsInFlight.delete(parsed.data.mediaId);
       }
     });
 

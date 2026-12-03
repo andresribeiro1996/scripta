@@ -30,6 +30,7 @@ const { env } = await import("../../config/env.js");
 const { openSocialsDb } = await import("./adapters/sqlite/connection.js");
 const { createSqliteSocialsRepository } = await import("./adapters/sqlite/sqliteSocialsRepository.js");
 const { createSocialsService } = await import("./service.js");
+const { InstagramPublishUncertainError } = await import("./instagram.js");
 const { createMediaSessions } = await import("./mediaSessions.js");
 
 const mediaObjects = new Map<string, Buffer>();
@@ -376,5 +377,49 @@ test("the token is renewed at post time, not upload time", async () => {
   assert.equal(requests.filter((href) => href.includes("refresh_access_token")).length, 1);
   assert.deepEqual(posted.json(), { postUrl: "https://www.instagram.com/p/z/" });
   assert.equal(repo.getConnection("viewer", "instagram")!.needs_reconnect, 0);
+  await app.close();
+});
+
+test("an ambiguous publish removes the media; a definite rejection and an early failure keep it", async () => {
+  const cases: [Error, boolean][] = [
+    [new InstagramPublishUncertainError("HTTP 503"), false],
+    [new SocialPostRejectedError("Instagram", "HTTP 400"), true],
+    [new SocialPostRejectedError("Instagram", "network error: fetch failed"), true]
+  ];
+  for (const [error, kept] of cases) {
+    const app = await socialsApp({
+      postMedia: async () => {
+        throw error;
+      }
+    } as Partial<SocialsService>);
+    const mediaId = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
+    const res = await postMedia(app, auth, { mediaId, caption: "hi" });
+    assert.equal(res.statusCode, 502);
+    assert.equal(mediaSessions.get("viewer", mediaId) !== null, kept);
+    await app.close();
+  }
+});
+
+test("a second request for a media that is already being posted answers 404", async () => {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let calls = 0;
+  const app = await socialsApp({
+    postMedia: async () => {
+      calls += 1;
+      await gate;
+      return {};
+    }
+  } as Partial<SocialsService>);
+  const mediaId = mediaSessions.put("viewer", { kind: "photo", urls: ["http://store.test/a.jpg"] });
+  const first = postMedia(app, auth, { mediaId, caption: "hi" });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const second = await postMedia(app, auth, { mediaId, caption: "hi" });
+  assert.equal(second.statusCode, 404);
+  release();
+  assert.equal((await first).statusCode, 200);
+  assert.equal(calls, 1);
   await app.close();
 });

@@ -2,10 +2,17 @@ import { SocialPostRejectedError, SocialReconnectRequiredError } from "./domain/
 import type { DecryptedConnection } from "./service.js";
 import { isReconnectError, type FetchLike } from "./tokenRenewal.js";
 
-const GRAPH = "https://graph.instagram.com/v22.0";
+const GRAPH = "https://graph.instagram.com";
 const POLL_INTERVAL_MS = 2000;
 const POLL_ATTEMPTS = 15;
 const NOT_PROFESSIONAL_SUBCODE = 2207050;
+
+export class InstagramPublishUncertainError extends SocialPostRejectedError {
+  constructor(detail: string) {
+    super("Instagram", detail);
+    this.name = "InstagramPublishUncertainError";
+  }
+}
 
 const defaultWait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -39,14 +46,27 @@ export async function publishInstagram(
 ): Promise<{ postUrl?: string }> {
   if (!conn.accountId) throw new SocialPostRejectedError("Instagram", "missing linked account id");
 
-  async function post(path: string, payload: Record<string, unknown>): Promise<{ id: string }> {
-    const res = await fetchImpl(`${GRAPH}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payload, access_token: conn.accessToken })
-    });
+  async function send(url: string, init: RequestInit | undefined, uncertain: boolean): Promise<Response> {
+    try {
+      return await fetchImpl(url, init);
+    } catch (err) {
+      const detail = `network error: ${err instanceof Error ? err.message : "unknown"}`;
+      throw uncertain ? new InstagramPublishUncertainError(detail) : new SocialPostRejectedError("Instagram", detail);
+    }
+  }
+
+  async function post(path: string, payload: Record<string, unknown>, uncertain = false): Promise<{ id: string }> {
+    const res = await send(
+      `${GRAPH}${path}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, access_token: conn.accessToken })
+      },
+      uncertain
+    );
     const body = await readJson(res);
-    if (!res.ok) throw rejectionFor(res.status, body);
+    if (!res.ok) throw uncertain && res.status >= 500 ? new InstagramPublishUncertainError(`HTTP ${res.status}`) : rejectionFor(res.status, body);
     const id = (body as { id?: unknown } | null)?.id;
     if (typeof id !== "string") throw new SocialPostRejectedError("Instagram", "no id in response");
     return { id };
@@ -54,13 +74,13 @@ export async function publishInstagram(
 
   async function waitUntilFinished(containerId: string): Promise<void> {
     for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt += 1) {
-      const res = await fetchImpl(`${GRAPH}/${containerId}?fields=status_code&access_token=${encodeURIComponent(conn.accessToken)}`);
+      const res = await send(`${GRAPH}/${containerId}?fields=status_code&access_token=${encodeURIComponent(conn.accessToken)}`, undefined, false);
       const body = await readJson(res);
       if (!res.ok) throw rejectionFor(res.status, body);
       const status = (body as { status_code?: unknown } | null)?.status_code;
       if (status === "FINISHED") return;
       if (status === "ERROR" || status === "EXPIRED") throw new SocialPostRejectedError("Instagram", `media ${String(status).toLowerCase()}`);
-      await wait(POLL_INTERVAL_MS);
+      if (attempt < POLL_ATTEMPTS - 1) await wait(POLL_INTERVAL_MS);
     }
     throw new SocialPostRejectedError("Instagram", "media processing timed out");
   }
@@ -80,10 +100,15 @@ export async function publishInstagram(
     await waitUntilFinished(creationId);
   }
 
-  const published = await post(`/${conn.accountId}/media_publish`, { creation_id: creationId });
+  const published = await post(`/${conn.accountId}/media_publish`, { creation_id: creationId }, true);
 
-  const res = await fetchImpl(`${GRAPH}/${published.id}?fields=permalink&access_token=${encodeURIComponent(conn.accessToken)}`);
-  if (!res.ok) return {};
-  const permalink = ((await readJson(res)) as { permalink?: unknown } | null)?.permalink;
-  return typeof permalink === "string" ? { postUrl: permalink } : {};
+  try {
+    const res = await fetchImpl(`${GRAPH}/${published.id}?fields=permalink&access_token=${encodeURIComponent(conn.accessToken)}`);
+    if (!res.ok) return {};
+    const permalink = ((await readJson(res)) as { permalink?: unknown } | null)?.permalink;
+    return typeof permalink === "string" ? { postUrl: permalink } : {};
+  } catch (err) {
+    if (err instanceof Error) return {};
+    throw err;
+  }
 }

@@ -130,7 +130,7 @@ export const en = {
   "socials.connectFailed": "Couldn't finish connecting {provider}.",
   "socials.invalidRedirectTarget": "Invalid redirect target.",
   "socials.confirmForbidden": "This connection belongs to a different account.",
-  "socials.instagramAccountType": "Instagram only lets business or creator accounts post from other apps. Switch your account type in Instagram's settings.",
+  "socials.instagramAccountType": "Instagram didn't let this account post. It must be an active business or creator account — check its type and status in Instagram's settings.",
   "socials.rateLimited": "{provider} is limiting posts right now. Try again later.",
   "socials.mediaExpired": "That image expired. Share it again.",
   "arena.tournamentNotFound": "No tournament with that id, or you don't own it.",

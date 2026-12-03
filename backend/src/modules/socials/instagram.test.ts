@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SocialPostRejectedError, SocialReconnectRequiredError } from "./domain/errors.js";
-import { publishInstagram } from "./instagram.js";
+import { InstagramPublishUncertainError, publishInstagram } from "./instagram.js";
 import type { DecryptedConnection } from "./service.js";
 
 const conn: DecryptedConnection = {
@@ -21,7 +21,7 @@ function script(handler: (method: string, path: string, body: Record<string, unk
   let containers = 0;
   const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
     const method = init?.method ?? "GET";
-    const path = String(url).replace("https://graph.instagram.com/v22.0", "");
+    const path = String(url).replace("https://graph.instagram.com", "");
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
     calls.push({ method, path, body });
     const custom = handler(method, path, body);
@@ -74,7 +74,7 @@ test("a container that never finishes times out as rejected after polling", asyn
     }),
     SocialPostRejectedError
   );
-  assert.equal(waits, 15);
+  assert.equal(waits, 14);
 });
 
 test("a personal account gets the account-type message", async () => {
@@ -108,4 +108,33 @@ test("401 and Meta token errors ask to reconnect; other failures stay generic wi
     assert.equal(err.vars?.detail, "HTTP 500");
     return true;
   });
+});
+
+test("a throwing permalink lookup still succeeds with no URL", async () => {
+  const base = script(passthrough);
+  const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url).includes("fields=permalink")) throw new TypeError("fetch failed");
+    return base.fetchImpl(url, init);
+  }) as typeof fetch;
+  assert.deepEqual(await publishInstagram(conn, ["https://s/0.jpg"], "x", fetchImpl, noWait), {});
+});
+
+test("media_publish answering 5xx or throwing is uncertain; a 4xx is a plain rejection", async () => {
+  const five = script((_m, path) => (path === "/17841/media_publish" ? json({}, 503) : passthrough()));
+  await assert.rejects(publishInstagram(conn, ["https://s/0.jpg"], "x", five.fetchImpl, noWait), InstagramPublishUncertainError);
+  const base = script(passthrough);
+  const throwing = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url).endsWith("/media_publish")) throw new TypeError("fetch failed");
+    return base.fetchImpl(url, init);
+  }) as typeof fetch;
+  await assert.rejects(publishInstagram(conn, ["https://s/0.jpg"], "x", throwing, noWait), InstagramPublishUncertainError);
+  const four = script((_m, path) => (path === "/17841/media_publish" ? json({ error: { code: 1 } }, 400) : passthrough()));
+  await assert.rejects(publishInstagram(conn, ["https://s/0.jpg"], "x", four.fetchImpl, noWait), (err: unknown) => err instanceof SocialPostRejectedError && !(err instanceof InstagramPublishUncertainError));
+});
+
+test("network throws before publishing are plain rejections", async () => {
+  const fetchImpl = (async () => {
+    throw new TypeError("fetch failed");
+  }) as typeof fetch;
+  await assert.rejects(publishInstagram(conn, ["https://s/0.jpg"], "x", fetchImpl, noWait), (err: unknown) => err instanceof SocialPostRejectedError && !(err instanceof InstagramPublishUncertainError));
 });
