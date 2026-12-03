@@ -107,6 +107,7 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
     return () => { cancelled = true; clearInterval(timer); };
   }, [publishId]);
 
+  const working = busy || preparing;
   const input = { title: postTitle, description, privacyLevel, allowComments, allowDuet, allowStitch, commercial };
   const canPost = !!upload && !!info.data && canPostToTikTok(input, info.data) && postTitle.trim().length > 0;
 
@@ -149,7 +150,7 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
 
   const message = outcome === "published" ? t("sharing.postedToTikTok") : outcome === "failed" ? (reason ?? t("sharing.tiktokFailed")) : outcome === "slow" ? t("sharing.tiktokStillProcessing") : t("sharing.tiktokProcessing");
 
-  return <Sheet visible={visible} title={t("sharing.postTikTokTitle")} onClose={() => { if (!busy) onClose(); }}>
+  return <Sheet visible={visible} title={t("sharing.postTikTokTitle")} onClose={() => { if (!working) onClose(); }}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
       {outcome ? <>
         {outcome === "processing" ? <ActivityIndicator color={colors.accent} /> : null}
@@ -162,8 +163,8 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
           <Text style={[typography.body, { color: colors.text, fontWeight: "600", flex: 1 }]}>{t("sharing.tiktokPostingAs", { nickname: info.data.nickname })}</Text>
         </View>
         {loadVideo ? <View style={{ gap: spacing.xs }}>
-          <ChoiceRow role="radio" label={t("sharing.tiktokPhoto")} checked={kind === "photo"} disabled={busy} onPress={() => choose("photo")} />
-          <ChoiceRow role="radio" label={t("sharing.tiktokVideo")} checked={kind === "video"} disabled={busy} onPress={() => choose("video")} />
+          <ChoiceRow role="radio" label={t("sharing.tiktokPhoto")} checked={kind === "photo"} disabled={working} onPress={() => choose("photo")} />
+          <ChoiceRow role="radio" label={t("sharing.tiktokVideo")} checked={kind === "video"} disabled={working} onPress={() => choose("video")} />
           {preparing ? <View style={styles.row}><ActivityIndicator color={colors.accent} /><Text accessibilityLiveRegion="polite" style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokPreparingVideo")}</Text></View> : null}
           {videoError ? <Text accessibilityRole="alert" selectable style={[typography.caption, { color: colors.danger }]}>{videoError}</Text> : null}
         </View> : null}
@@ -174,22 +175,22 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
         {upload && !video ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
           {upload.urls.map((uri) => <Image key={uri} source={{ uri }} contentFit="contain" style={[styles.slide, { backgroundColor: colors.background }]} />)}
         </ScrollView> : null}
-        <Input label={t("sharing.tiktokTitle")} value={postTitle} onChangeText={setPostTitle} maxLength={video ? 2200 : PHOTO_TITLE_MAX} editable={!busy} />
-        {video ? null : <Input label={t("sharing.tiktokDescription")} value={description} onChangeText={setDescription} maxLength={4000} multiline editable={!busy} />}
+        <Input label={t("sharing.tiktokTitle")} value={postTitle} onChangeText={setPostTitle} maxLength={video ? 2200 : PHOTO_TITLE_MAX} editable={!working} />
+        {video ? null : <Input label={t("sharing.tiktokDescription")} value={description} onChangeText={setDescription} maxLength={4000} multiline editable={!working} />}
         {needsLink && !linkCreated ? <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.postCreatesLink")}</Text> : null}
         <View style={{ gap: spacing.xs }}>
           <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokWho")}</Text>
-          {info.data.privacyLevelOptions.map((option) => <ChoiceRow key={option} role="radio" label={PRIVACY_LABELS[option] ? t(PRIVACY_LABELS[option]) : option} checked={privacyLevel === option} disabled={busy} onPress={() => setPrivacyLevel(option)} />)}
+          {info.data.privacyLevelOptions.map((option) => <ChoiceRow key={option} role="radio" label={PRIVACY_LABELS[option] ? t(PRIVACY_LABELS[option]) : option} checked={privacyLevel === option} disabled={working} onPress={() => setPrivacyLevel(option)} />)}
         </View>
-        <SwitchRow label={t("sharing.allowComments")} value={allowComments && !info.data.commentDisabled} disabled={busy || info.data.commentDisabled} onPress={() => setAllowComments(!allowComments)} />
+        <SwitchRow label={t("sharing.allowComments")} value={allowComments && !info.data.commentDisabled} disabled={working || info.data.commentDisabled} onPress={() => setAllowComments(!allowComments)} />
         {video ? <>
-          <SwitchRow label={t("sharing.allowDuet")} value={allowDuet && !info.data.duetDisabled} disabled={busy || info.data.duetDisabled} onPress={() => setAllowDuet(!allowDuet)} />
-          <SwitchRow label={t("sharing.allowStitch")} value={allowStitch && !info.data.stitchDisabled} disabled={busy || info.data.stitchDisabled} onPress={() => setAllowStitch(!allowStitch)} />
+          <SwitchRow label={t("sharing.allowDuet")} value={allowDuet && !info.data.duetDisabled} disabled={working || info.data.duetDisabled} onPress={() => setAllowDuet(!allowDuet)} />
+          <SwitchRow label={t("sharing.allowStitch")} value={allowStitch && !info.data.stitchDisabled} disabled={working || info.data.stitchDisabled} onPress={() => setAllowStitch(!allowStitch)} />
         </> : null}
-        <SwitchRow label={t("sharing.discloseCommercial")} value={commercial.on} disabled={busy} onPress={() => setCommercial({ on: !commercial.on, yourBrand: false, brandedContent: false })} />
+        <SwitchRow label={t("sharing.discloseCommercial")} value={commercial.on} disabled={working} onPress={() => setCommercial({ on: !commercial.on, yourBrand: false, brandedContent: false })} />
         {commercial.on ? <>
-          <ChoiceRow role="checkbox" label={t("sharing.yourBrand")} checked={commercial.yourBrand} disabled={busy} onPress={() => setCommercial({ ...commercial, yourBrand: !commercial.yourBrand })} />
-          <ChoiceRow role="checkbox" label={t("sharing.brandedContent")} checked={commercial.brandedContent} disabled={busy} onPress={() => setCommercial({ ...commercial, brandedContent: !commercial.brandedContent })} />
+          <ChoiceRow role="checkbox" label={t("sharing.yourBrand")} checked={commercial.yourBrand} disabled={working} onPress={() => setCommercial({ ...commercial, yourBrand: !commercial.yourBrand })} />
+          <ChoiceRow role="checkbox" label={t("sharing.brandedContent")} checked={commercial.brandedContent} disabled={working} onPress={() => setCommercial({ ...commercial, brandedContent: !commercial.brandedContent })} />
         </> : null}
         <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokMusicConsent")}</Text>
         {error ? <Text accessibilityRole="alert" selectable style={[typography.caption, { color: colors.danger }]}>{error}</Text> : null}
