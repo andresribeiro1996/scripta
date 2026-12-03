@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { recapMonthName } from "@scripta/shared";
 import { Text } from "../../ui/Text";
-import { IconButton, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
+import { Icon, IconButton, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { fetchRecapIndex } from "./api";
 import { useLocale, useT } from "../../i18n";
 
@@ -37,10 +37,13 @@ export function RecapHomeCard() {
     AsyncStorage.setItem(dismissedKey(month), "1").catch((reason) => { console.warn("Couldn't save the recap dismissal", reason); });
   };
   return (
-    <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+    <View style={[styles.card, { backgroundColor: colors.accentSoft }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={t("sharing.recapPlayLabel", { month: name })} onPress={() => router.push(`/recap/${month}` as never)} style={styles.body}>
-        <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{t("sharing.recapReady", { month: name })}</Text>
-        <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.accent }]}>{t("sharing.recapPlayIt")}</Text>
+        <View style={[styles.play, { backgroundColor: colors.accent }]}><Icon name="play" size={16} color={colors.onAccent} /></View>
+        <View style={styles.text}>
+          <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{t("sharing.recapReady", { month: name })}</Text>
+          <Text numberOfLines={2} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("sharing.recapHomeSubtitle")}</Text>
+        </View>
       </Pressable>
       <IconButton name="close" accessibilityLabel={t("sharing.recapDismiss", { month: name })} onPress={dismiss} />
     </View>
@@ -48,7 +51,9 @@ export function RecapHomeCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", marginHorizontal: spacing.md, marginTop: spacing.lg, paddingLeft: spacing.md, paddingRight: spacing.xs, borderWidth: 1, borderRadius: radii.xl },
-  body: { flex: 1, minWidth: 0, minHeight: minimumTouchTarget, justifyContent: "center", gap: spacing.xs },
+  card: { flexDirection: "row", alignItems: "center", marginHorizontal: spacing.md, marginTop: spacing.lg, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radii.lg },
+  body: { flex: 1, minWidth: 0, minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
+  play: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
+  text: { flex: 1, minWidth: 0 },
   strong: { fontWeight: "700" },
 });
