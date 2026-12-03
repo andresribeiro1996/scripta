@@ -12,7 +12,7 @@ process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
 process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 
 const { renewalDue, renewTokens } = await import("./tokenRenewal.js");
-const { SocialReconnectRequiredError } = await import("./domain/errors.js");
+const { SocialPostRejectedError, SocialReconnectRequiredError } = await import("./domain/errors.js");
 const { getOAuthProviderConfig } = await import("./providerConfig.js");
 
 const now = new Date("2026-06-01T00:00:00.000Z");
@@ -59,4 +59,9 @@ test("renewTokens sends TikTok's refresh grant with client_key and returns the n
 test("renewTokens throws SocialReconnectRequiredError on a 400 invalid_grant", async () => {
   const { fetchImpl } = fakeFetch(400, { error: "invalid_grant" });
   await assert.rejects(renewTokens("x", conn("x"), getOAuthProviderConfig("x")!, fetchImpl, now), SocialReconnectRequiredError);
+});
+
+test("renewTokens throws SocialPostRejectedError on a 200 with a non-JSON body", async () => {
+  const fetchImpl = (async () => new Response("<html>", { status: 200 })) as typeof fetch;
+  await assert.rejects(renewTokens("x", conn("x"), getOAuthProviderConfig("x")!, fetchImpl, now), SocialPostRejectedError);
 });

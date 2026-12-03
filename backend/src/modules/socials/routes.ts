@@ -114,6 +114,7 @@ export function buildSocialsRoutes(service: SocialsService, isEmailVerified: (us
         return reply.send(await service.postToSocial(request.user.id, provider, { text: parsed.data.text }));
       } catch (err) {
         if (err instanceof SocialNotConnectedError || err instanceof SocialReconnectRequiredError) return reply.code(409).send({ error: t(localeOf(request), err.key, err.vars) });
+        if (err instanceof SocialsNotConfiguredError) return reply.code(503).send({ error: t(localeOf(request), err.key, err.vars) });
         if (err instanceof SocialPostRejectedError) return reply.code(502).send({ error: t(localeOf(request), err.key, err.vars) });
         throw err;
       }

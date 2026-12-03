@@ -46,9 +46,6 @@ export class SocialPostRejectedError extends LocalizedError {
   }
 }
 
-/** Thrown when a stored token can no longer be used or renewed — the
- *  user's fix is to turn the platform off and on again in Settings, so
- *  routes.ts maps this to 409. */
 export class SocialReconnectRequiredError extends LocalizedError {
   constructor(provider: string) {
     super("socials.reconnectRequired", { provider });

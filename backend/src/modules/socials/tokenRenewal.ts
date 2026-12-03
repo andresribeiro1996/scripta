@@ -17,7 +17,7 @@ export function renewalDue(provider: RenewableProvider, expiresAt: string | null
 }
 
 export function isReconnectError(provider: SocialProvider, status: number, body: unknown): boolean {
-  if (status === 401 || status === 403) return true;
+  if (status === 401) return true;
   if (provider !== "instagram" && provider !== "threads") return false;
   const code = (body as { error?: { code?: unknown } } | null)?.error?.code;
   return code === 190 || code === 10 || code === 200;
@@ -76,7 +76,13 @@ export async function renewTokens(
   if (res.status === 400 || res.status === 401) throw new SocialReconnectRequiredError(displayName);
   if (!res.ok) throw new SocialPostRejectedError(displayName, `token renewal: HTTP ${res.status}`);
 
-  const body = (await res.json()) as TokenResponse;
+  let body: TokenResponse;
+  try {
+    body = (await res.json()) as TokenResponse;
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
+    throw new SocialPostRejectedError(displayName, "token renewal: response was not JSON");
+  }
   if (!body.access_token) throw new SocialPostRejectedError(displayName, "token renewal: no access token in response");
 
   return {

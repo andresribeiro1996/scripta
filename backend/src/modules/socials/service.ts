@@ -85,12 +85,11 @@ export function createSocialsService(
     };
   }
 
-  async function getUsableConnection(userId: string, provider: SocialProvider): Promise<DecryptedConnection> {
-    const conn = getDecryptedConnection(userId, provider);
-    if (!conn) throw new SocialNotConnectedError(provider);
-    if (provider === "bluesky") return conn;
+  const renewals = new Map<string, Promise<DecryptedConnection>>();
+
+  async function renew(userId: string, provider: Exclude<SocialProvider, "bluesky">, conn: DecryptedConnection): Promise<DecryptedConnection> {
     const config = getOAuthProviderConfig(provider)!;
-    if (!renewalDue(provider, conn.expiresAt, now())) return conn;
+    if (!config.configured) throw new SocialsNotConfiguredError("socials.providerNotConfigured", { provider: config.displayName });
     try {
       const renewed = await renewTokens(provider, conn, config, fetchImpl, now());
       repo.updateTokens(userId, provider, {
@@ -103,6 +102,18 @@ export function createSocialsService(
       if (err instanceof SocialReconnectRequiredError) repo.markNeedsReconnect(userId, provider);
       throw err;
     }
+  }
+
+  async function getUsableConnection(userId: string, provider: SocialProvider): Promise<DecryptedConnection> {
+    const conn = getDecryptedConnection(userId, provider);
+    if (!conn) throw new SocialNotConnectedError(provider);
+    if (provider === "bluesky" || !renewalDue(provider, conn.expiresAt, now())) return conn;
+    const key = `${userId}:${provider}`;
+    const inFlight = renewals.get(key);
+    if (inFlight) return inFlight;
+    const renewal = renew(userId, provider, conn).finally(() => renewals.delete(key));
+    renewals.set(key, renewal);
+    return renewal;
   }
 
   async function rejectIfReconnect(userId: string, provider: SocialProvider, displayName: string, res: Response): Promise<void> {
