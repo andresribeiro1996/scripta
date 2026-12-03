@@ -263,6 +263,7 @@ decode with sharp's limitInputPixels: 16_777_216 (16 MP, the phone's snapshotSiz
 - Modify: `packages/shared/src/socials/types.ts`
 - Create: `packages/shared/src/socials/tiktok.ts`
 - Create: `packages/shared/src/socials/caption.ts`
+- Modify: `packages/shared/src/socials/index.ts`
 - Modify: `frontend/src/api/socials.ts`
 - Modify: `mobile/src/features/socials/api.ts`
 - Test: `packages/shared/src/socials/api.test.ts`
