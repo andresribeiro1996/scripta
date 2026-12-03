@@ -86,13 +86,16 @@ export function ShareModal({
   const [snapshot, setSnapshot] = useState<{ title: string; url: string } | null>(null);
   const [upload, setUpload] = useState<SocialMediaUpload | null>(null);
   const [preparing, setPreparing] = useState(false);
+  const [tiktokBusy, setTiktokBusy] = useState(false);
   const prepareToken = useRef(0);
   const creatorInfo = useQuery({
     queryKey: ["tiktok-creator-info"],
     queryFn: fetchTikTokCreatorInfo,
     enabled: composing === "tiktok",
     gcTime: 0,
-    staleTime: 0
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
   });
 
   useEffect(() => {
@@ -156,7 +159,13 @@ export function ShareModal({
   async function prepareImage(imageUrl: string, token: number) {
     setPreparing(true);
     try {
-      const response = await fetch(imageUrl, { headers: { "Accept-Language": getLocale() } });
+      let response: Response;
+      try {
+        response = await fetch(imageUrl, { cache: "no-store", headers: { "Accept-Language": getLocale() } });
+      } catch (failure) {
+        if (failure instanceof TypeError) throw new Error(t("community.shareImageFailed"), { cause: failure });
+        throw failure;
+      }
       if (!response.ok) throw new Error(t("community.shareImageFailed"));
       const form = new FormData();
       form.append("file", await response.blob(), "card.jpg");
@@ -173,6 +182,7 @@ export function ShareModal({
     prepareToken.current += 1;
     setPreparing(false);
     setComposing(null);
+    setTiktokBusy(false);
     setPostError(null);
     setPostSuccess(null);
   }
@@ -222,7 +232,9 @@ export function ShareModal({
   return (
     <Sheet
       title={t("addBook.shareTitle", { title })}
-      onClose={onClose}
+      onClose={() => {
+        if (!posting && !tiktokBusy) onClose();
+      }}
       footer={
         !current ? (
           <>
@@ -239,6 +251,10 @@ export function ShareModal({
               {t("shell.cancel")}
             </button>
           )
+        ) : composing === "instagram" && postSuccess ? (
+          <button onClick={onClose} className={BUTTON_PRIMARY}>
+            {t("community.shareDone")}
+          </button>
         ) : composing ? (
           <>
             <button onClick={closeCompose} disabled={posting} className={BUTTON_SECONDARY}>
@@ -271,7 +287,7 @@ export function ShareModal({
             )}
 
             {!composing && (
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {(socialImageUrl ? (["x", "threads", "instagram", "tiktok"] as const) : (["x", "threads"] as const)).map((platform) => {
                   const status = socials?.find((s) => s.provider === platform);
                   const connected = status?.connected ?? false;
@@ -306,6 +322,7 @@ export function ShareModal({
                     title={snapshot.title}
                     link={snapshot.url}
                     onCancel={closeCompose}
+                    onBusyChange={setTiktokBusy}
                   />
                 )}
               </>
@@ -313,6 +330,13 @@ export function ShareModal({
 
             {composing && composing !== "tiktok" && (
               <div className="mt-3">
+                {composing === "instagram" && upload && (
+                  <div className="mb-3 flex gap-2 overflow-x-auto">
+                    {upload.urls.map((url) => (
+                      <img key={url} src={url} alt={t("community.tiktokPhotoPreview")} className="h-44 w-28 shrink-0 rounded-lg bg-(--color-bg) object-contain" />
+                    ))}
+                  </div>
+                )}
                 <textarea
                   autoFocus
                   aria-label={t(composing === "instagram" ? "community.shareCaption" : "addBook.sharePostText")}
@@ -320,6 +344,7 @@ export function ShareModal({
                   value={composeText}
                   onChange={(e) => setComposeText(e.target.value)}
                   rows={5}
+                  readOnly={composing === "instagram" && !!postSuccess}
                   className={`${FIELD_CLASS} w-full resize-none`}
                 />
                 {postError && <p className="mt-2 text-xs text-(--color-danger)">{postError}</p>}

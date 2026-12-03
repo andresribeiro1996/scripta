@@ -273,7 +273,7 @@ export function OwnShelfView({ username }: { username: string }) {
           shareToken={cardShare.data.shareToken}
           shareUrl={cardShare.data.shareUrl}
           defaultCaption={t("shell.areaReaderCard")}
-          socialImageUrl={`${API_URL}/community/cards/shared/${cardShare.data.shareToken}/image.jpg`}
+          socialImageUrl={cardShare.data.shareToken ? `${API_URL}/community/cards/shared/${cardShare.data.shareToken}/image.jpg` : null}
           onShare={shareOwnCard}
           onUnshare={unshareOwnCard}
           onClose={() => setSharingCard(false)}

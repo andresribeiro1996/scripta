@@ -47,7 +47,8 @@ export function TikTokComposeFields({
   previewUrl,
   title,
   link,
-  onCancel
+  onCancel,
+  onBusyChange
 }: {
   info: TikTokCreatorInfo;
   mediaId: string;
@@ -55,6 +56,7 @@ export function TikTokComposeFields({
   title: string;
   link: string;
   onCancel: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const t = useT();
   const [postTitle, setPostTitle] = useState(title.slice(0, PHOTO_TITLE_MAX));
@@ -67,6 +69,10 @@ export function TikTokComposeFields({
   const [publishId, setPublishId] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [reason, setReason] = useState<string | null>(null);
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy]);
 
   useEffect(() => {
     if (!publishId) return;
