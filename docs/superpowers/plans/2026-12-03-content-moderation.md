@@ -210,6 +210,8 @@ assert.equal(body.mural.coverImageUrl, null);
 - Test: `backend/src/modules/tierlists/adapters/sqlite/sqliteTierlistsRepository.test.ts`
 - Test: `backend/src/modules/quizzes/adapters/sqlite/sqliteQuizzesRepository.test.ts`
 - Test: `backend/src/modules/arena/adapters/sqlite/sqliteArenaRepository.test.ts`
+- Test: `backend/src/modules/tierlists/service.test.ts`
+- Test: `backend/src/modules/quizzes/service.test.ts`
 
 **Interfaces:**
 - Produces, with `type GameTarget = { id: string; ownerId: string; name: string; code: string }`:
