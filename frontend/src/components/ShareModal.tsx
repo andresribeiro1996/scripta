@@ -220,6 +220,10 @@ export function ShareModal({
     try {
       await onUnshare();
       setCurrent(null);
+      closeCompose();
+      setUpload(null);
+      setSnapshot(null);
+      setComposeText("");
     } catch (err) {
       setUnshareError(err instanceof ApiError ? err.message : t("addBook.shareStopFailed"));
     } finally {
@@ -318,7 +322,7 @@ export function ShareModal({
                   <TikTokComposeFields
                     info={creatorInfo.data}
                     mediaId={upload.mediaId}
-                    previewUrl={upload.urls[0]}
+                    previewUrls={upload.urls}
                     title={snapshot.title}
                     link={snapshot.url}
                     onCancel={closeCompose}

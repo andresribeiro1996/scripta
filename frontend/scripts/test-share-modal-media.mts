@@ -60,8 +60,9 @@ test("ShareModal shows Instagram and TikTok only when socialImageUrl is given", 
 });
 
 test("TikTok Post is disabled until a privacy level is chosen", () => {
-  const html = providers(createElement(TikTokComposeFields, { info, mediaId: "m", previewUrl: "https://x/p.jpg", title: "Reader card", link: "https://atmyshelf.test/c/tok", onCancel: () => undefined }));
+  const html = providers(createElement(TikTokComposeFields, { info, mediaId: "m", previewUrls: ["https://x/p.jpg", "https://x/q.jpg"], title: "Reader card", link: "https://atmyshelf.test/c/tok", onCancel: () => undefined }));
   assert.match(html, /Posting as ana/);
+  assert.equal(html.match(/<img[^>]*https:\/\/x\/[pq]\.jpg/g)?.length, 2);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Post<\/button>/);
   assert.doesNotMatch(html, /checked=""/);
 });

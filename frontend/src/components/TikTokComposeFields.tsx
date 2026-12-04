@@ -44,7 +44,7 @@ function Choice({
 export function TikTokComposeFields({
   info,
   mediaId,
-  previewUrl,
+  previewUrls,
   title,
   link,
   onCancel,
@@ -52,7 +52,7 @@ export function TikTokComposeFields({
 }: {
   info: TikTokCreatorInfo;
   mediaId: string;
-  previewUrl: string;
+  previewUrls: string[];
   title: string;
   link: string;
   onCancel: () => void;
@@ -160,7 +160,11 @@ export function TikTokComposeFields({
         {info.avatarUrl && <img src={info.avatarUrl} alt="" className="h-10 w-10 rounded-full" />}
         <p className="text-sm font-semibold">{t("community.tiktokPostingAs", { nickname: info.nickname })}</p>
       </div>
-      <img src={previewUrl} alt={t("community.tiktokPhotoPreview")} className="h-44 w-28 rounded-lg bg-(--color-bg) object-contain" />
+      <div className="flex gap-2 overflow-x-auto">
+        {previewUrls.map((url) => (
+          <img key={url} src={url} alt={t("community.tiktokPhotoPreview")} className="h-44 w-28 shrink-0 rounded-lg bg-(--color-bg) object-contain" />
+        ))}
+      </div>
       <label className="text-xs text-(--color-text-dim)">
         {t("community.tiktokTitle")}
         <input value={postTitle} maxLength={PHOTO_TITLE_MAX} onChange={(e) => setPostTitle(e.target.value)} disabled={busy} className={`${FIELD_CLASS} mt-1 w-full`} />
