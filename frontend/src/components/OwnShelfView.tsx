@@ -6,6 +6,7 @@ import type { FeedCategory, FeedSettings } from "@scripta/shared/community";
 import { AFTER_SHELF_PUBLISH_FAILED, afterShelfPublish, DEFAULT_FEED_SETTINGS } from "@scripta/shared/community";
 import { fetchCardShare, fetchOwnProfile, publishProfile, setShelfMural, shareCard, unpublishProfile, unshareCard, updateFeedSettings } from "../api/community";
 import { fetchSupporterStatus, SUPPORTER_STATUS_KEY } from "../api/supporters";
+import { API_URL } from "../api/baseUrl";
 import { useAuth } from "../auth/AuthContext";
 import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { Avatar, avatarUrlFor } from "./Avatar";
@@ -272,6 +273,7 @@ export function OwnShelfView({ username }: { username: string }) {
           shareToken={cardShare.data.shareToken}
           shareUrl={cardShare.data.shareUrl}
           defaultCaption={t("shell.areaReaderCard")}
+          socialImageUrl={cardShare.data.shareToken ? `${API_URL}/community/cards/shared/${cardShare.data.shareToken}/image.jpg` : null}
           onShare={shareOwnCard}
           onUnshare={unshareOwnCard}
           onClose={() => setSharingCard(false)}
