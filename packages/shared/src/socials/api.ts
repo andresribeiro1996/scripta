@@ -1,6 +1,6 @@
 import { apiPath } from "../api/path.js";
 import type { ApiRequest } from "../api/port.js";
-import type { SocialProvider, SocialStatus } from "./types.js";
+import type { SocialMediaUpload, SocialProvider, SocialStatus, TikTokCreatorInfo, TikTokPostInput, TikTokPostStatus } from "./types.js";
 
 export function createSocialsApi(request: ApiRequest) {
   return {
@@ -21,6 +21,21 @@ export function createSocialsApi(request: ApiRequest) {
     },
     postToSocial(provider: "x" | "threads", text: string): Promise<{ postUrl?: string }> {
       return request(apiPath`/socials/${provider}/post`, { method: "POST", body: { text }, auth: "required" });
+    },
+    uploadSocialMedia(form: FormData): Promise<SocialMediaUpload> {
+      return request("/socials/media", { method: "POST", body: form, auth: "required" });
+    },
+    postToInstagram(mediaId: string, caption: string): Promise<{ postUrl?: string }> {
+      return request("/socials/instagram/post-media", { method: "POST", body: { mediaId, caption }, auth: "required" });
+    },
+    fetchTikTokCreatorInfo(): Promise<TikTokCreatorInfo> {
+      return request("/socials/tiktok/creator-info", { auth: "required" });
+    },
+    postToTikTok(mediaId: string, input: TikTokPostInput): Promise<{ publishId: string }> {
+      return request("/socials/tiktok/post-media", { method: "POST", body: { mediaId, ...input }, auth: "required" });
+    },
+    fetchTikTokPostStatus(publishId: string): Promise<TikTokPostStatus> {
+      return request(apiPath`/socials/tiktok/status/${publishId}`, { auth: "required" });
     },
   };
 }

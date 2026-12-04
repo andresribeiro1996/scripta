@@ -116,7 +116,7 @@ export const sharing: CatalogOf<typeof en> = {
   "sharing.interactions": { one: "{count} interação", other: "{count} interações" },
   "sharing.recapName": "Resumo de {month}",
   "sharing.recapReady": "O resumo de {month} está pronto",
-  "sharing.recapPlayIt": "▶ Ver",
+  "sharing.recapHomeSubtitle": "Os jogos e livros em destaque do mês",
   "sharing.recapPlayButton": "▶ Ver o resumo de {month}",
   "sharing.recapPlayLabel": "Ver o resumo de {month}",
   "sharing.recapDismiss": "Dispensar o resumo de {month}",

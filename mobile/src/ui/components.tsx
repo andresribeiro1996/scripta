@@ -382,9 +382,11 @@ function Overlay({ visible, title, children, onClose, onDismiss, closeAccessibil
   const reducedMotion = useReducedMotion();
   const t = useT();
   const keyboardHiddenAt = useRef(0);
+  const [keyboardUp, setKeyboardUp] = useState(() => Keyboard.isVisible());
   useEffect(() => {
-    const subscription = Keyboard.addListener("keyboardDidHide", () => { keyboardHiddenAt.current = Date.now(); });
-    return () => subscription.remove();
+    const shown = Keyboard.addListener("keyboardDidShow", () => setKeyboardUp(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => { keyboardHiddenAt.current = Date.now(); setKeyboardUp(false); });
+    return () => { shown.remove(); hidden.remove(); };
   }, []);
   const requestClose = useCallback(() => {
     if (Keyboard.isVisible() || Date.now() - keyboardHiddenAt.current < 300) return;
@@ -413,7 +415,7 @@ function Overlay({ visible, title, children, onClose, onDismiss, closeAccessibil
             { backgroundColor: colors.surface, borderColor: colors.border },
             // A sheet is flush to the bottom edge, so its own content has to
             // clear the home indicator — spacing.xxxl was a fixed guess at it.
-            sheet ? { paddingBottom: insets.bottom + spacing.xl } : null,
+            sheet ? { paddingBottom: (keyboardUp ? 0 : insets.bottom) + spacing.xl } : null,
           ]}
         >
           <SheetHeader title={title} onClose={onClose} />

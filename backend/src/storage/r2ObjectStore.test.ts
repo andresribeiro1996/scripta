@@ -51,6 +51,14 @@ test("put signs a PUT with the content type and the immutable cache header", asy
   assert.match(calls[0]!.headers.get("authorization") ?? "", /^AWS4-HMAC-SHA256/);
 });
 
+test("social/ keys get max-age=3600, covers keep the immutable year", async () => {
+  const calls = stub(200);
+  await store.put(`social/${id}-0.jpg`, Buffer.from("img"), "image/jpeg");
+  await store.put(key, Buffer.from("img"), "image/webp");
+  assert.equal(calls[0]!.headers.get("cache-control"), "public, max-age=3600");
+  assert.equal(calls[1]!.headers.get("cache-control"), "public, max-age=31536000, immutable");
+});
+
 test("put rejects on a non-2xx", async () => {
   stub(403);
   await assert.rejects(store.put(key, Buffer.from("img"), "image/webp"), /HTTP 403/);

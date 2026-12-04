@@ -3,11 +3,11 @@ import * as WebBrowser from "expo-web-browser";
 import { request } from "../../core/api";
 import { API_URL } from "../../core/config";
 
-export type { SocialProvider, SocialStatus } from "@scripta/shared";
+export type { SocialProvider, SocialStatus, SocialMediaUpload, TikTokCreatorInfo, TikTokPostInput, TikTokPostStatus } from "@scripta/shared";
 
 const socials = createSocialsApi(request);
 
-export const { fetchSocials, connectBluesky, disconnectSocial, postToSocial, confirmSocial } = socials;
+export const { fetchSocials, connectBluesky, disconnectSocial, postToSocial, confirmSocial, uploadSocialMedia, postToInstagram, fetchTikTokCreatorInfo, postToTikTok, fetchTikTokPostStatus } = socials;
 
 export async function startSocialConnect(provider: Exclude<SocialProvider, "bluesky">): Promise<void> {
   const linkId = await socials.createLinkSession(provider, MOBILE_SOCIALS_REDIRECT);

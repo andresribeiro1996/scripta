@@ -115,7 +115,7 @@ export const sharing = {
   "sharing.interactions": { one: "{count} interaction", other: "{count} interactions" },
   "sharing.recapName": "{month} recap",
   "sharing.recapReady": "{month} recap is ready",
-  "sharing.recapPlayIt": "▶ Play it",
+  "sharing.recapHomeSubtitle": "The month's top games and books",
   "sharing.recapPlayButton": "▶ Play {month} recap",
   "sharing.recapPlayLabel": "Play {month} recap",
   "sharing.recapDismiss": "Dismiss {month} recap",

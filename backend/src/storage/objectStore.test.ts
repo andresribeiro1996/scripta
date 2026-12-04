@@ -54,3 +54,10 @@ test("isObjectKey accepts report screenshots and rejects other report shapes", (
   assert.equal(isObjectKey(`reports/${id}-thumb.png`), false);
   assert.equal(isObjectKey(`other/${id}.webp`), false);
 });
+
+test("social/<uuid>-0.jpg and social/<uuid>.mp4 are valid keys; social/x.png is not", () => {
+  assert.equal(isObjectKey(`social/${id}-0.jpg`), true);
+  assert.equal(isObjectKey(`social/${id}.mp4`), true);
+  assert.equal(isObjectKey("social/x.png"), false);
+  assert.equal(isObjectKey(`social/${id}.png`), false);
+});

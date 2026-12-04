@@ -162,7 +162,8 @@ export function buildApp() {
       }
       const bytes = await createObjectStore().get(key);
       if (!bytes) return reply.code(404).send({ error: "Not found" });
-      return reply.header("Content-Type", "image/webp").header("Cache-Control", IMMUTABLE_CACHE_CONTROL).send(bytes);
+      const contentType = key.endsWith(".mp4") ? "video/mp4" : key.endsWith(".jpg") ? "image/jpeg" : "image/webp";
+      return reply.header("Content-Type", contentType).header("Cache-Control", IMMUTABLE_CACHE_CONTROL).send(bytes);
     });
   }
   app.get("/public-config", async () => ({ frontendUrl: env.FRONTEND_URL }));

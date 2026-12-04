@@ -8,6 +8,7 @@
 // (why a linkId exists at all, and how it survives the redirect to/from
 // the provider bound to the right user without a session cookie).
 
+import fastifyMultipart from "@fastify/multipart";
 import fastifyOauth2 from "@fastify/oauth2";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -18,6 +19,8 @@ import { createSqliteSocialsRepository } from "./adapters/sqlite/sqliteSocialsRe
 import { credentialOptions, OAUTH_PROVIDERS, type OAuthProviderConfig } from "./providerConfig.js";
 import { consumeLinkSession, createPendingConnection, peekLinkSession } from "./linkSessions.js";
 import { exchangeLongLived } from "./tokenRenewal.js";
+import { createMediaSessions } from "./mediaSessions.js";
+import { createObjectStore } from "../../storage/createObjectStore.js";
 import { buildSocialsRoutes } from "./routes.js";
 import { createSocialsService } from "./service.js";
 
@@ -153,7 +156,9 @@ export async function socialsPlugin(app: FastifyInstance, opts: { isEmailVerifie
 
   await app.register(fastifyRateLimit, { max: 30, timeWindow: "1 minute" });
 
-  await app.register(buildSocialsRoutes(socialsService, opts.isEmailVerified));
+  await app.register(fastifyMultipart, { limits: { fileSize: 20 * 1024 * 1024, files: 1 } });
+
+  await app.register(buildSocialsRoutes(socialsService, opts.isEmailVerified, { store: createObjectStore(), sessions: createMediaSessions() }));
 
   for (const config of OAUTH_PROVIDERS) {
     await registerOAuthProvider(app, config, socialsService);

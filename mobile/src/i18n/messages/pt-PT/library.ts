@@ -55,8 +55,9 @@ export const library: CatalogOf<typeof en> = {
   "library.addedToFinishedFavourites": "Adicionado a Lidos na sua estante e a Favoritos",
   "library.notFinishedUndo": "Não terminou? Anular",
 
-  "library.nameThisCollection": "Dê um nome a esta coleção",
-  "library.nameThisSeries": "Dê um nome a esta série",
+  "library.newSeries": "Nova série",
+  "library.createCollection": "Criar coleção",
+  "library.createSeries": "Criar série",
   "library.noCollectionsYet": "Ainda não há coleções.",
   "library.noSeriesYet": "Ainda não há séries.",
   "library.emptyAllBody": "As séries são detetadas automaticamente a partir do campo Série dos seus livros na importação — ou crie a sua própria coleção com o botão Nova.",
