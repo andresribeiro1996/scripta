@@ -5,12 +5,12 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type AccessibilityActio
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { contentTarget } from "@scripta/shared/community";
 import { ApiError } from "../../core/api";
-import { ErrorState, Icon, minimumTouchTarget, radii, spacing } from "../../ui";
+import { ErrorState, Icon, minimumTouchTarget, radii, spacing, useTheme } from "../../ui";
 import { ContentShareSheet } from "../sharing/ContentShareSheet";
 import { publicContentUrl } from "../sharing/links";
 import { workPath } from "../works/workPath";
 import { fetchRecap, fetchRecapIndex } from "./api";
-import { RECAP_COLORS, RecapCard } from "./RecapCard";
+import { RecapCard } from "./RecapCard";
 import { useLocale, useT } from "../../i18n";
 import { recapLinkPath, recapTitle } from "./recapModel";
 
@@ -19,6 +19,7 @@ const missing = (error: unknown) => error instanceof ApiError && (error.status =
 export function RecapScreen({ month }: { month: string }) {
   const t = useT();
   const locale = useLocale();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const [index, setIndex] = useState(0);
@@ -58,14 +59,14 @@ export function RecapScreen({ month }: { month: string }) {
 
   const onCoversReady = useCallback(() => setCoversReady(true), []);
 
-  if (unknown) return <View style={styles.root} />;
+  if (unknown) return <View style={[styles.root, { backgroundColor: colors.background }]} />;
   if (recap.isError || recapIndex.isError) {
-    return <View style={[styles.root, styles.center]}>
+    return <View style={[styles.root, styles.center, { backgroundColor: colors.background }]}>
       <ErrorState body={t("sharing.recapLoadFailed")} actionLabel={t("shell.retry")} onAction={() => { void recap.refetch(); void recapIndex.refetch(); }} />
       <CloseButton top={insets.top} onPress={close} />
     </View>;
   }
-  if (!card || !recapIndex.data) return <View style={[styles.root, styles.center]}><ActivityIndicator color={RECAP_COLORS.gold} /></View>;
+  if (!card || !recapIndex.data) return <View style={[styles.root, styles.center, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.accent} /></View>;
 
   const currentMonth = recapIndex.data.currentMonth;
   const last = cards.length - 1;
@@ -86,16 +87,16 @@ export function RecapScreen({ month }: { month: string }) {
   };
 
   return (
-    <View style={styles.root} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+    <View style={[styles.root, { backgroundColor: colors.background }]} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       <Pressable accessibilityRole="button" accessibilityLabel={t("sharing.recapNextCard")} accessibilityHint={t("sharing.recapNextHint")} accessibilityActions={[{ name: "activate" }, { name: "previous", label: t("sharing.recapPreviousCard") }]} onAccessibilityAction={onAccessibilityAction} style={styles.fill} onPress={step}>
         <RecapCard card={card} month={month} currentMonth={currentMonth} onOpen={card.kind === "summary" ? undefined : open} />
       </Pressable>
       <View pointerEvents="none" style={[styles.dots, { top: insets.top + spacing.md }]}>
-        {cards.map((_, position) => <View key={position} style={[styles.dot, { backgroundColor: position <= index ? RECAP_COLORS.gold : RECAP_COLORS.border }]} />)}
+        {cards.map((_, position) => <View key={position} style={[styles.dot, { backgroundColor: position <= index ? colors.accent : colors.border }]} />)}
       </View>
       <CloseButton top={insets.top + spacing.lg} onPress={close} />
-      <Pressable accessibilityRole="button" accessibilityLabel={t("sharing.recapShareCard")} onPress={() => setSharing(true)} style={[styles.share, { bottom: insets.bottom + spacing.lg }]}>
-        <Icon name="share" size={20} color={RECAP_COLORS.gold} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t("sharing.recapShareCard")} onPress={() => setSharing(true)} style={[styles.share, { bottom: insets.bottom + spacing.lg, borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <Icon name="share" size={20} color={colors.accent} />
       </Pressable>
       <ContentShareSheet visible={sharing} onClose={() => setSharing(false)} title={recapTitle(card, month, locale)} url={shareUrl} linkError={linkError} onRetryLink={() => setLinkAttempt((value) => value + 1)} imageReady={shareUrl !== null && coversReady}>
         {shareUrl ? <RecapCard sharing card={card} month={month} currentMonth={currentMonth} url={shareUrl} onCoversReady={onCoversReady} /> : null}
@@ -106,15 +107,16 @@ export function RecapScreen({ month }: { month: string }) {
 
 function CloseButton({ top, onPress }: { top: number; onPress: () => void }) {
   const t = useT();
-  return <Pressable accessibilityRole="button" accessibilityLabel={t("sharing.recapClose")} onPress={onPress} style={[styles.close, { top }]}><Icon name="close" size={20} color={RECAP_COLORS.text} /></Pressable>;
+  const { colors } = useTheme();
+  return <Pressable accessibilityRole="button" accessibilityLabel={t("sharing.recapClose")} onPress={onPress} style={[styles.close, { top }]}><Icon name="close" size={20} color={colors.text} /></Pressable>;
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: RECAP_COLORS.base },
+  root: { flex: 1 },
   center: { alignItems: "center", justifyContent: "center" },
   fill: { flex: 1 },
   dots: { position: "absolute", left: spacing.lg, right: spacing.lg + minimumTouchTarget, flexDirection: "row", gap: spacing.xs },
   dot: { flex: 1, height: 3, borderRadius: radii.full },
   close: { position: "absolute", right: spacing.sm, width: minimumTouchTarget, height: minimumTouchTarget, alignItems: "center", justifyContent: "center" },
-  share: { position: "absolute", right: spacing.lg, width: minimumTouchTarget, height: minimumTouchTarget, borderRadius: radii.full, borderWidth: 1, borderColor: RECAP_COLORS.border, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,21,18,0.7)" },
+  share: { position: "absolute", right: spacing.lg, width: minimumTouchTarget, height: minimumTouchTarget, borderRadius: radii.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 });
