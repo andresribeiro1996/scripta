@@ -282,10 +282,10 @@ export function MuralEditorScreen({ id }: { id: string }) {
       </Dialog>
       <MuralShareSheet mural={shareFor} books={books} groups={groups} images={gallery.data ?? []} tierlists={tierlistOptions} profile={profile} draft={unsaved} contentReady={!libraryQuery.isPending && !gallery.isPending && !tierlists.isPending} contentError={libraryQuery.error?.message ?? gallery.error?.message ?? tierlists.error?.message ?? undefined} onRetryContent={() => { void libraryQuery.refetch(); void gallery.refetch(); void tierlists.refetch(); }} onClose={() => setShareFor(null)} onEnableLink={async () => {
         if (shareFor === null) return;
-        if (unsaved) setShareFor(await persist());
+        if (unsaved) { const saved = await persist(); setShareFor((current) => current && saved); }
         const updated = await shareMural(id);
         cacheMural(updated);
-        setShareFor(updated);
+        setShareFor((current) => current && updated);
         return updated.shareUrl ?? undefined;
       }} onDisableLink={async () => {
         const updated = await unshareMural(id);

@@ -70,4 +70,7 @@ test("canPostToTikTok: valid -> true", () => {
 test("captionWithLink puts the link after a blank line, and omits it when null", () => {
   assert.equal(captionWithLink("Title", "https://x.y/z"), "Title\n\nhttps://x.y/z");
   assert.equal(captionWithLink("Title", null), "Title");
+  assert.equal(captionWithLink("Title", null, 3), "Tit");
+  assert.equal(captionWithLink("a".repeat(50), "https://x.y/z", 30), `${"a".repeat(15)}\n\nhttps://x.y/z`);
+  assert.equal(captionWithLink("Title", "https://x.y/z", 100), "Title\n\nhttps://x.y/z");
 });

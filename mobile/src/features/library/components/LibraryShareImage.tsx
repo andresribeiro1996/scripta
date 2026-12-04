@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState, type ReactElement } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { bookKey, calculateShelfTheme, effectiveCardStyle, genreLabel, statusCounts, type Group, type LibraryBook, type LibraryStyleSettings, type PerCardStyle } from "@scripta/shared";
 import { useWindowDimensions, View } from "react-native";
 import { Text } from "../../../ui/Text";
@@ -31,20 +31,21 @@ const ShareCover = memo(function ShareCover({ book, id, width, height, marginLef
   return <TierCover book={book} style={{ width, height, marginLeft, zIndex, transform: rotate ? [{ rotate }] : undefined }} onLoadEnd={() => onLoaded(id)} />;
 });
 
-const ShareShelfCard = memo(function ShareShelfCard({ book, id, width, style, seriesStyle, onLoaded }: {
+const ShareShelfCard = memo(function ShareShelfCard({ book, id, width, style, seriesStyle, onLoaded, onBounds }: {
   book: LibraryBook;
   id: string;
   width: number;
   style: LibraryStyleSettings;
   seriesStyle: Partial<PerCardStyle> | undefined;
   onLoaded: (key: string) => void;
+  onBounds: (key: string, y: number, bottom: number) => void;
 }) {
-  return <View style={{ width }}>
+  return <View style={{ width }} onLayout={(event) => onBounds(id, event.nativeEvent.layout.y, event.nativeEvent.layout.y + event.nativeEvent.layout.height)}>
     <BookCard book={book} style={effectiveCardStyle(style, seriesStyle, book._style as PerCardStyle | undefined)} onPress={() => {}} onLoadEnd={() => onLoaded(id)} />
   </View>;
 });
 
-export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesGroups, onReadyChange }: {
+export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesGroups, onReadyChange, onRowBoundaries }: {
   layout: LibraryShareLayout;
   name: string;
   ordered: LibraryBook[];
@@ -52,6 +53,7 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
   style: LibraryStyleSettings;
   seriesGroups: Map<string, Group>;
   onReadyChange: (ready: boolean) => void;
+  onRowBoundaries?: (ys: number[]) => void;
 }): ReactElement {
   const locale = useLocale();
   const t = useT();
@@ -59,6 +61,7 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
   const { width: windowWidth } = useWindowDimensions();
   const [width, setWidth] = useState(0);
   const [loaded, setLoaded] = useState<Set<string>>(() => new Set());
+  const cardBounds = useRef(new Map<string, { y: number; bottom: number }>());
 
   const fan = layout === "summary" ? summaryCoverBooks(ordered) : [];
   const reading = layout === "reading" ? readingNow(ordered) : [];
@@ -78,6 +81,24 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
   }, [loaded, onReadyChange, renderable, expected.join("|")]);
 
   const markLoaded = useCallback((key: string) => setLoaded((current) => current.has(key) ? current : new Set(current).add(key)), []);
+
+  const bodyTop = useRef(0);
+  const publish = useRef(() => {});
+  const markBounds = useCallback((key: string, y: number, bottom: number) => { cardBounds.current.set(key, { y, bottom }); publish.current(); }, []);
+
+  function rowBoundaries(top: number) {
+    if (layout === "wall" && width > 0 && wall.length) {
+      const perRow = wallColumns(wall.length);
+      const height = Math.round(Math.floor((width - WALL_GAP * (perRow - 1)) / perRow) * 1.5);
+      return Array.from({ length: Math.ceil(wall.length / perRow) }, (_, row) => top + (row + 1) * height + row * WALL_GAP);
+    }
+    const rows = new Map<number, number>();
+    shelfBooks.forEach((book, index) => {
+      const bounds = cardBounds.current.get(coverKey("shelf", book, index));
+      if (bounds) rows.set(bounds.y, Math.max(rows.get(bounds.y) ?? 0, bounds.bottom));
+    });
+    return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, bottom]) => top + bottom);
+  }
 
   function covers(section: string, books: LibraryBook[], perRow: number, gap: number) {
     if (width <= 0) return null;
@@ -111,7 +132,7 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
     return <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: style.cardGap, rowGap: style.rowGap, paddingHorizontal: style.contentPaddingX, paddingVertical: style.contentPaddingY, backgroundColor: style.backgroundColor ?? undefined }}>
       {shelf.books.map((book, index) => {
         const key = coverKey("shelf", book, index);
-        return <ShareShelfCard key={key} id={key} book={book} width={cellWidth} style={style} seriesStyle={seriesGroups.get(bookKey(book))?.style} onLoaded={markLoaded} />;
+        return <ShareShelfCard key={key} id={key} book={book} width={cellWidth} style={style} seriesStyle={seriesGroups.get(bookKey(book))?.style} onLoaded={markLoaded} onBounds={markBounds} />;
       })}
     </View>;
   }
@@ -152,6 +173,8 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
     return shelfGrid();
   }
 
+  publish.current = () => onRowBoundaries?.(rowBoundaries(bodyTop.current));
+
   const subtitle = layout === "wall" ? t("library.bookCount", { count: ordered.length })
     : layout === "shelf" && shelf ? [shelf.label, shelf.query.trim() ? `“${shelf.query.trim()}”` : "", t("library.bookCount", { count: shelf.books.length })].filter(Boolean).join(" · ")
     : null;
@@ -161,7 +184,7 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
       <Text style={[typography.title, { color: colors.text, fontWeight: "600" }]}>{name}</Text>
       {subtitle ? <Text style={[typography.caption, { color: colors.textDim }]}>{subtitle}</Text> : null}
     </View>
-    <View style={{ gap: spacing.md }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>{renderable ? body() : null}</View>
+    <View style={{ gap: spacing.md }} onLayout={(event) => { setWidth(event.nativeEvent.layout.width); bodyTop.current = event.nativeEvent.layout.y; publish.current(); }}>{renderable ? body() : null}</View>
     <View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.md }}>
       <Text style={[typography.caption, { color: colors.textDim, textAlign: "right" }]}>{t("library.createdWith")} <Text style={{ color: colors.text, fontWeight: "600" }}>Atmyshelf</Text></Text>
     </View>

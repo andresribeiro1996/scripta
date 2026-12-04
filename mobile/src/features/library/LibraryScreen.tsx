@@ -92,6 +92,7 @@ export function LibraryScreen() {
   const [sharing, setSharing] = useState(false);
   const [shareLayout, setShareLayout] = useState<LibraryShareLayout>("wall");
   const [shareImageReady, setShareImageReady] = useState(false);
+  const rowBoundaries = useRef<number[]>([]);
 
   const books = library?.data.books ?? [];
   const style = useMemo(() => resolveLibraryStyle(library?.data.style), [library?.data.style]);
@@ -351,11 +352,13 @@ export function LibraryScreen() {
       </Sheet>
 
       <ContentShareSheet
+        rowBoundaries={() => rowBoundaries.current}
         visible={sharing}
         onClose={() => setSharing(false)}
         title={library?.data.name || t("shell.tabLibrary")}
         url={library?.shareUrl ?? null}
         onEnableLink={async () => (await share()).shareUrl ?? undefined}
+        createLinkForPost={async () => { const { shareUrl } = await share(); if (!shareUrl) throw new Error(t("sharing.publicLinkFailed")); return shareUrl; }}
         onDisableLink={async () => { await unshare(); }}
         imageReady={shareImageReady}
         linkActions={library?.shareUrl ? <ShareActions message={library.shareUrl} /> : null}
@@ -379,6 +382,7 @@ export function LibraryScreen() {
           style={style}
           seriesGroups={bookSeriesGroup}
           onReadyChange={setShareImageReady}
+          onRowBoundaries={(ys) => { rowBoundaries.current = ys; }}
         />
       </ContentShareSheet>
 
