@@ -52,6 +52,7 @@ const GLYPHS = {
   share: { ios: "square.and.arrow.up", android: "share" },
   delete: { ios: "trash", android: "delete" },
   chevronRight: { ios: "chevron.right", android: "chevron_right" },
+  arrowForward: { ios: "arrow.right", android: "arrow_forward" },
   tierlist: { ios: "list.number", android: "format_list_numbered" },
   // The branching draw itself, not a trophy: this marks the view that shows
   // the whole tree, next to an Arena that already owns the trophy.
