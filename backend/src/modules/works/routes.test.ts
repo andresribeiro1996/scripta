@@ -17,7 +17,7 @@ const { buildWorkRoutes, buildWorkStatsRoutes } = await import("./routes.js");
 const { worksPlugin } = await import("./plugin.js");
 const { WorkResolutionError } = await import("../library/index.js");
 
-function appWith(getPage: (id: string, viewerId: string | null) => unknown, getStats: (id: string) => unknown = () => undefined, recentAwards: () => unknown = () => ({ announcements: [] }), characters: (ids: string[]) => unknown = () => ({}), cast: (id: string) => unknown = () => undefined, readNext: (userId: string) => unknown = () => ({ sections: [] })) {
+function appWith(getPage: (id: string, viewerId: string | null) => unknown, getStats: (id: string) => unknown = () => undefined, recentAwards: () => unknown = () => ({ announcements: [] }), characters: (ids: string[]) => unknown = () => ({}), cast: (id: string) => unknown = () => undefined, readNext: (userId: string, fill: boolean) => unknown = () => ({ sections: [] })) {
   const app = Fastify();
   app.decorate("authenticateAccessToken", (token: string) => (token === "good" ? { id: "viewer", email: "v@example.test", username: "viewer", avatarId: null } : null));
   app.setErrorHandler((error: FastifyError, _request, reply) => {
@@ -167,5 +167,21 @@ test("GET /read-next returns the service's sections without caching", async () =
   assert.deepEqual(res.json(), { sections });
   assert.equal(res.headers["cache-control"], "no-store");
   assert.deepEqual(seen, ["viewer"]);
+  await app.close();
+});
+
+test("GET /read-next passes fill only when the client sends fill=1", async () => {
+  const seen: boolean[] = [];
+  const app = appWith(() => undefined, undefined, undefined, undefined, undefined, (_userId, fill) => { seen.push(fill); return { sections: [] }; });
+  const headers = { authorization: "Bearer good" };
+  assert.equal((await app.inject({ url: "/read-next", headers })).statusCode, 200);
+  assert.equal((await app.inject({ url: "/read-next?fill=1", headers })).statusCode, 200);
+  assert.deepEqual(seen, [false, true]);
+  await app.close();
+});
+
+test("GET /read-next rejects any other fill value", async () => {
+  const app = appWith(() => undefined);
+  assert.equal((await app.inject({ url: "/read-next?fill=yes", headers: { authorization: "Bearer good" } })).statusCode, 400);
   await app.close();
 });

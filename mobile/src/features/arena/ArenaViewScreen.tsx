@@ -174,6 +174,7 @@ export function ArenaViewScreen({ id, onClose }: { id: string; onClose?: () => v
               tournament={data}
               isOwner={isOwner}
               busyDuelId={busy}
+              error={error}
               onSettle={setSettling}
               onTiebreak={(duelId, workId) => void action(duelId, () => resolveTiebreak(id, duelId, workId))}
             />
@@ -191,6 +192,7 @@ export function ArenaViewScreen({ id, onClose }: { id: string; onClose?: () => v
         tournament={data}
         isOwner={isOwner}
         busyDuelId={busy}
+        error={error}
         refreshing={tournament.isRefetching}
         onRefresh={refresh}
         onShowClassic={() => setBracketView("classic")}

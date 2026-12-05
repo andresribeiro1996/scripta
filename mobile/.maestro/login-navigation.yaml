@@ -13,7 +13,7 @@ tags:
 - inputText: ${USERNAME}
 - tapOn: "Password"
 - inputText: ${PASSWORD}
-- tapOn: "Sign in"
+- tapOn: "Log in"
 - extendedWaitUntil:
     visible: "Library"
     timeout: 15000

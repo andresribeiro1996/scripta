@@ -1,0 +1,4 @@
+export const INSTAGRAM_CAPTION_MAX = 2200;
+export const TIKTOK_TITLE_MAX = 2200;
+export const TIKTOK_PHOTO_TITLE_MAX = 90;
+export const TIKTOK_DESCRIPTION_MAX = 4000;

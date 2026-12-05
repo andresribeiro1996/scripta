@@ -1,6 +1,7 @@
 // Composition root — mirrors modules/books/plugin.ts's shape, plus a job
 // that settles duels whose timer has expired and advances the bracket.
 
+import type { UserDataOwner } from "../../userData.js";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
 import { createJobs } from "../../jobs.js";
@@ -54,9 +55,9 @@ export function getArenaPublicApi(): ArenaPublicApi {
 
 let erasingArena: ReturnType<typeof createSqliteArenaRepository> | undefined;
 
-export function deleteArenaUserData(userId: string) {
-  (erasingArena ??= createSqliteArenaRepository(openArenaDb())).deleteUserData(userId);
-}
+export const arenaUserData: UserDataOwner = {
+  erase: (userId) => (erasingArena ??= createSqliteArenaRepository(openArenaDb())).deleteUserData(userId)
+};
 
 export type GameTarget = { id: string; ownerId: string; name: string; code: string };
 

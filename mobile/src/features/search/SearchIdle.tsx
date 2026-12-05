@@ -94,7 +94,7 @@ export function SearchIdle({ scope, active, owned, recent, onRecent, onClearRece
       {wanted ? rows.flatMap((row) => {
         const shelf = (
           <ReadNextShelf
-            key={row.key}
+            key={`${row.key}:${row.genre ?? ""}`}
             row={row}
             onOpen={(workId) => router.push(workPath(workId, segments) as never)}
             onSeeAll={row.key === "tierLists" ? () => router.push(topShelfHref(row.board!, "all", null)) : undefined}

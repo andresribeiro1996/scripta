@@ -2,6 +2,7 @@
 // modules/murals/plugin.ts's shape: two route builders, each registered in
 // its OWN Fastify encapsulation scope so each carries its own rate limit.
 
+import type { UserDataOwner } from "../../userData.js";
 import fastifyMultipart from "@fastify/multipart";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
@@ -73,9 +74,9 @@ export function getTierlistsPublicApi(): TierlistsPublicApi {
 
 let erasingTierlists: ReturnType<typeof createSqliteTierlistsRepository> | undefined;
 
-export function deleteTierlistsUserData(userId: string) {
-  (erasingTierlists ??= createSqliteTierlistsRepository(openTierlistsDb())).deleteUserData(userId);
-}
+export const tierlistsUserData: UserDataOwner = {
+  erase: (userId) => (erasingTierlists ??= createSqliteTierlistsRepository(openTierlistsDb())).deleteUserData(userId)
+};
 
 export type GameTarget = { id: string; ownerId: string; name: string; code: string };
 

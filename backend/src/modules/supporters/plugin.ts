@@ -1,4 +1,5 @@
 import fastifyRateLimit from "@fastify/rate-limit";
+import type { UserDataOwner } from "../../userData.js";
 import type { FastifyInstance } from "fastify";
 import Stripe from "stripe";
 import { env, playConfigured, stripeConfigured } from "../../config/env.js";
@@ -53,9 +54,9 @@ function repository() {
   return (readingSupporters ??= createSqliteSupportersRepository(openSupportersDb()));
 }
 
-export function deleteSupportersUserData(userId: string) {
-  repository().deleteUserData(userId);
-}
+export const supportersUserData: UserDataOwner = {
+  erase: (userId) => repository().deleteUserData(userId)
+};
 
 export function currentSupporterIds(): ReadonlySet<string> {
   return createSupportersService(repository()).currentSupporterIds();

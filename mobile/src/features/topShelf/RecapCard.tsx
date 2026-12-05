@@ -7,11 +7,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TopShelfRecapCard } from "@scripta/shared";
 import { Text } from "../../ui/Text";
 import { MARK_VIEWBOX } from "@scripta/shared/themes";
-import { MarkRects, cardFontFamily, dynamicType, minimumTouchTarget, radii, spacing, typography } from "../../ui";
+import { MarkRects, cardFontFamily, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { useLocale, useT } from "../../i18n";
 import { recapCta, recapNumber, recapTitle } from "./recapModel";
-
-export const RECAP_COLORS = { gold: "#d9a54a", text: "#e8ece9", dim: "#9aa79f", border: "#5a4a24", deep: "#3d2f12", mid: "#1a2a22", base: "#0f1512" } as const;
 
 const SERIF = cardFontFamily("serif");
 
@@ -22,13 +20,14 @@ function recapCovers(card: TopShelfRecapCard): Array<string | null> {
 }
 
 function Background() {
+  const { colors } = useTheme();
   return (
     <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
       <Defs>
         <LinearGradient id="recapBg" x1="0.2" y1="0" x2="0.8" y2="1">
-          <Stop offset="0" stopColor={RECAP_COLORS.deep} />
-          <Stop offset="0.55" stopColor={RECAP_COLORS.mid} />
-          <Stop offset="1" stopColor={RECAP_COLORS.base} />
+          <Stop offset="0" stopColor={colors.accentSoft} />
+          <Stop offset="0.55" stopColor={colors.surface} />
+          <Stop offset="1" stopColor={colors.background} />
         </LinearGradient>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#recapBg)" />
@@ -37,12 +36,13 @@ function Background() {
 }
 
 function Glow({ size }: { size: number }) {
+  const { colors } = useTheme();
   return (
     <Svg width={size} height={size} style={styles.glow} pointerEvents="none">
       <Defs>
         <RadialGradient id="recapGlow" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={RECAP_COLORS.gold} stopOpacity={0.4} />
-          <Stop offset="1" stopColor={RECAP_COLORS.gold} stopOpacity={0} />
+          <Stop offset="0" stopColor={colors.accent} stopOpacity={0.4} />
+          <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
         </RadialGradient>
       </Defs>
       <Rect width={size} height={size} fill="url(#recapGlow)" />
@@ -51,16 +51,18 @@ function Glow({ size }: { size: number }) {
 }
 
 function CoverImage({ uri, title, width, onSettled }: { uri: string | null; title: string; width: number; onSettled: () => void }) {
+  const { colors } = useTheme();
   const [failed, setFailed] = useState(!uri);
   useEffect(() => { if (!uri) onSettled(); }, [uri, onSettled]);
-  const box = { width, height: width * 1.5, borderRadius: radii.md, borderWidth: 1, borderColor: RECAP_COLORS.border };
+  const box = { width, height: width * 1.5, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border };
   if (uri && !failed) return <Image source={uri} style={box} contentFit="cover" onLoad={onSettled} onError={() => { setFailed(true); onSettled(); }} />;
-  return <View style={[box, styles.fallback]}><Text style={{ color: RECAP_COLORS.gold, fontFamily: SERIF, fontSize: width / 3 }}>{title.charAt(0)}</Text></View>;
+  return <View style={[box, styles.fallback, { backgroundColor: colors.accentSoft }]}><Text style={{ color: colors.accent, fontFamily: SERIF, fontSize: width / 3 }}>{title.charAt(0)}</Text></View>;
 }
 
 export function RecapCard({ card, month, currentMonth, url, sharing = false, onOpen, onCoversReady }: { card: TopShelfRecapCard; month: string; currentMonth: string; url?: string | null; sharing?: boolean; onOpen?: () => void; onCoversReady?: () => void }) {
   const t = useT();
   const locale = useLocale();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const covers = recapCovers(card);
   const [settled, setSettled] = useState(0);
@@ -80,50 +82,50 @@ export function RecapCard({ card, month, currentMonth, url, sharing = false, onO
       </View>
     </View>
   );
-  const numbersText = <Text {...dynamicType} style={[summary ? styles.summaryNumbers : styles.number, { fontFamily: SERIF }]}>{recapNumber(card, locale)}</Text>;
+  const numbersText = <Text {...dynamicType} style={[summary ? styles.summaryNumbers : styles.number, { color: summary ? colors.text : colors.accent, fontFamily: SERIF }]}>{recapNumber(card, locale)}</Text>;
   const numbers = card.kind === "dailyChapter" && onOpen ? <Pressable accessibilityRole="button" accessibilityHint={t("sharing.recapOpensDaily")} onPress={onOpen} style={styles.numbersPress}>{numbersText}</Pressable> : numbersText;
   return (
-    <View style={[styles.card, sharing ? styles.sharing : styles.full, { paddingTop: sharing ? spacing.xxxl : insets.top + 64, paddingBottom: sharing ? spacing.lg : insets.bottom + spacing.xxxl }]}>
+    <View style={[styles.card, sharing ? styles.sharing : styles.full, { backgroundColor: colors.background, paddingTop: sharing ? spacing.xxxl : insets.top + 64, paddingBottom: sharing ? spacing.lg : insets.bottom + spacing.xxxl }]}>
       <Background />
       <View style={[styles.main, sharing && styles.mainSharing]}>
-        <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.label]}>{recapTitle(card, month, locale)}</Text>
+        <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.label, { color: colors.accent }]}>{recapTitle(card, month, locale)}</Text>
         {summary ? null : onOpen ? <Pressable accessibilityRole="button" accessibilityLabel={t("community.openTitle", { title })} onPress={onOpen} style={styles.coverPress}>{body}</Pressable> : body}
         {summary ? null : <View style={styles.titles}>
-          <Text numberOfLines={3} style={[styles.title, { fontFamily: SERIF }]}>{title}</Text>
-          <Text numberOfLines={1} {...dynamicType} style={[typography.body, { color: RECAP_COLORS.dim, alignSelf: "stretch", textAlign: "center" }]}>{subtitle}</Text>
+          <Text numberOfLines={3} style={[styles.title, { color: colors.text, fontFamily: SERIF }]}>{title}</Text>
+          <Text numberOfLines={1} {...dynamicType} style={[typography.body, { color: colors.textDim, alignSelf: "stretch", textAlign: "center" }]}>{subtitle}</Text>
         </View>}
         {numbers}
       </View>
-      {sharing ? <View style={styles.strip}>
+      {sharing ? <View style={[styles.strip, { borderTopColor: colors.border }]}>
         {url ? <View style={styles.qr}><QRCode value={url} size={72} quietZone={4} backgroundColor="white" color="black" /></View> : null}
         <View style={styles.stripText}>
-          <Text numberOfLines={3} {...dynamicType} style={[typography.body, { color: RECAP_COLORS.text, fontWeight: "600" }]}>{recapCta(card, currentMonth, locale)}</Text>
-          <Svg accessibilityLabel="Atmyshelf" width={20} height={20} viewBox={MARK_VIEWBOX}><MarkRects fill={RECAP_COLORS.gold} /></Svg>
+          <Text numberOfLines={3} {...dynamicType} style={[typography.body, { color: colors.text, fontWeight: "600" }]}>{recapCta(card, currentMonth, locale)}</Text>
+          <Svg accessibilityLabel="Atmyshelf" width={20} height={20} viewBox={MARK_VIEWBOX}><MarkRects fill={colors.accent} /></Svg>
         </View>
-      </View> : <Text numberOfLines={2} {...dynamicType} style={[typography.caption, styles.hint]}>{recapCta(card, currentMonth, locale)}</Text>}
+      </View> : <Text numberOfLines={2} {...dynamicType} style={[typography.caption, styles.hint, { color: colors.textDim }]}>{recapCta(card, currentMonth, locale)}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { overflow: "hidden", paddingHorizontal: spacing.xxl, justifyContent: "space-between", backgroundColor: RECAP_COLORS.base },
+  card: { overflow: "hidden", paddingHorizontal: spacing.xxl, justifyContent: "space-between" },
   sharing: { width: "100%", aspectRatio: 9 / 16 },
   full: { flex: 1 },
   main: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.xl },
   mainSharing: { gap: spacing.md },
-  label: { color: RECAP_COLORS.gold, fontWeight: "700", textAlign: "center", alignSelf: "stretch" },
+  label: { fontWeight: "700", textAlign: "center", alignSelf: "stretch" },
   cover: { flex: 1, minHeight: 0, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
   coverPress: { flex: 1, minHeight: 0, alignSelf: "stretch" },
   coverRow: { flexDirection: "row", gap: spacing.sm },
   glow: { position: "absolute" },
-  fallback: { alignItems: "center", justifyContent: "center", backgroundColor: RECAP_COLORS.deep },
+  fallback: { alignItems: "center", justifyContent: "center" },
   titles: { gap: spacing.xs, alignSelf: "stretch" },
-  title: { color: RECAP_COLORS.text, fontSize: 28, textAlign: "center", alignSelf: "stretch" },
-  number: { color: RECAP_COLORS.gold, fontSize: 22, textAlign: "center", alignSelf: "stretch" },
-  summaryNumbers: { color: RECAP_COLORS.text, fontSize: 28, textAlign: "center", alignSelf: "stretch" },
+  title: { fontSize: 28, textAlign: "center", alignSelf: "stretch" },
+  number: { fontSize: 22, textAlign: "center", alignSelf: "stretch" },
+  summaryNumbers: { fontSize: 28, textAlign: "center", alignSelf: "stretch" },
   numbersPress: { alignSelf: "stretch" },
-  hint: { color: RECAP_COLORS.dim, textAlign: "center", alignSelf: "stretch", paddingHorizontal: minimumTouchTarget },
-  strip: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: RECAP_COLORS.border },
+  hint: { textAlign: "center", alignSelf: "stretch", paddingHorizontal: minimumTouchTarget },
+  strip: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth },
   qr: { padding: spacing.xs, backgroundColor: "white", borderRadius: radii.sm },
   stripText: { flex: 1, gap: spacing.xs },
 });

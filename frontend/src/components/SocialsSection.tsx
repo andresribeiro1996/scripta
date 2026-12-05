@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { socialStatusKind } from "@scripta/shared";
 import { ApiError, confirmSocial, startSocialConnect, type SocialProvider, type SocialStatus } from "../api/socials";
 import { useSocials } from "../hooks/useSocials";
 import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
@@ -115,6 +116,7 @@ export function SocialsSection() {
 
           {socials?.map((status) => {
             const meta = PROVIDER_META[status.provider];
+            const kind = socialStatusKind(status);
             const busy = pendingProvider === status.provider;
             return (
               <SettingRow
@@ -126,15 +128,15 @@ export function SocialsSection() {
                 }
                 label={meta.label}
                 description={
-                  !status.enabled
+                  kind === "notConfigured"
                     ? t("community.notSetUp")
-                    : status.needsReconnect
+                    : kind === "needsReconnect"
                       ? t("community.reconnectToPost")
-                      : status.connected
-                      ? status.handle
-                        ? t("community.connectedAs", { handle: status.handle })
-                        : t("community.connected")
-                      : t(meta.hint)
+                      : kind === "connected"
+                        ? status.handle
+                          ? t("community.connectedAs", { handle: status.handle })
+                          : t("community.connected")
+                        : t(meta.hint)
                 }
               >
                 {busy && <span className="text-xs text-(--color-text-dim)">{t("shell.working")}</span>}

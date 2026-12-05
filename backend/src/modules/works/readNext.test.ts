@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildReadNext, buildReadNextGlobals, createStaleCache, lovedAuthors, READ_NEXT_ROW, type ReadNextInput } from "./readNext.js";
+import { buildReadNext, buildReadNextGlobals, createStaleCache, lovedAuthors, READ_NEXT_MIN_SECTIONS, READ_NEXT_ROW, type ReadNextInput } from "./readNext.js";
 
 function input(overrides: Partial<ReadNextInput> = {}): ReadNextInput {
   return {
@@ -10,6 +10,7 @@ function input(overrides: Partial<ReadNextInput> = {}): ReadNextInput {
     winners: [],
     genreRanking: new Map(),
     readerGenres: new Map(),
+    minSections: READ_NEXT_MIN_SECTIONS,
     ...overrides,
   };
 }
@@ -159,7 +160,10 @@ test("genre counts ignore want-to-read works", () => {
       ]),
     }),
   );
-  assert.deepEqual(picks, [{ kind: "genre", genre: "Horror", workIds: ["h1"] }]);
+  assert.deepEqual(picks, [
+    { kind: "genre", genre: "Horror", workIds: ["h1"] },
+    { kind: "genre", genre: "Fantasy", workIds: ["f1"] },
+  ]);
 });
 
 test("genre ties go to the genre with more qualifying works, then by name", () => {
@@ -176,14 +180,17 @@ test("genre ties go to the genre with more qualifying works, then by name", () =
   ]);
   assert.deepEqual(buildReadNext(input({ reader, genreRanking: ranking, readerGenres })), [
     { kind: "genre", genre: "Gamma", workIds: ["g1", "g2"] },
+    { kind: "genre", genre: "Alpha", workIds: ["a1"] },
+    { kind: "genre", genre: "Beta", workIds: ["b1"] },
   ]);
   ranking.delete("Gamma");
   assert.deepEqual(buildReadNext(input({ reader, genreRanking: ranking, readerGenres })), [
     { kind: "genre", genre: "Alpha", workIds: ["a1"] },
+    { kind: "genre", genre: "Beta", workIds: ["b1"] },
   ]);
 });
 
-test("empty library gets prizes and the catalog's biggest genre", () => {
+test("empty library gets prizes, then catalog genres by size", () => {
   const picks = buildReadNext(
     input({
       winners: [{ workId: "p1", prize: "booker", year: 2024 }],
@@ -196,6 +203,7 @@ test("empty library gets prizes and the catalog's biggest genre", () => {
   assert.deepEqual(picks, [
     { kind: "prizes", books: [{ workId: "p1", prize: "booker", year: 2024 }] },
     { kind: "genre", genre: "Big", workIds: ["b1", "b2"] },
+    { kind: "genre", genre: "Small", workIds: ["s1"] },
   ]);
 });
 
@@ -205,6 +213,77 @@ test("rows are capped at ten and empty rows are omitted", () => {
   assert.equal(picks.length, 1);
   assert.equal(picks[0]?.kind, "genre");
   assert.deepEqual((picks[0] as { workIds: string[] }).workIds, ids.slice(0, READ_NEXT_ROW));
+});
+
+const genres = (n: number) => new Map(Array.from({ length: n }, (_, i) => [`G${i}`, [`g${i}`]]));
+
+test("genre rows fill until the floor of sections", () => {
+  const picks = buildReadNext(input({ winners: [{ workId: "p1", prize: "booker", year: 2024 }], genreRanking: genres(6) }));
+  assert.equal(picks.length, READ_NEXT_MIN_SECTIONS);
+  assert.deepEqual(picks.map((pick) => pick.kind), ["prizes", "genre", "genre", "genre"]);
+});
+
+test("a full page still gets exactly one genre row", () => {
+  const picks = buildReadNext(
+    input({
+      reader: [finished("s1", "A", 5)],
+      series: [{ workId: "s1", name: "Saga", members: [{ workId: "s1", position: 1 }, { workId: "s2", position: 2 }] }],
+      authorWorks: new Map([["a", ["x"]]]),
+      winners: [{ workId: "p1", prize: "booker", year: 2024 }],
+      genreRanking: genres(6),
+    }),
+  );
+  assert.deepEqual(picks.map((pick) => pick.kind), ["series", "authors", "prizes", "genre"]);
+});
+
+test("a book in two genres shows only in the first genre row", () => {
+  const picks = buildReadNext(
+    input({
+      genreRanking: new Map([
+        ["Fantasy", ["shared", "f1"]],
+        ["Young Adult", ["shared", "y1"]],
+        ["Horror", ["shared"]],
+      ]),
+    }),
+  );
+  assert.deepEqual(picks, [
+    { kind: "genre", genre: "Fantasy", workIds: ["shared", "f1"] },
+    { kind: "genre", genre: "Young Adult", workIds: ["y1"] },
+  ]);
+});
+
+test("the reader's genres come first, then other catalog genres", () => {
+  const picks = buildReadNext(
+    input({
+      reader: [finished("r1")],
+      genreRanking: new Map([
+        ["Big", ["b1", "b2", "b3"]],
+        ["Mine", ["m1"]],
+        ["Mid", ["d1", "d2"]],
+      ]),
+      readerGenres: new Map([["r1", ["Mine"]]]),
+    }),
+  );
+  assert.deepEqual(picks.map((pick) => (pick as { genre: string }).genre), ["Mine", "Big", "Mid"]);
+});
+
+test("without a floor only one genre row comes back", () => {
+  const picks = buildReadNext(input({ minSections: 0, genreRanking: genres(6) }));
+  assert.deepEqual(picks, [{ kind: "genre", genre: "G0", workIds: ["g0"] }]);
+});
+
+test("a reader whose genres are exhausted still gets catalog genres", () => {
+  const picks = buildReadNext(
+    input({
+      reader: [finished("m1")],
+      genreRanking: new Map([
+        ["Mine", ["m1"]],
+        ["Other", ["o1"]],
+      ]),
+      readerGenres: new Map([["m1", ["Mine"]]]),
+    }),
+  );
+  assert.deepEqual(picks, [{ kind: "genre", genre: "Other", workIds: ["o1"] }]);
 });
 
 test("cache builds once, then serves until the ttl", () => {

@@ -85,7 +85,7 @@ function harness(overrides: Partial<Deps> = {}) {
     },
     enqueue: (bookId, priority = "normal") => { enqueued.push({ bookId, priority }); },
     publicUrlFor: (id, size) => `https://api.test/covers/cached/${id}/${size}`,
-    adminUserId: "",
+    isAdmin: () => false,
     warn: (details, message) => { warnings.push({ details, message }); },
     sharesArena: () => false,
     now: () => new Date(clock),
@@ -1128,10 +1128,10 @@ test("search never returns a book that only came from an account's library", asy
   assert.deepEqual(calls, ["search:manuscript"]);
 });
 
-test("nobody is admin when ADMIN_USER_ID is blank", () => {
+test("isAdmin defers to the injected rule", () => {
   assert.equal(harness().service.isAdmin(""), false);
   assert.equal(harness().service.isAdmin("u1"), false);
-  const h = harness({ adminUserId: "u1" });
+  const h = harness({ isAdmin: (userId) => userId === "u1" });
   assert.equal(h.service.isAdmin("u1"), true);
   assert.equal(h.service.isAdmin("u2"), false);
 });
@@ -3755,7 +3755,7 @@ test("enqueueCovers, cover lookups and details for a user count against that use
     fetchImage: async () => null,
     enqueue: () => {},
     publicUrlFor: () => "",
-    adminUserId: "",
+    isAdmin: () => false,
     warn: () => {},
     sharesArena: () => false
   });

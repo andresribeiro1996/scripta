@@ -2,7 +2,7 @@
 // modules/tierlists/plugin.ts: two route builders, each in its OWN
 // encapsulation scope so the public one carries its rate limit.
 
-import { env } from "../../config/env.js";
+import type { UserDataOwner } from "../../userData.js";
 import { createSqliteDailyChapterRepository } from "./adapters/sqlite/sqliteDailyChapterRepository.js";
 import type { DailyChapterPeople } from "./domain/dailyChapter.js";
 import { createDailyChapterService } from "./dailyChapterService.js";
@@ -10,6 +10,7 @@ import { buildDailyChapterRoutes } from "./dailyChapterRoutes.js";
 import type { DailyChapterMonthFacts } from "@scripta/shared";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
+import { isAdminUser } from "../auth/index.js";
 import { getWorkCharacters } from "../books/index.js";
 import { canonicalByKey, knownWorkIds, resolvePublicBooksByWork, resolveTitleWorks } from "../library/index.js";
 import { openQuizzesDb } from "./adapters/sqlite/connection.js";
@@ -40,7 +41,7 @@ export async function quizzesPlugin(app: FastifyInstance, opts: QuizzesPluginOpt
   await app.register(buildQuizRoutes(quizzesService));
   await app.register(async (scoped) => {
     await scoped.register(fastifyRateLimit, { max: 120, timeWindow: "1 minute" });
-    await scoped.register(buildDailyChapterRoutes(createDailyChapterService(createSqliteDailyChapterRepository(db), createSqliteQuizzesRepository(db), undefined, opts.dailyPeople), (userId) => Boolean(env.ADMIN_USER_ID) && userId === env.ADMIN_USER_ID));
+    await scoped.register(buildDailyChapterRoutes(createDailyChapterService(createSqliteDailyChapterRepository(db), createSqliteQuizzesRepository(db), undefined, opts.dailyPeople), isAdminUser));
   });
 
   // Same 30/minute public-write limit as tierlists' ballot routes: this
@@ -71,9 +72,9 @@ export function getDailyChapterPublicApi() {
 
 let erasingQuizzes: ReturnType<typeof createSqliteQuizzesRepository> | undefined;
 
-export function deleteQuizzesUserData(userId: string) {
-  (erasingQuizzes ??= createSqliteQuizzesRepository(openQuizzesDb())).deleteUserData(userId);
-}
+export const quizzesUserData: UserDataOwner = {
+  erase: (userId) => (erasingQuizzes ??= createSqliteQuizzesRepository(openQuizzesDb())).deleteUserData(userId)
+};
 
 export type GameTarget = { id: string; ownerId: string; name: string; code: string };
 

@@ -2,7 +2,7 @@
 // modules/arena/ is private implementation — same convention as
 // modules/books/index.ts and modules/library/index.ts.
 
-export { arenaPlugin as registerArenaModule, deleteArenaUserData, findTournament, adminDeleteTournament } from "./plugin.js";
+export { arenaPlugin as registerArenaModule, arenaUserData, findTournament, adminDeleteTournament } from "./plugin.js";
 export { getArenaPublicApi } from "./plugin.js";
 import { createCompletedTournaments, createTournamentGameSource } from "./adapters/communityGameSource.js";
 import { getArenaPublicApi } from "./plugin.js";

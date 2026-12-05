@@ -6,7 +6,7 @@ import { useFocusEffect } from "expo-router";
 import { Button, ConfirmDialog, Input, Sheet, ToggleSwitch, useDismissThen } from "../../ui";
 import { minimumTouchTarget, spacing, typography, useTheme } from "../../ui/theme";
 import { useT } from "../../i18n";
-import { isEmailUnverified } from "@scripta/shared";
+import { isEmailUnverified, socialStatusKind } from "@scripta/shared";
 import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { startSocialConnect, type SocialProvider, type SocialStatus } from "./api";
 import { PROVIDER_MARKS } from "./providerMark";
@@ -78,6 +78,7 @@ export function SocialsSection() {
       <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.connectAccounts")}</Text>
       {isPending ? <Text style={[typography.body, { color: colors.textDim }]}>{t("sharing.loading")}</Text> : sorted.map((status, index) => {
         const mark = PROVIDER_MARKS[status.provider];
+        const kind = socialStatusKind(status);
         return (
           <View key={status.provider} style={[styles.row, { opacity: status.enabled ? 1 : 0.5, borderBottomColor: colors.border, borderBottomWidth: index < sorted.length - 1 ? StyleSheet.hairlineWidth : 0 }]}>
             <View style={styles.logo}>
@@ -86,7 +87,7 @@ export function SocialsSection() {
             <View style={styles.grow}>
               <Text style={[typography.body, { color: colors.text, fontWeight: "600" }]}>{LABELS[status.provider]}</Text>
               {HINTS[status.provider] ? <Text style={[typography.caption, { color: colors.textDim }]}>{t(HINTS[status.provider]!)}</Text> : null}
-              <Text style={[typography.caption, { color: status.enabled && status.needsReconnect ? colors.danger : status.enabled && status.connected ? colors.accent : colors.textDim }]}>{!status.enabled ? t("sharing.notConfigured") : status.needsReconnect ? t("sharing.reconnectToPost") : status.connected ? (status.handle ? t("sharing.connectedAs", { handle: status.handle }) : t("sharing.connected")) : t("sharing.notConnected")}</Text>
+              <Text style={[typography.caption, { color: kind === "needsReconnect" ? colors.danger : kind === "connected" ? colors.accent : colors.textDim }]}>{kind === "notConfigured" ? t("sharing.notConfigured") : kind === "needsReconnect" ? t("sharing.reconnectToPost") : kind === "connected" ? (status.handle ? t("sharing.connectedAs", { handle: status.handle }) : t("sharing.connected")) : t("sharing.notConnected")}</Text>
             </View>
             <ToggleSwitch
               accessibilityLabel={LABELS[status.provider]}

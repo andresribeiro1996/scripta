@@ -7,12 +7,12 @@ import * as Updates from "expo-updates";
 import { Redirect, router, Stack } from "expo-router";
 import { REPORT_MESSAGE_MAX, reportBuildLine, reportFieldEntries, type ReportKind } from "@scripta/shared";
 import { Text } from "../../ui/Text";
-import { apiClient } from "../../core/api";
 import { ApiError } from "../../core/apiClient";
 import { useAuth } from "../../core/auth";
 import { Button, Input, Screen, useToast } from "../../ui";
 import { radii, spacing, typography, useTheme } from "../../ui/theme";
 import { useT } from "../../i18n";
+import { submitReport } from "./api";
 import { mobileReportBuild } from "./buildInfo";
 import { REPORT_SCREENS } from "./reportCopy";
 
@@ -60,7 +60,7 @@ export function ReportScreen({ kind }: { kind: ReportKind }) {
       const form = new FormData();
       for (const [name, value] of reportFieldEntries({ ...build, kind, message: message.trim() })) form.append(name, value);
       if (screenshot) form.append("screenshot", new File(screenshot));
-      await apiClient.request<{ id: string }>("/reports", { method: "POST", body: form, auth: true });
+      await submitReport(form);
       show(t(copy.sent), "success");
       router.back();
     } catch (reason) {
