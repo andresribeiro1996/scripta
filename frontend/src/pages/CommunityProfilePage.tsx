@@ -100,8 +100,17 @@ export function CommunityProfilePage() {
   if (view.private) {
     return (
       <Page title={null} back={backTo("profile")}>
-        <ProfileHeader user={view.profile.user} />
+        <ProfileHeader
+          user={view.profile.user}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <ReportButton targetType="profile" targetKey={view.profile.user.username} />
+              <BlockButton username={view.profile.user.username} disabled={busy} onError={setError} />
+            </div>
+          }
+        />
         <div className="mt-8">
+          {error && <p className="mb-4 text-sm text-(--color-danger)">{error}</p>}
           <PrivateProfileState />
         </div>
       </Page>

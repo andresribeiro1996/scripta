@@ -137,7 +137,7 @@ export function PlayQuizPage() {
   }
 
   if (stage === "played" && result) {
-    return <QuizResults code={code ?? ""} name={playBoard.name} result={result} questions={questions} back={back} />;
+    return <QuizResults code={code ?? ""} name={playBoard.name} result={result} questions={questions} back={back} actions={<ReportButton targetType="quiz" targetKey={code ?? ""} />} />;
   }
 
   const question = questions[index];

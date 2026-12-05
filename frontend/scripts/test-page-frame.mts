@@ -283,7 +283,7 @@ test("the quiz editor says why Publish is off next to the header, and play and r
   assert.equal(screens.length, 3);
   for (const tag of screens) assert.match(tag, /back=\{back\}/, tag);
   assert.match(play, /<QuizResults\b(?:=>|[^>])*back=\{back\}/);
-  assert.match(src("components/quiz/QuizResults"), /<Page back=\{back\} title=\{name\}>/);
+  assert.match(src("components/quiz/QuizResults"), /<Page back=\{back\} title=\{name\} actions=\{actions\}>/);
 });
 
 test("a tabbed header reserves a one-line subtitle slot only where a sibling tab can carry a subtitle", () => {

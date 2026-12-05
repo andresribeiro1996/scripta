@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { answerExpands, isLoneViewer, leaderboardPosition, missesFirst, resultCovers, scoreRowPrompt, scoreRows, type PlayResponse, type PublicQuizQuestion, type ScoreRow } from "@scripta/shared";
 import { fetchPublicResultsApi } from "../../api/quizzes";
@@ -79,12 +79,13 @@ function usePublicResults(code: string, playId: string | null) {
   return useQuery({ queryKey: ["quizPublicResults", code, playId], queryFn: () => fetchPublicResultsApi(code, playId) });
 }
 
-export function QuizResults({ code, name, result, questions, back }: {
+export function QuizResults({ code, name, result, questions, back, actions }: {
   code: string;
   name: string;
   result: PlayResponse;
   questions: PublicQuizQuestion[];
   back?: { to: string; label: string };
+  actions?: ReactNode;
 }) {
   const t = useT();
   const [tab, setTab] = useState<"answers" | "board">("answers");
@@ -95,7 +96,7 @@ export function QuizResults({ code, name, result, questions, back }: {
   const position = board ? leaderboardPosition(board.plays) : null;
 
   return (
-    <Page back={back} title={name}>
+    <Page back={back} title={name} actions={actions}>
       <section aria-label={t("quizzes.yourResult")} className={`relative isolate mb-3 grid items-center gap-x-4 gap-y-3 pb-3 lg:mb-8 lg:gap-6 lg:border-b lg:border-(--color-border) lg:pb-10 ${covers.length ? "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-2" : ""}`}>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{ background: "radial-gradient(ellipse at 60% 50%, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 70%)" }} />
         <div className="min-w-0">
