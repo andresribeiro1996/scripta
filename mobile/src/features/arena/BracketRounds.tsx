@@ -254,6 +254,7 @@ export function BracketRounds({
   tournament,
   isOwner,
   busyDuelId,
+  error,
   refreshing,
   onRefresh,
   onShowClassic,
@@ -263,6 +264,7 @@ export function BracketRounds({
   tournament: TournamentView;
   isOwner: boolean;
   busyDuelId: string | null;
+  error: string | null;
   refreshing: boolean;
   onRefresh: () => void;
   /** Hands the pane over to the classic whole-tree map. */
@@ -276,7 +278,6 @@ export function BracketRounds({
   const [openId, setOpenId] = useState<string | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const scroller = useRef<ScrollViewInstance>(null);
-  const openDuel = openId ? (tournament.duels.find((d) => d.id === openId) ?? null) : null;
 
   const byRound = bracketShape(tournament.bracketSize, tournament.duels);
   if (byRound.length === 0) return null;
@@ -385,7 +386,7 @@ export function BracketRounds({
         <BracketViewToggle to="classic" onPress={onShowClassic} />
       </View>
 
-      <MatchSheet duel={openDuel} character={tournament.subject !== null} isOwner={isOwner} busy={busyDuelId === openDuel?.id} onTiebreak={onTiebreak} onClose={() => setOpenId(null)} />
+      <MatchSheet duels={tournament.duels} openId={openId} character={tournament.subject !== null} isOwner={isOwner} busyDuelId={busyDuelId} error={error} onTiebreak={onTiebreak} onNavigate={setOpenId} onClose={() => setOpenId(null)} />
     </View>
   );
 }

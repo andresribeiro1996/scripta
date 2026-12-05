@@ -199,12 +199,14 @@ export function BracketMap({
   tournament,
   isOwner,
   busyDuelId,
+  error,
   onSettle,
   onTiebreak,
 }: {
   tournament: TournamentView;
   isOwner: boolean;
   busyDuelId: string | null;
+  error: string | null;
   onSettle: (duelId: string) => void;
   onTiebreak: (duelId: string, workId: string) => void;
 }) {
@@ -216,7 +218,6 @@ export function BracketMap({
   const horizontal = useRef<ScrollViewInstance>(null);
   const headingOffset = useSharedValue(0);
   const onPan = useAnimatedScrollHandler((event) => { headingOffset.set(event.contentOffset.x); });
-  const openDuel = openId ? (tournament.duels.find((d) => d.id === openId) ?? null) : null;
 
   const byRound = bracketShape(tournament.bracketSize, tournament.duels);
   const { width: mapWidth, coverWidths } = bracketMapLayout(byRound, viewportWidth);
@@ -311,7 +312,7 @@ export function BracketMap({
         </View>
       </Animated.ScrollView>
 
-      <MatchSheet duel={openDuel} character={tournament.subject !== null} isOwner={isOwner} busy={busyDuelId === openDuel?.id} onTiebreak={onTiebreak} onClose={() => setOpenId(null)} />
+      <MatchSheet duels={tournament.duels} openId={openId} character={tournament.subject !== null} isOwner={isOwner} busyDuelId={busyDuelId} error={error} onTiebreak={onTiebreak} onNavigate={setOpenId} onClose={() => setOpenId(null)} />
     </View>
   );
 }

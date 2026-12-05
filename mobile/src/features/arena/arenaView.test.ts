@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bracketShape, type Duel } from "@scripta/shared";
-import { arenaViewTabs, BRACKET_MATCH_WIDTH, bracketMapLayout, bracketSlots, matchEmptyCopy, matchNote, matchStatus, roundHeadline, tournamentChampion, votableDuels } from "./arenaView.js";
+import { arenaViewTabs, BRACKET_MATCH_WIDTH, bracketMapLayout, bracketSlots, matchEmptyCopy, matchNote, matchStatus, nextTie, roundHeadline, tiebreakQueue, tournamentChampion, votableDuels } from "./arenaView.js";
 
 const duel = (over: Partial<Duel> = {}): Duel => ({
   id: "d1",
@@ -133,11 +133,30 @@ test("a settled match with nothing in it says so, and claims nothing about who s
   assert.equal(matchNote(duel(), "en"), null);
 });
 
-test("a tied match tells the owner to choose and everyone else who will", () => {
+test("a tied match tells a visitor who chooses", () => {
   const tied = duel({ status: "tied_pending_tiebreak" });
-  assert.equal(matchStatus(tied, true, "en"), "The votes are tied. Choose which one goes through.");
-  assert.equal(matchStatus(tied, false, "en"), "The votes are tied. The tournament's creator chooses which one goes through.");
-  assert.equal(matchStatus(duel({ status: "settled", winnerWorkId: "a" }), true, "en"), "Settled · no votes");
-  assert.equal(matchStatus(duel({ status: "settled", winnerWorkId: "a", bookA: { workId: "a", title: "A", author: "Author A", cover: null, votes: 2 } }), false, "en"), "Settled");
-  assert.match(matchStatus(duel({ closesAt: new Date(Date.now() + 3_600_000).toISOString() }), true, "en"), /left/);
+  assert.equal(matchStatus(tied, "en"), "The votes are tied. The tournament's creator chooses which one goes through.");
+  assert.equal(matchStatus(duel({ status: "settled", winnerWorkId: "a" }), "en"), "Settled · no votes");
+  assert.equal(matchStatus(duel({ status: "settled", winnerWorkId: "a", bookA: { workId: "a", title: "A", author: "Author A", cover: null, votes: 2 } }), "en"), "Settled");
+  assert.match(matchStatus(duel({ closesAt: new Date(Date.now() + 3_600_000).toISOString() }), "en"), /left/);
+});
+
+test("a tiebreak run goes through the open ties in bracket order", () => {
+  const duels = [
+    duel({ id: "r2m1", roundNumber: 2, duelIndex: 0, status: "tied_pending_tiebreak" }),
+    duel({ id: "r1m2", roundNumber: 1, duelIndex: 1, status: "tied_pending_tiebreak" }),
+    duel({ id: "r1m1", roundNumber: 1, duelIndex: 0, status: "settled" }),
+    duel({ id: "r2m2", roundNumber: 2, duelIndex: 1 }),
+  ];
+  assert.deepEqual(tiebreakQueue(duels), ["r1m2", "r2m1"]);
+});
+
+test("the next tie skips settled ones, wraps round, and runs out", () => {
+  const queue = ["a", "b", "c"];
+  const tied = (id: string) => duel({ id, status: "tied_pending_tiebreak" });
+  const settled = (id: string) => duel({ id, status: "settled" });
+  assert.equal(nextTie(queue, [settled("a"), tied("b"), tied("c")], "a"), "b");
+  assert.equal(nextTie(queue, [tied("a"), settled("b"), tied("c")], "a"), "c");
+  assert.equal(nextTie(queue, [tied("a"), tied("b"), settled("c")], "b"), "a");
+  assert.equal(nextTie(queue, [settled("a"), tied("b"), settled("c")], "b"), null);
 });
