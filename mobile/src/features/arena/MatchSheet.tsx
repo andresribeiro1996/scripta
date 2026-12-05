@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { router, useSegments } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { duelWinner, sharePercent, type Duel, type DuelSide } from "@scripta/shared";
-import { Button, Icon, Sheet, captionHitSlop, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
+import { Button, Icon, Sheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { workPath } from "../works/workPath";
 import { BookCover } from "./BookCover";
 import { matchStatus, nextTie, tiebreakQueue } from "./arenaView";
@@ -17,14 +17,16 @@ function SideRow({ side, duel, character, onClose, onChoose, chosen, busy }: { s
   const segments = useSegments();
   const percent = sharePercent(side.votes, duel);
   const linked = side.workId !== null && !character;
+  const described = character ? side.title : t("arena.titleByAuthor", { title: side.title, author: side.author });
   return (
     <Pressable
-      accessibilityRole={linked ? "link" : undefined}
-      accessibilityLabel={character ? side.title : t("arena.titleByAuthor", { title: side.title, author: side.author })}
-      accessibilityHint={linked ? t("arena.aboutTitle", { title: side.title }) : undefined}
-      disabled={!linked}
-      onPress={() => { onClose(); router.push(workPath(side.workId!, segments) as never); }}
-      style={({ pressed }) => [styles.side, { borderColor: chosen ? colors.accent : duelWinner(duel) === side ? colors.success : colors.border, backgroundColor: chosen ? colors.accentSoft : pressed ? colors.surfacePressed : "transparent" }]}
+      accessibilityRole={onChoose ? "radio" : linked ? "link" : undefined}
+      accessibilityLabel={onChoose ? t("arena.chooseTitle", { title: described }) : described}
+      accessibilityHint={!onChoose && linked ? t("arena.aboutTitle", { title: side.title }) : undefined}
+      accessibilityState={onChoose ? { checked: chosen, disabled: busy } : undefined}
+      disabled={onChoose ? busy : !linked}
+      onPress={onChoose ?? (() => { onClose(); router.push(workPath(side.workId!, segments) as never); })}
+      style={({ pressed }) => [styles.side, { borderColor: chosen ? colors.accent : duelWinner(duel) === side ? colors.success : colors.border, backgroundColor: chosen ? colors.accentSoft : pressed ? colors.surfacePressed : "transparent", opacity: onChoose && busy ? 0.5 : 1 }]}
     >
       <BookCover cover={side.cover} title={side.title} width={56} height={84} />
       <View style={styles.grow}>
@@ -33,18 +35,10 @@ function SideRow({ side, duel, character, onClose, onChoose, chosen, busy }: { s
         <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{percent === null ? t("arena.votesLine", { count: side.votes }) : t("arena.votesLinePercent", { count: side.votes, percent })}</Text>
       </View>
       {onChoose ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("arena.chooseTitle", { title: side.title })}
-          accessibilityState={{ selected: chosen, disabled: busy }}
-          disabled={busy}
-          hitSlop={captionHitSlop}
-          onPress={onChoose}
-          style={({ pressed }) => [styles.pill, { backgroundColor: chosen ? colors.accent : pressed ? colors.accentFill : colors.accentSoft, opacity: busy ? 0.5 : 1 }]}
-        >
+        <View style={[styles.pill, { backgroundColor: chosen ? colors.accent : colors.accentSoft }]}>
           {chosen ? <Icon name="confirm" size={14} color={colors.onAccent} /> : null}
           <Text {...dynamicType} style={[typography.caption, styles.strong, { color: chosen ? colors.onAccent : colors.text }]}>{t("arena.choose")}</Text>
-        </Pressable>
+        </View>
       ) : linked ? <Icon name="chevronRight" size={20} color={colors.textDim} /> : null}
     </Pressable>
   );
@@ -73,7 +67,7 @@ export function MatchSheet({ duels, openId, character, isOwner, busyDuelId, erro
   if (attempted !== null && attempted !== openId) setAttempted(null);
   if (openId !== null && queue === null && isOwner && tied) setQueue(tiebreakQueue(duels));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!queue || !duel || duel.status === "tied_pending_tiebreak") return;
     const next = nextTie(queue, duels, duel.id);
     if (next) onNavigate(next);

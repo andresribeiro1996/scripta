@@ -33,8 +33,8 @@
 // naming the match whose winner will land there.
 //
 // Tapping a card opens the match sheet (bigger covers, author, exact share,
-// and the tiebreak again for an owner). An owner's settle/tiebreak controls sit on the card
-// as nested Pressables, so tapping one doesn't also open the sheet.
+// and an owner's tiebreaks). An owner's Settle control sits on the card as a
+// nested Pressable, so tapping it doesn't also open the sheet.
 
 import { Fragment, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
@@ -56,7 +56,7 @@ const BAR_RESERVE = BAR_HEIGHT + 24;
 const COVER_WIDTH = 32;
 const COVER_HEIGHT = 48;
 
-function MatchRow({ side, character, isWinner, isChampion, decided, busy, blankTally, onPick }: { side: DuelSide; character: boolean; isWinner: boolean; isChampion: boolean; decided: boolean; busy: boolean; blankTally: boolean; onPick?: () => void }) {
+function MatchRow({ side, character, isWinner, isChampion, decided, blankTally }: { side: DuelSide; character: boolean; isWinner: boolean; isChampion: boolean; decided: boolean; blankTally: boolean }) {
   const t = useT();
   const { colors } = useTheme();
   const faded = decided && !isWinner;
@@ -68,20 +68,6 @@ function MatchRow({ side, character, isWinner, isChampion, decided, busy, blankT
         <Text numberOfLines={1} {...dynamicType} style={[typography.body, isWinner && styles.bold, { color: faded ? colors.textDim : colors.text }]}>{side.title}</Text>
         {character ? null : <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{side.author}</Text>}
       </View>
-      {onPick ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("arena.winsTiebreak", { title: side.title })}
-          disabled={busy}
-          hitSlop={6}
-          onPress={onPick}
-          style={[styles.winsPill, { backgroundColor: colors.accentSoft, opacity: busy ? 0.5 : 1 }]}
-        >
-          {/* Near-black, not accent: accent on accentSoft is 3.92:1, and a
-            *  caption is nowhere near the size that would excuse it. */}
-          <Text {...dynamicType} style={[typography.caption, styles.bold, { color: colors.text }]}>{t("arena.wins")}</Text>
-        </Pressable>
-      ) : null}
       {/* No tick beside the tint: the row's fill, the brace's filled half and
        *  the accent tally already say this one went through, and a fourth
        *  mark was taking the width the title needed. The trophy stays — it
@@ -138,7 +124,6 @@ function MatchCard({
   busy,
   onOpen,
   onSettle,
-  onTiebreak,
 }: {
   duel: BracketSlot;
   matchNumber: number;
@@ -149,7 +134,6 @@ function MatchCard({
   busy: boolean;
   onOpen: (duel: Duel) => void;
   onSettle: (duelId: string) => void;
-  onTiebreak: (duelId: string, workId: string) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -173,8 +157,6 @@ function MatchCard({
   }
   const decided = duel.status === "settled";
   const winner = duelWinner(duel);
-  const tiebreak = isOwner && duel.status === "tied_pending_tiebreak";
-  const pick = (side: DuelSide) => (tiebreak && side.workId ? () => onTiebreak(duel.id, side.workId!) : undefined);
   const shareA = sharePercent(duel.bookA.votes, duel);
   // Every duel in a round shares one deadline, so the countdown belongs to
   // the round header, not to each card. Only a match that has left the
@@ -218,9 +200,7 @@ function MatchCard({
         isWinner={winner === duel.bookA}
         isChampion={championId !== null && championId === duel.bookA.workId}
         decided={decided}
-        busy={busy}
         blankTally={unvoted}
-        onPick={pick(duel.bookA)}
       />
       <VersusRule />
       <MatchRow
@@ -229,9 +209,7 @@ function MatchCard({
         isWinner={winner === duel.bookB}
         isChampion={championId !== null && championId === duel.bookB.workId}
         decided={decided}
-        busy={busy}
         blankTally={unvoted}
-        onPick={pick(duel.bookB)}
       />
       </View>
       </View>
@@ -346,7 +324,6 @@ export function BracketRounds({
                 busy={busyDuelId === duel?.id}
                 onOpen={(opened) => setOpenId(opened.id)}
                 onSettle={onSettle}
-                onTiebreak={onTiebreak}
               />
             </View>
           ))}
@@ -427,7 +404,6 @@ const styles = StyleSheet.create({
   shareFill: { height: 2, borderRadius: radii.full },
   bold: { fontWeight: "700" },
   votes: { minWidth: 22, textAlign: "right" },
-  winsPill: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radii.full },
   grow: { flex: 1 },
   voteDot: { width: 8, height: 8, borderRadius: radii.full },
   settle: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.full, borderWidth: 1 },
