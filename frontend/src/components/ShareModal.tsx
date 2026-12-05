@@ -14,7 +14,6 @@ import { getLocale, useT } from "../i18n";
 
 type Platform = Extract<SocialProvider, "x" | "threads" | "instagram" | "tiktok">;
 
-
 const PLATFORM_LABELS: Record<Platform, string> = {
   x: "X",
   threads: "Threads",
