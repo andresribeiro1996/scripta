@@ -43,6 +43,17 @@ test("server rows drop books the reader has since added", () => {
   assert.deepEqual(rows.map((row) => row.key), ["authors", "prizes"]);
 });
 
+test("a book shown in an earlier row is dropped from later rows", () => {
+  const dup: ReadNext = {
+    sections: [
+      { kind: "prizes", books: [{ ...base("t1"), prize: "booker", year: 2009 }, { ...base("p2"), prize: "booker", year: 2010 }] },
+      { kind: "genre", genre: "Fantasy", books: [base("t1"), base("g2")] },
+    ],
+  };
+  const rows = readNextRows(dup, { highestTier: [tier("t1")] }, none, "en");
+  assert.deepEqual(rows.map((row) => [row.key, row.books.map((book) => book.workId)]), [["tierLists", ["t1"]], ["prizes", ["p2"]], ["genre", ["g2"]]]);
+});
+
 test("needsTieredBoard only once highest tier loaded with nothing unowned", () => {
   assert.equal(needsTieredBoard(undefined, none), false);
   assert.equal(needsTieredBoard([], none), true);

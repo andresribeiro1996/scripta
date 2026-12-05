@@ -34,6 +34,17 @@ test("fetchRecentAwards requests /awards/recent without auth", async () => {
   assert.deepEqual(calls, [{ path: "/awards/recent", init: { auth: "none" } }]);
 });
 
+test("fetchReadNext opts into the genre fill with auth", async () => {
+  const calls: Array<{ path: string; init: ApiRequestInit }> = [];
+  const readNext = { sections: [] };
+  const request = (async (path: string, init: ApiRequestInit) => {
+    calls.push({ path, init });
+    return readNext;
+  }) as ApiRequest;
+  assert.deepEqual(await createWorksApi(request).fetchReadNext(), readNext);
+  assert.deepEqual(calls, [{ path: "/read-next?fill=1", init: { auth: "required" } }]);
+});
+
 test("fetchWorkCharacters posts the ids", async () => {
   const calls: Array<{ path: string; init: ApiRequestInit }> = [];
   const request = (async (path: string, init: ApiRequestInit) => {
