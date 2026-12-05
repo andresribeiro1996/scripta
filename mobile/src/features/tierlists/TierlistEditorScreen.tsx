@@ -1,5 +1,5 @@
 import { RankingMethodSelector } from "./RankingMethodSelector";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Stack, router } from "expo-router";
 import { ballotBoard, booksByWork, characterBooks, createTier, filterBooks, workIdOf, type AggregationMode, type TierlistData } from "@scripta/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,6 +44,7 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkAttempt, setLinkAttempt] = useState(0);
   const [imageReady, setImageReady] = useState(false);
+  const rowBoundaries = useRef<number[]>([]);
   const [shareView, setShareView] = useState<"board" | "results">("board");
   const [resultMode, setResultMode] = useState<AggregationMode>("average");
   const library = useLibrary();
@@ -93,7 +94,6 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
     setError(null);
     try {
       await deleteTierlist(current.id);
-      queryClient.setQueryData<Tierlist[]>(["tierlists"], (items = []) => items.filter((item) => item.id !== current.id));
       void queryClient.invalidateQueries({ queryKey: ["community", "discover"] });
       setConfirmingDelete(false);
       setDeleted(true);
@@ -142,7 +142,11 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
   const boardData = frozen && board.data ? ballotBoard(board.data.board, myPlacements ?? []) : data;
   const dirty = !frozen && JSON.stringify(data) !== JSON.stringify(current.data);
   const discardDialog = useUnsavedChangesGuard(dirty && !deleted);
-  useEffect(() => { if (deleted) { if (router.canGoBack()) router.back(); else router.replace("/my-arena" as never); } }, [deleted]);
+  useEffect(() => {
+    if (!deleted) return;
+    if (router.canGoBack()) router.back(); else router.replace("/my-arena" as never);
+    return () => { queryClient.setQueryData<Tierlist[]>(["tierlists"], (items = []) => items.filter((item) => item.id !== current.id)); };
+  }, [deleted]);
   const deleteGroup: ActionItem[] = [{ label: t("library.delete"), icon: "delete", destructive: true, onPress: () => setConfirmingDelete(true) }];
   const placed = data.tiers.reduce((sum, tier) => sum + tier.workIds.length, 0);
   const changeData = setData;
@@ -200,8 +204,8 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
         <Button label={t("tierlists.membersOnly")} variant="secondary" loading={busy} onPress={() => void openCommunityVoting("members")} />
       </View>
     </Dialog>
-    <ContentShareSheet visible={sharing} onClose={() => setSharing(false)} title={current.name} description={dirty ? t("tierlists.unsavedShare") : undefined} url={shareUrl} linkError={linkError} onRetryLink={() => setLinkAttempt((value) => value + 1)} onEnableLink={!frozen ? async () => { setSharing(false); setConfirmingVoting(true); } : undefined} enableLinkLabel={t("tierlists.openVoting")} imageReady={imageReady && shareDataReady && !shareDataError} onExportVideo={frozen ? (pngUri) => renderTierlistShareVideo(current.id, pngUri) : undefined} previewControls={<>{shareDataError ? <ErrorState body={shareDataError.message} actionLabel={t("tierlists.retryPreview")} onAction={() => { void (frozen ? board.refetch() : library.refetch()); if (frozen) { void results.refetch(); void myBallot.refetch(); } }} /> : frozen && results.data?.ballotCount ? <View style={styles.shareOptions}><Button label={t("tierlists.myRanking")} variant={shareView === "board" ? "primary" : "secondary"} onPress={() => { if (shareView !== "board") { setImageReady(false); setShareView("board"); } }} /><Button label={t("tierlists.community")} variant={shareView === "results" ? "primary" : "secondary"} onPress={() => { if (shareView !== "results") { setImageReady(false); setShareView("results"); } }} /></View> : undefined}{shareView === "results" ? <View style={{ flexDirection: "row" }}><RankingMethodSelector mode={resultMode} onChange={(next) => { if (next !== resultMode) { setImageReady(false); setResultMode(next); } }} /></View> : null}</>}>
-      <TierlistShareImage key={`${shareView}:${resultMode}`} title={current.name} subject={subject} data={shareView === "results" && board.data ? { tiers: board.data.board.tiers.map((tier) => ({ ...tier, workIds: [] })), pool: board.data.board.pool } : boardData} books={books} community={shareView === "results"} histogram={results.data?.histogram} ballotCount={results.data?.ballotCount} mode={resultMode} onReadyChange={setImageReady} />
+    <ContentShareSheet rowBoundaries={() => rowBoundaries.current} visible={sharing} onClose={() => setSharing(false)} title={current.name} description={dirty ? t("tierlists.unsavedShare") : undefined} url={shareUrl} createLinkForPost={current.voteCode ? () => publicContentUrl(`/vote/${current.voteCode}`) : undefined} linkError={linkError} onRetryLink={() => setLinkAttempt((value) => value + 1)} onEnableLink={!frozen ? async () => { setSharing(false); setConfirmingVoting(true); } : undefined} enableLinkLabel={t("tierlists.openVoting")} imageReady={imageReady && shareDataReady && !shareDataError} onExportVideo={frozen ? (pngUri) => renderTierlistShareVideo(current.id, pngUri) : undefined} previewControls={<>{shareDataError ? <ErrorState body={shareDataError.message} actionLabel={t("tierlists.retryPreview")} onAction={() => { void (frozen ? board.refetch() : library.refetch()); if (frozen) { void results.refetch(); void myBallot.refetch(); } }} /> : frozen && results.data?.ballotCount ? <View style={styles.shareOptions}><Button label={t("tierlists.myRanking")} variant={shareView === "board" ? "primary" : "secondary"} onPress={() => { if (shareView !== "board") { setImageReady(false); setShareView("board"); } }} /><Button label={t("tierlists.community")} variant={shareView === "results" ? "primary" : "secondary"} onPress={() => { if (shareView !== "results") { setImageReady(false); setShareView("results"); } }} /></View> : undefined}{shareView === "results" ? <View style={{ flexDirection: "row" }}><RankingMethodSelector mode={resultMode} onChange={(next) => { if (next !== resultMode) { setImageReady(false); setResultMode(next); } }} /></View> : null}</>}>
+      <TierlistShareImage key={`${shareView}:${resultMode}`} title={current.name} subject={subject} data={shareView === "results" && board.data ? { tiers: board.data.board.tiers.map((tier) => ({ ...tier, workIds: [] })), pool: board.data.board.pool } : boardData} books={books} community={shareView === "results"} histogram={results.data?.histogram} ballotCount={results.data?.ballotCount} mode={resultMode} onReadyChange={setImageReady} onRowBoundaries={(ys) => { rowBoundaries.current = ys; }} />
     </ContentShareSheet>
   </Screen>;
 }

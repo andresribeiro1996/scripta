@@ -290,7 +290,7 @@ export function MuralsScreen() {
       <MuralShareSheet mural={shareFor} books={library?.data.books ?? []} groups={library?.data.groups ?? []} images={gallery.data ?? []} tierlists={tierlists.data ?? []} profile={user?.username ? { username: user.username, avatarUrl: user.avatarId ? `${API_URL}/auth/avatar/${user.avatarId}/file` : null } : undefined} contentReady={!libraryQuery.isPending && !gallery.isPending && !tierlists.isPending} contentError={libraryQuery.error?.message ?? gallery.error?.message ?? tierlists.error?.message ?? undefined} onRetryContent={() => { void libraryQuery.refetch(); void gallery.refetch(); void tierlists.refetch(); }} onClose={() => setShareFor(null)} onEnableLink={async () => {
         if (!shareFor) return;
         const updated = await murals.share(shareFor.id);
-        setShareFor(updated);
+        setShareFor((current) => current && updated);
         return updated.shareUrl ?? undefined;
       }} onDisableLink={async () => {
         if (!shareFor) return;

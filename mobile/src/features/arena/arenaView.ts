@@ -98,6 +98,29 @@ export function matchHeading(duel: Duel, locale: Locale): string {
   return t("arena.matchHeading", { round: duel.roundNumber, match: duel.duelIndex + 1, status });
 }
 
+export function tiebreakQueue(duels: Duel[]): string[] {
+  return duels
+    .filter((duel) => duel.status === "tied_pending_tiebreak")
+    .sort((a, b) => a.roundNumber - b.roundNumber || a.duelIndex - b.duelIndex)
+    .map((duel) => duel.id);
+}
+
+export function nextTie(queue: string[], duels: Duel[], currentId: string): string | null {
+  const start = queue.indexOf(currentId);
+  for (let step = 1; step < queue.length; step += 1) {
+    const id = queue[(start + step) % queue.length]!;
+    if (duels.find((duel) => duel.id === id)?.status === "tied_pending_tiebreak") return id;
+  }
+  return null;
+}
+
+export function matchStatus(duel: Duel, locale: Locale): string {
+  const t = translatorFor(locale);
+  if (duel.status === "active") return countdownLabel(duel.closesAt, locale);
+  if (duel.status === "tied_pending_tiebreak") return t("arena.tiedWaiting");
+  return t(duel.bookA.votes + duel.bookB.votes === 0 ? "arena.settledNoVotes" : "arena.settled");
+}
+
 /** What a match's tally can't say on its own. A settled duel with nothing in
  *  it reads as a bug otherwise — and the record doesn't say whether the owner
  *  settled it early or it simply expired unvoted, so this says neither. */

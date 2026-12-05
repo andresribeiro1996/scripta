@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { aggregationModes, booksByWork, type AggregationMode, type CharacterSubject, type HistogramCell, type TierlistData } from "@scripta/shared";
 import { View } from "react-native";
 import { Text } from "../../ui/Text";
@@ -10,7 +10,7 @@ import { tierlistShareRows } from "./tierlistShareData";
 import { intlLocale } from "@scripta/shared/i18n";
 import { useLocale, useT } from "../../i18n";
 
-export function TierlistShareImage({ title, subject, data, books, community, histogram, ballotCount, mode = "average", onReadyChange }: {
+export function TierlistShareImage({ title, subject, data, books, community, histogram, ballotCount, mode = "average", onReadyChange, onRowBoundaries }: {
   title: string;
   subject?: CharacterSubject | null;
   data: TierlistData;
@@ -20,7 +20,11 @@ export function TierlistShareImage({ title, subject, data, books, community, his
   ballotCount?: number;
   mode?: AggregationMode;
   onReadyChange?: (ready: boolean) => void;
+  onRowBoundaries?: (ys: number[]) => void;
 }) {
+  const rowBottoms = useRef<number[]>([]);
+  const rowsTop = useRef(0);
+  const publish = () => onRowBoundaries?.(rowBottoms.current.slice(0, rows.length).filter((bottom) => bottom !== undefined).map((bottom) => rowsTop.current + bottom));
   const locale = useLocale();
   const t = useT();
   const { colors } = useTheme();
@@ -53,8 +57,8 @@ export function TierlistShareImage({ title, subject, data, books, community, his
         </View>
       </> : null}
     </View>
-    <View style={{ borderRadius: radii.md, overflow: "hidden" }}>
-      {rows.map((tier) => <View key={tier.id} style={{ flexDirection: "row", minHeight: 84, backgroundColor: colors.surface }}>
+    <View style={{ borderRadius: radii.md, overflow: "hidden" }} onLayout={(event) => { rowsTop.current = event.nativeEvent.layout.y; publish(); }}>
+      {rows.map((tier, index) => <View key={tier.id} onLayout={(event) => { rowBottoms.current[index] = event.nativeEvent.layout.y + event.nativeEvent.layout.height; publish(); }} style={{ flexDirection: "row", minHeight: 84, backgroundColor: colors.surface }}>
         <View style={{ width: 42, backgroundColor: tier.color, alignItems: "center", justifyContent: "center", padding: 2 }}><Text numberOfLines={3} style={[typography.caption, { color: "#fff", fontWeight: "700", textAlign: "center" }]}>{tier.label}</Text></View>
         <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 2 }}>{tier.workIds.map(cover)}</View>
       </View>)}

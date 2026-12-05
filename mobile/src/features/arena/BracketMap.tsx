@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { Pressable, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { Text } from "../../ui/Text";
 import { bracketShape, duelWinner, needsVote, roundLabel, type BracketSlot, type Duel, type DuelSide } from "@scripta/shared";
-import { Icon, Sheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
+import { Icon, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { BookCover } from "./BookCover";
-import { DuelSideRow } from "./DuelSideRow";
-import { BRACKET_MATCH_WIDTH, bracketMapLayout, matchHeading } from "./arenaView";
+import { MatchSheet } from "./MatchSheet";
+import { BRACKET_MATCH_WIDTH, bracketMapLayout } from "./arenaView";
 import type { TournamentView } from "./api";
 import { useLocale, useT } from "../../i18n";
 
-function MatchSide({ side, isWinner, decided, onPick, busy, coverWidth }: { side: DuelSide; isWinner: boolean; decided: boolean; onPick?: () => void; busy: boolean; coverWidth: number }) {
+function MatchSide({ side, isWinner, decided, coverWidth }: { side: DuelSide; isWinner: boolean; decided: boolean; coverWidth: number }) {
   const t = useT();
   const { colors } = useTheme();
   return (
@@ -24,17 +24,6 @@ function MatchSide({ side, isWinner, decided, onPick, busy, coverWidth }: { side
       <View style={styles.sideResult}>
         {isWinner ? <><Icon name="confirm" size={12} color={colors.accent} /><Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{t("arena.winner")}</Text></> : null}
       </View>
-      {onPick ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("arena.winsTiebreak", { title: side.title })}
-          disabled={busy}
-          onPress={(event) => { event.stopPropagation(); onPick(); }}
-          style={({ pressed }) => [styles.tiebreakPill, { backgroundColor: pressed ? colors.surfacePressed : colors.accentSoft, opacity: busy ? 0.5 : 1 }]}
-        >
-          <Text {...dynamicType} style={[typography.caption, styles.bold, styles.center, { color: colors.text }]}>{t("arena.chooseWinner")}</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -77,7 +66,6 @@ function MatchTile({
   busy,
   onOpen,
   onSettle,
-  onTiebreak,
   isFinal = false,
 }: {
   duel: BracketSlot;
@@ -86,7 +74,6 @@ function MatchTile({
   busy: boolean;
   onOpen: (duel: Duel) => void;
   onSettle: (duelId: string) => void;
-  onTiebreak: (duelId: string, workId: string) => void;
   isFinal?: boolean;
 }) {
   const t = useT();
@@ -94,12 +81,7 @@ function MatchTile({
   if (!duel) return <EmptyTile coverWidth={coverWidth} />;
   const decided = duel.status === "settled";
   const winner = duelWinner(duel);
-  const tiebreak = isOwner && duel.status === "tied_pending_tiebreak";
   const stateLabel = t(duel.status === "active" ? (duel.hasVoted ? "arena.voted" : "arena.voteOpen") : decided ? "arena.settled" : "arena.tiebreak");
-  const pick = (side: DuelSide) => {
-    const workId = side.workId;
-    return tiebreak && workId ? () => onTiebreak(duel.id, workId) : undefined;
-  };
   return (
     <Pressable
       accessibilityRole="button"
@@ -116,11 +98,11 @@ function MatchTile({
         ) : <Text {...dynamicType} style={[typography.caption, styles.matchState, { color: needsVote(duel) ? colors.accent : colors.textDim }]}>{stateLabel}</Text>}
       </View>
       <View style={styles.tile}>
-        <MatchSide side={duel.bookA} isWinner={winner === duel.bookA} decided={decided} busy={busy} onPick={pick(duel.bookA)} coverWidth={coverWidth} />
+        <MatchSide side={duel.bookA} isWinner={winner === duel.bookA} decided={decided} coverWidth={coverWidth} />
         <View style={styles.vsWrap}>
           <Text {...dynamicType} style={[typography.caption, styles.vsLabel, { color: duel.status === "active" ? colors.accent : colors.textDim }]}>vs</Text>
         </View>
-        <MatchSide side={duel.bookB} isWinner={winner === duel.bookB} decided={decided} busy={busy} onPick={pick(duel.bookB)} coverWidth={coverWidth} />
+        <MatchSide side={duel.bookB} isWinner={winner === duel.bookB} decided={decided} coverWidth={coverWidth} />
       </View>
     </Pressable>
   );
@@ -150,7 +132,6 @@ function RoundRow({
   busyDuelId,
   onOpen,
   onSettle,
-  onTiebreak,
 }: {
   slots: BracketSlot[];
   label: string;
@@ -164,7 +145,6 @@ function RoundRow({
   busyDuelId: string | null;
   onOpen: (duel: Duel) => void;
   onSettle: (duelId: string) => void;
-  onTiebreak: (duelId: string, workId: string) => void;
 }) {
   const t = useT();
   const { colors } = useTheme();
@@ -178,7 +158,7 @@ function RoundRow({
               <View style={[styles.stub, { backgroundColor: colors.border }, mirrored ? styles.stubBottom : styles.stubTop]} />
             ) : null}
             <View style={styles.cellInner}>
-              <MatchTile duel={duel} coverWidth={coverWidth} isOwner={isOwner} busy={busyDuelId === duel?.id} onOpen={onOpen} onSettle={onSettle} onTiebreak={onTiebreak} />
+              <MatchTile duel={duel} coverWidth={coverWidth} isOwner={isOwner} busy={busyDuelId === duel?.id} onOpen={onOpen} onSettle={onSettle} />
             </View>
             {feedsInward ? (
               <>
@@ -199,12 +179,14 @@ export function BracketMap({
   tournament,
   isOwner,
   busyDuelId,
+  error,
   onSettle,
   onTiebreak,
 }: {
   tournament: TournamentView;
   isOwner: boolean;
   busyDuelId: string | null;
+  error: string | null;
   onSettle: (duelId: string) => void;
   onTiebreak: (duelId: string, workId: string) => void;
 }) {
@@ -216,7 +198,6 @@ export function BracketMap({
   const horizontal = useRef<ScrollViewInstance>(null);
   const headingOffset = useSharedValue(0);
   const onPan = useAnimatedScrollHandler((event) => { headingOffset.set(event.contentOffset.x); });
-  const openDuel = openId ? (tournament.duels.find((d) => d.id === openId) ?? null) : null;
 
   const byRound = bracketShape(tournament.bracketSize, tournament.duels);
   const { width: mapWidth, coverWidths } = bracketMapLayout(byRound, viewportWidth);
@@ -261,7 +242,6 @@ export function BracketMap({
               busyDuelId={busyDuelId}
               onOpen={(duel) => setOpenId(duel.id)}
               onSettle={onSettle}
-              onTiebreak={onTiebreak}
             />
           ))}
 
@@ -272,7 +252,7 @@ export function BracketMap({
                 <View style={[styles.stub, styles.stubTop, { backgroundColor: colors.border }]} />
                 <View style={[styles.stub, styles.stubBottom, { backgroundColor: colors.border }]} />
                 <View style={styles.cellInner}>
-                  <MatchTile duel={finalDuel ?? null} isFinal coverWidth={finalCoverWidth} isOwner={isOwner} busy={busyDuelId === finalDuel?.id} onOpen={(duel) => setOpenId(duel.id)} onSettle={onSettle} onTiebreak={onTiebreak} />
+                  <MatchTile duel={finalDuel ?? null} isFinal coverWidth={finalCoverWidth} isOwner={isOwner} busy={busyDuelId === finalDuel?.id} onOpen={(duel) => setOpenId(duel.id)} onSettle={onSettle} />
                   {champion ? (
                     <View style={[styles.champion, { backgroundColor: colors.accentSoft }]}>
                       <Icon name="champion" size={20} color={colors.accent} />
@@ -304,27 +284,13 @@ export function BracketMap({
                 busyDuelId={busyDuelId}
                 onOpen={(duel) => setOpenId(duel.id)}
                 onSettle={onSettle}
-                onTiebreak={onTiebreak}
               />
             );
           })}
         </View>
       </Animated.ScrollView>
 
-      {/* Read-only: bigger covers and the exact tallies a tile has no room
-       *  for. Acting (vote, settle, tiebreak) happens on the tile itself,
-       *  not here — see the file header. */}
-      <Sheet visible={Boolean(openDuel)} title={t("arena.matchTitle")} onClose={() => setOpenId(null)}>
-        {openDuel ? (
-          <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody}>
-            <Text {...dynamicType} style={[typography.caption, styles.center, { color: colors.textDim }]}>
-              {matchHeading(openDuel, locale)}
-            </Text>
-            <DuelSideRow side={openDuel.bookA} duel={openDuel} character={tournament.subject !== null} onClose={() => setOpenId(null)} />
-            <DuelSideRow side={openDuel.bookB} duel={openDuel} character={tournament.subject !== null} onClose={() => setOpenId(null)} />
-          </ScrollView>
-        ) : null}
-      </Sheet>
+      <MatchSheet duels={tournament.duels} openId={openId} character={tournament.subject !== null} isOwner={isOwner} busyDuelId={busyDuelId} error={error} onTiebreak={onTiebreak} onNavigate={setOpenId} onClose={() => setOpenId(null)} />
     </View>
   );
 }
@@ -363,9 +329,6 @@ const styles = StyleSheet.create({
   bold: { fontWeight: "700" },
   sideResult: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs, minHeight: typography.caption.lineHeight },
   settleButton: { flexShrink: 1, minHeight: minimumTouchTarget, minWidth: minimumTouchTarget, paddingHorizontal: spacing.sm, borderRadius: radii.md, alignItems: "center", justifyContent: "center" },
-  tiebreakPill: { alignSelf: "stretch", minHeight: minimumTouchTarget, paddingHorizontal: spacing.xs, borderRadius: radii.md, alignItems: "center", justifyContent: "center" },
   champion: { marginTop: spacing.sm, padding: spacing.md, borderRadius: radii.lg, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   championText: { flex: 1, gap: spacing.xs },
-  sheetScroll: { maxHeight: 420 },
-  sheetBody: { gap: spacing.md, paddingBottom: spacing.sm },
 });
