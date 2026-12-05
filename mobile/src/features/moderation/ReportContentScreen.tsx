@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { router, Stack } from "expo-router";
+import { router, Stack, useNavigation } from "expo-router";
 import { REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason, type ReportTargetType } from "@scripta/shared/moderation";
 import { Text } from "../../ui/Text";
 import { ApiError } from "../../core/apiClient";
@@ -39,6 +39,7 @@ export function ReportContentScreen({ targetType, targetKey }: { targetType: Rep
   const t = useT();
   const { colors } = useTheme();
   const { show } = useToast();
+  const navigation = useNavigation();
   const { user } = useAuth();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState("");
@@ -59,7 +60,7 @@ export function ReportContentScreen({ targetType, targetKey }: { targetType: Rep
         ...(!user && email.trim() ? { email: email.trim() } : {}),
       });
       show(t("community.reportSent"), "success");
-      goBack();
+      if (navigation.isFocused()) goBack();
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : t("shell.connectFailedShort"));
       setBusy(false);
