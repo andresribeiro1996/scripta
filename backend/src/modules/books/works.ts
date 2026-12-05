@@ -175,7 +175,6 @@ export function getWorkCharacters(workIds: string[]): Map<string, string[]> {
 
 export const ANNOUNCE_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PRIZE_ORDER = Object.keys(PRIZES);
 
 export function getRecentAwardsWith(books: BooksRepository, coverUrl: (imageId: string) => string, now: Date): AwardAnnouncement[] {
   const since = new Date(now.getTime() - ANNOUNCE_DAYS * DAY_MS).toISOString();
@@ -193,8 +192,7 @@ export function getRecentAwardsWith(books: BooksRepository, coverUrl: (imageId: 
     return undefined;
   };
   const announcements: AwardAnnouncement[] = [];
-  const recent = books.recentAwards(now.getUTCFullYear(), since).sort((left, right) =>
-    (left.announcedAt < right.announcedAt ? 1 : left.announcedAt > right.announcedAt ? -1 : 0) || PRIZE_ORDER.indexOf(left.prize) - PRIZE_ORDER.indexOf(right.prize));
+  const recent = books.recentAwards(now.getUTCFullYear(), since);
   for (const row of recent) {
     if (!isPrizeKey(row.prize)) continue;
     const { prize, year, announcedAt, nomineeWorkIds } = row;

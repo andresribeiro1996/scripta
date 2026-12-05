@@ -3032,6 +3032,14 @@ test("recentAwards dates an upgraded nomination from its upgrade", () => {
   assert.deepEqual(repo.recentAwards(2026, at(3)), []);
 });
 
+test("recentAwards breaks announcedAt ties in prize-list order", () => {
+  const { repo } = freshRepo();
+  const winner = awardBook(repo, "Winner", "9780441172719");
+  for (const prize of ["ape-novel", "saramago", "booker"]) repo.addWorkAward(award(winner, prize, 2026, true), at(-5));
+  repo.addWorkAward(award(winner, "nebula-novel", 2026, true), at(-1));
+  assert.deepEqual(repo.recentAwards(2026, at(-30)).map((announcement) => announcement.prize), ["nebula-novel", "booker", "saramago", "ape-novel"]);
+});
+
 test("recentAwards ignores prize years with nominations only, and lists nominees beside winners", () => {
   const { repo } = freshRepo();
   const winner = awardBook(repo, "Winner", "9789720000001");

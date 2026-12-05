@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { cleanSummary, type WorkAward } from "@scripta/shared";
+import { cleanSummary } from "@scripta/shared";
 import type { DatabaseSync, StatementSync } from "node:sqlite";
 import { MIN_PREFIX_LENGTH, normalizeWorkKey, WORK_SCAN_LIMIT, workTitleKey } from "../../domain/normalize.js";
-import type { BooksRepository, IdPage, MergeableDetails, PageCursor, RecentAward } from "../../domain/ports.js";
+import { recentAwardsFrom, rollUpAwards } from "../../domain/awards.js";
+import type { BooksRepository, IdPage, MergeableDetails, PageCursor } from "../../domain/ports.js";
 import { GENRE_SAVE_LINE } from "../../domain/constants.js";
 import { WorkMergeError } from "../../domain/errors.js";
 import { withoutArticle } from "../../domain/searchRank.js";
@@ -1483,17 +1484,10 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
 
     awardsOf(workIds) {
       if (workIds.length === 0) return new Map();
-      const awards = new Map<string, Map<string, WorkAward>>();
       const rootOf = new Map(workIds.map((id) => [id, id]));
       for (const [alias, canonical] of canonicalWorkIds(aliasesOf(workIds))) rootOf.set(alias, canonical);
-      for (const row of workAwardsStmt.all(JSON.stringify([...rootOf.keys()])) as Array<{ work_id: string; prize: string; year: number; won: number }>) {
-        const root = rootOf.get(row.work_id)!;
-        const key = `${row.prize}:${row.year}`;
-        const own = awards.get(root) ?? new Map<string, WorkAward>();
-        if (!own.has(key)) own.set(key, { prize: row.prize, year: row.year, won: row.won === 1 });
-        awards.set(root, own);
-      }
-      return new Map([...awards].map(([root, own]) => [root, [...own.values()]]));
+      const rows = workAwardsStmt.all(JSON.stringify([...rootOf.keys()])) as Array<{ work_id: string; prize: string; year: number; won: number }>;
+      return rollUpAwards(rows.map((row) => ({ root: rootOf.get(row.work_id)!, prize: row.prize, year: row.year, won: row.won === 1 })));
     },
 
     replaceWorkSubjects(workId, subjects, at) {
@@ -1516,31 +1510,8 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
     },
 
     recentAwards(year, since) {
-      const byPrize = new Map<string, { winners: Set<string>; nominees: Set<string>; announcedAt: string | null; honoree: string | null }>();
-      for (const row of yearAwardsStmt.all(year) as Array<{ prize: string; won: number; honoree: string | null; created_at: string; work_id: string }>) {
-        const entry = byPrize.get(row.prize) ?? { winners: new Set<string>(), nominees: new Set<string>(), announcedAt: null, honoree: null };
-        if (row.won === 1) {
-          entry.winners.add(row.work_id);
-          entry.announcedAt ??= row.created_at;
-          entry.honoree ??= row.honoree;
-        } else {
-          entry.nominees.add(row.work_id);
-        }
-        byPrize.set(row.prize, entry);
-      }
-      const recent: RecentAward[] = [];
-      for (const [prize, entry] of byPrize) {
-        if (entry.announcedAt === null || entry.announcedAt < since) continue;
-        recent.push({
-          prize,
-          year,
-          announcedAt: entry.announcedAt,
-          winnerWorkIds: [...entry.winners],
-          nomineeWorkIds: [...entry.nominees].filter((id) => !entry.winners.has(id)),
-          honoree: entry.honoree
-        });
-      }
-      return recent.sort((left, right) => (left.announcedAt < right.announcedAt ? 1 : left.announcedAt > right.announcedAt ? -1 : 0));
+      const rows = yearAwardsStmt.all(year) as Array<{ prize: string; won: number; honoree: string | null; created_at: string; work_id: string }>;
+      return recentAwardsFrom(rows.map((row) => ({ prize: row.prize, won: row.won === 1, honoree: row.honoree, createdAt: row.created_at, workId: row.work_id })), year, since);
     }
   };
 }
