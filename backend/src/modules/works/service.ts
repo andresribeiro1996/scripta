@@ -106,7 +106,8 @@ export function createWorksService(deps: WorksDeps) {
       authorWorks,
       winners: globals.winners,
       genreRanking: globals.genreRanking,
-      readerGenres
+      readerGenres,
+      minSections: 0
     });
     const pickedIds = [...new Set(rawPicks.flatMap((pick) => (pick.kind === "series" || pick.kind === "prizes" ? pick.books.map((book) => book.workId) : pick.workIds)))];
     const pickCanon = deps.canonicalWorks(pickedIds);

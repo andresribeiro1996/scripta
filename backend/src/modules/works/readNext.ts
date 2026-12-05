@@ -3,6 +3,7 @@ import { firstAuthor } from "@scripta/shared";
 export const READ_NEXT_ROW = 10;
 export const LOVED_AUTHORS = 10;
 export const BOOKS_PER_AUTHOR = 3;
+export const READ_NEXT_MIN_SECTIONS = 4;
 
 export type ReadNextInput = {
   reader: Array<{ workId: string | null; author: string; readStatus: 0 | 1 | 2; rating: number | null }>;
@@ -11,6 +12,7 @@ export type ReadNextInput = {
   winners: Array<{ workId: string; prize: string; year: number }>;
   genreRanking: Map<string, string[]>;
   readerGenres: Map<string, string[]>;
+  minSections: number;
 };
 
 export type ReadNextPicks = Array<
@@ -97,15 +99,17 @@ export function buildReadNext(input: ReadNextInput): ReadNextPicks {
     for (const genre of input.readerGenres.get(workId) ?? []) counts.set(genre, (counts.get(genre) ?? 0) + 1);
   }
   const size = (genre: string) => input.genreRanking.get(genre)?.length ?? 0;
-  const genres = counts.size ? [...counts.keys()] : [...input.genreRanking.keys()];
-  genres.sort(
-    (a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || size(b) - size(a) || (a < b ? -1 : a > b ? 1 : 0),
-  );
-  for (const genre of genres) {
+  const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const ranked = [...counts.keys()].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || size(b) - size(a) || byName(a, b));
+  const others = [...input.genreRanking.keys()].filter((genre) => !counts.has(genre)).sort((a, b) => size(b) - size(a) || byName(a, b));
+  let genreRows = 0;
+  for (const genre of [...ranked, ...others]) {
+    if (genreRows > 0 && picks.length >= input.minSections) break;
     const workIds = (input.genreRanking.get(genre) ?? []).filter((workId) => free(workId)).slice(0, READ_NEXT_ROW);
     if (!workIds.length) continue;
+    for (const workId of workIds) taken.add(workId);
     picks.push({ kind: "genre", genre, workIds });
-    break;
+    genreRows += 1;
   }
   return picks;
 }
