@@ -12,10 +12,11 @@
 // the scan effect so its ~300KB stays out of the main bundle for the
 // 99% of sessions that never open a camera.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { IScannerControls } from "@zxing/browser";
 import { seriesLabel, statusLabel } from "@scripta/shared";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "./page/buttonClasses";
+import { CoverImage } from "./BookCard";
 import { Sheet } from "./Sheet";
 import { SearchField } from "./Toolbar";
 import { normalizeIsbn } from "../lib/covers";
@@ -26,10 +27,16 @@ const STATUS_VALUES = [2, 1, 0];
 
 function ResultSummary({ result }: { result: BookSearchResult }) {
   const locale = useLocale();
+  const authorLine = result.authors.join(", ");
+  const book = useMemo(() => ({ Title: result.title, Attribution: authorLine, ISBN: result.isbn }), [result.title, authorLine, result.isbn]);
   return (
     <>
       {result.coverUrl ? (
         <img src={result.coverUrl} alt="" loading="lazy" className="h-16 w-11 shrink-0 rounded object-cover" />
+      ) : result.isbn ? (
+        <div className="relative h-16 w-11 shrink-0 overflow-hidden rounded border border-(--color-border)">
+          <CoverImage book={book} />
+        </div>
       ) : (
         <div className="h-16 w-11 shrink-0 rounded border border-(--color-border)" />
       )}
