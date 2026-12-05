@@ -135,7 +135,8 @@ test("Games, Community and Admin pages use Page with their area's tabs", () => {
     ["AdminGenresPage", "admin"],
     ["AdminSynopsesPage", "admin"],
     ["AdminTranslationsPage", "admin"],
-    ["AdminReportsPage", "admin"]
+    ["AdminReportsPage", "admin"],
+    ["AdminModerationPage", "admin"]
   ];
   for (const [file, id] of pages) {
     const src = readFileSync(new URL(`../src/pages/${file}.tsx`, import.meta.url), "utf8");
@@ -282,7 +283,7 @@ test("the quiz editor says why Publish is off next to the header, and play and r
   assert.equal(screens.length, 3);
   for (const tag of screens) assert.match(tag, /back=\{back\}/, tag);
   assert.match(play, /<QuizResults\b(?:=>|[^>])*back=\{back\}/);
-  assert.match(src("components/quiz/QuizResults"), /<Page back=\{back\} title=\{name\}>/);
+  assert.match(src("components/quiz/QuizResults"), /<Page back=\{back\} title=\{name\} actions=\{actions\}>/);
 });
 
 test("a tabbed header reserves a one-line subtitle slot only where a sibling tab can carry a subtitle", () => {
@@ -315,7 +316,7 @@ test("Admin import and editor groups are PANEL surfaces, not bordered grey boxes
 
 test("the Admin tabs use a tighter gap below sm and short labels", () => {
   assert.match(readFileSync(new URL("../src/components/page/surfaceClasses.ts", import.meta.url), "utf8"), /TAB_NAV = "flex gap-5 sm:gap-7 /);
-  assert.deepEqual(area("admin").tabs.map((t) => t.label), ["Daily", "Genres", "Synopses", "Translations", "Inbox"]);
+  assert.deepEqual(area("admin").tabs.map((t) => t.label), ["Daily", "Genres", "Synopses", "Translations", "Inbox", "Moderation"]);
 });
 
 test("Series and Collections use the Library's toolbar: SearchField and a More actions menu holding Select", () => {

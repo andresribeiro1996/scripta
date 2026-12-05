@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { relativeTime } from "@scripta/shared/community";
 import { ApiError } from "../../api/client";
-import { addActivityComment, deleteActivityComment, fetchActivityComments } from "../../api/community";
+import { addActivityComment, blockUser, deleteActivityComment, fetchActivityComments } from "../../api/community";
 import { ENGAGEMENT_KEY } from "../../hooks/useFeedActions";
 import { AuthorAvatar } from "../CommunityAuthorAvatar";
 import { SupporterGlyph } from "../SupporterGlyph";
 import { useConfirm } from "../ConfirmDialog";
+import { ReportSheet } from "../ReportSheet";
 import { Sheet } from "../Sheet";
 import { Skeleton } from "../Skeleton";
 import { useToast } from "../Toaster";
@@ -23,6 +24,8 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
   const confirm = useConfirm();
   const fieldId = useId();
   const [draft, setDraft] = useState("");
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [blocking, setBlocking] = useState<string | null>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const key = ["community", "comments", id];
   const query = useInfiniteQuery({
@@ -61,6 +64,20 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
     if (!(await confirm({ title: t("book.deleteCommentTitle"), body: t("library.cannotUndo") }))) return;
     if (!send.isPending) send.reset();
     remove.mutate(commentId);
+  }
+
+  async function askBlock(commentId: string, username: string) {
+    if (!(await confirm({ title: t("community.blockTitle", { username }), body: t("community.blockBody"), confirmLabel: t("community.block") }))) return;
+    setBlocking(commentId);
+    try {
+      await blockUser(username);
+      queryClient.setQueryData<InfiniteData<Awaited<ReturnType<typeof fetchActivityComments>>>>(key, (data) => data && { ...data, pages: data.pages.map((page) => ({ ...page, items: page.items.filter((comment) => comment.author.username !== username) })) });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] })]);
+    } catch {
+      toast({ kind: "error", message: t("community.blockFailed") });
+    } finally {
+      setBlocking(null);
+    }
   }
 
   function post() {
@@ -118,7 +135,12 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
               </div>
               {comment.own ? (
                 <button type="button" className={`${BUTTON_SECONDARY} shrink-0`} disabled={remove.isPending} aria-label={t("book.deleteCommentAria", { text: comment.text.slice(0, 40) })} onClick={() => void askDelete(comment.id)}>{t("shell.delete")}</button>
-              ) : null}
+              ) : (
+                <div className="flex shrink-0 gap-2">
+                  <button type="button" className={BUTTON_SECONDARY} disabled={blocking === comment.id} onClick={() => setReporting(comment.id)}>{t("community.report")}</button>
+                  <button type="button" className={BUTTON_SECONDARY} disabled={blocking === comment.id} onClick={() => void askBlock(comment.id, comment.author.username)}>{t("community.block")}</button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -133,6 +155,7 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
           {isFetchingNextPage ? t("library.loadingEllipsis") : t("library.loadMore")}
         </button>
       ) : null}
+      {reporting ? <ReportSheet targetType="comment" targetKey={reporting} onClose={() => setReporting(null)} /> : null}
     </Sheet>
   );
 }

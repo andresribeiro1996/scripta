@@ -1,12 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { readerCardInputOf } from "@scripta/shared";
 import { contentDetail, followFailureMessage, contentKindLabel, contentTarget, type CommunityAuthor } from "@scripta/shared/community";
-import { followUser, unfollowUser } from "../api/community";
+import { blockUser, followUser, unfollowUser } from "../api/community";
 import type { GalleryImage } from "../api/gallery";
 import { useAuth } from "../auth/AuthContext";
 import { AuthorAvatar } from "../components/CommunityAuthorAvatar";
+import { useConfirm } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { Page } from "../components/page/Page";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "../components/page/buttonClasses";
@@ -18,6 +19,7 @@ import { ProfileActivity } from "../components/ProfileActivity";
 import { ProfileLibraryPanel } from "../components/ProfileLibraryPanel";
 import { ProfileCardHero } from "../components/readerCard/ProfileCardHero";
 import { ReaderGlyph } from "../components/ReaderGlyph";
+import { ReportButton } from "../components/ReportSheet";
 import { SupporterChip } from "../components/SupporterChip";
 import { SupporterGlyph } from "../components/SupporterGlyph";
 import { SkeletonCardGrid } from "../components/Skeleton";
@@ -98,8 +100,17 @@ export function CommunityProfilePage() {
   if (view.private) {
     return (
       <Page title={null} back={backTo("profile")}>
-        <ProfileHeader user={view.profile.user} />
+        <ProfileHeader
+          user={view.profile.user}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <ReportButton targetType="profile" targetKey={view.profile.user.username} />
+              <BlockButton username={view.profile.user.username} disabled={busy} onError={setError} />
+            </div>
+          }
+        />
         <div className="mt-8">
+          {error && <p className="mb-4 text-sm text-(--color-danger)">{error}</p>}
           <PrivateProfileState />
         </div>
       </Page>
@@ -138,16 +149,20 @@ export function CommunityProfilePage() {
     <ProfileHeader
       user={user}
       action={
-        <FollowControls
-          busy={busy}
-          following={view.profile.viewerFollows === true}
-          onToggle={(next) =>
-            run(async () => {
-              if (next === "unfollow") await unfollowUser(user.userId);
-              else await followUser(user.userId);
-            })
-          }
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <ReportButton targetType="profile" targetKey={user.username} />
+          <BlockButton username={user.username} disabled={busy} onError={setError} />
+          <FollowControls
+            busy={busy}
+            following={view.profile.viewerFollows === true}
+            onToggle={(next) =>
+              run(async () => {
+                if (next === "unfollow") await unfollowUser(user.userId);
+                else await followUser(user.userId);
+              })
+            }
+          />
+        </div>
       }
     />
   );
@@ -238,6 +253,34 @@ function ProfileHeader({ user, action }: { user: CommunityAuthor; action?: React
 function PrivateProfileState() {
   const t = useT();
   return <EmptyState icon={CommunityIcon} title={t("community.profilePrivate")} body={t("community.profilePrivateBody")} />;
+}
+
+function BlockButton({ username, disabled, onError }: { username: string; disabled: boolean; onError: (message: string) => void }) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const [pending, setPending] = useState(false);
+
+  async function ask() {
+    if (!(await confirm({ title: t("community.blockTitle", { username }), body: t("community.blockBody"), confirmLabel: t("community.block") }))) return;
+    setPending(true);
+    try {
+      await blockUser(username);
+    } catch {
+      onError(t("community.blockFailed"));
+      setPending(false);
+      return;
+    }
+    navigate("/community/people", { replace: true });
+    await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] })]);
+  }
+
+  return (
+    <button type="button" disabled={disabled || pending} onClick={() => void ask()} className={BUTTON_SECONDARY}>
+      {t("community.block")}
+    </button>
+  );
 }
 
 function FollowControls({

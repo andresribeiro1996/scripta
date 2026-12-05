@@ -4,8 +4,10 @@ import { Link, useParams } from "react-router-dom";
 import { readerCardInputOf } from "@scripta/shared";
 import { ApiError } from "../api/client";
 import { fetchSharedCard } from "../api/sharedCards";
+import { useAuth } from "../auth/AuthContext";
 import { Page } from "../components/page/Page";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "../components/page/buttonClasses";
+import { ReportButton } from "../components/ReportSheet";
 import { ProfileCardHero } from "../components/readerCard/ProfileCardHero";
 import { useLocale, useT } from "../i18n";
 
@@ -27,6 +29,7 @@ export function SharedCardPage() {
   const { token } = useParams<{ token: string }>();
   const t = useT();
   const locale = useLocale();
+  const { session } = useAuth();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["sharedCard", token],
     queryFn: () => fetchSharedCard(token!),
@@ -44,6 +47,7 @@ export function SharedCardPage() {
       <ProfileCardHero input={input}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="font-display min-w-0 break-words text-3xl font-bold lg:text-[2.5rem] lg:leading-[3rem]">@{data.username}</h1>
+          {data.username === session?.user.username ? null : <ReportButton targetType="card" targetKey={token} />}
           <Link to={data.profileVisible ? `/community/u/${data.username}` : "/"} className={BUTTON_PRIMARY}>
             {t("readerCard.openInApp")}
           </Link>

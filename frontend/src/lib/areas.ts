@@ -57,7 +57,8 @@ export const AREAS: readonly Area[] = [
       { label: "Daily", to: "/admin/daily-chapter" }, { label: "Genres", to: "/admin/genres" },
       { label: "Synopses", to: "/admin/synopses" },
       { label: "Translations", to: "/admin/translations" },
-      { label: "Inbox", to: "/admin/reports" }
+      { label: "Inbox", to: "/admin/reports" },
+      { label: "Moderation", to: "/admin/moderation" }
     ]
   }
 ];

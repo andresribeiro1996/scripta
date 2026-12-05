@@ -1,6 +1,7 @@
 import type { Messages } from "@scripta/shared/i18n";
 
 export const murals = {
+  "murals.imageUnavailable": "Image unavailable",
   "murals.sortUpdatedDesc": "Recently updated",
   "murals.sortUpdatedAsc": "Oldest updated",
   "murals.sortCreatedDesc": "Recently created",

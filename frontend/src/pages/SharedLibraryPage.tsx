@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { fetchSharedLibrary } from "../api/sharedLibrary";
 import { Page } from "../components/page/Page";
+import { ReportButton } from "../components/ReportSheet";
 import { PublicLibraryGrid } from "../components/PublicLibraryGrid";
 import { resolveLibraryStyle } from "../lib/libraryStyle";
 import { useT } from "../i18n";
@@ -38,7 +39,7 @@ export function SharedLibraryPage() {
   }
 
   return (
-    <Page width="wide" title={data.data.name || t("shell.areaLibrary")} maxWidth={style.contentMaxWidth}>
+    <Page width="wide" title={data.data.name || t("shell.areaLibrary")} maxWidth={style.contentMaxWidth} actions={<ReportButton targetType="library" targetKey={token} />}>
       <PublicLibraryGrid library={data.data} />
     </Page>
   );

@@ -18,6 +18,7 @@ import { DuelCard } from "../components/arena/DuelCard";
 import { useArena } from "../hooks/useArena";
 import { EmptyState } from "../components/EmptyState";
 import { Page } from "../components/page/Page";
+import { ReportButton } from "../components/ReportSheet";
 import { BUTTON_SECONDARY, TITLE_FIELD_CLASS } from "../components/page/buttonClasses";
 import { backTo } from "../lib/areas";
 import { useLocale, useT } from "../i18n";
@@ -153,6 +154,7 @@ export function ArenaViewPage() {
         </span>
       }
       back={back}
+      actions={isOwner ? undefined : <ReportButton targetType="tournament" targetKey={tournament.id} />}
     >
       {tournament.subject ? <CharacterHeader subject={tournament.subject} /> : null}
       {voteError && <p className="mb-4 text-sm text-(--color-danger)">{voteError}</p>}

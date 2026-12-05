@@ -13,7 +13,7 @@ export function TermsPage() {
   return (
     <LegalPage
       title={t("shell.termsTitle")}
-      dateTime="2026-12-01"
+      dateTime="2026-12-05"
       date={t("shell.termsDate")}
       intro={
         <>
@@ -50,6 +50,18 @@ export function TermsPage() {
           <li>scrape the service, get around its limits, or interfere with how it runs.</li>
         </ul>
         <p>We may remove content or suspend accounts that break these rules.</p>
+      </LegalSection>
+
+      <LegalSection title="Reporting content">
+        <p>
+          If you see content that breaks these rules, use the Report action on a shared page or comment, or write to{" "}
+          {legalContactLink}. A person reviews every report and decides whether to remove the content; nothing is removed
+          automatically on the strength of a report alone.
+        </p>
+        <p>
+          If we remove something you shared, we'll email you with the reason. If you think we got it wrong, reply to that
+          email and we'll look again.
+        </p>
       </LegalSection>
 
       <LegalSection title="Connected accounts">
