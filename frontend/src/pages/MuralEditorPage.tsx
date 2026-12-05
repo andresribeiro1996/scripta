@@ -64,7 +64,7 @@ export function MuralEditorPage() {
   const { data: muralsData, isLoading, refetch, create, rename, setTheme, saveBlocks, currentMural, share, unshare } = useMurals();
   const viewerTheme = useResolvedTheme();
   const toast = useToast();
-  const { images } = useGalleryImages();
+  const { images, isLoading: imagesLoading } = useGalleryImages();
   // Tier-list blocks reference Arena tier lists by id; the canvas resolves
   // them through this lookup (a plain find over the cached list — one
   // mural holds at most a handful of tier-list blocks, so a Map would be
@@ -443,7 +443,7 @@ export function MuralEditorPage() {
   const configuringBlock = configuringBlockId ? mural?.blocks.find((b) => b.id === configuringBlockId) : null;
   const stylingBlock = stylingBlockId ? mural?.blocks.find((b) => b.id === stylingBlockId) : null;
 
-  if (isLoading) {
+  if (isLoading || (imagesLoading && mural)) {
     return (
       <Page title={t("murals.sharedTitle")} back={backTo("mural")}>
         <p className="text-sm text-(--color-text-dim)">{t("library.loadingEllipsis")}</p>

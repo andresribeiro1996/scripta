@@ -57,12 +57,13 @@ export function PrivacyPage() {
         <p>
           When you report content, we keep your account, or the email you type if you aren't signed in, your optional note,
           and a keyed hash of your account or IP address. The hash is used only to stop duplicate reports and is erased when
-          the report is resolved. Only the admin can see reports.
+          the report is resolved. If you delete your account, the link between a report and your account is dropped, but
+          the report stays. Only the admin can see reports.
         </p>
         <p>
           We keep a report until the admin resolves it, and afterwards as the takedown record: the reported owner's
-          username, the reported content's title (for a comment, its full text) and your email stay with it, even if the
-          reported account is later deleted.
+          username, the reported content's title (for a comment, its full text), your email, the reason, your note and the
+          admin's decision stay with it, even if the reported account is later deleted.
         </p>
         <p>
           If you block someone, we store who you blocked until you unblock them or delete your account. They aren't told.
@@ -72,7 +73,7 @@ export function PrivacyPage() {
       <LegalSection title="Retention and deletion">
         <p>
           We keep your data while your account exists. Deleting your account in Settings removes it and its linked
-          content straight away. Your contributions to other people's public content may remain in anonymous totals.
+          content straight away, except for the report records described under "Reports and blocks". Your contributions to other people's public content may remain in anonymous totals.
           Imported files are deleted once their content has been extracted. Our hosting provider keeps server logs
           for a limited period. Launch-list addresses are kept until you ask us to remove them.
         </p>
