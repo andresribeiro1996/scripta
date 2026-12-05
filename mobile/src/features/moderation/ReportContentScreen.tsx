@@ -16,16 +16,16 @@ export function openReport(targetType: ReportTargetType, targetKey: string) {
 
 export function ReportMenu({ targetType, targetKey, title, blockUsername }: { targetType: ReportTargetType; targetKey: string; title: string; blockUsername?: string }) {
   const t = useT();
-  const { ask, busy } = useBlockPerson();
+  const { ask, busy, dialog } = useBlockPerson();
   return (
     <ActionSheet
       title={title}
       groups={[[
         { label: t("community.report"), icon: "info", onPress: () => openReport(targetType, targetKey) },
-        ...(blockUsername && !busy ? [{ label: t("community.block"), icon: "close" as const, destructive: true, onPress: () => ask(blockUsername, () => router.back()) }] : []),
+        ...(blockUsername && !busy ? [{ label: t("community.block"), icon: "close" as const, destructive: true, onPress: () => ask(blockUsername, () => (router.canGoBack() ? router.back() : router.replace("/"))) }] : []),
       ]]}
     >
-      {(open) => <IconButton accessibilityLabel={t("community.reportMenu")} name="more" onPress={open} />}
+      {(open) => <>{dialog}<IconButton accessibilityLabel={t("community.reportMenu")} name="more" onPress={open} /></>}
     </ActionSheet>
   );
 }

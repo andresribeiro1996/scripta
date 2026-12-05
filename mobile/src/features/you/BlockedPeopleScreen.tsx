@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, View } from "react-native";
 import { Redirect, Stack } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Text } from "../../ui/Text";
+import { ApiError } from "../../core/apiClient";
 import { useAuth } from "../../core/auth";
 import { Button, EmptyState, ErrorState, Screen, Skeleton, dynamicType, minimumTouchTarget, spacing, typography, useTheme, useToast } from "../../ui";
 import { useT } from "../../i18n";
@@ -25,10 +26,13 @@ export function BlockedPeopleScreen() {
     running.current = true;
     setPending(username);
     try {
-      await unblockUser(username);
+      try {
+        await unblockUser(username);
+      } catch (failure) {
+        show(failure instanceof ApiError ? failure.message : t("settings.unblockFailed"), "error");
+        return;
+      }
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] })]);
-    } catch {
-      show(t("settings.unblockFailed"), "error");
     } finally {
       running.current = false;
       setPending(null);
