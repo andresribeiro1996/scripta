@@ -251,21 +251,24 @@ function BlockButton({ username, disabled, onError }: { username: string; disabl
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const confirm = useConfirm();
+  const [pending, setPending] = useState(false);
 
   async function ask() {
     if (!(await confirm({ title: t("community.blockTitle", { username }), body: t("community.blockBody"), confirmLabel: t("community.block") }))) return;
+    setPending(true);
     try {
       await blockUser(username);
     } catch {
       onError(t("community.blockFailed"));
+      setPending(false);
       return;
     }
-    await queryClient.invalidateQueries({ queryKey: ["community"] });
     navigate("/community/people", { replace: true });
+    await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] })]);
   }
 
   return (
-    <button type="button" disabled={disabled} onClick={() => void ask()} className={BUTTON_SECONDARY}>
+    <button type="button" disabled={disabled || pending} onClick={() => void ask()} className={BUTTON_SECONDARY}>
       {t("community.block")}
     </button>
   );

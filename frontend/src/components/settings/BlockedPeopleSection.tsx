@@ -21,7 +21,7 @@ export function BlockedPeopleSection() {
     setError(null);
     try {
       await unblockUser(username);
-      await queryClient.invalidateQueries({ queryKey: ["community"] });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] })]);
     } catch {
       setError(t("settings.unblockFailed"));
     } finally {

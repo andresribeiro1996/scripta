@@ -25,6 +25,7 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
   const fieldId = useId();
   const [draft, setDraft] = useState("");
   const [reporting, setReporting] = useState<string | null>(null);
+  const [blocking, setBlocking] = useState<string | null>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const key = ["community", "comments", id];
   const query = useInfiniteQuery({
@@ -65,15 +66,17 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
     remove.mutate(commentId);
   }
 
-  async function askBlock(username: string) {
+  async function askBlock(commentId: string, username: string) {
     if (!(await confirm({ title: t("community.blockTitle", { username }), body: t("community.blockBody"), confirmLabel: t("community.block") }))) return;
+    setBlocking(commentId);
     try {
       await blockUser(username);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] })]);
     } catch {
       toast({ kind: "error", message: t("community.blockFailed") });
-      return;
+    } finally {
+      setBlocking(null);
     }
-    await queryClient.invalidateQueries({ queryKey: ["community"] });
   }
 
   function post() {
@@ -133,8 +136,8 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
                 <button type="button" className={`${BUTTON_SECONDARY} shrink-0`} disabled={remove.isPending} aria-label={t("book.deleteCommentAria", { text: comment.text.slice(0, 40) })} onClick={() => void askDelete(comment.id)}>{t("shell.delete")}</button>
               ) : (
                 <div className="flex shrink-0 gap-2">
-                  <button type="button" className={BUTTON_SECONDARY} onClick={() => setReporting(comment.id)}>{t("community.report")}</button>
-                  <button type="button" className={BUTTON_SECONDARY} onClick={() => void askBlock(comment.author.username)}>{t("community.block")}</button>
+                  <button type="button" className={BUTTON_SECONDARY} disabled={blocking === comment.id} onClick={() => setReporting(comment.id)}>{t("community.report")}</button>
+                  <button type="button" className={BUTTON_SECONDARY} disabled={blocking === comment.id} onClick={() => void askBlock(comment.id, comment.author.username)}>{t("community.block")}</button>
                 </div>
               )}
             </li>
