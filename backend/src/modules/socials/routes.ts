@@ -94,13 +94,16 @@ export function buildSocialsRoutes(
     throw err;
   }
 
+  async function requireVerified(request: FastifyRequest) {
+    if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+  }
+
   return async function socialsRoutes(app: FastifyInstance) {
     app.get("/socials", { preHandler: authGuard }, async (request, reply) => {
       reply.send({ socials: service.listStatuses(request.user.id, enabledByProvider) });
     });
 
-    app.post<{ Params: { provider: string } }>("/socials/:provider/link-session", { preHandler: authGuard }, async (request, reply) => {
-      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+    app.post<{ Params: { provider: string } }>("/socials/:provider/link-session", { preHandler: [authGuard, requireVerified] }, async (request, reply) => {
       const { provider } = request.params;
       if (!OAUTH_PROVIDER_IDS.includes(provider)) {
         return reply.code(400).send({ error: t(localeOf(request), "socials.notOAuthProvider", { provider }) });
@@ -114,8 +117,7 @@ export function buildSocialsRoutes(
       reply.send({ linkId });
     });
 
-    app.post<{ Params: { provider: string } }>("/socials/:provider/confirm", { preHandler: authGuard }, async (request, reply) => {
-      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+    app.post<{ Params: { provider: string } }>("/socials/:provider/confirm", { preHandler: [authGuard, requireVerified] }, async (request, reply) => {
       const { provider } = request.params;
       if (!isSocialProvider(provider)) {
         return reply.code(400).send({ error: t(localeOf(request), "socials.unknownProvider", { provider }) });
@@ -136,8 +138,7 @@ export function buildSocialsRoutes(
       reply.send({ connected: true });
     });
 
-    app.post("/socials/bluesky/connect", { preHandler: authGuard }, async (request, reply) => {
-      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+    app.post("/socials/bluesky/connect", { preHandler: [authGuard, requireVerified] }, async (request, reply) => {
       const parsed = blueskyConnectSchema.safeParse(request.body);
       if (!parsed.success) {
         return reply.code(400).send({ error: validationMessage(localeOf(request), parsed.error) });
@@ -169,8 +170,7 @@ export function buildSocialsRoutes(
       }
     });
 
-    app.post<{ Params: { provider: string } }>("/socials/:provider/post-media", { preHandler: authGuard }, async (request, reply) => {
-      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+    app.post<{ Params: { provider: string } }>("/socials/:provider/post-media", { preHandler: [authGuard, requireVerified] }, async (request, reply) => {
       const { provider } = request.params;
       if (provider !== "instagram") {
         return reply.code(400).send({ error: t(localeOf(request), "socials.postUnsupported", { provider }) });
@@ -211,8 +211,7 @@ export function buildSocialsRoutes(
       }
     });
 
-    app.post("/socials/tiktok/post-media", { preHandler: authGuard }, async (request, reply) => {
-      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+    app.post("/socials/tiktok/post-media", { preHandler: [authGuard, requireVerified] }, async (request, reply) => {
       const parsed = tiktokPostSchema.safeParse(request.body);
       if (!parsed.success) return reply.code(400).send({ error: validationMessage(localeOf(request), parsed.error) });
       const { mediaId, ...input } = parsed.data;
@@ -234,8 +233,7 @@ export function buildSocialsRoutes(
       }
     });
 
-    app.post("/socials/media", { preHandler: authGuard, bodyLimit: MAX_MEDIA_BYTES + 64 * 1024 }, async (request, reply) => {
-      if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError();
+    app.post("/socials/media", { preHandler: [authGuard, requireVerified], bodyLimit: MAX_MEDIA_BYTES + 64 * 1024 }, async (request, reply) => {
       const posting = service.listStatuses(request.user.id, enabledByProvider).some((status) => (status.provider === "instagram" || status.provider === "tiktok") && status.connected && !status.needsReconnect);
       if (!posting) return reply.code(409).send({ error: t(localeOf(request), "socials.notConnected", { provider: "Instagram / TikTok" }) });
 
