@@ -2,6 +2,7 @@ import { apiPath } from "../api/path.js";
 import type { ApiRequest } from "../api/port.js";
 import { dashboardQuery, isKnownDigestItem, withKnownDigestItems, type DashboardFeedPage, type DigestItem } from "../dashboard.js";
 import type { LibraryData } from "../library/index.js";
+import type { BlockedUser } from "../moderation/index.js";
 import { isKnownContent } from "./helpers.js";
 import type { ActivityComment, ActivityEngagement, ActivityItem, CardShare, CommunityProfileView, DiscoverItem, DiscoverType, FeedSettings, LiveCardShare, OwnProfile, Page, PersonResult, PublishProfileInput, SavedContentRef, SuggestedReader } from "./types.js";
 
@@ -67,6 +68,15 @@ export function createCommunityApi(request: ApiRequest) {
     },
     async unfollowUser(userId: string): Promise<void> {
       await request(apiPath`/community/follows/${userId}`, { method: "DELETE", auth: "required" });
+    },
+    async blockUser(username: string): Promise<void> {
+      await request("/community/blocks", { method: "POST", body: { username }, auth: "required" });
+    },
+    async unblockUser(username: string): Promise<void> {
+      await request(apiPath`/community/blocks/${username}`, { method: "DELETE", auth: "required" });
+    },
+    async fetchBlockedUsers(): Promise<BlockedUser[]> {
+      return (await request<{ users: BlockedUser[] }>("/community/blocks", { auth: "required" })).users;
     },
     async publishProfile(input: PublishProfileInput): Promise<void> {
       await request("/community/profile/publish", { method: "PUT", body: input, auth: "required" });

@@ -34,6 +34,8 @@ export default defineRailway(() => {
       FRONTEND_URL: preserve(),
       GALLERY_DB_PATH: preserve(),
       GALLERY_STORAGE_PATH: preserve(),
+      CLOUDFLARE_PURGE_TOKEN: preserve(),
+      CLOUDFLARE_ZONE_ID: preserve(),
       GOOGLE_CALLBACK_URL: preserve(),
       GOOGLE_CLIENT_ID: preserve(),
       GOOGLE_CLIENT_SECRET: preserve(),

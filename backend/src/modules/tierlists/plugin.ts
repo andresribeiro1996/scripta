@@ -76,3 +76,27 @@ let erasingTierlists: ReturnType<typeof createSqliteTierlistsRepository> | undef
 export function deleteTierlistsUserData(userId: string) {
   (erasingTierlists ??= createSqliteTierlistsRepository(openTierlistsDb())).deleteUserData(userId);
 }
+
+export type GameTarget = { id: string; ownerId: string; name: string; code: string };
+
+let moderatedTierlists: ReturnType<typeof createSqliteTierlistsRepository> | undefined;
+
+function moderatedTierlistRepo() {
+  return (moderatedTierlists ??= createSqliteTierlistsRepository(openTierlistsDb()));
+}
+
+function toTierlistTarget(row: { id: string; owner_user_id: string; name: string; vote_code: string | null } | undefined): GameTarget | undefined {
+  return row && { id: row.id, ownerId: row.owner_user_id, name: row.name, code: row.vote_code ?? "" };
+}
+
+export function findTierlistByVoteCode(code: string): GameTarget | undefined {
+  return toTierlistTarget(moderatedTierlistRepo().getByVoteCode(code));
+}
+
+export function findTierlist(id: string): GameTarget | undefined {
+  return toTierlistTarget(moderatedTierlistRepo().getPublicById(id));
+}
+
+export function adminDeleteTierlist(id: string): boolean {
+  return moderatedTierlistRepo().deleteAny(id);
+}

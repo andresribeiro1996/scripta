@@ -74,3 +74,27 @@ let erasingQuizzes: ReturnType<typeof createSqliteQuizzesRepository> | undefined
 export function deleteQuizzesUserData(userId: string) {
   (erasingQuizzes ??= createSqliteQuizzesRepository(openQuizzesDb())).deleteUserData(userId);
 }
+
+export type GameTarget = { id: string; ownerId: string; name: string; code: string };
+
+let moderatedQuizzes: ReturnType<typeof createSqliteQuizzesRepository> | undefined;
+
+function moderatedQuizRepo() {
+  return (moderatedQuizzes ??= createSqliteQuizzesRepository(openQuizzesDb()));
+}
+
+function toQuizTarget(row: { id: string; owner_user_id: string; name: string; vote_code: string | null } | undefined): GameTarget | undefined {
+  return row && { id: row.id, ownerId: row.owner_user_id, name: row.name, code: row.vote_code ?? "" };
+}
+
+export function findQuizByCode(code: string): GameTarget | undefined {
+  return toQuizTarget(moderatedQuizRepo().getByVoteCode(code));
+}
+
+export function findQuiz(id: string): GameTarget | undefined {
+  return toQuizTarget(moderatedQuizRepo().getPublicById(id));
+}
+
+export function adminDeleteQuiz(id: string): boolean {
+  return moderatedQuizRepo().deleteAny(id);
+}

@@ -93,6 +93,10 @@ function createInMemoryRepo(): AuthRepository & { rows: Map<string, UserRow>; re
       const row = rows.get(userId);
       if (row) rows.set(userId, { ...row, avatar_id: avatarId });
     },
+    clearAvatarIdIf(userId, avatarId) {
+      const row = rows.get(userId);
+      if (row?.avatar_id === avatarId) rows.set(userId, { ...row, avatar_id: null });
+    },
     insertRefreshToken(input) {
       const id = `refresh-${nextRefreshTokenId++}`;
       refreshTokens.set(id, {

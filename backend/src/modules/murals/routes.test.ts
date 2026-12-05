@@ -12,6 +12,8 @@ process.env.LIBRARY_DB_PATH = join(scratchDir, "library.sqlite");
 process.env.GALLERY_DB_PATH = join(scratchDir, "gallery.sqlite");
 process.env.COVERS_DB_PATH = join(scratchDir, "covers.sqlite");
 process.env.MURALS_DB_PATH = join(scratchDir, "murals.sqlite");
+process.env.R2_IMAGES_BUCKET = "";
+process.env.FILES_STORAGE_PATH = join(scratchDir, "files");
 process.env.JWT_ACCESS_SECRET = "a".repeat(64);
 process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
@@ -20,6 +22,9 @@ const { createMuralsService } = await import("./service.js");
 const { buildMuralRoutes, buildPublicMuralRoutes } = await import("./routes.js");
 const { openLibraryDb } = await import("../library/adapters/sqlite/connection.js");
 const { applyBooksMigrations } = await import("../books/adapters/sqlite/connection.js");
+const { openGalleryDb } = await import("../gallery/adapters/sqlite/connection.js");
+const { createSqliteGalleryRepository } = await import("../gallery/adapters/sqlite/sqliteGalleryRepository.js");
+const { adminDeleteGalleryImage } = await import("../gallery/index.js");
 const { WorkResolutionError } = await import("../library/index.js");
 
 type Resolver = NonNullable<Parameters<typeof buildMuralRoutes>[2]>;
@@ -268,5 +273,25 @@ test("mural setCover with an https url and no imageId is stored", async () => {
   const res = await app.inject({ method: "PUT", url: `/murals/${mural.id}/cover`, headers: { authorization: "Bearer u1" }, payload: { url: "https://cdn.test/x.png" } });
   assert.equal(res.statusCode, 200);
   assert.equal(service.getMural("u1", mural.id)!.coverImageUrl, "https://cdn.test/x.png");
+  await app.close();
+});
+
+test("shared mural payload nulls images that no longer exist", async () => {
+  const imageId = "22222222-2222-4222-8222-222222222222";
+  createSqliteGalleryRepository(openGalleryDb()).insertImage({ id: imageId, user_id: "u1", filename: "a.png", mime_type: "image/webp", extension: "webp", width: 1, height: 1, byte_size: 1, created_at: "2020-01-01T00:00:00.000Z" });
+  const { app, db, service, putBlocks } = await muralApp();
+  const mural = service.createMural("u1", "Shared");
+  await putBlocks(mural.id, "u1", [{ id: "b1", type: "image", imageId, layout }]);
+  db.prepare("UPDATE murals SET cover_image_id = ? WHERE id = ?").run(imageId, mural.id);
+  const token = service.share("u1", mural.id, true)!.shareToken;
+
+  const before = (await app.inject({ url: `/murals/shared/${token}` })).json();
+  assert.ok(before.imageUrls[imageId]);
+  assert.ok(before.mural.coverImageUrl);
+
+  await adminDeleteGalleryImage(imageId);
+  const body = (await app.inject({ url: `/murals/shared/${token}` })).json();
+  assert.equal(body.imageUrls[imageId], null);
+  assert.equal(body.mural.coverImageUrl, null);
   await app.close();
 });

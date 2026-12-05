@@ -25,6 +25,7 @@ export function createSqliteTierlistsRepository(db: DatabaseSync): TierlistsRepo
     WHERE id = $id AND owner_user_id = $owner_user_id
   `);
   const deleteStmt = db.prepare(`DELETE FROM tierlists WHERE id = ? AND owner_user_id = ? AND promoted_at IS NULL`);
+  const deleteAnyStmt = db.prepare(`DELETE FROM tierlists WHERE id = ?`);
   const deleteBallotsStmt = db.prepare(`DELETE FROM tierlist_ballots WHERE tierlist_id = ?`);
   const deletePlacementsForTierlistStmt = db.prepare(`DELETE FROM tierlist_ballot_placements WHERE tierlist_id = ?`);
   const getByVoteCodeStmt = db.prepare(`SELECT * FROM tierlists WHERE vote_code = ?`);
@@ -265,6 +266,21 @@ export function createSqliteTierlistsRepository(db: DatabaseSync): TierlistsRepo
         deleteWorksStmt.run(id);
         deleteBallotsStmt.run(id);
         const result = deleteStmt.run(id, userId);
+        db.exec("COMMIT");
+        return result.changes > 0;
+      } catch (error) {
+        if (db.isTransaction) db.exec("ROLLBACK");
+        throw error;
+      }
+    },
+
+    deleteAny(id) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        deletePlacementsForTierlistStmt.run(id);
+        deleteWorksStmt.run(id);
+        deleteBallotsStmt.run(id);
+        const result = deleteAnyStmt.run(id);
         db.exec("COMMIT");
         return result.changes > 0;
       } catch (error) {

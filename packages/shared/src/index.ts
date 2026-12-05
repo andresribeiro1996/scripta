@@ -21,3 +21,4 @@ export * from "./socials/index.js";
 export * from "./gallery/index.js";
 export * from "./i18n/index.js";
 export * from "./reports/index.js";
+export * from "./moderation/index.js";

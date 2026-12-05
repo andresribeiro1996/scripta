@@ -79,6 +79,18 @@ function avatarBlobStore(): AvatarBlobStore {
   };
 }
 
+let adminRepository: ReturnType<typeof createSqliteAuthRepository> | undefined;
+
+export async function adminRemoveAvatar(userId: string, expectedAvatarId: string): Promise<string[] | undefined> {
+  const repo = (adminRepository ??= createSqliteAuthRepository(openAuthDb()));
+  const avatarId = repo.findUserById(userId)?.avatar_id;
+  if (!avatarId || avatarId !== expectedAvatarId) return undefined;
+  const stale = [avatarUrlFor(avatarId), `${env.PUBLIC_API_URL}/auth/avatar/${avatarId}/file`];
+  await avatarBlobStore().delete(avatarId);
+  repo.clearAvatarIdIf(userId, avatarId);
+  return stale;
+}
+
 export async function authPlugin(app: FastifyInstance, options: { authRoot?: FastifyInstance; deleteUserData?: (userId: string) => Promise<void>; revokePublicShares?: (userId: string) => void } = {}) {
   // --- composition: swap this one block to change storage technology ---
   const db = openAuthDb();

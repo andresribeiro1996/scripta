@@ -22,6 +22,7 @@ export interface TierlistsRepository {
   /** Returns true if a row was actually deleted (i.e. it existed AND was
    *  owned by userId). */
   delete(id: string, userId: string): boolean;
+  deleteAny(id: string): boolean;
 
   /** Lookup by public code — NOT ownership-checked: this backs the public
    *  voting routes, where the caller has no session at all. */

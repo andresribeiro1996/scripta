@@ -64,6 +64,15 @@ export function getMuralsPublicApi(getTierlistData?: (ownerUserId: string, tierl
   return cachedPublicApi;
 }
 
+let adminMurals: ReturnType<typeof createSqliteMuralsRepository> | undefined;
+const adminRepo = () => (adminMurals ??= createSqliteMuralsRepository(openMuralsDb()));
+
+export const findMuralByShareToken = (token: string) => adminRepo().findByShareToken(token);
+export const findMural = (id: string) => adminRepo().findById(id);
+export const adminUnshareMural = (id: string) => adminRepo().adminUnshare(id);
+export const muralGalleryImageIds = (id: string) => adminRepo().galleryImageIds(id);
+export const clearMuralCoverImage = (imageId: string) => adminRepo().clearCoverImage(imageId);
+
 let rekeyingMurals: ReturnType<typeof createSqliteMuralsRepository> | undefined;
 
 export function rekeyMuralsBooks(userId: string, fromKeys: string[], toKey: string, toWork: string | null) {

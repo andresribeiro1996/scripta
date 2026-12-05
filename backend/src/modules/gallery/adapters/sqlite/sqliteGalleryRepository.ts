@@ -47,6 +47,20 @@ export function createSqliteGalleryRepository(db: DatabaseSync): GalleryReposito
       return result.changes > 0;
     },
 
+    ownerOf(id) {
+      return (db.prepare("SELECT user_id FROM gallery_images WHERE id = ?").get(id) as { user_id: string } | undefined)?.user_id;
+    },
+
+    existingIds(ids) {
+      if (ids.length === 0) return new Set();
+      const rows = db.prepare("SELECT id FROM gallery_images WHERE id IN (SELECT value FROM json_each(?))").all(JSON.stringify(ids)) as Array<{ id: string }>;
+      return new Set(rows.map((row) => row.id));
+    },
+
+    deleteAnyImage(id) {
+      return db.prepare("DELETE FROM gallery_images WHERE id = ?").run(id).changes > 0;
+    },
+
     totalBytesForUser(userId) {
       const row = totalBytesStmt.get(userId) as { total: number };
       return row.total;

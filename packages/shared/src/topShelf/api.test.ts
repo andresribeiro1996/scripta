@@ -20,8 +20,8 @@ test("fetchTopShelf builds the path and omits empty params", async () => {
   await api.fetchTopShelf({ period: "month", genre: null });
   await api.fetchTopShelf({ period: "all", genre: "Science fiction", view: "crowned" });
   assert.deepEqual(calls, [
-    { path: "/top-shelf?period=month", init: { auth: "none" } },
-    { path: "/top-shelf?period=all&genre=Science+fiction&view=crowned", init: { auth: "none" } }
+    { path: "/top-shelf?period=month", init: { auth: "optional" } },
+    { path: "/top-shelf?period=all&genre=Science+fiction&view=crowned", init: { auth: "optional" } }
   ]);
 });
 

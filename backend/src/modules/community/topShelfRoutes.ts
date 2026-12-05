@@ -2,6 +2,7 @@ import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { localeOf, t } from "../../i18n/index.js";
+import { getOptionalAuthenticatedUser } from "../auth/index.js";
 import type { TopShelfRecapService } from "./topShelfRecapService.js";
 import type { TopShelfService } from "./topShelfService.js";
 
@@ -23,7 +24,7 @@ export function buildTopShelfRoutes(service: TopShelfService, recaps: TopShelfRe
     app.get("/top-shelf", async (request, reply) => {
       const parsed = querySchema.safeParse(request.query);
       if (!parsed.success) return reply.code(400).send({ error: t(localeOf(request), "community.invalidTopShelfQuery") });
-      return reply.send(service.getTopShelf({ period: parsed.data.period, genre: parsed.data.genre || null, view: parsed.data.view }));
+      return reply.send(service.getTopShelf({ period: parsed.data.period, genre: parsed.data.genre || null, view: parsed.data.view }, getOptionalAuthenticatedUser(request)?.id));
     });
     app.get("/top-shelf/recaps", async (_request, reply) => {
       return reply.send(recaps.getIndex());

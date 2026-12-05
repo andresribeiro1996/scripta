@@ -318,6 +318,8 @@ test("public payload carries the mural's theme", async () => {
 test("the mural summary reads the owned row only and builds the cover like the public payload", async () => {
   const { createMuralsPublicApi } = await import("./publicApi.js");
   const { env } = await import("../../config/env.js");
+  const { openGalleryDb } = await import("../gallery/adapters/sqlite/connection.js");
+  openGalleryDb().prepare("INSERT OR IGNORE INTO gallery_images (id, user_id, filename, mime_type, extension, width, height, byte_size, created_at) VALUES ('img', 'u1', 'a', 'image/webp', 'webp', 1, 1, 1, 't')").run();
   const repo = createInMemoryRepo();
   const base = { user_id: "u1", blocks: "not json", share_token: null, folder_id: null, created_at: "", updated_at: "" };
   repo.insert({ ...base, id: "m1", name: "Shelf", theme: "synthwave", cover_image_id: "img", cover_image_url: "https://old.example/c.png" });

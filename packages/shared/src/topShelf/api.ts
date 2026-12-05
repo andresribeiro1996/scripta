@@ -16,7 +16,7 @@ export function createTopShelfApi(request: ApiRequest) {
       const params = new URLSearchParams({ period: query.period });
       if (query.genre) params.set("genre", query.genre);
       if (query.view) params.set("view", query.view);
-      const result = await request<TopShelf>(`/top-shelf?${params}`, { auth: "none" });
+      const result = await request<TopShelf>(`/top-shelf?${params}`, { auth: "optional" });
       return { ...result, games: result.games.filter((game) => isKnownContent(game.item.content)) };
     },
     fetchRecapIndex(): Promise<TopShelfRecapIndex> {

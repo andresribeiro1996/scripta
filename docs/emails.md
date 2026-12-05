@@ -1,6 +1,6 @@
 # Emails
 
-The backend sends nine emails, all through Resend. Each has an HTML part (branded, light and dark) and a plain-text part. Emails 1–7 follow the language of the request that triggered them (`Accept-Language`, English or European Portuguese); emails 8 and 9 are operator alerts and stay English. The subjects below are the English ones.
+The backend sends thirteen emails, all through Resend. Each has an HTML part (branded, light and dark) and a plain-text part. Emails 1–7 follow the language of the request that triggered them (`Accept-Language`, English or European Portuguese); emails 8, 9 and 10 are operator alerts and stay English. Emails 11–13 follow the recipient's account language, or for a signed-out reporter the language of their report request. The subjects below are the English ones.
 
 | # | Subject | Trigger | Recipient | Link expiry | Code |
 |---|---|---|---|---|---|
@@ -13,6 +13,10 @@ The backend sends nine emails, all through Resend. Each has an HTML part (brande
 | 7 | You’re on the Atmyshelf launch list | A new waitlist signup (a repeat signup sends nothing) | The address that signed up | none | `waitlist/confirmation.ts`, `waitlist/plugin.ts` |
 | 8 | ISBNdb rejected the API key | ISBNdb answers 401/403 | `ALERT_EMAIL` | none | `books/plugin.ts`, wired in `app.ts` |
 | 9 | TypeSafe rejected the genre, synopsis or translation requests | TypeSafe answers 401 (at most one alert a day) | `ALERT_EMAIL` | none | `books/jevJobs.ts`, `books/plugin.ts`, wired in `app.ts` |
+| 10 | Content report: {type} — {title} | A new content report (the title is cut to 200 characters) | `ALERT_EMAIL` | none | `moderation/emails.ts` `moderationAlert`, `moderation/plugin.ts` |
+| 11 | We received your report | A signed-in user files a content report | The reporter's account email | none | `moderation/emails.ts` `reporterReceipt`, `moderation/plugin.ts` |
+| 12 | Content removed from your Atmyshelf account | The admin takes down a page or removes images | The content owner's account email | none (links to `/terms`) | `moderation/emails.ts` `ownerRemoval`, `moderation/plugin.ts` |
+| 13 | About your report | The admin takes down or removes images for a reported target | The reporter's account email, or the email they gave when signed out | none | `moderation/emails.ts` `reporterDecision`, `moderation/plugin.ts` |
 
 ## How they are built
 
@@ -24,7 +28,7 @@ The HTML is a table layout with inline styles, so mail clients that ignore `<sty
 
 - `RESEND_API_KEY` and `AUTH_EMAIL_FROM` (a sender on a verified Resend domain).
 - `FRONTEND_URL` must be HTTPS. It builds the links and the image URLs.
-- `ALERT_EMAIL` for emails 8 and 9. Without it the alerts are not sent.
+- `ALERT_EMAIL` for emails 8, 9 and 10. Without it the alerts are not sent.
 
 Without the first three, `emailEnabled` is false: recovery and verification return 503, and the notification emails and waitlist confirmations are skipped.
 

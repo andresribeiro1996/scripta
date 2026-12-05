@@ -398,3 +398,17 @@ test("topShelfFacts open follows play_open", () => {
   const byId = new Map(repo.topShelfFacts(null, null).map((f) => [f.id, f.open]));
   assert.deepEqual([byId.get("on"), byId.get("off")], [true, false]);
 });
+
+test("quiz deleteAny removes a quiz by id regardless of owner, with its works, answers and plays", () => {
+  const db = new DatabaseSync(":memory:");
+  applyQuizzesMigrations(db);
+  const repo = createSqliteQuizzesRepository(db);
+  repo.insert(quizRow({ data: JSON.stringify({ questions: [] }) }));
+  repo.savePlay(playRow("p1", "quiz-1", "u9"), [{ play_id: "p1", quiz_id: "quiz-1", question_id: "q0", choice_index: 0, correct: 1 }]);
+  assert.equal(repo.deleteAny("quiz-1"), true);
+  assert.equal(repo.getById("quiz-1"), undefined);
+  for (const table of ["quiz_works", "quiz_play_answers", "quiz_plays"]) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n, 0, table);
+  }
+  assert.equal(repo.deleteAny("quiz-1"), false);
+});

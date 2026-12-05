@@ -6,6 +6,7 @@
 import fastifyMultipart from "@fastify/multipart";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
+import { env } from "../../config/env.js";
 import { createObjectStore } from "../../storage/createObjectStore.js";
 import { createSqliteGalleryRepository } from "./adapters/sqlite/sqliteGalleryRepository.js";
 import { openGalleryDb } from "./adapters/sqlite/connection.js";
@@ -55,6 +56,25 @@ let galleryReads: ReturnType<typeof createSqliteGalleryRepository> | undefined;
 export async function deleteGalleryUserData(userId: string): Promise<void> {
   galleryReads ??= createSqliteGalleryRepository(openGalleryDb());
   await deleteAllGalleryImages(galleryReads, imageBlobStore(), userId);
+}
+
+function reads() {
+  return (galleryReads ??= createSqliteGalleryRepository(openGalleryDb()));
+}
+
+export function galleryImageOwner(id: string): string | undefined {
+  return reads().ownerOf(id);
+}
+
+export function existingGalleryImageIds(ids: readonly string[]): Set<string> {
+  return reads().existingIds(ids);
+}
+
+export async function adminDeleteGalleryImage(id: string): Promise<string[] | undefined> {
+  if (!reads().ownerOf(id)) return undefined;
+  await imageBlobStore().delete(id);
+  reads().deleteAnyImage(id);
+  return [galleryUrlFor(id), `${env.PUBLIC_API_URL}/gallery/${id}/file`];
 }
 
 export function galleryImageUrl(userId: string, imageId: string): string | null {

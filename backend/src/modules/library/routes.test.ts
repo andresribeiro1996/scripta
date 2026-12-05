@@ -711,3 +711,16 @@ test("library errors come back in Portuguese for a Portuguese request and stay E
   assert.equal(oversized.json().error, "A sua biblioteca tem mais de 10 MB, o máximo que o Atmyshelf consegue guardar. Remova alguns livros ou destaques e tente novamente.");
   await app.close();
 });
+
+test("findLibraryShareOwner resolves a token; revokeLibraryShares makes libraryShared false", async () => {
+  const { openLibraryDb } = await import("./adapters/sqlite/connection.js");
+  const { findLibraryShareOwner, libraryShared, revokeLibraryShares } = await import("./plugin.js");
+  const repo = createSqliteLibraryRepository(openLibraryDb());
+  openLibraryDb().prepare("INSERT INTO library_documents (user_id, data) VALUES ('sharer', '{}')").run();
+  repo.setShareToken("sharer", "share-token");
+  assert.equal(findLibraryShareOwner("share-token"), "sharer");
+  assert.equal(libraryShared("sharer"), true);
+  revokeLibraryShares("sharer");
+  assert.equal(libraryShared("sharer"), false);
+  assert.equal(findLibraryShareOwner("share-token"), undefined);
+});

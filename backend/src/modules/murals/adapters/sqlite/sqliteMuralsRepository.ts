@@ -3,11 +3,15 @@
 // MuralsRepository interface this fulfills.
 
 import type { DatabaseSync } from "node:sqlite";
-import { rekeyBlocks } from "@scripta/shared";
-import type { MuralsRepository } from "../../domain/ports.js";
+import { blockReferences, rekeyBlocks } from "@scripta/shared";
+import type { MuralsAdminRepository, MuralsRepository, MuralTarget } from "../../domain/ports.js";
 import type { MuralFolderRow, MuralRow } from "../../domain/types.js";
 
-export function createSqliteMuralsRepository(db: DatabaseSync): MuralsRepository {
+function toTarget(row: MuralRow | undefined): MuralTarget | undefined {
+  return row && { id: row.id, ownerId: row.user_id, name: row.name, shareToken: row.share_token };
+}
+
+export function createSqliteMuralsRepository(db: DatabaseSync): MuralsRepository & MuralsAdminRepository {
   const insertStmt = db.prepare(`
     INSERT INTO murals (id, user_id, name, theme, blocks, cover_image_id, cover_image_url, share_token, folder_id, created_at, updated_at)
     VALUES ($id, $user_id, $name, $theme, $blocks, $cover_image_id, $cover_image_url, $share_token, $folder_id, $created_at, $updated_at)
@@ -180,6 +184,30 @@ export function createSqliteMuralsRepository(db: DatabaseSync): MuralsRepository
 
     getByShareToken(token) {
       return getByShareTokenStmt.get(token) as MuralRow | undefined;
+    },
+
+    findByShareToken(token) {
+      return toTarget(getByShareTokenStmt.get(token) as MuralRow | undefined);
+    },
+
+    findById(id) {
+      return toTarget(db.prepare("SELECT * FROM murals WHERE id = ?").get(id) as MuralRow | undefined);
+    },
+
+    adminUnshare(id) {
+      db.prepare("UPDATE murals SET share_token = NULL WHERE id = ?").run(id);
+    },
+
+    galleryImageIds(id) {
+      const row = db.prepare("SELECT blocks, cover_image_id FROM murals WHERE id = ?").get(id) as Pick<MuralRow, "blocks" | "cover_image_id"> | undefined;
+      if (!row) return [];
+      const ids = new Set(blockReferences(JSON.parse(row.blocks)).imageIds);
+      if (row.cover_image_id) ids.add(row.cover_image_id);
+      return [...ids];
+    },
+
+    clearCoverImage(imageId) {
+      db.prepare("UPDATE murals SET cover_image_id = NULL, cover_image_url = NULL WHERE cover_image_id = ?").run(imageId);
     },
 
     listFoldersByUser(userId) {

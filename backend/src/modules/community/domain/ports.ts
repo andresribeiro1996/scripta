@@ -25,6 +25,7 @@ export interface EngagementRepository {
   listComments(eventId: string, keyset: CursorKeyset | undefined, limit: number): CommentRow[];
   getComment(id: string): CommentRow | undefined;
   deleteComment(id: string, viewerId: string): boolean;
+  deleteCommentById(id: string): boolean;
   setSaved(viewerId: string, ref: SavedContentRef, saved: boolean, at: string): void;
   listSaved(viewerId: string, keyset: CursorKeyset | undefined, limit: number): SavedContentRow[];
   savedState(viewerId: string, refs: SavedContentRef[]): string[];
@@ -42,6 +43,10 @@ export interface CommunityRepository {
   deleteFollow(followerId: string, followeeId: string): boolean;
   getFollow(followerId: string, followeeId: string): FollowRow | undefined;
   listFollowees(followerId: string): string[];
+  insertBlock(blockerId: string, blockedId: string, at: string): void;
+  deleteBlock(blockerId: string, blockedId: string): boolean;
+  listBlocked(blockerId: string): string[];
+  hiddenUserIds(viewerId: string): Set<string>;
   listFollowerIds(followeeId: string): string[];
   listFollowersByFollowee(followeeId: string, keyset: CursorKeyset | undefined, limit: number): FollowRow[];
   listFollowersSince(followeeId: string, since: string, limit: number): FollowRow[];

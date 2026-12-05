@@ -10,6 +10,7 @@ import { CommunityError, FollowLimitError, InvalidCursorError, ProfileNotFoundEr
 import type { CommunityService } from "./service.js";
 
 const followSchema = z.object({ userId: z.string().min(1) });
+const blockSchema = z.object({ username: z.string().min(1).max(100) });
 const shelfMuralSchema = z.object({ muralId: z.string().min(1) });
 const publishSchema = z.object({ muralId: z.string().min(1).optional(), shareReading: z.boolean().optional() });
 const dashboardQuerySchema = z.object({
@@ -70,6 +71,34 @@ export function buildCommunityRoutes(service: CommunityService, isEmailVerified:
           throw err;
         }
       });
+    });
+
+    await app.register(async (scoped) => {
+      await scoped.register(fastifyRateLimit, { max: 30, timeWindow: "1 minute", keyGenerator: rateLimitKey });
+      scoped.post("/community/blocks", { preHandler: authGuard }, async (request, reply) => {
+        const parsed = blockSchema.safeParse(request.body);
+        if (!parsed.success) return reply.code(400).send({ error: t(localeOf(request), "community.expectedUsername") });
+        try {
+          service.block(request.user.id, parsed.data.username);
+          return reply.code(204).send();
+        } catch (err) {
+          if (err instanceof CommunityError) return reply.code(statusForCommunityError(err)).send({ error: communityErrorMessage(localeOf(request), err) });
+          throw err;
+        }
+      });
+
+      scoped.delete("/community/blocks/:username", { preHandler: authGuard }, async (request, reply) => {
+        const { username } = request.params as { username: string };
+        try {
+          service.unblock(request.user.id, username);
+          return reply.code(204).send();
+        } catch (err) {
+          if (err instanceof CommunityError) return reply.code(statusForCommunityError(err)).send({ error: communityErrorMessage(localeOf(request), err) });
+          throw err;
+        }
+      });
+
+      scoped.get("/community/blocks", { preHandler: authGuard }, async (request, reply) => reply.send({ users: service.listBlocked(request.user.id) }));
     });
 
     await app.register(async (scoped) => {
