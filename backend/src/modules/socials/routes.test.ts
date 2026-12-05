@@ -480,7 +480,7 @@ const tiktokBody = {
 const postTikTok = (app: Awaited<ReturnType<typeof socialsApp>>, headers: Record<string, string>, payload: unknown) =>
   app.inject({ method: "POST", url: "/socials/tiktok/post-media", headers, payload: payload as Record<string, unknown> });
 
-test("tiktok post-media answers 403 to an unverified account before reading the body, and posts nothing", async () => {
+test("tiktok post-media answers 403 to an unverified account before validating the body, and posts nothing", async () => {
   const posted: unknown[] = [];
   const app = await socialsApp({ postMedia: async (...args: unknown[]) => { posted.push(args); return {}; } } as Partial<SocialsService>, () => false);
   const invalid = await postTikTok(app, auth, {});
