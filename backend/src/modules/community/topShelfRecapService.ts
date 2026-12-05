@@ -2,8 +2,7 @@ import type { TopShelfRecap, TopShelfRecapCard, TopShelfRecapIndex } from "@scri
 import type { DiscoverItem } from "@scripta/shared/community";
 import type { RecapRepository } from "./adapters/sqlite/sqliteRecapRepository.js";
 import type { GameRef } from "./domain/ports.js";
-import { canNameAsParticipant, createVisibility } from "./domain/visibility.js";
-import { buildDiscoverItems } from "./service.js";
+import { buildDiscoverItems, nameableUsers } from "./service.js";
 import { addMonths, lisbonDay, lisbonMonth, lisbonMonthStart, type ShelfInput } from "./topShelf.js";
 import { freezeRecap } from "./topShelfRecap.js";
 import { workCard, type DiscoverDeps, type ShelfGatherer, type TopShelfDeps } from "./topShelfService.js";
@@ -75,8 +74,8 @@ export function createTopShelfRecapService(deps: { repo: RecapRepository; gather
       }
       const daily = options.daily ? shelf.dailyChapterMonth?.(month) : null;
       if (daily?.players) {
-        const standings = createVisibility(community.repo, null).standings(daily.perfect.map((entry) => entry.userId));
-        const listed = daily.perfect.filter((entry) => { const standing = standings.get(entry.userId); return standing !== undefined && canNameAsParticipant(standing); });
+        const nameable = nameableUsers(community.repo, daily.perfect.map((entry) => entry.userId));
+        const listed = daily.perfect.filter((entry) => nameable.has(entry.userId));
         const profiles = community.resolveProfiles(listed.map((entry) => entry.userId));
         const topPlayers = listed.flatMap((entry) => { const profile = profiles.get(entry.userId); return profile ? [{ username: profile.username, perfect: entry.perfect }] : []; }).slice(0, 3);
         cards.push({ kind: "dailyChapter", players: daily.players, hardest: daily.hardest, mostMissed: daily.mostMissed, topPlayers });
