@@ -5,3 +5,4 @@ export * from "./tiktok.js";
 export * from "./caption.js";
 export * from "./limits.js";
 export * from "./status.js";
+export * from "./tiktokPoll.js";

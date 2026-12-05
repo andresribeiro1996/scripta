@@ -1,4 +1,4 @@
-import { canPostToTikTok, captionWithLink, TIKTOK_DESCRIPTION_MAX, TIKTOK_PHOTO_TITLE_MAX, TIKTOK_TITLE_MAX } from "@scripta/shared";
+import { canPostToTikTok, captionWithLink, TIKTOK_DESCRIPTION_MAX, TIKTOK_PHOTO_TITLE_MAX, TIKTOK_TITLE_MAX, watchTikTokPost } from "@scripta/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
@@ -6,12 +6,9 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { Text } from "../../ui/Text";
 import { Button, Icon, Input, Sheet, ToggleSwitch, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { useT, type MessageKey } from "../../i18n";
-import { ApiError } from "../../core/apiClient";
 import { onceAsync } from "./boundaries";
 import { fetchTikTokCreatorInfo, fetchTikTokPostStatus, postToTikTok, type SocialMediaUpload } from "./api";
 
-const POLL_MS = 5000;
-const MAX_POLLS = 24;
 const PRIVACY_LABELS: Record<string, MessageKey> = {
   PUBLIC_TO_EVERYONE: "sharing.tiktokPrivacyPUBLIC_TO_EVERYONE",
   MUTUAL_FOLLOW_FRIENDS: "sharing.tiktokPrivacyMUTUAL_FOLLOW_FRIENDS",
@@ -86,29 +83,10 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
 
   useEffect(() => {
     if (!publishId) return;
-    let cancelled = false;
-    let polls = 0;
-    const timer = setInterval(() => {
-      polls += 1;
-      if (polls > MAX_POLLS) { cancelled = true; clearInterval(timer); setOutcome("slow"); return; }
-      fetchTikTokPostStatus(publishId).then((status) => {
-        if (cancelled) return;
-        if (status.status === "processing") return;
-        cancelled = true;
-        clearInterval(timer);
-        setOutcome(status.status);
-        setReason(status.reason ?? null);
-      }, (failure) => {
-        if (cancelled) return;
-        cancelled = true;
-        clearInterval(timer);
-        if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500) {
-          setOutcome("failed");
-          setReason(failure.message);
-        } else setOutcome("slow");
-      });
-    }, POLL_MS);
-    return () => { cancelled = true; clearInterval(timer); };
+    return watchTikTokPost(() => fetchTikTokPostStatus(publishId), (result) => {
+      setOutcome(result.status);
+      setReason(result.reason);
+    });
   }, [publishId]);
 
   const working = busy || preparing;

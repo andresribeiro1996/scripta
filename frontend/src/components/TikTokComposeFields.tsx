@@ -1,12 +1,10 @@
-import { canPostToTikTok, TIKTOK_DESCRIPTION_MAX, TIKTOK_PHOTO_TITLE_MAX } from "@scripta/shared";
+import { canPostToTikTok, TIKTOK_DESCRIPTION_MAX, TIKTOK_PHOTO_TITLE_MAX, watchTikTokPost } from "@scripta/shared";
 import { useEffect, useState } from "react";
-import { ApiError, fetchTikTokPostStatus, postToTikTok, type TikTokCreatorInfo } from "../api/socials";
+import { fetchTikTokPostStatus, postToTikTok, type TikTokCreatorInfo } from "../api/socials";
 import { useT } from "../i18n";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "./page/buttonClasses";
 import { ToggleSwitch } from "./ToggleSwitch";
 
-const POLL_MS = 5000;
-const MAX_POLLS = 24;
 const PRIVACY_KEYS = {
   PUBLIC_TO_EVERYONE: "community.tiktokPrivacyPUBLIC_TO_EVERYONE",
   MUTUAL_FOLLOW_FRIENDS: "community.tiktokPrivacyMUTUAL_FOLLOW_FRIENDS",
@@ -74,39 +72,10 @@ export function TikTokComposeFields({
 
   useEffect(() => {
     if (!publishId) return;
-    let cancelled = false;
-    let polls = 0;
-    const timer = setInterval(() => {
-      polls += 1;
-      if (polls > MAX_POLLS) {
-        cancelled = true;
-        clearInterval(timer);
-        setOutcome("slow");
-        return;
-      }
-      fetchTikTokPostStatus(publishId).then(
-        (status) => {
-          if (cancelled || status.status === "processing") return;
-          cancelled = true;
-          clearInterval(timer);
-          setOutcome(status.status);
-          setReason(status.reason ?? null);
-        },
-        (failure) => {
-          if (cancelled) return;
-          cancelled = true;
-          clearInterval(timer);
-          if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500) {
-            setOutcome("failed");
-            setReason(failure.message);
-          } else setOutcome("slow");
-        }
-      );
-    }, POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
+    return watchTikTokPost(() => fetchTikTokPostStatus(publishId), (result) => {
+      setOutcome(result.status);
+      setReason(result.reason);
+    });
   }, [publishId]);
 
   const input = { title: postTitle, description, privacyLevel, allowComments, allowDuet: false, allowStitch: false, commercial };
