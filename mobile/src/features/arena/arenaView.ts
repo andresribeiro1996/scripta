@@ -98,6 +98,13 @@ export function matchHeading(duel: Duel, locale: Locale): string {
   return t("arena.matchHeading", { round: duel.roundNumber, match: duel.duelIndex + 1, status });
 }
 
+export function matchStatus(duel: Duel, isOwner: boolean, locale: Locale): string {
+  const t = translatorFor(locale);
+  if (duel.status === "active") return countdownLabel(duel.closesAt, locale);
+  if (duel.status === "tied_pending_tiebreak") return t(isOwner ? "arena.tiedPick" : "arena.tiedWaiting");
+  return t(duel.bookA.votes + duel.bookB.votes === 0 ? "arena.settledNoVotes" : "arena.settled");
+}
+
 /** What a match's tally can't say on its own. A settled duel with nothing in
  *  it reads as a bug otherwise — and the record doesn't say whether the owner
  *  settled it early or it simply expired unvoted, so this says neither. */

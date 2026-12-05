@@ -32,20 +32,20 @@
 // Rounds whose duels don't exist yet still get a block, with each side
 // naming the match whose winner will land there.
 //
-// Tapping a card opens the same read-only sheet as before (bigger covers,
-// author, exact share). An owner's settle/tiebreak controls sit on the card
+// Tapping a card opens the match sheet (bigger covers, author, exact share,
+// and the tiebreak again for an owner). An owner's settle/tiebreak controls sit on the card
 // as nested Pressables, so tapping one doesn't also open the sheet.
 
 import { Fragment, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { Text } from "../../ui/Text";
 import { bracketShape, duelWinner, needsVote, roundLabel, sharePercent, type BracketSlot, type Duel, type DuelSide } from "@scripta/shared";
-import { Icon, Sheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
+import { Icon, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { BookCover } from "./BookCover";
-import { DuelSideRow } from "./DuelSideRow";
+import { MatchSheet } from "./MatchSheet";
 import { BracketViewToggle } from "./BracketViewToggle";
 import { sharedT } from "@scripta/shared/i18n";
-import { matchHeading, matchNote, roundHeadline, tournamentChampion } from "./arenaView";
+import { matchNote, roundHeadline, tournamentChampion } from "./arenaView";
 import type { TournamentView } from "./api";
 import { useLocale, useT } from "../../i18n";
 
@@ -385,20 +385,7 @@ export function BracketRounds({
         <BracketViewToggle to="classic" onPress={onShowClassic} />
       </View>
 
-      {/* Read-only: bigger covers and the exact share a card has no room
-       *  for. Acting (vote, settle, tiebreak) happens on the card itself,
-       *  not here — see the file header. */}
-      <Sheet visible={Boolean(openDuel)} title={t("arena.matchTitle")} onClose={() => setOpenId(null)}>
-        {openDuel ? (
-          <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody}>
-            <Text {...dynamicType} style={[typography.caption, styles.center, { color: colors.textDim }]}>
-              {matchHeading(openDuel, locale)}
-            </Text>
-            <DuelSideRow side={openDuel.bookA} duel={openDuel} character={tournament.subject !== null} onClose={() => setOpenId(null)} />
-            <DuelSideRow side={openDuel.bookB} duel={openDuel} character={tournament.subject !== null} onClose={() => setOpenId(null)} />
-          </ScrollView>
-        ) : null}
-      </Sheet>
+      <MatchSheet duel={openDuel} character={tournament.subject !== null} isOwner={isOwner} busy={busyDuelId === openDuel?.id} onTiebreak={onTiebreak} onClose={() => setOpenId(null)} />
     </View>
   );
 }
@@ -443,7 +430,4 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   voteDot: { width: 8, height: 8, borderRadius: radii.full },
   settle: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.full, borderWidth: 1 },
-  center: { textAlign: "center" },
-  sheetScroll: { maxHeight: 420 },
-  sheetBody: { gap: spacing.md, paddingBottom: spacing.sm },
 });

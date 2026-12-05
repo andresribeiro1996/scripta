@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { Pressable, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { Text } from "../../ui/Text";
 import { bracketShape, duelWinner, needsVote, roundLabel, type BracketSlot, type Duel, type DuelSide } from "@scripta/shared";
-import { Icon, Sheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
+import { Icon, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { BookCover } from "./BookCover";
-import { DuelSideRow } from "./DuelSideRow";
-import { BRACKET_MATCH_WIDTH, bracketMapLayout, matchHeading } from "./arenaView";
+import { MatchSheet } from "./MatchSheet";
+import { BRACKET_MATCH_WIDTH, bracketMapLayout } from "./arenaView";
 import type { TournamentView } from "./api";
 import { useLocale, useT } from "../../i18n";
 
@@ -311,20 +311,7 @@ export function BracketMap({
         </View>
       </Animated.ScrollView>
 
-      {/* Read-only: bigger covers and the exact tallies a tile has no room
-       *  for. Acting (vote, settle, tiebreak) happens on the tile itself,
-       *  not here — see the file header. */}
-      <Sheet visible={Boolean(openDuel)} title={t("arena.matchTitle")} onClose={() => setOpenId(null)}>
-        {openDuel ? (
-          <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody}>
-            <Text {...dynamicType} style={[typography.caption, styles.center, { color: colors.textDim }]}>
-              {matchHeading(openDuel, locale)}
-            </Text>
-            <DuelSideRow side={openDuel.bookA} duel={openDuel} character={tournament.subject !== null} onClose={() => setOpenId(null)} />
-            <DuelSideRow side={openDuel.bookB} duel={openDuel} character={tournament.subject !== null} onClose={() => setOpenId(null)} />
-          </ScrollView>
-        ) : null}
-      </Sheet>
+      <MatchSheet duel={openDuel} character={tournament.subject !== null} isOwner={isOwner} busy={busyDuelId === openDuel?.id} onTiebreak={onTiebreak} onClose={() => setOpenId(null)} />
     </View>
   );
 }
@@ -366,6 +353,4 @@ const styles = StyleSheet.create({
   tiebreakPill: { alignSelf: "stretch", minHeight: minimumTouchTarget, paddingHorizontal: spacing.xs, borderRadius: radii.md, alignItems: "center", justifyContent: "center" },
   champion: { marginTop: spacing.sm, padding: spacing.md, borderRadius: radii.lg, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   championText: { flex: 1, gap: spacing.xs },
-  sheetScroll: { maxHeight: 420 },
-  sheetBody: { gap: spacing.md, paddingBottom: spacing.sm },
 });

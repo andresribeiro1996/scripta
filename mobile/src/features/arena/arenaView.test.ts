@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bracketShape, type Duel } from "@scripta/shared";
-import { arenaViewTabs, BRACKET_MATCH_WIDTH, bracketMapLayout, bracketSlots, matchEmptyCopy, matchNote, roundHeadline, tournamentChampion, votableDuels } from "./arenaView.js";
+import { arenaViewTabs, BRACKET_MATCH_WIDTH, bracketMapLayout, bracketSlots, matchEmptyCopy, matchNote, matchStatus, roundHeadline, tournamentChampion, votableDuels } from "./arenaView.js";
 
 const duel = (over: Partial<Duel> = {}): Duel => ({
   id: "d1",
@@ -131,4 +131,13 @@ test("a settled match with nothing in it says so, and claims nothing about who s
   assert.equal(matchNote(duel({ status: "settled", winnerWorkId: "a", bookA: { workId: "a", title: "A", author: "Author A", cover: null, votes: 3 } }), "en"), "Settled");
   assert.equal(matchNote(duel({ status: "tied_pending_tiebreak" }), "en"), "Tiebreak needed");
   assert.equal(matchNote(duel(), "en"), null);
+});
+
+test("a tied match tells the owner to choose and everyone else who will", () => {
+  const tied = duel({ status: "tied_pending_tiebreak" });
+  assert.equal(matchStatus(tied, true, "en"), "The votes are tied. Choose which one goes through.");
+  assert.equal(matchStatus(tied, false, "en"), "The votes are tied. The tournament's creator chooses which one goes through.");
+  assert.equal(matchStatus(duel({ status: "settled", winnerWorkId: "a" }), true, "en"), "Settled · no votes");
+  assert.equal(matchStatus(duel({ status: "settled", winnerWorkId: "a", bookA: { workId: "a", title: "A", author: "Author A", cover: null, votes: 2 } }), false, "en"), "Settled");
+  assert.match(matchStatus(duel({ closesAt: new Date(Date.now() + 3_600_000).toISOString() }), true, "en"), /left/);
 });
