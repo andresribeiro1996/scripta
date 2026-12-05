@@ -45,8 +45,10 @@ function RemoveImagesSheet({ report, busy, onConfirm, onClose }: { report: Moder
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [reason, setReason] = useState("");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    setLoadError(null);
     fetchModerationImages(report.id).then(
       (list) => {
         if (active) setImages(list);
@@ -58,7 +60,7 @@ function RemoveImagesSheet({ report, busy, onConfirm, onClose }: { report: Moder
     return () => {
       active = false;
     };
-  }, [report.id]);
+  }, [report.id, attempt]);
   const keyOf = (image: ModerationImage) => `${image.kind}:${image.id}`;
   const toggle = (image: ModerationImage) =>
     setSelected((current) => {
@@ -81,7 +83,12 @@ function RemoveImagesSheet({ report, busy, onConfirm, onClose }: { report: Moder
       }
     >
       <div className="px-2 pb-2">
-        {loadError ? <p role="alert" className="mb-3 text-sm text-(--color-danger)">{loadError}</p> : null}
+        {loadError ? (
+          <div role="alert" className="mb-3 flex items-center gap-2 text-sm text-(--color-danger)">
+            <p className="min-w-0 flex-1">{loadError}</p>
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className={BUTTON_SECONDARY}>Retry</button>
+          </div>
+        ) : null}
         {images?.length === 0 ? <p className="mb-3 text-sm text-(--color-text-dim)">This page has no images.</p> : null}
         {images && images.length > 0 ? (
           <ul className="mb-3 grid grid-cols-3 gap-2">
@@ -106,17 +113,15 @@ function RemoveImagesSheet({ report, busy, onConfirm, onClose }: { report: Moder
 
 function ModerationRow({ report, actions }: { report: ModerationReport; actions: ModerationActions }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"images" | "takedown" | null>(null);
   const run = async (action: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
-    setError(null);
     try {
       await action();
       setDialog(null);
-    } catch (err) {
-      setError(errorMessage(err));
+    } catch {
+      return;
     } finally {
       setBusy(false);
     }
@@ -142,7 +147,6 @@ function ModerationRow({ report, actions }: { report: ModerationReport; actions:
           <button type="button" disabled={busy || !report.targetExists} onClick={() => setDialog("images")} className={BUTTON_SECONDARY}>Remove images</button>
           <button type="button" disabled={busy || !report.targetExists} onClick={() => setDialog("takedown")} className={BUTTON_DANGER}>Take down page</button>
         </div>
-        {error ? <p role="alert" className="mt-1 text-sm text-(--color-danger)">{error}</p> : null}
       </div>
       {dialog === "takedown" ? (
         <TakeDownSheet report={report} busy={busy} onClose={() => setDialog(null)} onConfirm={(reason) => void run(() => actions.onTakeDown(report.id, reason))} />

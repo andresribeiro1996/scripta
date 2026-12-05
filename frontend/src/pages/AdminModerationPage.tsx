@@ -29,6 +29,7 @@ export function AdminModerationPage() {
       await action();
     } catch (err) {
       await refetch();
+      toast({ message: err instanceof Error ? err.message : "That didn't save.", kind: "error" });
       throw err;
     }
     await refetch();
@@ -60,7 +61,7 @@ export function AdminModerationPage() {
             {staleUrls.map((url) => (
               <li key={url} className="flex items-center gap-2">
                 <code className="min-w-0 flex-1 break-all">{url}</code>
-                <button type="button" onClick={() => void navigator.clipboard.writeText(url)} className={BUTTON_SECONDARY}>Copy</button>
+                <button type="button" onClick={() => navigator.clipboard.writeText(url).then(() => toast({ message: "Copied" }), () => toast({ message: "Copy failed — select the URL and copy it by hand", kind: "error" }))} className={BUTTON_SECONDARY}>Copy</button>
               </li>
             ))}
           </ul>
