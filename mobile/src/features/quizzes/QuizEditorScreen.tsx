@@ -92,7 +92,6 @@ export function QuizEditorScreen({ quiz, onUpdated, initialView }: { quiz: Quiz;
     setError(null);
     try {
       await deleteQuiz(current.id);
-      queryClient.setQueryData<Quiz[]>(["quizzes"], (items = []) => items.filter((item) => item.id !== current.id));
       void queryClient.invalidateQueries({ queryKey: ["community", "discover"] });
       setConfirmingDelete(false);
       setDeleted(true);
@@ -116,7 +115,11 @@ export function QuizEditorScreen({ quiz, onUpdated, initialView }: { quiz: Quiz;
   const frozen = current.voteCode !== null;
   const dirty = !frozen && JSON.stringify(data) !== JSON.stringify(current.data);
   const discardDialog = useUnsavedChangesGuard(dirty && !deleted);
-  useEffect(() => { if (deleted) { if (router.canGoBack()) router.back(); else router.replace("/my-arena" as never); } }, [deleted]);
+  useEffect(() => {
+    if (!deleted) return;
+    if (router.canGoBack()) router.back(); else router.replace("/my-arena" as never);
+    return () => { queryClient.setQueryData<Quiz[]>(["quizzes"], (items = []) => items.filter((item) => item.id !== current.id)); };
+  }, [deleted]);
   const lockEdits = publishing;
   const deleteGroup: ActionItem[] = [{ label: t("library.delete"), icon: "delete", destructive: true, onPress: () => setConfirmingDelete(true) }];
   const actionGroups: ActionItem[][] = frozen
