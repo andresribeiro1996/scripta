@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { relativeTime } from "@scripta/shared/community";
 import { ApiError } from "../../api/client";
 import { addActivityComment, blockUser, deleteActivityComment, fetchActivityComments } from "../../api/community";
@@ -71,6 +71,7 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
     setBlocking(commentId);
     try {
       await blockUser(username);
+      queryClient.setQueryData<InfiniteData<Awaited<ReturnType<typeof fetchActivityComments>>>>(key, (data) => data && { ...data, pages: data.pages.map((page) => ({ ...page, items: page.items.filter((comment) => comment.author.username !== username) })) });
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] })]);
     } catch {
       toast({ kind: "error", message: t("community.blockFailed") });
