@@ -61,6 +61,7 @@ export function ReportContentScreen({ targetType, targetKey }: { targetType: Rep
       });
       show(t("community.reportSent"), "success");
       if (navigation.isFocused()) goBack();
+      else setBusy(false);
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : t("shell.connectFailedShort"));
       setBusy(false);
