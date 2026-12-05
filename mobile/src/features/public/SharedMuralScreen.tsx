@@ -1,6 +1,8 @@
 import { useMemo } from "react";
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { isPermanentError } from "../../core/apiClient";
+import { useAuth } from "../../core/auth";
+import { ReportMenu } from "../moderation/ReportContentScreen";
 import { ensureBookBlockHeights, muralThemeId, type Mural } from "@scripta/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -19,6 +21,7 @@ import { SharedHeader } from "./SharedHeader";
 export function SharedMuralScreen({ token }: { token: string }) {
   const t = useT();
   const { colors } = useTheme();
+  const { user } = useAuth();
   const query = useQuery({ queryKey: ["shared-mural", token], queryFn: () => fetchSharedMural(token), enabled: Boolean(token), retry: false });
   const books = useMemo(() => query.data ? reconstructBooks(query.data.books, query.data.currentlyReading, query.data.highlights) : [], [query.data]);
   const images = useMemo<GalleryImage[]>(() => Object.entries(query.data?.imageUrls ?? {}).filter((entry): entry is [string, string] => entry[1] !== null).map(([id, url]) => ({ id, url, filename: "", mimeType: "", width: 0, height: 0, byteSize: 0, createdAt: "" })), [query.data]);
@@ -29,6 +32,7 @@ export function SharedMuralScreen({ token }: { token: string }) {
   const mural: Mural = { ...query.data.mural, blocks: ensureBookBlockHeights(query.data.mural.blocks), coverImageId: undefined, coverImageUrl: query.data.mural.coverImageUrl ?? undefined, shareToken: null, shareUrl: null, folderId: null, createdAt: "", updatedAt: "" };
   return <MuralScreen bottom theme={muralThemeId(mural.theme)}>
     <SharedHeader title={mural.name} />
+    {query.data.profile?.username === user?.username ? null : <Stack.Screen options={{ headerRight: () => <ReportMenu targetType="mural" targetKey={token} title={mural.name} /> }} />}
     <ScrollView contentContainerStyle={styles.screen}>
     {mural.blocks.length ? <MuralCanvas mural={mural} books={books} images={images} tierlists={tierlists} profile={query.data.profile} shelfThemeOverride={query.data.shelfTheme} statsOverride={query.data.stats} /> : <EmptyState title={t("sharing.muralEmpty")} />}
     </ScrollView>

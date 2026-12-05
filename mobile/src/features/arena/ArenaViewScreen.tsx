@@ -21,6 +21,7 @@ import { ContentShareSheet } from "../sharing/ContentShareSheet";
 import { publicContentUrl } from "../sharing/links";
 import { ChampionBanner } from "./ChampionBanner";
 import { useLocale, useT } from "../../i18n";
+import { ReportMenu } from "../moderation/ReportContentScreen";
 
 const TOKEN_KEY = "arena-voter-token";
 
@@ -217,6 +218,7 @@ export function ArenaViewScreen({ id, onClose }: { id: string; onClose?: () => v
             >
               {(open) => <IconButton accessibilityLabel={t("arena.actionsFor", { name: data.name })} name="more" onPress={open} />}
             </ActionSheet>
+            {isOwner ? null : <ReportMenu targetType="tournament" targetKey={id} title={data.name} />}
             </HeaderActions>
           ),
         }}

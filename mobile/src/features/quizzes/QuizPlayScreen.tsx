@@ -18,6 +18,7 @@ import { fetchPlay, fetchPlayBoard, fetchPublicResults, startPlay, submitPlay, t
 import { LeaderboardRows } from "./LeaderboardRows";
 import { playStorageKey } from "./quizPlay";
 import { useT } from "../../i18n";
+import { ReportMenu } from "../moderation/ReportContentScreen";
 
 const uriFor = (url: string): string => coverUrlForApi(url, API_URL);
 
@@ -102,7 +103,7 @@ export function QuizPlayScreen({ code }: { code: string }) {
 
   return <Screen bottom top={false} style={styles.screen}>
     {leaveDialog}
-    <Stack.Screen options={{ headerShown: true, title: board.data?.name ?? t("quizzes.quizTitle") }} />
+    <Stack.Screen options={{ headerShown: true, title: board.data?.name ?? t("quizzes.quizTitle"), headerRight: board.data ? () => <ReportMenu targetType="quiz" targetKey={code} title={board.data.name} /> : undefined }} />
     {error ? <Toast visible message={error} tone="error" /> : null}
     {recoverError && board.isSuccess ? <ErrorState title={t("quizzes.recoverFailedTitle")} body={recoverError} actionLabel={t("shell.retry")} onAction={() => { setRecoverError(null); loadOwnPlay(); }} />
     : stage === "loading" || board.isPending ? <Screen bottom style={styles.screen}><Skeleton height={180} /></Screen>

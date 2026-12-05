@@ -1,9 +1,11 @@
 import { useMemo } from "react";
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { readerCardInputOf } from "@scripta/shared";
 import { ApiError } from "../../core/api";
+import { useAuth } from "../../core/auth";
+import { ReportMenu } from "../moderation/ReportContentScreen";
 import { Button, dynamicType, ErrorState, Screen, Skeleton, spacing, typography, useTheme } from "../../ui";
 import { Text } from "../../ui/Text";
 import { useLocale, useT } from "../../i18n";
@@ -17,6 +19,7 @@ export function SharedCardScreen({ token }: { token: string }) {
   const locale = useLocale();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
+  const { user } = useAuth();
   const query = useQuery({ queryKey: ["shared-card", token], queryFn: () => fetchSharedCard(token), enabled: Boolean(token), retry: false });
   const input = useMemo(() => (query.data ? readerCardInputOf([], [], query.data.username, locale, query.data.readerCard) : null), [query.data, locale]);
 
@@ -33,6 +36,7 @@ export function SharedCardScreen({ token }: { token: string }) {
   return (
     <Screen top={false} bottom>
       <SharedHeader title={t("readerCard.title")} />
+      {query.data!.username === user?.username ? null : <Stack.Screen options={{ headerRight: () => <ReportMenu targetType="card" targetKey={token} title={t("readerCard.title")} /> }} />}
       <ScrollView contentContainerStyle={styles.scroll}>
         <ProfileCardHero input={input} width={width}>
           <Text {...dynamicType} style={[typography.heading, styles.strong, { color: colors.text }]}>{query.data!.username}</Text>
