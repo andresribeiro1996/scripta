@@ -1,4 +1,5 @@
 import type { BookMetadata, BookSearchResult, CatalogBookMetadata, WorkAward } from "@scripta/shared";
+import type { RecentAward } from "./awards.js";
 import type { KeyedWork } from "./duplicateWorks.js";
 import type { SynopsisJudgment, SynopsisKind } from "./synopsis.js";
 import type { CollectionSource, SeriesEntry, SeriesMatch, SeriesSource } from "./series.js";
@@ -20,15 +21,6 @@ export interface CoverBlobReader {
 
 export interface PageCursor { at: string; row: number }
 export interface IdPage { ids: string[]; next: PageCursor | null }
-
-export interface RecentAward {
-  prize: string;
-  year: number;
-  announcedAt: string;
-  winnerWorkIds: string[];
-  nomineeWorkIds: string[];
-  honoree: string | null;
-}
 
 export interface WorkMerges {
   mergeWorks(fromId: string, intoId: string, at?: string): string;
