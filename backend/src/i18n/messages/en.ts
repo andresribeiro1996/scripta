@@ -52,6 +52,7 @@ export const en = {
   "auth.googleFlowExpired": "Google OAuth flow is missing, expired, or already used.",
   "auth.googleProfileFailed": "Could not fetch Google profile.",
   "auth.googleNoEmail": "Google account has no email to sign in with.",
+  "auth.googleTokenInvalid": "Google sign-in could not be verified. Try again.",
   "email.pasteLink": "Or paste this link into your browser:",
   "email.verifySubject": "Verify your Atmyshelf email",
   "email.verifyHeading": "Confirm your email address",

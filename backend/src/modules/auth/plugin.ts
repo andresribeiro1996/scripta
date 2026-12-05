@@ -12,10 +12,12 @@
 import fastifyMultipart from "@fastify/multipart";
 import fastifyOauth2 from "@fastify/oauth2";
 import fastifyRateLimit from "@fastify/rate-limit";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { OAuth2Client } from "google-auth-library";
 import { readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 import { env, googleOAuthConfigured } from "../../config/env.js";
 import { localeOf, t } from "../../i18n/index.js";
 import { createObjectStore } from "../../storage/createObjectStore.js";
@@ -24,6 +26,8 @@ import { openAuthDb } from "./adapters/sqlite/connection.js";
 import { createAuthorizationCode } from "./authorizationCode.js";
 import { consumeGoogleOAuthFlow, createGoogleOAuthFlow } from "./googleOAuthFlow.js";
 import { isValidGoogleOAuthState } from "./googleOAuthState.js";
+import { GoogleIdTokenInvalidError, GoogleNoEmailError, googleProfileFromIdToken } from "./googleIdToken.js";
+import { consumeGoogleSignInNonce, createGoogleSignInNonce } from "./googleSignInNonce.js";
 import { OAuthAccountConflictError } from "./domain/errors.js";
 import type { AvatarBlobStore } from "./domain/ports.js";
 import { setAvatarUrlFor } from "./publicProfile.js";
@@ -34,6 +38,8 @@ import { createAccountSecurity } from "./accountSecurity.js";
 import { sendAccountEmail, emailEnabled } from "./email.js";
 import { buildAuthRoutes } from "./routes.js";
 import { createAuthService, createUserDataEraser, MAX_AVATAR_UPLOAD_BYTES } from "./service.js";
+
+const googleNativeSchema = z.object({ idToken: z.string().min(1).max(4096) });
 
 const moduleDir = dirname(fileURLToPath(import.meta.url));
 const consoleHtml = readFileSync(`${moduleDir}/public/console.html`, "utf8");
@@ -208,6 +214,50 @@ export async function authPlugin(app: FastifyInstance, options: { authRoot?: Fas
       }
     });
 
+    const googleClient = new OAuth2Client();
+
+    async function completeGoogleLogin(request: FastifyRequest, reply: FastifyReply, profile: { googleId: string; email: string }) {
+      let result;
+      try {
+        result = await authService.loginWithGoogle(profile);
+      } catch (error) {
+        if (error instanceof OAuthAccountConflictError) {
+          reply.code(409).send({ error: t(localeOf(request), error.key, error.vars) });
+          return null;
+        }
+        throw error;
+      }
+      if (result.user.email === profile.email.trim().toLowerCase()) authRepository.markEmailVerified(result.user.id);
+      return result;
+    }
+
+    app.post("/auth/google/native/nonce", async (_request, reply) => {
+      reply.send({ nonce: createGoogleSignInNonce(), clientId: env.GOOGLE_CLIENT_ID });
+    });
+
+    app.post("/auth/google/native", async (request, reply) => {
+      const locale = localeOf(request);
+      const parsed = googleNativeSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: t(locale, "auth.googleTokenInvalid") });
+      }
+      let profile;
+      try {
+        profile = await googleProfileFromIdToken(
+          parsed.data.idToken,
+          async (idToken) => (await googleClient.verifyIdToken({ idToken, audience: env.GOOGLE_CLIENT_ID })).getPayload(),
+          consumeGoogleSignInNonce
+        );
+      } catch (error) {
+        if (error instanceof GoogleIdTokenInvalidError) return reply.code(401).send({ error: t(locale, "auth.googleTokenInvalid") });
+        if (error instanceof GoogleNoEmailError) return reply.code(400).send({ error: t(locale, "auth.googleNoEmail") });
+        throw error;
+      }
+      const completed = await completeGoogleLogin(request, reply, profile);
+      if (!completed) return reply;
+      return reply.send({ user: completed.user, ...completed.tokens });
+    });
+
     app.get("/auth/google/callback", async (request, reply) => {
       const { token } = await app.googleOAuth2.getAccessTokenFromAuthorizationCodeFlow(request, reply);
       const flow = consumeGoogleOAuthFlow(queryParam(request, "state"));
@@ -226,17 +276,9 @@ export async function authPlugin(app: FastifyInstance, options: { authRoot?: Fas
         return reply.code(400).send({ error: t(localeOf(request), "auth.googleNoEmail") });
       }
 
-      let result;
-      try {
-        result = await authService.loginWithGoogle({ googleId: profile.id, email: profile.email });
-      } catch (error) {
-        if (error instanceof OAuthAccountConflictError) {
-          return reply.code(409).send({ error: t(localeOf(request), error.key, error.vars) });
-        }
-        throw error;
-      }
-      const { user, tokens } = result;
-      if (user.email === profile.email.trim().toLowerCase()) authRepository.markEmailVerified(user.id);
+      const completed = await completeGoogleLogin(request, reply, { googleId: profile.id, email: profile.email });
+      if (!completed) return reply;
+      const { user, tokens } = completed;
 
       // Never place access or refresh tokens in URLs (global constraint):
       // the tokens are already minted above, but they stay server-side —

@@ -212,3 +212,28 @@ test("callback replies 409 with the localized conflict when the email belongs to
     await app.close();
   }
 });
+
+test("POST /auth/google/native/nonce returns a nonce and the web client id", async () => {
+  const app = Fastify();
+  await authPlugin(app);
+  await app.ready();
+
+  const res = await app.inject({ method: "POST", url: "/auth/google/native/nonce" });
+  assert.equal(res.statusCode, 200);
+  const body = res.json() as { nonce: string; clientId: string };
+  assert.ok(body.nonce.length > 0);
+  assert.equal(body.clientId, "dummy-client-id");
+  await app.close();
+});
+
+test("POST /auth/google/native rejects a missing or oversized idToken", async () => {
+  const app = Fastify();
+  await authPlugin(app);
+  await app.ready();
+
+  const missing = await app.inject({ method: "POST", url: "/auth/google/native", payload: {} });
+  assert.equal(missing.statusCode, 400);
+  const oversized = await app.inject({ method: "POST", url: "/auth/google/native", payload: { idToken: "a".repeat(4097) } });
+  assert.equal(oversized.statusCode, 400);
+  await app.close();
+});
