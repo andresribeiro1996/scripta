@@ -36,5 +36,12 @@ export function readNextRows(readNext: ReadNext | undefined, tierBoards: { highe
   const board = highest.length > 0 ? "highestTier" : "tiered";
   const tierBooks = (highest.length > 0 ? highest : unowned(tierBoards.tiered, owned)).slice(0, ROW_CAP);
   const tierRow: ReadNextRow[] = [{ key: "tierLists", board, books: tierBooks.map((book) => ({ workId: book.workId, title: book.title, coverUrl: book.coverUrl, caption: null })) }];
-  return [...SERVER_ORDER.flatMap(server), ...tierRow, ...server("prizes"), ...server("genre")].filter((row) => row.books.length > 0);
+  const shown = new Set<string>();
+  return [...SERVER_ORDER.flatMap(server), ...tierRow, ...server("prizes"), ...server("genre")]
+    .map((row): ReadNextRow => {
+      const books = row.books.filter((book) => !shown.has(book.workId));
+      books.forEach((book) => shown.add(book.workId));
+      return { ...row, books };
+    })
+    .filter((row) => row.books.length > 0);
 }

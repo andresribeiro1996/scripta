@@ -292,7 +292,7 @@ test("readNext hydrates picks into cards and drops ids without one", () => {
     readNextGlobals: () => ({ winners: [{ workId: "p1", prize: "booker", year: 2020 }], genreRanking: new Map() }),
     readNextCards: (ids) => new Map(ids.filter((id) => id !== "a2").map((id) => [id, card(id)]))
   }));
-  assert.deepEqual(service.readNext("u"), {
+  assert.deepEqual(service.readNext("u", false), {
     sections: [
       { kind: "authors", books: [card("a1")] },
       { kind: "prizes", books: [{ ...card("p1"), prize: "booker", year: 2020 }] }
@@ -304,7 +304,7 @@ test("a section emptied by hydration is omitted", () => {
   const service = createWorksService(deps({
     readNextGlobals: () => ({ winners: [{ workId: "p1", prize: "booker", year: 2020 }], genreRanking: new Map() })
   }));
-  assert.deepEqual(service.readNext("u"), { sections: [] });
+  assert.deepEqual(service.readNext("u", false), { sections: [] });
 });
 
 test("merged library work ids still exclude their canonical work", () => {
@@ -314,7 +314,7 @@ test("merged library work ids still exclude their canonical work", () => {
     readNextGlobals: () => ({ winners: [{ workId: "new", prize: "booker", year: 2020 }, { workId: "p2", prize: "booker", year: 2019 }], genreRanking: new Map() }),
     readNextCards: (ids) => new Map(ids.map((id) => [id, card(id)]))
   }));
-  const [section] = service.readNext("u").sections;
+  const [section] = service.readNext("u", false).sections;
   assert.deepEqual(section!.books.map((book) => book.workId), ["p2"]);
 });
 
@@ -329,7 +329,7 @@ test("cached winners that were merged since are canonicalized, and dropped when 
     }),
     readNextCards: (ids) => new Map(ids.map((id) => [id, card(id)]))
   }));
-  const [section] = service.readNext("u").sections;
+  const [section] = service.readNext("u", false).sections;
   assert.deepEqual(section!.books.map((book) => book.workId), ["free"]);
 });
 
@@ -340,8 +340,17 @@ test("a genre pick whose canonical id repeats an earlier row is dropped", () => 
     readNextGlobals: () => ({ winners: [{ workId: "p1", prize: "booker", year: 2020 }], genreRanking: new Map([["Fantasy", ["g-stale", "g2"]]]) }),
     readNextCards: (ids) => new Map(ids.map((id) => [id, card(id)]))
   }));
-  const sections = service.readNext("u").sections;
+  const sections = service.readNext("u", false).sections;
   assert.deepEqual(sections.map((section) => [section.kind, section.books.map((book) => book.workId)]), [["prizes", ["p1"]], ["genre", ["g2"]]]);
+});
+
+test("readNext fills genre rows only when asked", () => {
+  const service = createWorksService(deps({
+    readNextGlobals: () => ({ winners: [], genreRanking: new Map([["Fantasy", ["f1"]], ["Mystery", ["m1"]], ["Horror", ["h1"]]]) }),
+    readNextCards: (ids) => new Map(ids.map((id) => [id, card(id)]))
+  }));
+  assert.equal(service.readNext("u1", false).sections.length, 1);
+  assert.equal(service.readNext("u1", true).sections.length, 3);
 });
 
 test("a reader in the visible supporter set carries supporter true, and the others lack the key", () => {
