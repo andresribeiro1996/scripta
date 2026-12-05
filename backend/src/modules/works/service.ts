@@ -1,7 +1,7 @@
 import { cleanSummary, firstAuthor, QUIZ_MIN_CHARACTERS, QUIZ_PROMPT_CHARACTERS, validBookRating, workGenres, type AwardAnnouncement, type IdentityKey, type ReadNext, type ReadNextBook, type ReadNextSection, type ReaderProfile, type RecentAwards, type WorkCast, type WorkGameRef, type WorkPage, type WorkReader } from "@scripta/shared";
 import { summaryMatchesLanguage, type CatalogWorkPage } from "../books/index.js";
 import type { ViewerCopy } from "../library/index.js";
-import { BOOKS_PER_AUTHOR, buildReadNext, lovedAuthors, type ReadNextGlobals, type ReadNextPicks } from "./readNext.js";
+import { BOOKS_PER_AUTHOR, buildReadNext, lovedAuthors, READ_NEXT_MIN_SECTIONS, type ReadNextGlobals, type ReadNextPicks } from "./readNext.js";
 
 export type GameByWork = { id: string; name: string; path: string; ownerUserId: string | null };
 type Visibility = { followed: boolean; published: boolean; showGlyph: boolean };
@@ -87,7 +87,7 @@ export function createWorksService(deps: WorksDeps) {
     };
   }
 
-  function readNext(userId: string): ReadNext {
+  function readNext(userId: string, fill: boolean): ReadNext {
     const rows = deps.readerRows(userId);
     const canon = deps.canonicalWorks([...new Set(rows.flatMap((row) => (row.workId ? [row.workId] : [])))]);
     const reader = rows.map((row) => ({ ...row, workId: row.workId ? canon.get(row.workId) ?? row.workId : null }));
@@ -107,7 +107,7 @@ export function createWorksService(deps: WorksDeps) {
       winners: globals.winners,
       genreRanking: globals.genreRanking,
       readerGenres,
-      minSections: 0
+      minSections: fill ? READ_NEXT_MIN_SECTIONS : 0
     });
     const pickedIds = [...new Set(rawPicks.flatMap((pick) => (pick.kind === "series" || pick.kind === "prizes" ? pick.books.map((book) => book.workId) : pick.workIds)))];
     const pickCanon = deps.canonicalWorks(pickedIds);

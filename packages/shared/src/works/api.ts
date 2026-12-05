@@ -29,7 +29,7 @@ export function createWorksApi(request: ApiRequest) {
       return request<RecentAwards>("/awards/recent", { auth: "none" });
     },
     fetchReadNext(): Promise<ReadNext> {
-      return request<ReadNext>("/read-next", { auth: "required" });
+      return request<ReadNext>("/read-next?fill=1", { auth: "required" });
     },
   };
 }
