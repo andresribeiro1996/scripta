@@ -3,7 +3,7 @@ import { router, useSegments } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/Text";
 import { duelWinner, sharePercent, type Duel, type DuelSide } from "@scripta/shared";
-import { Icon, Sheet, captionHitSlop, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
+import { Button, Icon, Sheet, captionHitSlop, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { workPath } from "../works/workPath";
 import { BookCover } from "./BookCover";
 import { matchStatus, nextTie, tiebreakQueue } from "./arenaView";
@@ -11,7 +11,7 @@ import { useLocale, useT } from "../../i18n";
 
 const MAX_DOTS = 8;
 
-function SideRow({ side, duel, character, onClose, onChoose, busy }: { side: DuelSide; duel: Duel; character: boolean; onClose: () => void; onChoose?: () => void; busy: boolean }) {
+function SideRow({ side, duel, character, onClose, onChoose, chosen, busy }: { side: DuelSide; duel: Duel; character: boolean; onClose: () => void; onChoose?: () => void; chosen: boolean; busy: boolean }) {
   const t = useT();
   const { colors } = useTheme();
   const segments = useSegments();
@@ -24,7 +24,7 @@ function SideRow({ side, duel, character, onClose, onChoose, busy }: { side: Due
       accessibilityHint={linked ? t("arena.aboutTitle", { title: side.title }) : undefined}
       disabled={!linked}
       onPress={() => { onClose(); router.push(workPath(side.workId!, segments) as never); }}
-      style={({ pressed }) => [styles.side, { borderColor: duelWinner(duel) === side ? colors.success : colors.border, backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}
+      style={({ pressed }) => [styles.side, { borderColor: chosen ? colors.accent : duelWinner(duel) === side ? colors.success : colors.border, backgroundColor: chosen ? colors.accentSoft : pressed ? colors.surfacePressed : "transparent" }]}
     >
       <BookCover cover={side.cover} title={side.title} width={56} height={84} />
       <View style={styles.grow}>
@@ -35,13 +35,15 @@ function SideRow({ side, duel, character, onClose, onChoose, busy }: { side: Due
       {onChoose ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("arena.winsTiebreak", { title: side.title })}
+          accessibilityLabel={t("arena.chooseTitle", { title: side.title })}
+          accessibilityState={{ selected: chosen, disabled: busy }}
           disabled={busy}
           hitSlop={captionHitSlop}
           onPress={onChoose}
-          style={({ pressed }) => [styles.pill, { backgroundColor: pressed ? colors.accentFill : colors.accentSoft, opacity: busy ? 0.5 : 1 }]}
+          style={({ pressed }) => [styles.pill, { backgroundColor: chosen ? colors.accent : pressed ? colors.accentFill : colors.accentSoft, opacity: busy ? 0.5 : 1 }]}
         >
-          <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.text }]}>{t("arena.choose")}</Text>
+          {chosen ? <Icon name="confirm" size={14} color={colors.onAccent} /> : null}
+          <Text {...dynamicType} style={[typography.caption, styles.strong, { color: chosen ? colors.onAccent : colors.text }]}>{t("arena.choose")}</Text>
         </Pressable>
       ) : linked ? <Icon name="chevronRight" size={20} color={colors.textDim} /> : null}
     </Pressable>
@@ -65,7 +67,9 @@ export function MatchSheet({ duels, openId, character, isOwner, busyDuelId, erro
   const tied = duel?.status === "tied_pending_tiebreak";
   const [queue, setQueue] = useState<string[] | null>(null);
   const [attempted, setAttempted] = useState<string | null>(null);
+  const [choice, setChoice] = useState<{ duelId: string; workId: string } | null>(null);
   if (openId === null && queue !== null) setQueue(null);
+  if (openId === null && choice !== null) setChoice(null);
   if (attempted !== null && attempted !== openId) setAttempted(null);
   if (openId !== null && queue === null && isOwner && tied) setQueue(tiebreakQueue(duels));
 
@@ -79,7 +83,9 @@ export function MatchSheet({ duels, openId, character, isOwner, busyDuelId, erro
   const running = queue !== null && duel !== null && tied;
   const busy = busyDuelId !== null;
   const skipTo = running ? nextTie(queue, duels, duel.id) : null;
-  const choose = (side: DuelSide) => (running && side.workId ? () => resolve(side.workId!) : undefined);
+  const chosenId = choice && duel && choice.duelId === duel.id ? choice.workId : null;
+  const chosenSide = chosenId === null || !duel ? null : [duel.bookA, duel.bookB].find((side) => side.workId === chosenId) ?? null;
+  const choose = (side: DuelSide) => (running && side.workId ? () => setChoice({ duelId: duel.id, workId: side.workId! }) : undefined);
   const title = !duel ? "" : running && queue.length > 1 ? t("arena.tiebreakOf", { number: queue.indexOf(duel.id) + 1, total: queue.length }) : running ? t("arena.tiebreak") : t("arena.matchTitle", { round: duel.roundNumber, match: duel.duelIndex + 1 });
 
   function resolve(workId: string) {
@@ -90,7 +96,7 @@ export function MatchSheet({ duels, openId, character, isOwner, busyDuelId, erro
   function pickForMe() {
     const sides = [duel!.bookA, duel!.bookB].filter((side) => side.workId);
     const side = sides[Math.floor(Math.random() * sides.length)];
-    if (side) resolve(side.workId!);
+    if (side) setChoice({ duelId: duel!.id, workId: side.workId! });
   }
 
   return (
@@ -113,8 +119,9 @@ export function MatchSheet({ duels, openId, character, isOwner, busyDuelId, erro
           ) : (
             <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{matchStatus(duel, locale)}</Text>
           )}
-          <SideRow side={duel.bookA} duel={duel} character={character} busy={busy} onChoose={choose(duel.bookA)} onClose={onClose} />
-          <SideRow side={duel.bookB} duel={duel} character={character} busy={busy} onChoose={choose(duel.bookB)} onClose={onClose} />
+          <SideRow side={duel.bookA} duel={duel} character={character} busy={busy} chosen={running && chosenId !== null && chosenId === duel.bookA.workId} onChoose={choose(duel.bookA)} onClose={onClose} />
+          <SideRow side={duel.bookB} duel={duel} character={character} busy={busy} chosen={running && chosenId !== null && chosenId === duel.bookB.workId} onChoose={choose(duel.bookB)} onClose={onClose} />
+          {running && chosenSide ? <Button numberOfLines={1} label={t("arena.sendThrough", { title: chosenSide.title })} accessibilityLabel={t("arena.winsTiebreak", { title: chosenSide.title })} loading={busy && attempted === duel.id} disabled={busy} onPress={() => resolve(chosenSide.workId!)} /> : null}
           {running && error && attempted === duel.id ? <Text accessibilityLiveRegion="polite" {...dynamicType} style={[typography.caption, { color: colors.danger }]}>{error}</Text> : null}
           {running ? (
             <View style={styles.between}>
@@ -136,7 +143,7 @@ const styles = StyleSheet.create({
   semibold: { fontWeight: "600" },
   underline: { textDecorationLine: "underline" },
   side: { borderWidth: 1, borderRadius: radii.md, padding: spacing.sm, flexDirection: "row", gap: spacing.md, alignItems: "center" },
-  pill: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.full },
+  pill: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.full },
   between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   textAction: { minHeight: minimumTouchTarget, justifyContent: "center", paddingHorizontal: spacing.xs },
   dots: { flexDirection: "row", alignItems: "center", gap: spacing.xs },

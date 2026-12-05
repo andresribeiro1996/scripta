@@ -132,6 +132,8 @@ export const arena: CatalogOf<typeof en> = {
   "arena.tiebreakOf": "Desempate {number} de {total}",
   "arena.tiedLine": "Ronda {round} · Confronto {match} · empate {a}–{b}",
   "arena.choose": "Escolher",
+  "arena.sendThrough": "Apurar {title}",
+  "arena.chooseTitle": "Escolher {title}",
   "arena.pickForMe": "Escolher por mim",
   "arena.skipTie": "Saltar",
   "arena.wins": "Vence",

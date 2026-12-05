@@ -131,6 +131,8 @@ export const arena = {
   "arena.tiebreakOf": "Tiebreak {number} of {total}",
   "arena.tiedLine": "Round {round} · Match {match} · tied {a}–{b}",
   "arena.choose": "Choose",
+  "arena.sendThrough": "Send {title} through",
+  "arena.chooseTitle": "Choose {title}",
   "arena.pickForMe": "Pick for me",
   "arena.skipTie": "Skip",
   "arena.wins": "Wins",
