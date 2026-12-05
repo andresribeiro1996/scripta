@@ -135,7 +135,8 @@ test("Games, Community and Admin pages use Page with their area's tabs", () => {
     ["AdminGenresPage", "admin"],
     ["AdminSynopsesPage", "admin"],
     ["AdminTranslationsPage", "admin"],
-    ["AdminReportsPage", "admin"]
+    ["AdminReportsPage", "admin"],
+    ["AdminModerationPage", "admin"]
   ];
   for (const [file, id] of pages) {
     const src = readFileSync(new URL(`../src/pages/${file}.tsx`, import.meta.url), "utf8");
@@ -315,7 +316,7 @@ test("Admin import and editor groups are PANEL surfaces, not bordered grey boxes
 
 test("the Admin tabs use a tighter gap below sm and short labels", () => {
   assert.match(readFileSync(new URL("../src/components/page/surfaceClasses.ts", import.meta.url), "utf8"), /TAB_NAV = "flex gap-5 sm:gap-7 /);
-  assert.deepEqual(area("admin").tabs.map((t) => t.label), ["Daily", "Genres", "Synopses", "Translations", "Inbox"]);
+  assert.deepEqual(area("admin").tabs.map((t) => t.label), ["Daily", "Genres", "Synopses", "Translations", "Inbox", "Moderation"]);
 });
 
 test("Series and Collections use the Library's toolbar: SearchField and a More actions menu holding Select", () => {
