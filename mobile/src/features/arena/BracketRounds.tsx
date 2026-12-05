@@ -32,20 +32,20 @@
 // Rounds whose duels don't exist yet still get a block, with each side
 // naming the match whose winner will land there.
 //
-// Tapping a card opens the same read-only sheet as before (bigger covers,
-// author, exact share). An owner's settle/tiebreak controls sit on the card
-// as nested Pressables, so tapping one doesn't also open the sheet.
+// Tapping a card opens the match sheet (bigger covers, author, exact share,
+// and an owner's tiebreaks). An owner's Settle control sits on the card as a
+// nested Pressable, so tapping it doesn't also open the sheet.
 
 import { Fragment, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { Text } from "../../ui/Text";
 import { bracketShape, duelWinner, needsVote, roundLabel, sharePercent, type BracketSlot, type Duel, type DuelSide } from "@scripta/shared";
-import { Icon, Sheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
+import { Icon, dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { BookCover } from "./BookCover";
-import { DuelSideRow } from "./DuelSideRow";
+import { MatchSheet } from "./MatchSheet";
 import { BracketViewToggle } from "./BracketViewToggle";
 import { sharedT } from "@scripta/shared/i18n";
-import { matchHeading, matchNote, roundHeadline, tournamentChampion } from "./arenaView";
+import { matchNote, roundHeadline, tournamentChampion } from "./arenaView";
 import type { TournamentView } from "./api";
 import { useLocale, useT } from "../../i18n";
 
@@ -56,7 +56,7 @@ const BAR_RESERVE = BAR_HEIGHT + 24;
 const COVER_WIDTH = 32;
 const COVER_HEIGHT = 48;
 
-function MatchRow({ side, character, isWinner, isChampion, decided, busy, blankTally, onPick }: { side: DuelSide; character: boolean; isWinner: boolean; isChampion: boolean; decided: boolean; busy: boolean; blankTally: boolean; onPick?: () => void }) {
+function MatchRow({ side, character, isWinner, isChampion, decided, blankTally }: { side: DuelSide; character: boolean; isWinner: boolean; isChampion: boolean; decided: boolean; blankTally: boolean }) {
   const t = useT();
   const { colors } = useTheme();
   const faded = decided && !isWinner;
@@ -68,20 +68,6 @@ function MatchRow({ side, character, isWinner, isChampion, decided, busy, blankT
         <Text numberOfLines={1} {...dynamicType} style={[typography.body, isWinner && styles.bold, { color: faded ? colors.textDim : colors.text }]}>{side.title}</Text>
         {character ? null : <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{side.author}</Text>}
       </View>
-      {onPick ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("arena.winsTiebreak", { title: side.title })}
-          disabled={busy}
-          hitSlop={6}
-          onPress={onPick}
-          style={[styles.winsPill, { backgroundColor: colors.accentSoft, opacity: busy ? 0.5 : 1 }]}
-        >
-          {/* Near-black, not accent: accent on accentSoft is 3.92:1, and a
-            *  caption is nowhere near the size that would excuse it. */}
-          <Text {...dynamicType} style={[typography.caption, styles.bold, { color: colors.text }]}>{t("arena.wins")}</Text>
-        </Pressable>
-      ) : null}
       {/* No tick beside the tint: the row's fill, the brace's filled half and
        *  the accent tally already say this one went through, and a fourth
        *  mark was taking the width the title needed. The trophy stays — it
@@ -138,7 +124,6 @@ function MatchCard({
   busy,
   onOpen,
   onSettle,
-  onTiebreak,
 }: {
   duel: BracketSlot;
   matchNumber: number;
@@ -149,7 +134,6 @@ function MatchCard({
   busy: boolean;
   onOpen: (duel: Duel) => void;
   onSettle: (duelId: string) => void;
-  onTiebreak: (duelId: string, workId: string) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -173,8 +157,6 @@ function MatchCard({
   }
   const decided = duel.status === "settled";
   const winner = duelWinner(duel);
-  const tiebreak = isOwner && duel.status === "tied_pending_tiebreak";
-  const pick = (side: DuelSide) => (tiebreak && side.workId ? () => onTiebreak(duel.id, side.workId!) : undefined);
   const shareA = sharePercent(duel.bookA.votes, duel);
   // Every duel in a round shares one deadline, so the countdown belongs to
   // the round header, not to each card. Only a match that has left the
@@ -218,9 +200,7 @@ function MatchCard({
         isWinner={winner === duel.bookA}
         isChampion={championId !== null && championId === duel.bookA.workId}
         decided={decided}
-        busy={busy}
         blankTally={unvoted}
-        onPick={pick(duel.bookA)}
       />
       <VersusRule />
       <MatchRow
@@ -229,9 +209,7 @@ function MatchCard({
         isWinner={winner === duel.bookB}
         isChampion={championId !== null && championId === duel.bookB.workId}
         decided={decided}
-        busy={busy}
         blankTally={unvoted}
-        onPick={pick(duel.bookB)}
       />
       </View>
       </View>
@@ -254,6 +232,7 @@ export function BracketRounds({
   tournament,
   isOwner,
   busyDuelId,
+  error,
   refreshing,
   onRefresh,
   onShowClassic,
@@ -263,6 +242,7 @@ export function BracketRounds({
   tournament: TournamentView;
   isOwner: boolean;
   busyDuelId: string | null;
+  error: string | null;
   refreshing: boolean;
   onRefresh: () => void;
   /** Hands the pane over to the classic whole-tree map. */
@@ -276,7 +256,6 @@ export function BracketRounds({
   const [openId, setOpenId] = useState<string | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const scroller = useRef<ScrollViewInstance>(null);
-  const openDuel = openId ? (tournament.duels.find((d) => d.id === openId) ?? null) : null;
 
   const byRound = bracketShape(tournament.bracketSize, tournament.duels);
   if (byRound.length === 0) return null;
@@ -345,7 +324,6 @@ export function BracketRounds({
                 busy={busyDuelId === duel?.id}
                 onOpen={(opened) => setOpenId(opened.id)}
                 onSettle={onSettle}
-                onTiebreak={onTiebreak}
               />
             </View>
           ))}
@@ -385,20 +363,7 @@ export function BracketRounds({
         <BracketViewToggle to="classic" onPress={onShowClassic} />
       </View>
 
-      {/* Read-only: bigger covers and the exact share a card has no room
-       *  for. Acting (vote, settle, tiebreak) happens on the card itself,
-       *  not here — see the file header. */}
-      <Sheet visible={Boolean(openDuel)} title={t("arena.matchTitle")} onClose={() => setOpenId(null)}>
-        {openDuel ? (
-          <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody}>
-            <Text {...dynamicType} style={[typography.caption, styles.center, { color: colors.textDim }]}>
-              {matchHeading(openDuel, locale)}
-            </Text>
-            <DuelSideRow side={openDuel.bookA} duel={openDuel} character={tournament.subject !== null} onClose={() => setOpenId(null)} />
-            <DuelSideRow side={openDuel.bookB} duel={openDuel} character={tournament.subject !== null} onClose={() => setOpenId(null)} />
-          </ScrollView>
-        ) : null}
-      </Sheet>
+      <MatchSheet duels={tournament.duels} openId={openId} character={tournament.subject !== null} isOwner={isOwner} busyDuelId={busyDuelId} error={error} onTiebreak={onTiebreak} onNavigate={setOpenId} onClose={() => setOpenId(null)} />
     </View>
   );
 }
@@ -439,11 +404,7 @@ const styles = StyleSheet.create({
   shareFill: { height: 2, borderRadius: radii.full },
   bold: { fontWeight: "700" },
   votes: { minWidth: 22, textAlign: "right" },
-  winsPill: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radii.full },
   grow: { flex: 1 },
   voteDot: { width: 8, height: 8, borderRadius: radii.full },
   settle: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.full, borderWidth: 1 },
-  center: { textAlign: "center" },
-  sheetScroll: { maxHeight: 420 },
-  sheetBody: { gap: spacing.md, paddingBottom: spacing.sm },
 });
