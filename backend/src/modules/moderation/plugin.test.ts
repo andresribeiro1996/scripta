@@ -15,6 +15,7 @@ process.env.MODERATION_DB_PATH = join(scratch, "moderation.sqlite");
 process.env.FRONTEND_URL = "https://app.test";
 
 const { moderationPlugin, deleteModerationUserData } = await import("./plugin.js");
+const { createModerationService } = await import("./service.js");
 const { openModerationDb } = await import("./adapters/sqlite/connection.js");
 const { createSqliteModerationRepository } = await import("./adapters/sqlite/sqliteModerationRepository.js");
 const { openAuthDb } = await import("../auth/adapters/sqlite/connection.js");
@@ -483,4 +484,36 @@ test("remove-images with no stale urls skips the purge and answers cachePurged t
   const res = await adminCall(app, "POST", `/moderation/reports/${row.id}/remove-images`, { reason: "Explicit", images: [{ kind: "gallery", id: "g1" }] });
   assert.deepEqual(res.json(), { ownerNotified: true, cachePurged: true, staleUrls: [] });
   assert.deepEqual(fake.purgeCalls, []);
+});
+
+const serviceWith = (logs: Array<{ error: unknown; message: string }>, purge: () => Promise<boolean>) =>
+  createModerationService(repo, { ...(fakeTargets as object), url: (type: string, key: string) => `https://app.test/${type}/${key}` } as never, () => new Date(), {
+    purge,
+    notifyOwner: async () => true,
+    notifyReporters: async () => {},
+    logError: (error, message) => void logs.push({ error, message })
+  });
+
+test("a profile report links to the owner's current username, not the stored one", () => {
+  const stale = seed({ target_type: "profile", target_key: "old-name", owner_id: en.id });
+  const gone = seed({ target_type: "profile", target_key: "ghost", owner_id: "deleted-user" });
+  const other = seed({ target_type: "mural", target_key: "tok-x", owner_id: en.id });
+  const listed = serviceWith([], async () => true).listOpen();
+  assert.equal(listed.find((r) => r.id === stale.id)?.targetUrl, "https://app.test/profile/reader");
+  assert.equal(listed.find((r) => r.id === gone.id)?.targetUrl, null);
+  assert.equal(listed.find((r) => r.id === other.id)?.targetUrl, "https://app.test/mural/tok-x");
+});
+
+test("both purge failure logs carry the stale urls", async () => {
+  fake.reset();
+  fake.stale = ["on"];
+  const images = [{ kind: "gallery" as const, id: "g1" }];
+  const rejected: Array<{ error: unknown; message: string }> = [];
+  await serviceWith(rejected, async () => false).removeImages(seed().id, "Explicit", images);
+  assert.equal(rejected.length, 1);
+  assert.match(rejected[0]!.message, /stale urls: https:\/\/img\.test\/g1\.webp https:\/\/img\.test\/g1-thumb\.webp/);
+  const thrown: Array<{ error: unknown; message: string }> = [];
+  await serviceWith(thrown, async () => { throw new Error("cf down"); }).removeImages(seed().id, "Explicit", images);
+  assert.equal(thrown.length, 1);
+  assert.match(thrown[0]!.message, /stale urls: https:\/\/img\.test\/g1\.webp/);
 });

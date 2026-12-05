@@ -212,6 +212,15 @@ test("a third party's vote on a hidden owner's game leaves the feed and the acti
   assert.equal(service.getActivity(ids.carol, ids.carol, undefined, 20, "en").items.length, 1);
 });
 
+test("a following event naming a hidden user leaves the activity list", () => {
+  const { service, repo, ids } = world("followed");
+  repo.insertEvent({ id: "followed-e", user_id: ids.carol, type: "following", ref_type: "user", ref_id: ids.bob, payload: JSON.stringify({ username: ids.bob }), created_at: new Date().toISOString() });
+  assert.equal(service.getActivity(ids.carol, ids.alice, undefined, 20, "en").items.length, 1);
+  service.block(ids.alice, ids.bob);
+  assert.equal(service.getActivity(ids.carol, ids.alice, undefined, 20, "en").items.length, 0);
+  assert.equal(service.getActivity(ids.carol, ids.carol, undefined, 20, "en").items.length, 1);
+});
+
 test("a completed tournament owned by a hidden user leaves the completion items", () => {
   const { service, completed, ids, tag } = world("cup");
   const card = (owner: string, id: string) => ({ id, ownerUserId: owner, createdAt: created, promoted: false, content: { kind: "tournament", id, covers: [] } }) as unknown as GameCard<"tournament">;

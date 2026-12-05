@@ -40,6 +40,12 @@ export function createModerationService(repo: ModerationRepository, targets: Mod
     return row.status === "open" ? row : "not_open";
   };
 
+  const targetUrlOf = (row: ReportRow): string | null => {
+    if (row.target_type !== "profile") return targets.url(row.target_type, row.target_key);
+    const username = row.owner_id ? getUserContact(row.owner_id)?.username : null;
+    return username ? targets.url("profile", username) : null;
+  };
+
   return {
     listOpen(): ModerationReport[] {
       const rows = repo.listOpen();
@@ -51,7 +57,7 @@ export function createModerationService(repo: ModerationRepository, targets: Mod
           id: row.id,
           targetType: row.target_type,
           targetTitle: row.target_title,
-          targetUrl: targets.url(row.target_type, row.target_key),
+          targetUrl: targetUrlOf(row),
           ownerUsername: row.owner_username,
           reason: row.reason,
           note: row.note,
@@ -117,9 +123,9 @@ export function createModerationService(repo: ModerationRepository, targets: Mod
         cachePurged = false;
         try {
           cachePurged = await deps.purge(staleUrls);
-          if (!cachePurged) deps.logError(new Error("purge was not accepted"), "cdn purge failed");
+          if (!cachePurged) deps.logError(new Error("purge was not accepted"), `cdn purge failed; stale urls: ${staleUrls.join(" ")}`);
         } catch (error) {
-          deps.logError(error, "cdn purge failed");
+          deps.logError(error, `cdn purge failed; stale urls: ${staleUrls.join(" ")}`);
         }
       }
       if (removalError !== undefined) {
