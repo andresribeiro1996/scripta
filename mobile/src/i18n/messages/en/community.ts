@@ -149,6 +149,6 @@ export const community = {
   "community.reportMenu": "More actions",
   "community.block": "Block",
   "community.blockTitle": "Block @{username}?",
-  "community.blockBody": "You will stop seeing each other in the community. They won't be told. You can unblock them in Settings.",
+  "community.blockBody": "You will stop seeing each other in the community. They won't be told. You can unblock them under You, Blocked people.",
   "community.blockFailed": "Couldn't block this person. Try again."
 } satisfies Messages;

@@ -150,6 +150,6 @@ export const community: CatalogOf<typeof en> = {
   "community.reportMenu": "Mais ações",
   "community.block": "Bloquear",
   "community.blockTitle": "Bloquear @{username}?",
-  "community.blockBody": "Deixam de se ver na comunidade. A pessoa não será avisada. Pode desbloquear nas Definições.",
+  "community.blockBody": "Deixam de se ver na comunidade. A pessoa não será avisada. Pode desbloquear em Perfil, Pessoas bloqueadas.",
   "community.blockFailed": "Não foi possível bloquear esta pessoa. Tente novamente.",
 };
