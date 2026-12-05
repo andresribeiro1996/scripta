@@ -1,4 +1,5 @@
 import fastifyMultipart from "@fastify/multipart";
+import type { UserDataOwner } from "../../userData.js";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
 import { env, isbndbConfigured } from "../../config/env.js";
@@ -43,7 +44,7 @@ import { BNP_SYNC_INTERVAL_MS, fetchBnpPage, fetchBnpScan, logBnpSync, lookupBnp
 import { fetchText } from "./seed/siteFetch.js";
 import { createCoverWorker } from "./worker.js";
 import { createUserDailyQuota, EXTERNAL_DETAILS_PER_DAY, EXTERNAL_SEARCHES_PER_DAY } from "./userQuota.js";
-import { rateLimitKey } from "../auth/index.js";
+import { isAdminUser, rateLimitKey } from "../auth/index.js";
 
 const ISBNDB_GAP_MS = 1100;
 const APPLE_GAP_MS = 3200;
@@ -77,9 +78,9 @@ export function enqueueBookCovers(lookups: BookLookup[], ownerId?: string) {
   activeService.enqueueCovers(lookups, ownerId);
 }
 
-export function deleteBooksUserData(userId: string) {
-  booksRepository().deleteUserData(userId);
-}
+export const booksUserData: UserDataOwner = {
+  erase: (userId) => booksRepository().deleteUserData(userId)
+};
 
 export interface BooksPluginOptions {
   alert?: (subject: string, text: string) => Promise<void>;
@@ -210,7 +211,7 @@ export async function booksPlugin(app: FastifyInstance, options: BooksPluginOpti
     fetchPickedImage: makeFetchImage(urgentLane(openLibraryCoverThrottle), urgentLane(koboCoverThrottle)),
     enqueue: (bookId, priority) => worker.enqueue(bookId, priority),
     publicUrlFor: coverUrlFor,
-    adminUserId: env.ADMIN_USER_ID,
+    isAdmin: isAdminUser,
     sharesArena,
     warn: (details, message) => app.log.warn(details, message),
     bnpLookup: (isbn) => lookupBnpIsbn(bnpLookupDeps, isbn),

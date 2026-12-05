@@ -2,6 +2,7 @@
 // modules/auth/plugin.ts's shape exactly. This is the one place that
 // knows SQLite backs the LibraryRepository port.
 
+import type { UserDataOwner } from "../../userData.js";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
 import { env } from "../../config/env.js";
@@ -48,9 +49,10 @@ export function revokeLibraryShares(userId: string) {
   (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).setShareToken(userId, null);
 }
 
-export function deleteLibraryUserData(userId: string) {
-  (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).deleteUserData(userId);
-}
+export const libraryUserData: UserDataOwner = {
+  erase: (userId) => (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).deleteUserData(userId),
+  revokePublic: revokeLibraryShares
+};
 
 export function findLibraryShareOwner(token: string): string | undefined {
   return (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).getShareOwner(token);

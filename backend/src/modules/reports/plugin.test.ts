@@ -18,7 +18,7 @@ process.env.R2_REPORTS_BUCKET = "";
 process.env.R2_IMAGES_BUCKET = "";
 process.env.ADMIN_USER_ID = "admin";
 
-const { reportsPlugin, deleteReportsUserData } = await import("./plugin.js");
+const { reportsPlugin, reportsUserData } = await import("./plugin.js");
 const { MAX_SCREENSHOT_UPLOAD_BYTES } = await import("./screenshot.js");
 
 const users: Record<string, { id: string; email: string; username: string | null; avatarId: null }> = {
@@ -268,11 +268,11 @@ test("an alert that throws synchronously still returns 201 and is logged", async
   await app.close();
 });
 
-test("deleteReportsUserData removes the user's reports", async () => {
+test("reportsUserData.erase removes the user's reports", async () => {
   const app = await reportsApp();
   const mine = (await send(app, "nameless", [...fieldParts(), { name: "screenshot", file: await png(), type: "image/png" }])).json().id;
   const other = (await send(app, "tester", fieldParts())).json().id;
-  await deleteReportsUserData("nameless");
+  await reportsUserData.erase("nameless");
   const ids = (await app.inject({ method: "GET", url: "/reports", ...as("admin") })).json().map((report: { id: string }) => report.id);
   assert.ok(!ids.includes(mine));
   assert.ok(ids.includes(other));

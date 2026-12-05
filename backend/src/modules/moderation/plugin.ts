@@ -1,4 +1,5 @@
 import fastifyRateLimit from "@fastify/rate-limit";
+import type { UserDataOwner } from "../../userData.js";
 import type { FastifyInstance } from "fastify";
 import type { Locale } from "@scripta/shared/i18n";
 import { findSavedLocale, getUserContact } from "../auth/index.js";
@@ -75,6 +76,6 @@ export async function moderationPlugin(app: FastifyInstance, options: Moderation
 
 let erasingModeration: ReturnType<typeof createSqliteModerationRepository> | undefined;
 
-export async function deleteModerationUserData(userId: string): Promise<void> {
-  (erasingModeration ??= createSqliteModerationRepository(openModerationDb())).forgetReporter(userId);
-}
+export const moderationUserData: UserDataOwner = {
+  erase: (userId) => (erasingModeration ??= createSqliteModerationRepository(openModerationDb())).forgetReporter(userId)
+};

@@ -700,6 +700,11 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
   };
 }
 
+export function nameableUsers(repo: CommunityRepository, userIds: string[]): Set<string> {
+  const standings = createVisibility(repo, null).standings(userIds);
+  return new Set(userIds.filter((userId) => { const standing = standings.get(userId); return standing !== undefined && canNameAsParticipant(standing); }));
+}
+
 export interface CommunityPublicApi {
   emitEvent(userId: string, type: ActivityEventType, refType: CommunityRefType, refId: string, payload?: Record<string, unknown>): void;
   readerVisibility(viewerId: string | null, userIds: string[]): Map<string, ReaderListing>;
@@ -711,10 +716,7 @@ export function createCommunityPublicApi(repo: CommunityRepository, now: () => n
   return {
     emitEvent: createActivityRecorder(repo, now),
     followees: (userId) => repo.listFollowees(userId),
-    nameable(userIds) {
-      const standings = createVisibility(repo, null).standings(userIds);
-      return new Set(userIds.filter((userId) => { const standing = standings.get(userId); return standing !== undefined && canNameAsParticipant(standing); }));
-    },
+    nameable: (userIds) => nameableUsers(repo, userIds),
     readerVisibility(viewerId, userIds) {
       const visible = new Map<string, ReaderListing>();
       for (const [userId, standing] of createVisibility(repo, viewerId).standings(userIds)) {

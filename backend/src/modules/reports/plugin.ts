@@ -1,4 +1,5 @@
 import fastifyMultipart from "@fastify/multipart";
+import type { UserDataOwner } from "../../userData.js";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
 import { env } from "../../config/env.js";
@@ -34,7 +35,9 @@ export async function reportsPlugin(app: FastifyInstance, options: ReportsPlugin
 
 let erasingReports: { repo: ReturnType<typeof createSqliteReportsRepository>; store: ReturnType<typeof createScreenshotStore> } | undefined;
 
-export async function deleteReportsUserData(userId: string): Promise<void> {
-  erasingReports ??= { repo: createSqliteReportsRepository(openReportsDb()), store: createScreenshotStore() };
-  await eraseUserReports(erasingReports.repo, erasingReports.store, userId);
-}
+export const reportsUserData: UserDataOwner = {
+  erase: async (userId) => {
+    erasingReports ??= { repo: createSqliteReportsRepository(openReportsDb()), store: createScreenshotStore() };
+    await eraseUserReports(erasingReports.repo, erasingReports.store, userId);
+  }
+};

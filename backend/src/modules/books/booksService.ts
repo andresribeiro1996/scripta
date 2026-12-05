@@ -67,7 +67,7 @@ export interface BooksServiceDeps {
   fetchPickedImage?: FetchCoverImage;
   enqueue: (bookId: string, priority?: CoverPriority) => void;
   publicUrlFor: (imageId: string, size: CoverFileSize) => string;
-  adminUserId: string;
+  isAdmin: (userId: string) => boolean;
   sharesArena: (from: string, into: string) => boolean;
   warn: (details: Record<string, unknown>, message: string) => void;
   onDetailsChecked?: (book: BookRow) => void;
@@ -597,7 +597,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
     },
 
     isAdmin(userId) {
-      return deps.adminUserId !== "" && userId === deps.adminUserId;
+      return deps.isAdmin(userId);
     },
 
     rejectCover(lookup) {

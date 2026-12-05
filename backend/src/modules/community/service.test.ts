@@ -13,7 +13,7 @@ import { EmailUnverifiedError } from "../../emailUnverified.js";
 import { FollowLimitError, InvalidCursorError, MuralNotOwnedError, NotFollowingError, ProfileNotFoundError, SelfFollowError, UsernameRequiredError } from "./domain/errors.js";
 import { ACTIVITY_EVENT_TYPES, FEED_EVENT_TYPES } from "./domain/feed.js";
 import { registerTrace } from "../../trace.js";
-import { buildDiscoverItems, createBestEffortRecorder, createCommunityPublicApi, createCommunityService, type CommunityDeps, type CommunityPublicApi, type CommunityService } from "./service.js";
+import { buildDiscoverItems, createBestEffortRecorder, createCommunityPublicApi, createCommunityService, nameableUsers, type CommunityDeps, type CommunityPublicApi, type CommunityService } from "./service.js";
 
 const blankCard = publicReaderCard(readerIdentity([], [], "en"));
 
@@ -539,6 +539,16 @@ test("an event the service emits records the request that caused it, and nothing
   const { repo, events } = createRepoFake();
   const { deps } = createDeps(repo);
   await emitInsideAndOutsideARequest(createCommunityService(deps).emitEvent, events);
+});
+
+test("nameableUsers keeps only published users who allow votes", () => {
+  const { repo } = createRepoFake();
+  repo.upsertProfile(profileRow("open"));
+  repo.upsertProfile(profileRow("quiet"));
+  repo.updateFeedSettings("quiet", { ...DEFAULT_FEED_SETTINGS, votes: false });
+  repo.upsertProfile(profileRow("private", { published: 0 }));
+  repo.updateFeedSettings("private", { ...DEFAULT_FEED_SETTINGS, votes: true });
+  assert.deepEqual([...nameableUsers(repo, ["open", "quiet", "private", "ghost"])], ["open"]);
 });
 
 test("an event emitted through the public API other modules call records the request that caused it, and nothing outside a request", async () => {

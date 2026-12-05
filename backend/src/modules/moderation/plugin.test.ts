@@ -14,7 +14,7 @@ process.env.GALLERY_DB_PATH ??= join(scratch, "gallery.sqlite");
 process.env.MODERATION_DB_PATH = join(scratch, "moderation.sqlite");
 process.env.FRONTEND_URL = "https://app.test";
 
-const { moderationPlugin, deleteModerationUserData } = await import("./plugin.js");
+const { moderationPlugin, moderationUserData } = await import("./plugin.js");
 const { createModerationService } = await import("./service.js");
 const { openModerationDb } = await import("./adapters/sqlite/connection.js");
 const { createSqliteModerationRepository } = await import("./adapters/sqlite/sqliteModerationRepository.js");
@@ -167,11 +167,11 @@ test("a signed-out reporter's typed email gets no receipt", async () => {
   assert.equal(sent.length, 0);
 });
 
-test("deleteModerationUserData unlinks the reporter id", async () => {
+test("moderationUserData.erase unlinks the reporter id", async () => {
   const { app } = await moderationApp();
   await post(app, report("forget"), "pt");
   assert.equal(repo.listOpen().find((r) => r.target_key === "forget")?.reporter_id, pt.id);
-  await deleteModerationUserData(pt.id);
+  await moderationUserData.erase(pt.id);
   assert.equal(repo.listOpen().find((r) => r.target_key === "forget")?.reporter_id, null);
 });
 
