@@ -14,6 +14,11 @@ export function openReport(targetType: ReportTargetType, targetKey: string) {
   router.push({ pathname: "/report-content", params: { type: targetType, key: targetKey } } as never);
 }
 
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/");
+}
+
 export function ReportMenu({ targetType, targetKey, title, blockUsername }: { targetType: ReportTargetType; targetKey: string; title: string; blockUsername?: string }) {
   const t = useT();
   const { ask, busy, dialog } = useBlockPerson();
@@ -22,7 +27,7 @@ export function ReportMenu({ targetType, targetKey, title, blockUsername }: { ta
       title={title}
       groups={[[
         { label: t("community.report"), icon: "info", onPress: () => openReport(targetType, targetKey) },
-        ...(blockUsername && !busy ? [{ label: t("community.block"), icon: "close" as const, destructive: true, onPress: () => ask(blockUsername, () => (router.canGoBack() ? router.back() : router.replace("/"))) }] : []),
+        ...(blockUsername && !busy ? [{ label: t("community.block"), icon: "close" as const, destructive: true, onPress: () => ask(blockUsername, goBack) }] : []),
       ]]}
     >
       {(open) => <>{dialog}<IconButton accessibilityLabel={t("community.reportMenu")} name="more" onPress={open} /></>}
@@ -54,7 +59,7 @@ export function ReportContentScreen({ targetType, targetKey }: { targetType: Rep
         ...(!user && email.trim() ? { email: email.trim() } : {}),
       });
       show(t("community.reportSent"), "success");
-      router.back();
+      goBack();
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : t("shell.connectFailedShort"));
       setBusy(false);
