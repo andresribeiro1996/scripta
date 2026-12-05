@@ -76,5 +76,9 @@ export const community: CatalogOf<typeof en> = {
   "community.reportNote": "Acrescente detalhes (opcional)",
   "community.reportEmail": "O seu email, para receber resposta (opcional)",
   "community.reportSend": "Enviar denúncia",
-  "community.reportSent": "Obrigado, recebemos a sua denúncia."
+  "community.reportSent": "Obrigado, recebemos a sua denúncia.",
+  "community.block": "Bloquear",
+  "community.blockTitle": "Bloquear @{username}?",
+  "community.blockBody": "Deixam de se ver na comunidade. A pessoa não será avisada. Pode desbloquear nas Definições.",
+  "community.blockFailed": "Não foi possível bloquear esta pessoa. Tente novamente."
 };

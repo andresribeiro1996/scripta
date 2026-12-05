@@ -6,6 +6,7 @@ import { Avatar } from "../components/Avatar";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "../components/page/buttonClasses";
 import { Page, SettingGroup, SettingRow } from "../components/page/Page";
 import { LIST_PANEL } from "../components/page/surfaceClasses";
+import { BlockedPeopleSection } from "../components/settings/BlockedPeopleSection";
 import { HelpSection } from "../components/HelpSection";
 import { SocialsSection } from "../components/SocialsSection";
 import { area } from "../lib/areas";
@@ -148,6 +149,7 @@ export function SettingsPage() {
 
         <AccountSecuritySection />
         <SocialsSection />
+        <BlockedPeopleSection />
         <HelpSection />
         <DeleteAccountSection />
       </div>

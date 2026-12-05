@@ -1,12 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { readerCardInputOf } from "@scripta/shared";
 import { contentDetail, followFailureMessage, contentKindLabel, contentTarget, type CommunityAuthor } from "@scripta/shared/community";
-import { followUser, unfollowUser } from "../api/community";
+import { blockUser, followUser, unfollowUser } from "../api/community";
 import type { GalleryImage } from "../api/gallery";
 import { useAuth } from "../auth/AuthContext";
 import { AuthorAvatar } from "../components/CommunityAuthorAvatar";
+import { useConfirm } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { Page } from "../components/page/Page";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "../components/page/buttonClasses";
@@ -140,17 +141,18 @@ export function CommunityProfilePage() {
       user={user}
       action={
         <div className="flex flex-wrap items-center gap-2">
-        <ReportButton targetType="profile" targetKey={user.username} />
-        <FollowControls
-          busy={busy}
-          following={view.profile.viewerFollows === true}
-          onToggle={(next) =>
-            run(async () => {
-              if (next === "unfollow") await unfollowUser(user.userId);
-              else await followUser(user.userId);
-            })
-          }
-        />
+          <ReportButton targetType="profile" targetKey={user.username} />
+          <BlockButton username={user.username} disabled={busy} onError={setError} />
+          <FollowControls
+            busy={busy}
+            following={view.profile.viewerFollows === true}
+            onToggle={(next) =>
+              run(async () => {
+                if (next === "unfollow") await unfollowUser(user.userId);
+                else await followUser(user.userId);
+              })
+            }
+          />
         </div>
       }
     />
@@ -242,6 +244,31 @@ function ProfileHeader({ user, action }: { user: CommunityAuthor; action?: React
 function PrivateProfileState() {
   const t = useT();
   return <EmptyState icon={CommunityIcon} title={t("community.profilePrivate")} body={t("community.profilePrivateBody")} />;
+}
+
+function BlockButton({ username, disabled, onError }: { username: string; disabled: boolean; onError: (message: string) => void }) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+
+  async function ask() {
+    if (!(await confirm({ title: t("community.blockTitle", { username }), body: t("community.blockBody"), confirmLabel: t("community.block") }))) return;
+    try {
+      await blockUser(username);
+    } catch {
+      onError(t("community.blockFailed"));
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: ["community"] });
+    navigate("/community/people", { replace: true });
+  }
+
+  return (
+    <button type="button" disabled={disabled} onClick={() => void ask()} className={BUTTON_SECONDARY}>
+      {t("community.block")}
+    </button>
+  );
 }
 
 function FollowControls({

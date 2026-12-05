@@ -114,5 +114,10 @@ export const settings = {
   "settings.suggestIdeaHint": "Something you'd like Atmyshelf to do?",
   "settings.suggestIdeaButton": "Suggest",
   "settings.suggestIdeaIntro": "What would make Atmyshelf better for you? A sketch or screenshot helps.",
-  "settings.suggestIdeaSent": "Thanks — your idea was sent."
+  "settings.suggestIdeaSent": "Thanks — your idea was sent.",
+  "settings.blockedPeople": "Blocked people",
+  "settings.blockedPeopleEmpty": "You haven't blocked anyone",
+  "settings.blockedPeopleLoadFailed": "Couldn't load blocked people.",
+  "settings.unblock": "Unblock",
+  "settings.unblockFailed": "Couldn't unblock this person. Try again."
 } satisfies Messages;

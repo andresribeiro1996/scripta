@@ -115,5 +115,10 @@ export const settings: CatalogOf<typeof en> = {
   "settings.suggestIdeaHint": "Gostava que o Atmyshelf fizesse algo?",
   "settings.suggestIdeaButton": "Sugerir",
   "settings.suggestIdeaIntro": "O que tornaria o Atmyshelf melhor para si? Um esboço ou captura de ecrã ajuda.",
-  "settings.suggestIdeaSent": "Obrigado — a sua ideia foi enviada."
+  "settings.suggestIdeaSent": "Obrigado — a sua ideia foi enviada.",
+  "settings.blockedPeople": "Pessoas bloqueadas",
+  "settings.blockedPeopleEmpty": "Ainda não bloqueou ninguém",
+  "settings.blockedPeopleLoadFailed": "Não foi possível carregar as pessoas bloqueadas.",
+  "settings.unblock": "Desbloquear",
+  "settings.unblockFailed": "Não foi possível desbloquear esta pessoa. Tente novamente."
 };

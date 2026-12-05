@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { relativeTime } from "@scripta/shared/community";
 import { ApiError } from "../../api/client";
-import { addActivityComment, deleteActivityComment, fetchActivityComments } from "../../api/community";
+import { addActivityComment, blockUser, deleteActivityComment, fetchActivityComments } from "../../api/community";
 import { ENGAGEMENT_KEY } from "../../hooks/useFeedActions";
 import { AuthorAvatar } from "../CommunityAuthorAvatar";
 import { SupporterGlyph } from "../SupporterGlyph";
@@ -65,6 +65,17 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
     remove.mutate(commentId);
   }
 
+  async function askBlock(username: string) {
+    if (!(await confirm({ title: t("community.blockTitle", { username }), body: t("community.blockBody"), confirmLabel: t("community.block") }))) return;
+    try {
+      await blockUser(username);
+    } catch {
+      toast({ kind: "error", message: t("community.blockFailed") });
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: ["community"] });
+  }
+
   function post() {
     if (!remove.isPending) remove.reset();
     send.mutate();
@@ -121,7 +132,10 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
               {comment.own ? (
                 <button type="button" className={`${BUTTON_SECONDARY} shrink-0`} disabled={remove.isPending} aria-label={t("book.deleteCommentAria", { text: comment.text.slice(0, 40) })} onClick={() => void askDelete(comment.id)}>{t("shell.delete")}</button>
               ) : (
-                <button type="button" className={`${BUTTON_SECONDARY} shrink-0`} onClick={() => setReporting(comment.id)}>{t("community.report")}</button>
+                <div className="flex shrink-0 gap-2">
+                  <button type="button" className={BUTTON_SECONDARY} onClick={() => setReporting(comment.id)}>{t("community.report")}</button>
+                  <button type="button" className={BUTTON_SECONDARY} onClick={() => void askBlock(comment.author.username)}>{t("community.block")}</button>
+                </div>
               )}
             </li>
           ))}
