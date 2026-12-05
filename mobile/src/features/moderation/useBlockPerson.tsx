@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../core/apiClient";
-import { ConfirmDialog, useToast } from "../../ui";
+import { ConfirmDialog } from "../../ui";
 import { useT } from "../../i18n";
 import { blockUser } from "../community/api";
 import { NEW_GAMES_QUERY_KEY } from "../home/HomeNewGames";
@@ -9,20 +9,21 @@ import { NEW_GAMES_QUERY_KEY } from "../home/HomeNewGames";
 export function useBlockPerson() {
   const t = useT();
   const queryClient = useQueryClient();
-  const { show } = useToast();
   const [pending, setPending] = useState<{ username: string; onBlocked?: () => void } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const running = useRef(false);
 
   async function block() {
     if (running.current || !pending) return;
     running.current = true;
     setBusy(true);
+    setError(null);
     try {
       try {
         await blockUser(pending.username);
       } catch (failure) {
-        show(failure instanceof ApiError ? failure.message : t("community.blockFailed"), "error");
+        setError(failure instanceof ApiError ? failure.message : t("community.blockFailed"));
         return;
       }
       setPending(null);
@@ -42,10 +43,11 @@ export function useBlockPerson() {
       confirmLabel={t("community.block")}
       destructive
       loading={busy}
+      error={error ?? undefined}
       onConfirm={() => void block()}
-      onCancel={() => { if (!running.current) setPending(null); }}
+      onCancel={() => { if (!running.current) { setPending(null); setError(null); } }}
     />
   );
 
-  return { ask: (username: string, onBlocked?: () => void) => setPending({ username, onBlocked }), busy, dialog };
+  return { ask: (username: string, onBlocked?: () => void) => { setError(null); setPending({ username, onBlocked }); }, busy, dialog };
 }
