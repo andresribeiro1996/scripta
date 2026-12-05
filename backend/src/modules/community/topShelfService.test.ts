@@ -5,9 +5,9 @@ import { createShelfGatherer, createTopShelfService, type TopShelfDeps } from ".
 
 const facts = (id: string, workIds: string[], votesSince = 3): GameShelfFact => ({ kind: "tierlist", id, ownerUserId: "u1", open: true, promoted: false, createdAt: "2026-10-05T00:00:00.000Z", voters: 5, votesSince, signedInVotesSince: 0, workIds, placements: [], champion: null });
 
-function setup(clock = { at: Date.parse("2026-10-21T10:00:00Z") }) {
+function setup(clock = { at: Date.parse("2026-10-21T10:00:00Z") }, hiddenFor: Record<string, string[]> = {}) {
   const calls = { facts: [] as Array<string | null>, pages: [] as string[] };
-  const tierlists = [facts("t1", ["w1", "w2", "w3", "w4"]), facts("t2", ["w1", "w2", "w3"]), facts("t3", ["w1", "w2"])];
+  const tierlists = [facts("t1", ["w1", "w2", "w3", "w4"]), { ...facts("t2", ["w1", "w2", "w3"]), ownerUserId: "u2" }, facts("t3", ["w1", "w2"])];
   const shelf: TopShelfDeps = {
     games: {
       tierlist: { shelfFacts: (since: string | null) => { calls.facts.push(since); return tierlists; } },
@@ -23,7 +23,7 @@ function setup(clock = { at: Date.parse("2026-10-21T10:00:00Z") }) {
   };
   const card = (id: string): GameCard<"tierlist"> => ({ id, ownerUserId: "u1", createdAt: "2026-10-05T00:00:00.000Z", promoted: false, content: { kind: "tierlist", id, voteCode: `c-${id}`, name: `List ${id}`, poolSize: 4, ballotCount: 5, promotedAt: null, votingOpen: true, covers: [] } });
   const community = {
-    repo: { getProfileRow: () => undefined, getFeedSettings: () => undefined },
+    repo: { getProfileRow: () => undefined, getFeedSettings: () => undefined, hiddenUserIds: (viewerId: string) => new Set(hiddenFor[viewerId] ?? []) },
     games: { tierlist: { getMany: (ids: string[]) => ids.map(card) }, tournament: { getMany: () => [] }, quiz: { getMany: () => [] } },
     resolveProfiles: (ids: string[]) => new Map(ids.map((id) => [id, { username: `user-${id}`, avatarUrl: null }])),
     readerGlyphFor: () => null,
@@ -99,4 +99,16 @@ test("drops expired cache entries on write", () => {
   clock.at = start + 30_000;
   service.getTopShelf({ period: "all", genre: null });
   assert.equal(calls.facts.length, 3);
+});
+
+test("a viewer's blocked owners leave their games list but not the shared book boards", () => {
+  const { service, calls } = setup(undefined, { a: ["u2"] });
+  const games = (viewerId?: string) => service.getTopShelf({ period: "all", genre: null, view: "games" }, viewerId).games.map((g) => g.item.content.id);
+  assert.deepEqual(games("a"), ["t1", "t3"]);
+  assert.deepEqual(games("c"), ["t1", "t2", "t3"]);
+  assert.deepEqual(games(), ["t1", "t2", "t3"]);
+  const boards = (viewerId?: string) => service.getTopShelf({ period: "all", genre: null, view: "tiered" }, viewerId).boards;
+  assert.deepEqual(boards("a"), boards("c"));
+  assert.deepEqual(boards("a").tiered?.map((b) => b.workId), ["w1", "w2", "w3", "w4"]);
+  assert.equal(calls.facts.length, 1);
 });

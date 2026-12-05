@@ -65,6 +65,7 @@ function fakeRepo(profiles: Record<string, { published: number; settings?: FeedS
   const calls = { getProfileRow: 0, getFeedSettings: 0, listFollowees: 0, getFollow: 0, visibilityRows: 0 };
   const row = (id: string): ProfileRow => ({ user_id: id, published: profiles[id]!.published, mural_id: null, published_at: null, updated_at: "2026-10-07T00:00:00.000Z", feed_settings: null });
   const repo = {
+    hiddenUserIds: () => new Set<string>(),
     getProfileRow(id: string) { calls.getProfileRow++; return profiles[id] ? row(id) : undefined; },
     getFeedSettings(id: string) { calls.getFeedSettings++; return profiles[id]?.settings ?? null; },
     listFollowees(id: string) { calls.listFollowees++; return follows.filter(([from]) => from === id).map(([, to]) => to); },

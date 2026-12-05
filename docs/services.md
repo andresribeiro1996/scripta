@@ -7,7 +7,7 @@ Index of third-party services Scripta depends on. Plan and price columns marked 
 | Service | Used for | Where | Plan | Cost risk |
 |---|---|---|---|---|
 | Railway | Fastify API at api.atmyshelf.com, 5 GB `/data` volume | `.railway/railway.ts`, `backend/scripts/*litestream.sh` | ? | Paid, usage-based. Volume growth (SQLite + uploads) and always-on compute |
-| Cloudflare R2 | `atmyshelf-images` (public, images.atmyshelf.com), `atmyshelf-reports` (private, bug report and idea screenshots), `atmyshelf-backups` (Litestream, 14 day retention) | `backend/src/storage/`, `backend/litestream.yml` | ? (pay-as-you-go with free allowance) | Free while under the monthly storage and operation allowance; egress is free. Grows with covers, gallery uploads and daily snapshots of 12 DBs |
+| Cloudflare R2 | `atmyshelf-images` (public, images.atmyshelf.com), `atmyshelf-reports` (private, bug report and idea screenshots), `atmyshelf-backups` (Litestream, 14 day retention) | `backend/src/storage/`, `backend/litestream.yml` | ? (pay-as-you-go with free allowance) | Free while under the monthly storage and operation allowance; egress is free. Grows with covers, gallery uploads and daily snapshots of 13 DBs |
 | Cloudflare Pages | Web PWA at atmyshelf.com, `assetlinks.json` | dashboard only, no wrangler config | ? (presumably free) | Free tier is generous; builds per month are the only limit |
 | Cloudflare DNS | atmyshelf.com, api., images. | dashboard | Free | none. Registrar unknown, renewal is a yearly cost |
 | Resend | Auth emails, waitlist, ISBNdb alert | `backend/src/modules/auth/email.ts` (emails listed in `docs/emails.md`) | ? | Free tier has daily and monthly send caps; signups past that need a paid plan |
@@ -57,6 +57,7 @@ No Sentry, analytics, push notifications, crash reporting or Google Fonts. Serve
 - Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `OAUTH_SUCCESS_REDIRECT_URL`, `MOBILE_OAUTH_REDIRECT_ALLOWLIST`
 - ISBNdb: `ISBNDB_API_KEY` (also a GitHub Actions secret)
 - TypeSafe (Jev genre classification): `TYPESAFE_API_KEY`
+- Cloudflare cache purge: `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_PURGE_TOKEN` (token permission: Zone → Cache Purge on `atmyshelf.com`, nothing else)
 - Socials: `SOCIALS_ENCRYPTION_KEY`, `X_*`, `INSTAGRAM_*`, `THREADS_*`, `TIKTOK_*`
 - Grafana Cloud: `METRICS_TOKEN` (also pasted into the scrape job in Grafana)
 - Web build: `VITE_API_URL`, `VITE_IMAGES_URL`

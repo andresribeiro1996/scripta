@@ -3,7 +3,8 @@
 // modules/library/index.ts and modules/gallery/index.ts.
 
 export { muralsPlugin as registerMuralsModule, deleteMuralsUserData, revokeMuralsShares, rekeyMuralsBooks } from "./plugin.js";
-export { getMuralsPublicApi } from "./plugin.js";
+export { getMuralsPublicApi, findMuralByShareToken, findMural, adminUnshareMural, muralGalleryImageIds, clearMuralCoverImage } from "./plugin.js";
+export type { MuralTarget } from "./domain/ports.js";
 export { sweepMuralsWorks } from "./worksSweep.js";
 export { createMuralsPublicApi, type MuralsPublicApi } from "./publicApi.js";
 export type { MuralPublicPayload } from "./domain/publicPayload.js";

@@ -30,6 +30,10 @@
       "types": "./dist/community/index.d.ts",
       "default": "./dist/community/index.js"
     },
+    "./moderation": {
+      "types": "./dist/moderation/index.d.ts",
+      "default": "./dist/moderation/index.js"
+    },
     "./supporters": {
       "types": "./dist/supporters/index.d.ts",
       "default": "./dist/supporters/index.js"

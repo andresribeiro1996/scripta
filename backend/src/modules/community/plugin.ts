@@ -83,3 +83,48 @@ export function revokeCommunityPublicAccess(userId: string) {
 export function deleteCommunityUserData(userId: string) {
   (erasingCommunity ??= createSqliteCommunityRepository(openCommunityDb())).deleteUserData(userId);
 }
+
+let moderatedCommunity: ReturnType<typeof createSqliteCommunityRepository> | undefined;
+let moderatedEngagement: ReturnType<typeof createSqliteEngagementRepository> | undefined;
+
+function moderatedRepos() {
+  if (!moderatedCommunity || !moderatedEngagement) {
+    const db = openCommunityDb();
+    moderatedCommunity = createSqliteCommunityRepository(db);
+    moderatedEngagement = createSqliteEngagementRepository(db);
+  }
+  return { community: moderatedCommunity, engagement: moderatedEngagement };
+}
+
+export function profileMuralId(userId: string): string | null {
+  const row = moderatedRepos().community.getProfileRow(userId);
+  return row?.published ? row.mural_id : null;
+}
+
+export function adminUnpublishProfile(userId: string): void {
+  const { community } = moderatedRepos();
+  const existing = community.getProfileRow(userId);
+  if (!existing) return;
+  community.upsertProfile({ ...existing, published: 0, updated_at: new Date().toISOString() });
+}
+
+export function findComment(id: string): { id: string; authorId: string; text: string } | undefined {
+  const row = moderatedRepos().engagement.getComment(id);
+  return row && { id: row.id, authorId: row.user_id, text: row.text };
+}
+
+export function adminDeleteComment(id: string): boolean {
+  return moderatedRepos().engagement.deleteCommentById(id);
+}
+
+export function findCardShareOwner(token: string): string | undefined {
+  return moderatedRepos().community.getCardShareOwner(token) ?? undefined;
+}
+
+export function cardShared(ownerId: string): boolean {
+  return moderatedRepos().community.getCardShareToken(ownerId) !== null;
+}
+
+export function adminUnshareCard(ownerId: string): void {
+  moderatedRepos().community.setCardShareToken(ownerId, null);
+}

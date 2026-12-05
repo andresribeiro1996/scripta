@@ -39,6 +39,7 @@ test("authenticated reactions, comments and saved content persist and enforce ow
   const service = createEngagementService({ repo, now: () => clock++, resolveProfiles: ids => new Map(ids.flatMap(id => profiles.has(id) ? [[id, profiles.get(id)!]] : [])), community: {
     resolveEvent: () => { if (!visible) throw new ProfileNotFoundError(); return item; },
     visibleEventIds: (_viewer, events) => new Set(visible ? events.map(event => event.id) : []),
+    hiddenUserIds: () => new Set(),
     authorBadges: ids => new Map(ids.flatMap((id): Array<[string, { supporter?: true }]> => id === "other" ? [[id, { supporter: true }]] : [[id, {}]])),
     resolveSavedContent: (_viewer, ref, at) => { if (!contentExists) throw new ProfileNotFoundError(); return { ...item, id: `saved:${ref.kind}:${ref.id}`, createdAt: at }; }
   } });

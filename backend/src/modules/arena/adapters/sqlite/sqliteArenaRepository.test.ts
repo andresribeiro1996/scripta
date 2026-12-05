@@ -15,6 +15,7 @@ process.env.JWT_REFRESH_SECRET ??= "b".repeat(64);
 process.env.AUTH_DB_PATH ??= join(scratchDir, "auth.sqlite");
 process.env.LIBRARY_DB_PATH ??= join(scratchDir, "library.sqlite");
 process.env.GALLERY_DB_PATH ??= join(scratchDir, "gallery.sqlite");
+process.env.ARENA_DB_PATH = join(scratchDir, "arena.sqlite");
 
 const { applyArenaMigrations } = await import("./connection.js");
 
@@ -707,4 +708,26 @@ test("listPublishedByOwner includes started character tournaments with their car
   assert.equal(ref?.id, "chars");
   assert.deepEqual(ref?.subject, { kind: "characters", label: "Dune" });
   assert.deepEqual(ref?.covers, ["https://covers.test/dune.jpg"]);
+});
+
+test("tournament admin delete cascades slots and duels", () => {
+  const db = freshDb();
+  seedTournament(db, "t1", "u1", "T");
+  db.prepare(`INSERT INTO tournament_slots (tournament_id, slot_index, work_id, title, author) VALUES ('t1', 0, 'w-a', 'A', 'x')`).run();
+  const repo = createSqliteArenaRepository(db);
+  repo.deleteTournament("t1");
+  assert.equal(repo.getTournament("t1"), undefined);
+  for (const table of ["tournament_slots", "duels"]) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n, 0, table);
+  }
+});
+
+test("adminDeleteTournament deletes any tournament by id and findTournament stops finding it", async () => {
+  const { openArenaDb } = await import("./connection.js");
+  const { findTournament, adminDeleteTournament } = await import("../../plugin.js");
+  seedTournament(openArenaDb(), "t-admin", "u1", "Named");
+  assert.deepEqual(findTournament("t-admin"), { id: "t-admin", ownerId: "u1", name: "Named", code: "t-admin" });
+  assert.equal(adminDeleteTournament("t-admin"), true);
+  assert.equal(findTournament("t-admin"), undefined);
+  assert.equal(adminDeleteTournament("t-admin"), false);
 });

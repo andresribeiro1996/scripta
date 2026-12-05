@@ -51,3 +51,11 @@ export function revokeLibraryShares(userId: string) {
 export function deleteLibraryUserData(userId: string) {
   (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).deleteUserData(userId);
 }
+
+export function findLibraryShareOwner(token: string): string | undefined {
+  return (erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).getShareOwner(token);
+}
+
+export function libraryShared(ownerId: string): boolean {
+  return Boolean((erasingLibrary ??= createSqliteLibraryRepository(openLibraryDb())).getDocument(ownerId)?.share_token);
+}

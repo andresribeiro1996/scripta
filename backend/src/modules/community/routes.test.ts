@@ -17,7 +17,7 @@ process.env.NODE_ENV = "test";
 
 const { handleError } = await import("../../app.js");
 const { EmailUnverifiedError } = await import("../../emailUnverified.js");
-const { FollowLimitError, MuralNotOwnedError, ProfileNotFoundError } = await import("./domain/errors.js");
+const { FollowLimitError, MuralNotOwnedError, ProfileNotFoundError, SelfBlockError } = await import("./domain/errors.js");
 const { buildCommunityRoutes, buildDiscoverRoutes, buildPublicCommunityRoutes } = await import("./routes.js");
 
 function fakeService(overrides: Partial<CommunityService> = {}): CommunityService {
@@ -28,6 +28,10 @@ function fakeService(overrides: Partial<CommunityService> = {}): CommunityServic
     resolveSavedContent: () => { throw new ProfileNotFoundError(); },
     follow: () => {},
     unfollow: () => {},
+    block: () => {},
+    unblock: () => {},
+    listBlocked: () => [],
+    hiddenUserIds: () => new Set(),
     getFollowState: () => ({ following: false, followerCount: 0, followingCount: 0 }),
     publishProfile: () => {},
     unpublishProfile: () => {},
@@ -704,4 +708,46 @@ test("feed-settings PUT answers an unverified account with 403 email_unverified"
   });
   assert.equal(res.statusCode, 403);
   assert.equal(res.json().code, "email_unverified");
+});
+
+test("block routes answer 204, 400 and 404, list the blocked, and need a signed-in reader", async () => {
+  const blocked: Array<[string, string]> = [];
+  const unblocked: Array<[string, string]> = [];
+  const app = Fastify();
+  app.decorate("authenticateAccessToken", (token: string) => (token === "x" ? { id: "viewer", email: "v@example.test", username: "v", avatarId: null } : null));
+  await app.register(
+    buildCommunityRoutes(
+      fakeService({
+        block: (viewerId, username) => {
+          if (username === "viewer") throw new SelfBlockError();
+          if (username === "ghost") throw new ProfileNotFoundError();
+          blocked.push([viewerId, username]);
+        },
+        unblock: (viewerId, username) => {
+          unblocked.push([viewerId, username]);
+        },
+        listBlocked: () => [{ username: "bob", avatarUrl: null }]
+      }),
+      () => true
+    )
+  );
+  const auth = { authorization: "Bearer x" };
+  const post = (payload: object | undefined, headers: Record<string, string> = auth) => app.inject({ method: "POST", url: "/community/blocks", headers, payload });
+  assert.equal((await post({ username: "bob" })).statusCode, 204);
+  assert.deepEqual(blocked, [["viewer", "bob"]]);
+  assert.equal((await post({})).statusCode, 400);
+  assert.equal((await post({ username: "" })).statusCode, 400);
+  assert.equal((await post({ username: "x".repeat(101) })).statusCode, 400);
+  assert.equal((await post({ username: "viewer" })).statusCode, 400);
+  assert.equal((await post({ username: "ghost" })).statusCode, 404);
+  const removed = await app.inject({ method: "DELETE", url: "/community/blocks/bob", headers: auth });
+  assert.equal(removed.statusCode, 204);
+  assert.deepEqual(unblocked, [["viewer", "bob"]]);
+  const listed = await app.inject({ method: "GET", url: "/community/blocks", headers: auth });
+  assert.equal(listed.statusCode, 200);
+  assert.deepEqual(listed.json(), { users: [{ username: "bob", avatarUrl: null }] });
+  assert.equal((await post({ username: "bob" }, {})).statusCode, 401);
+  assert.equal((await app.inject({ method: "DELETE", url: "/community/blocks/bob" })).statusCode, 401);
+  assert.equal((await app.inject({ method: "GET", url: "/community/blocks" })).statusCode, 401);
+  await app.close();
 });

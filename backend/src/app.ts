@@ -20,6 +20,7 @@ import { devHttps } from "./config/devCerts.js";
 import { TRUSTED_PROXIES } from "./config/trustedProxies.js";
 import { EmailUnverifiedError } from "./emailUnverified.js";
 import { localeOf, t } from "./i18n/index.js";
+import { createCdnPurge } from "./storage/cdnPurge.js";
 import { assertObjectKey } from "./storage/objectStore.js";
 import { blockUnsafeImageLoaders } from "./storage/uploadFormats.js";
 import { createObjectStore } from "./storage/createObjectStore.js";
@@ -54,6 +55,7 @@ import { deleteGalleryUserData, galleryImageUrl, registerGalleryModule } from ".
 import { communityRatings, copyOfWork, deleteLibraryUserData, revokeLibraryShares, heldWorks, holdersOfWorks, koboCoverLookups, readerRows, registerLibraryModule, resolvePublicLibrary, resolveProfileReaderCard, readerGlyphFor, resolveEntryWorks, WorkResolutionError, sharedBookCounts, sharedBooks, sweepLibraryWorks, sweepWorks, WORKS_SWEEP_INTERVAL_MS, type BookEvent } from "./modules/library/index.js";
 import { deleteMuralsUserData, revokeMuralsShares, getMuralsPublicApi, registerMuralsModule, rekeyMuralsBooks, sweepMuralsWorks } from "./modules/murals/index.js";
 import { deleteQuizzesUserData, getDailyChapterPublicApi, getQuizGameSource, getQuizzesPublicApi, registerQuizzesModule } from "./modules/quizzes/index.js";
+import { createModerationTargets, deleteModerationUserData, registerModerationModule } from "./modules/moderation/index.js";
 import { deleteReportsUserData, registerReportsModule } from "./modules/reports/index.js";
 import { deleteSocialsUserData, registerSocialsModule } from "./modules/socials/index.js";
 import { currentSupporterIds, deleteSupportersUserData, registerSupportersModule } from "./modules/supporters/index.js";
@@ -178,7 +180,7 @@ export function buildApp() {
   app.register(registerAuthModule, {
     authRoot: app,
     deleteUserData: async (userId: string) => {
-      for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData, deleteBooksUserData]) await erase(userId);
+      for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData, deleteModerationUserData, deleteBooksUserData]) await erase(userId);
     },
     revokePublicShares
   });
@@ -229,6 +231,7 @@ export function buildApp() {
     alert: alertOwner
   });
   app.register(registerReportsModule, { alert: alertOwner });
+  app.register(registerModerationModule, { alert: alertOwner, purge: createCdnPurge(), sendEmail: emailEnabled ? sendAccountEmail : undefined, targets: createModerationTargets() });
   app.register(registerSocialsModule, { isEmailVerified });
   app.register(registerSupportersModule, { userExists });
   app.register(registerWaitlistModule, { sendEmail: emailEnabled ? sendAccountEmail : undefined });
