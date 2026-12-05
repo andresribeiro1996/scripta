@@ -8,15 +8,23 @@ import { useAuth } from "../../core/auth";
 import { ActionSheet, Button, Icon, IconButton, Input, Screen, dynamicType, minimumTouchTarget, spacing, typography, useTheme, useToast } from "../../ui";
 import { useT } from "../../i18n";
 import { submitContentReport } from "./api";
+import { useBlockPerson } from "./useBlockPerson";
 
 export function openReport(targetType: ReportTargetType, targetKey: string) {
   router.push({ pathname: "/report-content", params: { type: targetType, key: targetKey } } as never);
 }
 
-export function ReportMenu({ targetType, targetKey, title }: { targetType: ReportTargetType; targetKey: string; title: string }) {
+export function ReportMenu({ targetType, targetKey, title, blockUsername }: { targetType: ReportTargetType; targetKey: string; title: string; blockUsername?: string }) {
   const t = useT();
+  const { ask, busy } = useBlockPerson();
   return (
-    <ActionSheet title={title} groups={[[{ label: t("community.report"), icon: "info", onPress: () => openReport(targetType, targetKey) }]]}>
+    <ActionSheet
+      title={title}
+      groups={[[
+        { label: t("community.report"), icon: "info", onPress: () => openReport(targetType, targetKey) },
+        ...(blockUsername && !busy ? [{ label: t("community.block"), icon: "close" as const, destructive: true, onPress: () => ask(blockUsername, () => router.back()) }] : []),
+      ]]}
+    >
       {(open) => <IconButton accessibilityLabel={t("community.reportMenu")} name="more" onPress={open} />}
     </ActionSheet>
   );

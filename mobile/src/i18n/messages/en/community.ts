@@ -146,5 +146,9 @@ export const community = {
   "community.reportEmail": "Your email, to hear back (optional)",
   "community.reportSend": "Send report",
   "community.reportSent": "Thanks, we received your report.",
-  "community.reportMenu": "More actions"
+  "community.reportMenu": "More actions",
+  "community.block": "Block",
+  "community.blockTitle": "Block @{username}?",
+  "community.blockBody": "You will stop seeing each other in the community. They won't be told. You can unblock them in Settings.",
+  "community.blockFailed": "Couldn't block this person. Try again."
 } satisfies Messages;
