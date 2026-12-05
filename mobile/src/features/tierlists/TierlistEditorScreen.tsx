@@ -94,7 +94,6 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
     setError(null);
     try {
       await deleteTierlist(current.id);
-      queryClient.setQueryData<Tierlist[]>(["tierlists"], (items = []) => items.filter((item) => item.id !== current.id));
       void queryClient.invalidateQueries({ queryKey: ["community", "discover"] });
       setConfirmingDelete(false);
       setDeleted(true);
@@ -143,7 +142,11 @@ export function TierlistEditorScreen({ tierlist, onUpdated, startInRank = false 
   const boardData = frozen && board.data ? ballotBoard(board.data.board, myPlacements ?? []) : data;
   const dirty = !frozen && JSON.stringify(data) !== JSON.stringify(current.data);
   const discardDialog = useUnsavedChangesGuard(dirty && !deleted);
-  useEffect(() => { if (deleted) { if (router.canGoBack()) router.back(); else router.replace("/my-arena" as never); } }, [deleted]);
+  useEffect(() => {
+    if (!deleted) return;
+    if (router.canGoBack()) router.back(); else router.replace("/my-arena" as never);
+    return () => { queryClient.setQueryData<Tierlist[]>(["tierlists"], (items = []) => items.filter((item) => item.id !== current.id)); };
+  }, [deleted]);
   const deleteGroup: ActionItem[] = [{ label: t("library.delete"), icon: "delete", destructive: true, onPress: () => setConfirmingDelete(true) }];
   const placed = data.tiers.reduce((sum, tier) => sum + tier.workIds.length, 0);
   const changeData = setData;
