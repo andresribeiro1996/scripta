@@ -44,7 +44,7 @@ import { BNP_SYNC_INTERVAL_MS, fetchBnpPage, fetchBnpScan, logBnpSync, lookupBnp
 import { fetchText } from "./seed/siteFetch.js";
 import { createCoverWorker } from "./worker.js";
 import { createUserDailyQuota, EXTERNAL_DETAILS_PER_DAY, EXTERNAL_SEARCHES_PER_DAY } from "./userQuota.js";
-import { rateLimitKey } from "../auth/index.js";
+import { isAdminUser, rateLimitKey } from "../auth/index.js";
 
 const ISBNDB_GAP_MS = 1100;
 const APPLE_GAP_MS = 3200;
@@ -211,7 +211,7 @@ export async function booksPlugin(app: FastifyInstance, options: BooksPluginOpti
     fetchPickedImage: makeFetchImage(urgentLane(openLibraryCoverThrottle), urgentLane(koboCoverThrottle)),
     enqueue: (bookId, priority) => worker.enqueue(bookId, priority),
     publicUrlFor: coverUrlFor,
-    adminUserId: env.ADMIN_USER_ID,
+    isAdmin: isAdminUser,
     sharesArena,
     warn: (details, message) => app.log.warn(details, message),
     bnpLookup: (isbn) => lookupBnpIsbn(bnpLookupDeps, isbn),

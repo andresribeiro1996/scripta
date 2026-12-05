@@ -42,7 +42,7 @@ function makeService(overrides: Partial<Deps> = {}) {
     fetchImage: async () => null,
     enqueue: () => {},
     publicUrlFor,
-    adminUserId: "admin",
+    isAdmin: (userId) => userId === "admin",
     warn: () => {},
     sharesArena: () => false,
     ...overrides

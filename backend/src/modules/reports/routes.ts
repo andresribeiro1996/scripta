@@ -1,10 +1,9 @@
 import { BUG_REPORT_PLATFORMS, REPORT_FIELD_MAX, REPORT_KINDS, REPORT_MESSAGE_MAX, type BugReport } from "@scripta/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { env } from "../../config/env.js";
 import { localeOf, t } from "../../i18n/index.js";
 import { ObjectStoreUnavailableError } from "../../storage/objectStore.js";
-import { authGuard, rateLimitKey } from "../auth/index.js";
+import { authGuard, isAdminUser, rateLimitKey } from "../auth/index.js";
 import { ScreenshotError } from "./domain/errors.js";
 import { MAX_SCREENSHOT_UPLOAD_BYTES } from "./screenshot.js";
 import type { ReportsService } from "./service.js";
@@ -30,7 +29,7 @@ const idParamSchema = z.object({ id: z.string() });
 const doneBodySchema = z.object({ done: z.boolean() });
 
 async function forbidUnlessAdmin(request: FastifyRequest, reply: FastifyReply) {
-  if (env.ADMIN_USER_ID === "" || request.user.id !== env.ADMIN_USER_ID) {
+  if (!isAdminUser(request.user.id)) {
     return reply.code(403).send({ error: "Only the admin can read bug reports." });
   }
 }
