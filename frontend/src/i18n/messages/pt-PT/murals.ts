@@ -2,6 +2,7 @@ import type { CatalogOf } from "@scripta/shared/i18n";
 import type { murals as en } from "../en/murals";
 
 export const murals: CatalogOf<typeof en> = {
+  "murals.imageUnavailable": "Imagem removida",
   "murals.sortUpdatedDesc": "Atualizados recentemente",
   "murals.sortUpdatedAsc": "Atualizados há mais tempo",
   "murals.sortCreatedDesc": "Criados recentemente",

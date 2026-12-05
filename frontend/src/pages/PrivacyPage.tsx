@@ -6,7 +6,7 @@ export function PrivacyPage() {
   return (
     <LegalPage
       title={t("shell.privacyTitle")}
-      dateTime="2026-12-03"
+      dateTime="2026-12-05"
       date={t("shell.privacyDate")}
       intro={
         <>
@@ -50,6 +50,22 @@ export function PrivacyPage() {
           When you send a bug report or an idea, we keep your message, any screenshot you attach, your username and email, and
           your app version and device type, to fix the problem and reply to you. Screenshots are stored privately and
           only we can see them. Reports are deleted with your account. We also get each report by email, and that copy isn't deleted with your account.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Reports and blocks">
+        <p>
+          When you report content, we keep your account, or the email you type if you aren't signed in, your optional note,
+          and a keyed hash of your account or IP address. The hash is used only to stop duplicate reports and is erased when
+          the report is resolved. Only the admin can see reports.
+        </p>
+        <p>
+          We keep a report until the admin resolves it, and afterwards as the takedown record: the reported owner's
+          username, the reported content's title (for a comment, its full text) and your email stay with it, even if the
+          reported account is later deleted.
+        </p>
+        <p>
+          If you block someone, we store who you blocked until you unblock them or delete your account. They aren't told.
         </p>
       </LegalSection>
 

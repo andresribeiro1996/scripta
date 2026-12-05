@@ -50,7 +50,7 @@ export function ImageBlockView({ block, images }: { block: Extract<MuralBlock, {
   const t = useT();
   const image = images.find((img) => img.id === block.imageId);
   if (!image) {
-    return <EmptyBlockState message={t("muralEditor.pickGalleryImage")} />;
+    return <EmptyBlockState message={t(block.imageId ? "murals.imageUnavailable" : "muralEditor.pickGalleryImage")} />;
   }
   return (
     <div className="relative h-full w-full overflow-hidden bg-(--color-border)">
