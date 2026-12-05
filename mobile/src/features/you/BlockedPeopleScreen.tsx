@@ -9,6 +9,7 @@ import { Button, EmptyState, ErrorState, Screen, Skeleton, dynamicType, minimumT
 import { useT } from "../../i18n";
 import { AuthorAvatar } from "../community/AuthorAvatar";
 import { fetchBlockedUsers, unblockUser } from "../community/api";
+import { NEW_GAMES_QUERY_KEY } from "../home/HomeNewGames";
 
 export function BlockedPeopleScreen() {
   const t = useT();
@@ -32,7 +33,7 @@ export function BlockedPeopleScreen() {
         show(failure instanceof ApiError ? failure.message : t("settings.unblockFailed"), "error");
         return;
       }
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] })]);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] }), queryClient.invalidateQueries({ queryKey: NEW_GAMES_QUERY_KEY })]);
     } finally {
       running.current = false;
       setPending(null);

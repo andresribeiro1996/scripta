@@ -4,6 +4,7 @@ import { ApiError } from "../../core/apiClient";
 import { ConfirmDialog, useToast } from "../../ui";
 import { useT } from "../../i18n";
 import { blockUser } from "../community/api";
+import { NEW_GAMES_QUERY_KEY } from "../home/HomeNewGames";
 
 export function useBlockPerson() {
   const t = useT();
@@ -26,7 +27,7 @@ export function useBlockPerson() {
       }
       setPending(null);
       pending.onBlocked?.();
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] })]);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["community"] }), queryClient.invalidateQueries({ queryKey: ["topShelf"] }), queryClient.invalidateQueries({ queryKey: NEW_GAMES_QUERY_KEY })]);
     } finally {
       running.current = false;
       setBusy(false);
