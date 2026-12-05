@@ -22,6 +22,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
+import { OAuth2Client } from "google-auth-library";
 
 const scratchDir = mkdtempSync(join(tmpdir(), "auth-plugin-test-"));
 process.env.JWT_ACCESS_SECRET ??= "a".repeat(64);
@@ -236,4 +237,50 @@ test("POST /auth/google/native rejects a missing or oversized idToken", async ()
   const oversized = await app.inject({ method: "POST", url: "/auth/google/native", payload: { idToken: "a".repeat(4097) } });
   assert.equal(oversized.statusCode, 400);
   await app.close();
+});
+
+test("POST /auth/google/native verifies against the web client id and accepts each nonce once", async (t) => {
+  const audiences: unknown[] = [];
+  let payload: Record<string, unknown> = {};
+  t.mock.method(OAuth2Client.prototype, "verifyIdToken", (async (options: { audience?: unknown }) => {
+    audiences.push(options.audience);
+    return { getPayload: () => payload };
+  }) as never);
+  const app = Fastify();
+  await authPlugin(app);
+  await app.ready();
+  try {
+    const signIn = () => app.inject({ method: "POST", url: "/auth/google/native", payload: { idToken: "token" } });
+    const freshNonce = async () => (await app.inject({ method: "POST", url: "/auth/google/native/nonce" })).json().nonce as string;
+
+    payload = { sub: "native-sub-1", email: "native@example.com", email_verified: true, nonce: await freshNonce() };
+    const ok = await signIn();
+    assert.equal(ok.statusCode, 200);
+    assert.equal(ok.json().user.email, "native@example.com");
+    assert.ok(ok.json().accessToken);
+    assert.ok(audiences.length > 0);
+    assert.ok(audiences.every((audience) => audience === "dummy-client-id"));
+
+    assert.equal((await signIn()).statusCode, 401);
+
+    payload = { sub: "native-sub-2", email: "unverified@example.com", email_verified: false, nonce: await freshNonce() };
+    assert.equal((await signIn()).statusCode, 400);
+  } finally {
+    await app.close();
+  }
+});
+
+test("POST /auth/google/native answers 401 when Google rejects the token", async (t) => {
+  t.mock.method(OAuth2Client.prototype, "verifyIdToken", (async () => {
+    throw new Error("Wrong recipient, payload audience != requiredAudience");
+  }) as never);
+  const app = Fastify();
+  await authPlugin(app);
+  await app.ready();
+  try {
+    const res = await app.inject({ method: "POST", url: "/auth/google/native", payload: { idToken: "token" } });
+    assert.equal(res.statusCode, 401);
+  } finally {
+    await app.close();
+  }
 });

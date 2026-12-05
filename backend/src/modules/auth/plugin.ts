@@ -291,8 +291,8 @@ export async function authPlugin(app: FastifyInstance, options: { authRoot?: Fas
       redirectUrl.searchParams.set("code", code);
       // BLOCKER 2(b) — echo the mobile app's own client_state nonce back
       // verbatim (see googleOAuthFlow.ts's own comment on clientState);
-      // googleSignIn.ts refuses to accept `code` unless this matches the
-      // nonce it generated before opening this flow. Absent for a flow
+      // installed mobile builds that predate the native sheet refuse
+      // `code` unless this matches the nonce they generated. Absent for a flow
       // that sent none (the plain desktop-web flow).
       if (flow.clientState) {
         redirectUrl.searchParams.set("state", flow.clientState);
