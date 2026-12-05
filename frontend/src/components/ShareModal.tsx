@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { captionWithLink } from "@scripta/shared";
+import { canPostWith, captionWithLink, INSTAGRAM_CAPTION_MAX } from "@scripta/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, fetchTikTokCreatorInfo, postToInstagram, postToSocial, uploadSocialMedia, type SocialMediaUpload, type SocialProvider } from "../api/socials";
 import { useSocials } from "../hooks/useSocials";
@@ -14,7 +14,6 @@ import { getLocale, useT } from "../i18n";
 
 type Platform = Extract<SocialProvider, "x" | "threads" | "instagram" | "tiktok">;
 
-const INSTAGRAM_CAPTION_MAX = 2200;
 
 const PLATFORM_LABELS: Record<Platform, string> = {
   x: "X",
@@ -294,7 +293,7 @@ export function ShareModal({
               <div className="mt-3 flex flex-wrap gap-2">
                 {(socialImageUrl ? (["x", "threads", "instagram", "tiktok"] as const) : (["x", "threads"] as const)).map((platform) => {
                   const status = socials?.find((s) => s.provider === platform);
-                  const connected = (status?.connected ?? false) && !status?.needsReconnect;
+                  const connected = canPostWith(status);
                   return (
                     <button
                       key={platform}

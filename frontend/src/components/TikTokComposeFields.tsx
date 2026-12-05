@@ -1,4 +1,4 @@
-import { canPostToTikTok } from "@scripta/shared";
+import { canPostToTikTok, TIKTOK_DESCRIPTION_MAX, TIKTOK_PHOTO_TITLE_MAX } from "@scripta/shared";
 import { useEffect, useState } from "react";
 import { ApiError, fetchTikTokPostStatus, postToTikTok, type TikTokCreatorInfo } from "../api/socials";
 import { useT } from "../i18n";
@@ -7,8 +7,6 @@ import { ToggleSwitch } from "./ToggleSwitch";
 
 const POLL_MS = 5000;
 const MAX_POLLS = 24;
-const PHOTO_TITLE_MAX = 90;
-const DESCRIPTION_MAX = 4000;
 const PRIVACY_KEYS = {
   PUBLIC_TO_EVERYONE: "community.tiktokPrivacyPUBLIC_TO_EVERYONE",
   MUTUAL_FOLLOW_FRIENDS: "community.tiktokPrivacyMUTUAL_FOLLOW_FRIENDS",
@@ -59,8 +57,8 @@ export function TikTokComposeFields({
   onBusyChange?: (busy: boolean) => void;
 }) {
   const t = useT();
-  const [postTitle, setPostTitle] = useState(title.slice(0, PHOTO_TITLE_MAX));
-  const [description, setDescription] = useState(link.slice(0, DESCRIPTION_MAX));
+  const [postTitle, setPostTitle] = useState(title.slice(0, TIKTOK_PHOTO_TITLE_MAX));
+  const [description, setDescription] = useState(link.slice(0, TIKTOK_DESCRIPTION_MAX));
   const [privacyLevel, setPrivacyLevel] = useState<string | undefined>();
   const [allowComments, setAllowComments] = useState(false);
   const [commercial, setCommercial] = useState({ on: false, yourBrand: false, brandedContent: false });
@@ -167,13 +165,13 @@ export function TikTokComposeFields({
       </div>
       <label className="text-xs text-(--color-text-dim)">
         {t("community.tiktokTitle")}
-        <input value={postTitle} maxLength={PHOTO_TITLE_MAX} onChange={(e) => setPostTitle(e.target.value)} disabled={busy} className={`${FIELD_CLASS} mt-1 w-full`} />
+        <input value={postTitle} maxLength={TIKTOK_PHOTO_TITLE_MAX} onChange={(e) => setPostTitle(e.target.value)} disabled={busy} className={`${FIELD_CLASS} mt-1 w-full`} />
       </label>
       <label className="text-xs text-(--color-text-dim)">
         {t("community.tiktokDescription")}
         <textarea
           value={description}
-          maxLength={DESCRIPTION_MAX}
+          maxLength={TIKTOK_DESCRIPTION_MAX}
           rows={3}
           onChange={(e) => setDescription(e.target.value)}
           disabled={busy}

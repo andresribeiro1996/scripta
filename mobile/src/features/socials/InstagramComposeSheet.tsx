@@ -1,4 +1,4 @@
-import { captionWithLink } from "@scripta/shared";
+import { captionWithLink, INSTAGRAM_CAPTION_MAX } from "@scripta/shared";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -44,7 +44,7 @@ export function InstagramComposeSheet({ visible, onClose, title, upload, url, cr
     setError(null);
     try {
       let text = caption;
-      if (needsLink) { text = captionWithLink(caption, await ensureLink.current!(), 2200); setLinkCreated(true); }
+      if (needsLink) { text = captionWithLink(caption, await ensureLink.current!(), INSTAGRAM_CAPTION_MAX); setLinkCreated(true); }
       setPosted(await postToInstagram(upload.mediaId, text));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("sharing.sharingFailed"));
@@ -61,7 +61,7 @@ export function InstagramComposeSheet({ visible, onClose, title, upload, url, cr
         {posted.postUrl ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(posted.postUrl!)}><Text style={[typography.body, { color: colors.accent }]}>{t("sharing.viewPost")}</Text></Pressable> : null}
         <Button label={t("library.done")} onPress={onClose} />
       </> : <>
-        <Input label={t("sharing.caption")} value={caption} onChangeText={setCaption} maxLength={2200} multiline editable={!busy} />
+        <Input label={t("sharing.caption")} value={caption} onChangeText={setCaption} maxLength={INSTAGRAM_CAPTION_MAX} multiline editable={!busy} />
         {needsLink && !linkCreated ? <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.postCreatesLink")}</Text> : null}
         {error ? <Text accessibilityRole="alert" selectable style={[typography.caption, { color: colors.danger }]}>{error}</Text> : null}
         <Button label={t("sharing.post")} loading={busy} disabled={!upload} onPress={() => void post()} />
