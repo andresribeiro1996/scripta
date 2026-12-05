@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { readerCardInputOf } from "@scripta/shared";
 import { ApiError } from "../../core/api";
 import { useAuth } from "../../core/auth";
+import { isSameUsername } from "../moderation/owner";
 import { ReportMenu } from "../moderation/ReportContentScreen";
 import { Button, dynamicType, ErrorState, Screen, Skeleton, spacing, typography, useTheme } from "../../ui";
 import { Text } from "../../ui/Text";
@@ -36,7 +37,7 @@ export function SharedCardScreen({ token }: { token: string }) {
   return (
     <Screen top={false} bottom>
       <SharedHeader title={t("readerCard.title")} />
-      {query.data!.username === user?.username ? null : <Stack.Screen options={{ headerRight: () => <ReportMenu targetType="card" targetKey={token} title={t("readerCard.title")} /> }} />}
+      {isSameUsername(query.data!.username, user?.username) ? null : <Stack.Screen options={{ headerRight: () => <ReportMenu targetType="card" targetKey={token} title={t("readerCard.title")} /> }} />}
       <ScrollView contentContainerStyle={styles.scroll}>
         <ProfileCardHero input={input} width={width}>
           <Text {...dynamicType} style={[typography.heading, styles.strong, { color: colors.text }]}>{query.data!.username}</Text>
