@@ -55,11 +55,6 @@
             {
               "scheme": "https",
               "host": "atmyshelf.com",
-              "pathPrefix": "/oauth-redirect"
-            },
-            {
-              "scheme": "https",
-              "host": "atmyshelf.com",
               "pathPrefix": "/socials-redirect"
             },
             {

@@ -88,8 +88,6 @@ export const shell: CatalogOf<typeof en> = {
   "shell.newToAtmyshelf": "Ainda não conhece o Atmyshelf?",
   "shell.alreadyHaveAccount": "Já tem uma conta?",
   "shell.createAnAccount": "Criar uma conta",
-  "shell.googleSignInMismatch": "O redirecionamento do início de sessão com o Google não corresponde ao pedido iniciado por esta aplicação.",
-  "shell.googleSignInNoCode": "O início de sessão com o Google não devolveu um código de autorização.",
   "shell.resetPassword": "Repor palavra-passe",
   "shell.recoverIntro": "Introduza o endereço de email da sua conta. Enviaremos uma ligação que abre em segurança no seu navegador.",
   "shell.resendIn": "Reenviar em {seconds}s",
