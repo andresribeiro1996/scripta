@@ -640,6 +640,7 @@ export function createCommunityService(deps: CommunityDeps, cardShareUrlFor: (to
           return { id: event.id, type: event.type, payload: { ...parseEventPayload(event.payload), name: content.name, href: contentTarget(content), detail: contentDetail(content, locale), covers: content.covers }, createdAt: event.created_at };
         }
         const payload = parseEventPayload(event.payload);
+        if (event.type === "following" && viewerId && hiddenIds.has(event.ref_id)) return undefined;
         if (payload !== undefined && event.type === "voted_on") {
           const kind = asGameKind(event.ref_type);
           const card = kind ? deps.games[kind].get(event.ref_id) : undefined;
