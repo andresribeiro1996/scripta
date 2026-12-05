@@ -1,13 +1,13 @@
 import { authDestination, startAuthNavigation } from "../features/auth/navigation";
 import { useState } from "react";
-import { isValidUsername } from "@scripta/shared";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
-import { Text } from "../ui/Text";
+import { isValidUsername, usernameHint } from "@scripta/shared";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../core/auth";
-import { Button, Input, Screen } from "../ui";
-import { spacing, typography, useTheme } from "../ui/theme";
-import { useT } from "../i18n";
+import { Screen } from "../ui";
+import { spacing, useTheme } from "../ui/theme";
+import { useLocale, useT } from "../i18n";
+import { AuthField, AuthFieldGroup, AuthHeading, AuthNotes, AuthPill, AuthStage } from "../features/auth/AuthStage";
 
 /** A Google sign-in with no username yet (`user.username === null`) is
  *  routed here by (app)/_layout.tsx's own guard before it's treated as
@@ -17,6 +17,7 @@ import { useT } from "../i18n";
  *  set up"). A top-level route, not nested under (app)'s Tabs, so it
  *  never shows up as a tab. */
 export default function ChooseUsernamePage() {
+  const locale = useLocale();
   const t = useT();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const { ready, user, setUsername } = useAuth();
@@ -54,37 +55,33 @@ export default function ChooseUsernamePage() {
   };
 
   return (
-    <Screen bottom>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
-        <View style={styles.center}>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t("shell.chooseUsername")}</Text>
-          <Text style={[styles.sub, { color: colors.textDim }]}>{t("shell.chooseUsernameHint")}</Text>
-          <View style={styles.form}>
-            <Input
-              label={t("shell.username")}
-              value={value}
-              onChangeText={setValue}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="username-new"
-              textContentType="username"
-              returnKeyType="done"
-              onSubmitEditing={() => { if (!invalid && !busy) void onSubmit(); }}
-              placeholder={t("shell.usernamePlaceholder")}
-              error={error ?? undefined}
-            />
-            <Button label={t("shell.continue")} loading={busy} disabled={invalid} onPress={() => void onSubmit()} />
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Screen>
+    <AuthStage>
+      <AuthHeading title={t("shell.chooseUsername")} subtitle={t("shell.chooseUsernameHint")} />
+      <AuthFieldGroup invalid={!!error}>
+        <AuthField
+          key="username"
+          accessibilityLabel={t("shell.username")}
+          accessibilityHint={error ?? usernameHint(locale)}
+          value={value}
+          onChangeText={(next) => { setValue(next); setError(null); }}
+          editable={!busy}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username-new"
+          textContentType="username"
+          returnKeyType="done"
+          onSubmitEditing={() => { if (!invalid && !busy) void onSubmit(); }}
+          placeholder={t("shell.usernamePlaceholder")}
+        />
+      </AuthFieldGroup>
+      <AuthNotes notes={[{ error: error ?? undefined, hint: usernameHint(locale) }]} />
+      <View style={styles.gap} />
+      <AuthPill label={t("shell.continue")} loading={busy} disabled={invalid} onPress={() => void onSubmit()} />
+    </AuthStage>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  center: { flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.xxl, gap: spacing.xs },
-  title: { ...typography.heading, fontWeight: "700" },
-  sub: { ...typography.body, marginBottom: spacing.xxl, textAlign: "center" },
-  form: { width: "100%", gap: spacing.md },
+  center: { flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.xxl },
+  gap: { height: spacing.xl },
 });
