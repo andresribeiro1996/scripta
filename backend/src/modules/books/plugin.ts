@@ -1,4 +1,5 @@
 import fastifyMultipart from "@fastify/multipart";
+import type { UserDataOwner } from "../../userData.js";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
 import { env, isbndbConfigured } from "../../config/env.js";
@@ -77,9 +78,9 @@ export function enqueueBookCovers(lookups: BookLookup[], ownerId?: string) {
   activeService.enqueueCovers(lookups, ownerId);
 }
 
-export function deleteBooksUserData(userId: string) {
-  booksRepository().deleteUserData(userId);
-}
+export const booksUserData: UserDataOwner = {
+  erase: (userId) => booksRepository().deleteUserData(userId)
+};
 
 export interface BooksPluginOptions {
   alert?: (subject: string, text: string) => Promise<void>;

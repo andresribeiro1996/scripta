@@ -1,4 +1,5 @@
 import fastifyRateLimit from "@fastify/rate-limit";
+import type { UserDataOwner } from "../../userData.js";
 import type { FastifyInstance } from "fastify";
 import { env } from "../../config/env.js";
 import { createJobs } from "../../jobs.js";
@@ -76,13 +77,10 @@ export function getCommunityPublicApi(): CommunityPublicApi {
 
 let erasingCommunity: ReturnType<typeof createSqliteCommunityRepository> | undefined;
 
-export function revokeCommunityPublicAccess(userId: string) {
-  (erasingCommunity ??= createSqliteCommunityRepository(openCommunityDb())).revokePublicAccess(userId);
-}
-
-export function deleteCommunityUserData(userId: string) {
-  (erasingCommunity ??= createSqliteCommunityRepository(openCommunityDb())).deleteUserData(userId);
-}
+export const communityUserData: UserDataOwner = {
+  erase: (userId) => (erasingCommunity ??= createSqliteCommunityRepository(openCommunityDb())).deleteUserData(userId),
+  revokePublic: (userId) => (erasingCommunity ??= createSqliteCommunityRepository(openCommunityDb())).revokePublicAccess(userId)
+};
 
 let moderatedCommunity: ReturnType<typeof createSqliteCommunityRepository> | undefined;
 let moderatedEngagement: ReturnType<typeof createSqliteEngagementRepository> | undefined;

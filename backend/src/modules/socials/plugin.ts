@@ -8,6 +8,7 @@
 // (why a linkId exists at all, and how it survives the redirect to/from
 // the provider bound to the right user without a session cookie).
 
+import type { UserDataOwner } from "../../userData.js";
 import fastifyMultipart from "@fastify/multipart";
 import fastifyOauth2 from "@fastify/oauth2";
 import fastifyRateLimit from "@fastify/rate-limit";
@@ -167,6 +168,8 @@ export async function socialsPlugin(app: FastifyInstance, opts: { isEmailVerifie
 
 let erasingSocials: ReturnType<typeof createSqliteSocialsRepository> | undefined;
 
-export function deleteSocialsUserData(userId: string) {
+function disconnectAll(userId: string) {
   (erasingSocials ??= createSqliteSocialsRepository(openSocialsDb())).deleteUserData(userId);
 }
+
+export const socialsUserData: UserDataOwner = { erase: disconnectAll, revokePublic: disconnectAll };

@@ -8,6 +8,7 @@
 // (domain/, adapters/, service.ts) — that's the actual boundary, not "no
 // imports between modules at all."
 
+import type { UserDataOwner } from "./userData.js";
 import fastifyCors from "@fastify/cors";
 import { EMAIL_UNVERIFIED, type CoverLookupParams } from "@scripta/shared";
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
@@ -47,19 +48,19 @@ import {
   userExists,
   userHasUsername
 } from "./modules/auth/index.js";
-import { deleteArenaUserData, getArenaPublicApi, getCompletedTournaments, getTournamentGameSource, registerArenaModule } from "./modules/arena/index.js";
-import { createBestEffortRecorder, deleteCommunityUserData, revokeCommunityPublicAccess, getCommunityPublicApi, registerCommunityModule } from "./modules/community/index.js";
+import { arenaUserData, getArenaPublicApi, getCompletedTournaments, getTournamentGameSource, registerArenaModule } from "./modules/arena/index.js";
+import { createBestEffortRecorder, communityUserData, getCommunityPublicApi, registerCommunityModule } from "./modules/community/index.js";
 import type { RankingTierPreview } from "@scripta/shared/community";
-import { awardWinners, canonicalWorks, catalogGenres, deleteBooksUserData, enqueueBookCovers, getRecentAwards, getWorkCast, getWorkCharacters, getWorkPage, ISBNDB_DAILY_BUDGET, isbndbBudgetUsedToday, matchWorks, ratedGenreWorks, readNextCards, registerBooksModule, seriesOfWorks, worksByAuthor } from "./modules/books/index.js";
-import { deleteGalleryUserData, galleryImageUrl, registerGalleryModule } from "./modules/gallery/index.js";
-import { communityRatings, copyOfWork, deleteLibraryUserData, revokeLibraryShares, heldWorks, holdersOfWorks, koboCoverLookups, readerRows, registerLibraryModule, resolvePublicLibrary, resolveProfileReaderCard, readerGlyphFor, resolveEntryWorks, WorkResolutionError, sharedBookCounts, sharedBooks, sweepLibraryWorks, sweepWorks, WORKS_SWEEP_INTERVAL_MS, type BookEvent } from "./modules/library/index.js";
-import { deleteMuralsUserData, revokeMuralsShares, getMuralsPublicApi, registerMuralsModule, rekeyMuralsBooks, sweepMuralsWorks } from "./modules/murals/index.js";
-import { deleteQuizzesUserData, getDailyChapterPublicApi, getQuizGameSource, getQuizzesPublicApi, registerQuizzesModule } from "./modules/quizzes/index.js";
-import { createModerationTargets, deleteModerationUserData, registerModerationModule } from "./modules/moderation/index.js";
-import { deleteReportsUserData, registerReportsModule } from "./modules/reports/index.js";
-import { deleteSocialsUserData, registerSocialsModule } from "./modules/socials/index.js";
-import { currentSupporterIds, deleteSupportersUserData, registerSupportersModule } from "./modules/supporters/index.js";
-import { deleteTierlistsUserData, getTierlistGameSource, registerTierlistsModule, getTierlistsPublicApi } from "./modules/tierlists/index.js";
+import { awardWinners, canonicalWorks, catalogGenres, booksUserData, enqueueBookCovers, getRecentAwards, getWorkCast, getWorkCharacters, getWorkPage, ISBNDB_DAILY_BUDGET, isbndbBudgetUsedToday, matchWorks, ratedGenreWorks, readNextCards, registerBooksModule, seriesOfWorks, worksByAuthor } from "./modules/books/index.js";
+import { galleryUserData, galleryImageUrl, registerGalleryModule } from "./modules/gallery/index.js";
+import { communityRatings, copyOfWork, libraryUserData, heldWorks, holdersOfWorks, koboCoverLookups, readerRows, registerLibraryModule, resolvePublicLibrary, resolveProfileReaderCard, readerGlyphFor, resolveEntryWorks, WorkResolutionError, sharedBookCounts, sharedBooks, sweepLibraryWorks, sweepWorks, WORKS_SWEEP_INTERVAL_MS, type BookEvent } from "./modules/library/index.js";
+import { muralsUserData, getMuralsPublicApi, registerMuralsModule, rekeyMuralsBooks, sweepMuralsWorks } from "./modules/murals/index.js";
+import { quizzesUserData, getDailyChapterPublicApi, getQuizGameSource, getQuizzesPublicApi, registerQuizzesModule } from "./modules/quizzes/index.js";
+import { createModerationTargets, moderationUserData, registerModerationModule } from "./modules/moderation/index.js";
+import { reportsUserData, registerReportsModule } from "./modules/reports/index.js";
+import { socialsUserData, registerSocialsModule } from "./modules/socials/index.js";
+import { currentSupporterIds, supportersUserData, registerSupportersModule } from "./modules/supporters/index.js";
+import { tierlistsUserData, getTierlistGameSource, registerTierlistsModule, getTierlistsPublicApi } from "./modules/tierlists/index.js";
 import { registerWaitlistModule } from "./modules/waitlist/index.js";
 import { registerWorksModule } from "./modules/works/index.js";
 
@@ -83,8 +84,23 @@ export function handleError(error: FastifyError, request: FastifyRequest, reply:
   return reply.code(statusCode).send({ statusCode, error: title, message: error.message });
 }
 
+export const USER_DATA: Record<string, UserDataOwner> = {
+  gallery: galleryUserData,
+  library: libraryUserData,
+  socials: socialsUserData,
+  supporters: supportersUserData,
+  murals: muralsUserData,
+  arena: arenaUserData,
+  tierlists: tierlistsUserData,
+  quizzes: quizzesUserData,
+  community: communityUserData,
+  reports: reportsUserData,
+  moderation: moderationUserData,
+  books: booksUserData
+};
+
 export function revokePublicShares(userId: string) {
-  for (const revoke of [revokeLibraryShares, deleteSocialsUserData, revokeMuralsShares, revokeCommunityPublicAccess]) revoke(userId);
+  for (const owner of Object.values(USER_DATA)) owner.revokePublic?.(userId);
 }
 
 export function buildApp() {
@@ -180,7 +196,7 @@ export function buildApp() {
   app.register(registerAuthModule, {
     authRoot: app,
     deleteUserData: async (userId: string) => {
-      for (const erase of [deleteGalleryUserData, deleteLibraryUserData, deleteSocialsUserData, deleteSupportersUserData, deleteMuralsUserData, deleteArenaUserData, deleteTierlistsUserData, deleteQuizzesUserData, deleteCommunityUserData, deleteReportsUserData, deleteModerationUserData, deleteBooksUserData]) await erase(userId);
+      for (const owner of Object.values(USER_DATA)) await owner.erase(userId);
     },
     revokePublicShares
   });

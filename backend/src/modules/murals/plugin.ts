@@ -3,6 +3,7 @@
 // pattern of registering EACH route builder in its own Fastify
 // encapsulation scope so each can carry its own independent rate limit.
 
+import type { UserDataOwner } from "../../userData.js";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { ThemeId } from "@scripta/shared/themes";
 import type { FastifyInstance } from "fastify";
@@ -79,12 +80,9 @@ export function rekeyMuralsBooks(userId: string, fromKeys: string[], toKey: stri
   (rekeyingMurals ??= createSqliteMuralsRepository(openMuralsDb())).rekeyBooks(userId, fromKeys, toKey, toWork);
 }
 
-export function revokeMuralsShares(userId: string) {
-  (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).revokeShares(userId);
-}
-
 let erasingMurals: ReturnType<typeof createSqliteMuralsRepository> | undefined;
 
-export function deleteMuralsUserData(userId: string) {
-  (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).deleteUserData(userId);
-}
+export const muralsUserData: UserDataOwner = {
+  erase: (userId) => (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).deleteUserData(userId),
+  revokePublic: (userId) => (erasingMurals ??= createSqliteMuralsRepository(openMuralsDb())).revokeShares(userId)
+};

@@ -2,6 +2,7 @@
 // modules/tierlists/plugin.ts: two route builders, each in its OWN
 // encapsulation scope so the public one carries its rate limit.
 
+import type { UserDataOwner } from "../../userData.js";
 import { env } from "../../config/env.js";
 import { createSqliteDailyChapterRepository } from "./adapters/sqlite/sqliteDailyChapterRepository.js";
 import type { DailyChapterPeople } from "./domain/dailyChapter.js";
@@ -71,9 +72,9 @@ export function getDailyChapterPublicApi() {
 
 let erasingQuizzes: ReturnType<typeof createSqliteQuizzesRepository> | undefined;
 
-export function deleteQuizzesUserData(userId: string) {
-  (erasingQuizzes ??= createSqliteQuizzesRepository(openQuizzesDb())).deleteUserData(userId);
-}
+export const quizzesUserData: UserDataOwner = {
+  erase: (userId) => (erasingQuizzes ??= createSqliteQuizzesRepository(openQuizzesDb())).deleteUserData(userId)
+};
 
 export type GameTarget = { id: string; ownerId: string; name: string; code: string };
 

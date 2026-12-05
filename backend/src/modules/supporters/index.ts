@@ -1,1 +1,1 @@
-export { supportersPlugin as registerSupportersModule, deleteSupportersUserData, currentSupporterIds } from "./plugin.js";
+export { supportersPlugin as registerSupportersModule, supportersUserData, currentSupporterIds } from "./plugin.js";

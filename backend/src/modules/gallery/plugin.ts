@@ -3,6 +3,7 @@
 // pattern of registering a plugin-scoped concern (there: rate-limit;
 // here: rate-limit AND multipart) that only this module's routes need.
 
+import type { UserDataOwner } from "../../userData.js";
 import fastifyMultipart from "@fastify/multipart";
 import fastifyRateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
@@ -53,10 +54,12 @@ export async function galleryPlugin(app: FastifyInstance) {
 
 let galleryReads: ReturnType<typeof createSqliteGalleryRepository> | undefined;
 
-export async function deleteGalleryUserData(userId: string): Promise<void> {
-  galleryReads ??= createSqliteGalleryRepository(openGalleryDb());
-  await deleteAllGalleryImages(galleryReads, imageBlobStore(), userId);
-}
+export const galleryUserData: UserDataOwner = {
+  erase: async (userId) => {
+    galleryReads ??= createSqliteGalleryRepository(openGalleryDb());
+    await deleteAllGalleryImages(galleryReads, imageBlobStore(), userId);
+  }
+};
 
 function reads() {
   return (galleryReads ??= createSqliteGalleryRepository(openGalleryDb()));
