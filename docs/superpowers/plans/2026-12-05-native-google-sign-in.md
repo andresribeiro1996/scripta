@@ -44,6 +44,7 @@
 - Modify: `backend/src/i18n/messages/pt-PT.ts`
 - Modify: `backend/package.json`
 - Modify: `backend/README.md`
+- Modify: `docs/services.md`
 
 - [ ] **Step 1: Write failing tests.**
   - `googleSignInNonce.test.ts`:
@@ -60,14 +61,16 @@
     - `email_verified: false`, or no email → `GoogleNoEmailError`.
   - `plugin.test.ts`:
     - `POST /auth/google/native/nonce` → 200 with a non-empty `nonce` and `clientId === "dummy-client-id"`;
-    - `POST /auth/google/native` with `{}` → 400;
-    - `POST /auth/google/native` with `{ idToken: "not-a-jwt" }` → 401. Real `verifyIdToken` rejects a malformed token before any network call.
+    - `POST /auth/google/native` with `{}`, and with an `idToken` of 4097 characters → 400.
+    - No plugin test sends a token that reaches `verifyIdToken`: google-auth-library fetches Google's certs before it parses the token, so CI would hit the network. The 401 paths are covered in `googleIdToken.test.ts`.
   - Add both new test files to `backend/package.json`'s `test` list. Run `npm test --workspace backend`. Expected: the new tests FAIL.
 - [ ] **Step 2: Implement** as the spec's "Backend" section says.
   - Build one `OAuth2Client` when the plugin registers.
+  - Import `GaxiosError` as `gaxios.GaxiosError` from `google-auth-library`, never from `gaxios`.
   - Move `plugin.ts:229-239` into a local `completeGoogleLogin(request, reply, profile)` that both routes call. It returns either the reply it sent (409) or `{ user, tokens }`.
+  - Add the Google Cloud Android OAuth client (package, SHA-1s, same project as the web client) to `docs/services.md:16`.
   - Add `auth.googleTokenInvalid` in en ("Google sign-in could not be verified. Try again.") and pt-PT ("Não foi possível verificar o início de sessão Google. Tente novamente.").
-  - Add both routes to the routes list in `backend/README.md`.
+  - In `backend/README.md`, rewrite `:60` for the native flow and add both routes to the table at `:71-78`.
 - [ ] **Step 3: Verify.** Run `npm run build --workspace @scripta/shared`, `npm run typecheck --workspace backend` and `npm test --workspace backend`. Expected: PASS.
 - [ ] **Step 4: Commit.**
 
@@ -76,11 +79,12 @@
 **Files:**
 - Create: `mobile/modules/google-credential/`
 
-- [ ] **Step 1:** Scaffold with `cd mobile && npx create-expo-module@latest --local` and name it `google-credential`, then:
-  - delete the iOS folder, the web file and the example view;
-  - set `expo-module.config.json` to `{ "platforms": ["android"], "android": { "modules": ["expo.modules.googlecredential.GoogleCredentialModule"] } }`;
-  - in the module's `android/build.gradle`, add the three dependencies from the spec at their current stable versions.
-- [ ] **Step 2:** Write `GoogleCredentialModule.kt` and `index.ts` as the spec's "Mobile" section says. Module name `GoogleCredential`. `index.ts` exports only `signIn`.
+- [ ] **Step 1:** Write the four files by hand. Don't run `create-expo-module`: it prompts.
+  - `expo-module.config.json`: `{ "platforms": ["android"], "android": { "modules": ["expo.modules.googlecredential.GoogleCredentialModule"] } }`.
+  - `android/build.gradle`: apply `expo-module-gradle-plugin` as the SDK 58 modules in `node_modules/expo-*/android/build.gradle` do. Set `namespace "expo.modules.googlecredential"` and add the three dependencies from the spec at their current stable versions.
+  - `android/src/main/java/expo/modules/googlecredential/GoogleCredentialModule.kt`: as the spec says. Module name `GoogleCredential`; import `expo.modules.kotlin.functions.Coroutine`.
+  - `index.ts`: exports only `signIn`, through `requireOptionalNativeModule`. When the module is `null`, reject with a plain `Error`.
+- [ ] **Step 2:** Confirm `rg -n "requireNativeModule\b" mobile/modules` has no hits.
 - [ ] **Step 3: Verify.** Run `npm run typecheck --workspace mobile` and `cd mobile && npx expo-doctor`. Expected: PASS. Report that the Kotlin is uncompiled here.
 - [ ] **Step 4: Commit.**
 
@@ -88,6 +92,8 @@
 
 **Files:**
 - Modify: `mobile/src/features/auth/googleSignIn.ts`
+- Create: `mobile/src/features/auth/googleSignInError.ts`
+- Test: `mobile/src/features/auth/googleSignInError.test.ts`
 - Modify: `mobile/src/core/auth.tsx`
 - Delete: `mobile/src/features/auth/googleSignInResult.ts`
 - Delete: `mobile/src/features/auth/googleSignInResult.test.ts`
@@ -102,7 +108,8 @@
 
 - [ ] **Step 1:** Rewrite `startGoogleSignIn()` to return `Promise<string>` (the ID token), as the spec says.
   - Get the nonce through the same `apiClient` that `auth.tsx` uses. If `googleSignIn.ts` can't import it without a cycle, have `signInWithGoogle` fetch the nonce and pass it in.
-  - Keep `GoogleSignInCancelledError` exported from the same place, because `auth.tsx:53` re-exports it.
+  - Move `GoogleSignInCancelledError` into `googleSignInError.ts` with `toGoogleSignInError(error: unknown): Error`: an object with `code === "ERR_CANCELLED"` → `GoogleSignInCancelledError`; anything else → `new Error(t("shell.googleSignInFailed"), { cause: error })`. `googleSignIn.ts` re-exports the class, because `auth.tsx:53` re-exports it from there.
+  - Test first in `googleSignInError.test.ts`: cancel maps to the cancel class; a coded `ERR_UNEXPECTED_CREDENTIAL`, a plain `Error` and a non-Error value map to the localized failure, keeping `cause`.
 - [ ] **Step 2:** In `auth.tsx:134-143`, POST `/auth/google/native` with `{ idToken }`. Set the user and tokens as before.
 - [ ] **Step 3:** Delete the dead code listed in the spec.
   - Remove `/oauth-redirect` from `APP_LINK_RETURNS` and its cases in `nativeIntent.test.ts`. Keep a `/socials-redirect` case so the test still covers the cold-start rule.

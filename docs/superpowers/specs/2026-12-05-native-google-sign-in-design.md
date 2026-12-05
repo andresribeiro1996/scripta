@@ -45,16 +45,17 @@ The user wants "the most native feel possible without compromising security".
 - **`googleIdToken.ts`**, `googleProfileFromIdToken(idToken, verify, consumeNonce)`:
   - `verify` is `(idToken) => Promise<TokenPayload | undefined>`. In production it calls `new OAuth2Client().verifyIdToken({ idToken, audience: env.GOOGLE_CLIENT_ID })` and returns `getPayload()`. google-auth-library checks the signature against Google's certs, `aud`, `iss` and `exp`.
   - It throws `GoogleIdTokenInvalidError` when:
-    - `verify` throws anything except a `GaxiosError`. A `GaxiosError` is a cert fetch failure; rethrow it so it surfaces as 5xx, not as a bad token.
+    - `verify` throws anything except a `GaxiosError`. A `GaxiosError` is a cert fetch failure; rethrow it so it surfaces as 5xx, not as a bad token. Import it as `gaxios.GaxiosError` from `google-auth-library` (`export * as gaxios` in its `index.d.ts`), never from `gaxios` directly: a nested copy of another version would fail the `instanceof` and turn a cert outage into a 401.
     - The payload is missing.
     - `payload.nonce` is missing, or `consumeNonce(payload.nonce)` is `false`.
   - It throws `GoogleNoEmailError` when `payload.email` is missing or `payload.email_verified !== true`.
   - Otherwise it returns `{ googleId: payload.sub, email: payload.email }`.
   - The nonce is read from the verified token, not from the request body, so the client can't pair a token with a different nonce.
+  - The nonce stops replay; it does not bind a token to a device, since anyone can fetch one. That is enough because only an app in our Google Cloud project can get a token whose `aud` is our client ID.
 - **Routes** in `plugin.ts`, inside the existing `if (googleOAuthConfigured)` block:
   - `POST /auth/google/native/nonce` returns `200 { nonce, clientId: env.GOOGLE_CLIENT_ID }`. The app learns the web client ID from here, so mobile needs no new env var. Client IDs are public.
   - `POST /auth/google/native` takes the body `{ idToken: string }`, validated with zod like the exchange route (`routes.ts:54-58`):
-    - Missing or empty `idToken` → 400 `auth.googleTokenInvalid`.
+    - Missing, empty or longer than 4096 characters → 400 `auth.googleTokenInvalid`. Real ID tokens are 1–2 KB.
     - `GoogleIdTokenInvalidError` → 401 `auth.googleTokenInvalid`.
     - `GoogleNoEmailError` → 400 `auth.googleNoEmail`.
     - Then the same completion as the callback: `loginWithGoogle`, `OAuthAccountConflictError` → 409, `markEmailVerified` when the emails match. The reply is `200 { user, ...tokens }`, the shape of `/auth/google/exchange` (`routes.ts:197`).
@@ -72,10 +73,11 @@ The user wants "the most native feel possible without compromising security".
     - It returns `GoogleIdTokenCredential.createFrom(credential.data).idToken` when the credential is a `CustomCredential` of type `TYPE_GOOGLE_ID_TOKEN_CREDENTIAL`.
   - `GetCredentialCancellationException` → `CodedException` code `ERR_CANCELLED`. Any other credential type → `ERR_UNEXPECTED_CREDENTIAL`. Other exceptions propagate.
   - Gradle dependencies: `androidx.credentials:credentials`, `androidx.credentials:credentials-play-services-auth` and `com.google.android.libraries.identity.googleid:googleid`, at their current stable versions.
-  - `index.ts` exports `signIn(serverClientId: string, nonce: string): Promise<string>` through `requireNativeModule("GoogleCredential")`.
+  - `index.ts` exports `signIn(serverClientId: string, nonce: string): Promise<string>` through `requireOptionalNativeModule("GoogleCredential")`. When that is `null` (Expo Go, the current dev client, web), `signIn` rejects with an error that maps to `shell.googleSignInFailed`. `requireNativeModule` would throw at import, and `_layout.tsx` imports `core/auth`, so the whole app would crash on launch.
 - **`googleSignIn.ts`** is rewritten. `startGoogleSignIn()` returns the ID token:
   - It POSTs `/auth/google/native/nonce`.
   - It calls `signIn(clientId, nonce)`. A rejection with `code === "ERR_CANCELLED"` → `GoogleSignInCancelledError`. Any other rejection → `new Error(t("shell.googleSignInFailed"), { cause })`, so the login screen never shows raw native text.
+  - That mapping is a pure function in `googleSignInError.ts`, next to `GoogleSignInCancelledError`, so node tests can cover it without loading the native module.
 - **`auth.tsx` `signInWithGoogle`** POSTs `/auth/google/native` with `{ idToken }` instead of `/auth/google/exchange`. `login.tsx` is unchanged.
 - **Dead mobile code goes in the same change:**
   - `googleSignInResult.ts` and its test
@@ -85,13 +87,12 @@ The user wants "the most native feel possible without compromising security".
   - the `/oauth-redirect` entry in `app.json`'s intent filter
 
   `/socials-redirect` stays.
-- **README:** replace the App Link paragraph in `mobile/README.md` (`:152`, `:197`) with the native flow and the Google Cloud Android-client requirement. Add the two routes to `backend/README.md`.
+- **README:** replace the App Link paragraph in `mobile/README.md` (`:152`, `:197`) with the native flow and the Google Cloud Android-client requirement. In `backend/README.md`, rewrite `:60` (it says mobile uses the PKCE/`redirect_target` flow) and add the two routes to the table at `:71-78`. Add the Android OAuth client to `docs/services.md:16`.
 
 ## Left to the builder
 
 - Exact `androidx.credentials` and `googleid` versions, and whether `expo-modules-core`'s Coroutine `AsyncFunction` needs anything in the module's `build.gradle`.
-- Whether `GaxiosError` is importable from `google-auth-library` directly or needs `gaxios`. `gaxios` is a transitive dependency; don't add it to `package.json` if the re-export exists.
-- The module's file layout, following `npx create-expo-module@latest --local` minus iOS and the example view.
+- The module's `android/build.gradle`, using `expo-module-gradle-plugin` as Expo SDK 58's own modules do.
 
 ## Open after this
 
@@ -99,5 +100,6 @@ The user wants "the most native feel possible without compromising security".
   1. Create the Android OAuth client in Google Cloud.
   2. Deploy the backend.
   3. Approve one EAS dev build for the device pass, then the Play release.
+- **After merge**, the production-update workflow reports "native release needed": no JS fix reaches installed builds until the Play release ships.
 - **Risk to check on device:** account linking assumes the ID token's `sub` equals the userinfo `id` stored as `google_id` today. They are documented as the same Google account ID. If they weren't, an existing user would get the 409 conflict rather than a wrong account. The device pass signs in with an account that already exists.
 - **Later cleanup**, once testers run the new build: remove `/oauth-redirect` (web page, route, test script, `shell.returnToApp*` keys) and `redirect_target`/`client_state`/PKCE from the Google start, and empty `MOBILE_OAUTH_REDIRECT_ALLOWLIST`. That is a separate spec.
