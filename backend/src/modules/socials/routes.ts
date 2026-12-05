@@ -15,7 +15,7 @@ import { EmailUnverifiedError } from "../../emailUnverified.js";
 import { instagramOAuthConfigured, socialsEncryptionConfigured, threadsOAuthConfigured, tiktokOAuthConfigured, xOAuthConfigured } from "../../config/env.js";
 import { BlueskyAuthError, SocialNotConnectedError, SocialPostRejectedError, SocialReconnectRequiredError, SocialsNotConfiguredError } from "./domain/errors.js";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./domain/types.js";
-import { canPostToTikTok, MOBILE_SOCIALS_REDIRECT } from "@scripta/shared";
+import { canPostToTikTok, canPostWith, INSTAGRAM_CAPTION_MAX, MOBILE_SOCIALS_REDIRECT, TIKTOK_DESCRIPTION_MAX, TIKTOK_PHOTO_TITLE_MAX, TIKTOK_TITLE_MAX } from "@scripta/shared";
 import { createLinkSession, takePendingConnection } from "./linkSessions.js";
 import { InstagramPublishUncertainError } from "./instagram.js";
 import { TikTokPublishUncertainError } from "./tiktok.js";
@@ -51,20 +51,18 @@ const confirmSchema = z.object({ pendingId: z.string().min(1) });
 
 const postSchema = z.object({ text: z.string().min(1).max(2000) });
 
-const postMediaSchema = z.object({ mediaId: z.string().min(1), caption: z.string().max(2200) });
+const postMediaSchema = z.object({ mediaId: z.string().min(1), caption: z.string().max(INSTAGRAM_CAPTION_MAX) });
 
 const tiktokPostSchema = z.object({
   mediaId: z.string().min(1),
-  title: z.string().max(2200),
-  description: z.string().max(4000),
+  title: z.string().max(TIKTOK_TITLE_MAX),
+  description: z.string().max(TIKTOK_DESCRIPTION_MAX),
   privacyLevel: z.string().min(1),
   allowComments: z.boolean(),
   allowDuet: z.boolean(),
   allowStitch: z.boolean(),
   commercial: z.object({ on: z.boolean(), yourBrand: z.boolean(), brandedContent: z.boolean() })
 });
-
-const TIKTOK_PHOTO_TITLE_MAX = 90;
 
 const publishIdSchema = z.string().regex(/^[\w.~-]{1,100}$/);
 
@@ -234,7 +232,7 @@ export function buildSocialsRoutes(
     });
 
     app.post("/socials/media", { preHandler: [authGuard, requireVerified], bodyLimit: MAX_MEDIA_BYTES + 64 * 1024 }, async (request, reply) => {
-      const posting = service.listStatuses(request.user.id, enabledByProvider).some((status) => (status.provider === "instagram" || status.provider === "tiktok") && status.connected && !status.needsReconnect);
+      const posting = service.listStatuses(request.user.id, enabledByProvider).some((status) => (status.provider === "instagram" || status.provider === "tiktok") && canPostWith(status));
       if (!posting) return reply.code(409).send({ error: t(localeOf(request), "socials.notConnected", { provider: "Instagram / TikTok" }) });
 
       let rowBoundariesField = "[]";
