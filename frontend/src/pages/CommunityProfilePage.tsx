@@ -18,6 +18,7 @@ import { ProfileActivity } from "../components/ProfileActivity";
 import { ProfileLibraryPanel } from "../components/ProfileLibraryPanel";
 import { ProfileCardHero } from "../components/readerCard/ProfileCardHero";
 import { ReaderGlyph } from "../components/ReaderGlyph";
+import { ReportButton } from "../components/ReportSheet";
 import { SupporterChip } from "../components/SupporterChip";
 import { SupporterGlyph } from "../components/SupporterGlyph";
 import { SkeletonCardGrid } from "../components/Skeleton";
@@ -138,6 +139,8 @@ export function CommunityProfilePage() {
     <ProfileHeader
       user={user}
       action={
+        <div className="flex flex-wrap items-center gap-2">
+        <ReportButton targetType="profile" targetKey={user.username} />
         <FollowControls
           busy={busy}
           following={view.profile.viewerFollows === true}
@@ -148,6 +151,7 @@ export function CommunityProfilePage() {
             })
           }
         />
+        </div>
       }
     />
   );

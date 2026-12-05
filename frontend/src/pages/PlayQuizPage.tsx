@@ -12,6 +12,7 @@ import { useAuth } from "../auth/AuthContext";
 import { CoverImage } from "../components/BookCard";
 import { Page } from "../components/page/Page";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CLASS } from "../components/page/buttonClasses";
+import { ReportButton } from "../components/ReportSheet";
 import { QuizPrompt } from "../components/quiz/QuizPrompt";
 import { ApiError } from "../api/client";
 import { startPlayApi, submitPlayApi, type PlayResponse } from "../api/quizzes";
@@ -126,7 +127,7 @@ export function PlayQuizPage() {
   const questions = playBoard.questions;
   if (stage === "leaderboard") {
     return (
-      <Page width="narrow" back={back} title={playBoard.name}>
+      <Page width="narrow" back={back} title={playBoard.name} actions={<ReportButton targetType="quiz" targetKey={code ?? ""} />}>
         <div className="flex flex-col gap-6">
           <p className="text-center text-(--color-text-dim)">{t("quizzes.isClosed")}</p>
           <QuizLeaderboard code={code ?? ""} playId={null} />
@@ -176,7 +177,7 @@ export function PlayQuizPage() {
   const answeredCount = Object.keys(answers).length;
 
   return (
-    <Page width="narrow" back={back} title={playBoard.name} subtitle={`${index + 1}/${questions.length} · ${Math.floor(elapsed / 1000)}s`}>
+    <Page width="narrow" back={back} title={playBoard.name} subtitle={`${index + 1}/${questions.length} · ${Math.floor(elapsed / 1000)}s`} actions={<ReportButton targetType="quiz" targetKey={code ?? ""} />}>
       <div className="flex flex-col gap-5">
         <div className="h-1 rounded bg-(--color-border)">
           <div className="h-1 rounded bg-(--color-accent) transition-all" style={{ width: `${Math.round((answeredCount / questions.length) * 100)}%` }} />

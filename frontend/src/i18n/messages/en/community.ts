@@ -63,5 +63,17 @@ export const community = {
   "community.enterHandle": "Enter your handle.",
   "community.enterAppPassword": "Enter an app password.",
   "community.supporterLabel": "Supports Atmyshelf",
-  "community.supporterChip": "Supporter"
+  "community.supporterChip": "Supporter",
+  "community.report": "Report",
+  "community.reportTitle": "Report this content",
+  "community.reportIntro": "Tell us what is wrong. We review every report and nothing is removed automatically.",
+  "community.reportReasonLabel": "Reason",
+  "community.reportReason.sexual": "Sexual content",
+  "community.reportReason.harassment": "Harassment or hate",
+  "community.reportReason.illegal": "Illegal content",
+  "community.reportReason.other": "Something else",
+  "community.reportNote": "Add details (optional)",
+  "community.reportEmail": "Your email, to hear back (optional)",
+  "community.reportSend": "Send report",
+  "community.reportSent": "Thanks, we received your report."
 } satisfies Messages;

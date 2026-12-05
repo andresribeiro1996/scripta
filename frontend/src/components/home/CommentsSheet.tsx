@@ -7,6 +7,7 @@ import { ENGAGEMENT_KEY } from "../../hooks/useFeedActions";
 import { AuthorAvatar } from "../CommunityAuthorAvatar";
 import { SupporterGlyph } from "../SupporterGlyph";
 import { useConfirm } from "../ConfirmDialog";
+import { ReportSheet } from "../ReportSheet";
 import { Sheet } from "../Sheet";
 import { Skeleton } from "../Skeleton";
 import { useToast } from "../Toaster";
@@ -23,6 +24,7 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
   const confirm = useConfirm();
   const fieldId = useId();
   const [draft, setDraft] = useState("");
+  const [reporting, setReporting] = useState<string | null>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const key = ["community", "comments", id];
   const query = useInfiniteQuery({
@@ -118,7 +120,9 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
               </div>
               {comment.own ? (
                 <button type="button" className={`${BUTTON_SECONDARY} shrink-0`} disabled={remove.isPending} aria-label={t("book.deleteCommentAria", { text: comment.text.slice(0, 40) })} onClick={() => void askDelete(comment.id)}>{t("shell.delete")}</button>
-              ) : null}
+              ) : (
+                <button type="button" className={`${BUTTON_SECONDARY} shrink-0`} onClick={() => setReporting(comment.id)}>{t("community.report")}</button>
+              )}
             </li>
           ))}
         </ul>
@@ -133,6 +137,7 @@ export function CommentsSheet({ id, title, onClose }: { id: string; title: strin
           {isFetchingNextPage ? t("library.loadingEllipsis") : t("library.loadMore")}
         </button>
       ) : null}
+      {reporting ? <ReportSheet targetType="comment" targetKey={reporting} onClose={() => setReporting(null)} /> : null}
     </Sheet>
   );
 }

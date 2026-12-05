@@ -24,8 +24,10 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { fetchSharedMural } from "../api/sharedMurals";
+import { useAuth } from "../auth/AuthContext";
 import type { GalleryImage } from "../api/gallery";
 import { Page } from "../components/page/Page";
+import { ReportButton } from "../components/ReportSheet";
 import { MuralCanvas } from "../components/murals/MuralCanvas";
 import { FullscreenIcon, toolbarIconClass } from "../components/Toolbar";
 import { useMuralFullscreen } from "../hooks/useMuralFullscreen";
@@ -46,6 +48,7 @@ function InfoScreen({ message }: { message: string }) {
 export function SharedMuralPage() {
   const { token } = useParams<{ token: string }>();
   const t = useT();
+  const { session } = useAuth();
   const scheme = useAppScheme();
   const { ref: fullscreenRef, fullscreen, enterFullscreen, exitFullscreen } = useMuralFullscreen();
 
@@ -97,11 +100,14 @@ export function SharedMuralPage() {
       title={mural.name}
       subtitle={data.profile ? t("murals.sharedBy", { username: data.profile.username }) : undefined}
       actions={
-        mural.blocks.length > 0 && (
-          <button onClick={() => void enterFullscreen()} aria-label={t("murals.viewFullscreen")} title={t("murals.viewFullscreen")} className={toolbarIconClass()}>
-            <FullscreenIcon />
-          </button>
-        )
+        <>
+          {data.profile && data.profile.username === session?.user.username ? null : <ReportButton targetType="mural" targetKey={token} />}
+          {mural.blocks.length > 0 && (
+            <button onClick={() => void enterFullscreen()} aria-label={t("murals.viewFullscreen")} title={t("murals.viewFullscreen")} className={toolbarIconClass()}>
+              <FullscreenIcon />
+            </button>
+          )}
+        </>
       }
     >
       {mural.blocks.length === 0 ? (

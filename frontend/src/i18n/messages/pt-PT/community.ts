@@ -64,5 +64,17 @@ export const community: CatalogOf<typeof en> = {
   "community.enterHandle": "Introduza o seu identificador.",
   "community.enterAppPassword": "Introduza uma palavra-passe de aplicação.",
   "community.supporterLabel": "Apoia o Atmyshelf",
-  "community.supporterChip": "Apoiante"
+  "community.supporterChip": "Apoiante",
+  "community.report": "Denunciar",
+  "community.reportTitle": "Denunciar este conteúdo",
+  "community.reportIntro": "Diga-nos o que está errado. Analisamos todas as denúncias e nada é removido automaticamente.",
+  "community.reportReasonLabel": "Motivo",
+  "community.reportReason.sexual": "Conteúdo sexual",
+  "community.reportReason.harassment": "Assédio ou ódio",
+  "community.reportReason.illegal": "Conteúdo ilegal",
+  "community.reportReason.other": "Outro motivo",
+  "community.reportNote": "Acrescente detalhes (opcional)",
+  "community.reportEmail": "O seu email, para receber resposta (opcional)",
+  "community.reportSend": "Enviar denúncia",
+  "community.reportSent": "Obrigado, recebemos a sua denúncia."
 };

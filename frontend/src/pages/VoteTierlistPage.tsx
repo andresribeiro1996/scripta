@@ -33,6 +33,7 @@ import { CharacterHeader } from "../components/CharacterHeader";
 import { CoverImage } from "../components/BookCard";
 import { Page } from "../components/page/Page";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "../components/page/buttonClasses";
+import { ReportButton } from "../components/ReportSheet";
 import { Sheet } from "../components/Sheet";
 import { TierBoard } from "../components/tierlist/TierBoard";
 import { TierlistResultsView } from "../components/tierlist/TierlistResultsView";
@@ -150,6 +151,7 @@ export function VoteTierlistPage() {
         back={back}
         actions={
           <>
+            <ReportButton targetType="tierlist" targetKey={code} />
             {ballot && board.votingOpen && (
               <button
                 onClick={() => {
@@ -206,6 +208,7 @@ export function VoteTierlistPage() {
       back={back}
       actions={
         <>
+          <ReportButton targetType="tierlist" targetKey={code} />
           {membersOnlyBlocked ? (
             <Link to="/login" state={{ from: location }} className={BUTTON_PRIMARY}>
               {t("tierlists.signInToVote")}
