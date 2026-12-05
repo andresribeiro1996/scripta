@@ -8,6 +8,7 @@ import { DiscoverRow, StatusBadge } from "../community/DiscoverRow";
 import { PersonRow } from "../community/PersonRow";
 import type { useFollowToggle } from "../community/useFollowToggle";
 import { CoverImage } from "../library/components/CoverImage";
+import { ResolvingResultCover } from "../library/components/ResolvingResultCover";
 import { workPath } from "../works/workPath";
 import { SCOPE_OF, SECTION_ERRORS, SECTION_TITLES, libraryStatus, noResultsCopy, type ResultSection, type SearchRow, type SearchScope } from "./searchModel";
 import { useLocale, useT } from "../../i18n";
@@ -154,7 +155,11 @@ function BookResultRow({ result, onOpen, onAdd }: { result: BookSearchResult; on
         }}
         style={styles.bookOpen}
       >
-        <BookCover cover={result.coverUrl} title={result.title} width={40} height={60} />
+        {!result.coverUrl && result.isbn ? (
+          <ResolvingResultCover title={result.title} authors={result.authors} isbn={result.isbn} style={styles.cover} />
+        ) : (
+          <BookCover cover={result.coverUrl} title={result.title} width={40} height={60} />
+        )}
         <View style={styles.grow}>
           <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{result.title}</Text>
           {series ? <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{series}</Text> : null}

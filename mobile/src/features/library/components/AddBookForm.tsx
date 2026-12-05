@@ -39,6 +39,7 @@ import { FoundCovers } from "./FoundCovers";
 import { GenreChoices } from "./GenreChoices";
 import { IsbnScanner } from "./IsbnScanner";
 import { Chip } from "./StyleControls";
+import { ResolvingResultCover } from "./ResolvingResultCover";
 import { t as translateNow, useLocale, useT, type MessageKey } from "../../../i18n";
 
 const FORMAT_CHIPS: Record<BookFormat, { labelKey: MessageKey; icon: IconName }> = {
@@ -361,6 +362,8 @@ export function AddBookForm({
                     >
                       {r.coverUrl ? (
                         <Image source={{ uri: r.coverUrl }} style={styles.resultCover} contentFit="cover" />
+                      ) : r.isbn ? (
+                        <ResolvingResultCover title={r.title} authors={r.authors} isbn={r.isbn} style={styles.resultCover} />
                       ) : (
                         <View style={[styles.resultCover, { backgroundColor: colors.border }]} />
                       )}
