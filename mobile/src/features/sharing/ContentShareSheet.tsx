@@ -9,7 +9,7 @@ import { requestPermissionsAsync, saveToLibraryAsync } from "expo-media-library/
 import QRCode from "react-native-qrcode-svg";
 import { Button, Icon, IconButton, type IconName, ListSheet, dynamicType, minimumTouchTarget, radii, spacing, typography, useDismissThen, useTheme } from "../../ui";
 import { useT } from "../../i18n";
-import { isEmailUnverified } from "@scripta/shared";
+import { canPostWith, isEmailUnverified } from "@scripta/shared";
 import { useVerifyEmailPrompt } from "../auth/VerifyEmailDialog";
 import { snapshotSize } from "./shareImage";
 import { useSocials } from "../socials/useSocials";
@@ -58,7 +58,7 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
   const { data: socials = [] } = useSocials();
   const [compose, setCompose] = useState<{ provider: "instagram" | "tiktok"; upload: SocialMediaUpload; title: string; url: string | null; createLink?: () => Promise<string>; png: string | null; loadVideo?: () => Promise<SocialMediaUpload> } | null>(null);
   const closeCompose = () => { if (compose?.png) releaseCapture(compose.png); setCompose(null); };
-  const canPostTo = (provider: SocialProvider) => socials.some((status) => status.provider === provider && status.connected && !status.needsReconnect);
+  const canPostTo = (provider: SocialProvider) => socials.some((status) => status.provider === provider && canPostWith(status));
 
   useEffect(() => {
     if (!visible) {

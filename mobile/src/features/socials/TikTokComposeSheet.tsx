@@ -1,4 +1,4 @@
-import { canPostToTikTok, captionWithLink } from "@scripta/shared";
+import { canPostToTikTok, captionWithLink, TIKTOK_DESCRIPTION_MAX, TIKTOK_PHOTO_TITLE_MAX, TIKTOK_TITLE_MAX, watchTikTokPost } from "@scripta/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
@@ -6,13 +6,9 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { Text } from "../../ui/Text";
 import { Button, Icon, Input, Sheet, ToggleSwitch, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui";
 import { useT, type MessageKey } from "../../i18n";
-import { ApiError } from "../../core/apiClient";
 import { onceAsync } from "./boundaries";
 import { fetchTikTokCreatorInfo, fetchTikTokPostStatus, postToTikTok, type SocialMediaUpload } from "./api";
 
-const POLL_MS = 5000;
-const MAX_POLLS = 24;
-const PHOTO_TITLE_MAX = 90;
 const PRIVACY_LABELS: Record<string, MessageKey> = {
   PUBLIC_TO_EVERYONE: "sharing.tiktokPrivacyPUBLIC_TO_EVERYONE",
   MUTUAL_FOLLOW_FRIENDS: "sharing.tiktokPrivacyMUTUAL_FOLLOW_FRIENDS",
@@ -70,7 +66,7 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
 
   useEffect(() => {
     if (!visible) { setPublishId(null); return; }
-    setPostTitle(video ? captionWithLink(title, url) : title.slice(0, PHOTO_TITLE_MAX));
+    setPostTitle(video ? captionWithLink(title, url) : title.slice(0, TIKTOK_PHOTO_TITLE_MAX));
     setDescription(url ?? "");
     setPrivacyLevel(undefined);
     setAllowComments(false);
@@ -87,29 +83,10 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
 
   useEffect(() => {
     if (!publishId) return;
-    let cancelled = false;
-    let polls = 0;
-    const timer = setInterval(() => {
-      polls += 1;
-      if (polls > MAX_POLLS) { cancelled = true; clearInterval(timer); setOutcome("slow"); return; }
-      fetchTikTokPostStatus(publishId).then((status) => {
-        if (cancelled) return;
-        if (status.status === "processing") return;
-        cancelled = true;
-        clearInterval(timer);
-        setOutcome(status.status);
-        setReason(status.reason ?? null);
-      }, (failure) => {
-        if (cancelled) return;
-        cancelled = true;
-        clearInterval(timer);
-        if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500) {
-          setOutcome("failed");
-          setReason(failure.message);
-        } else setOutcome("slow");
-      });
-    }, POLL_MS);
-    return () => { cancelled = true; clearInterval(timer); };
+    return watchTikTokPost(() => fetchTikTokPostStatus(publishId), (result) => {
+      setOutcome(result.status);
+      setReason(result.reason);
+    });
   }, [publishId]);
 
   const working = busy || preparing;
@@ -143,8 +120,8 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
       const result = await postToTikTok(upload.mediaId, {
         ...input,
         privacyLevel,
-        title: video && link ? captionWithLink(postTitle, link, 2200) : postTitle,
-        description: video ? "" : link ? (description ? captionWithLink(description, link, 4000) : link) : description,
+        title: video && link ? captionWithLink(postTitle, link, TIKTOK_TITLE_MAX) : postTitle,
+        description: video ? "" : link ? (description ? captionWithLink(description, link, TIKTOK_DESCRIPTION_MAX) : link) : description,
       });
       setOutcome("processing");
       setPublishId(result.publishId);
@@ -180,8 +157,8 @@ export function TikTokComposeSheet({ visible, onClose, title, upload: photoUploa
         {upload && !video ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
           {upload.urls.map((uri) => <Image key={uri} source={{ uri }} contentFit="contain" style={[styles.slide, { backgroundColor: colors.background }]} />)}
         </ScrollView> : null}
-        <Input label={t("sharing.tiktokTitle")} value={postTitle} onChangeText={setPostTitle} maxLength={video ? 2200 : PHOTO_TITLE_MAX} editable={!working} />
-        {video ? null : <Input label={t("sharing.tiktokDescription")} value={description} onChangeText={setDescription} maxLength={4000} multiline editable={!working} />}
+        <Input label={t("sharing.tiktokTitle")} value={postTitle} onChangeText={setPostTitle} maxLength={video ? TIKTOK_TITLE_MAX : TIKTOK_PHOTO_TITLE_MAX} editable={!working} />
+        {video ? null : <Input label={t("sharing.tiktokDescription")} value={description} onChangeText={setDescription} maxLength={TIKTOK_DESCRIPTION_MAX} multiline editable={!working} />}
         {needsLink && !linkCreated ? <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.postCreatesLink")}</Text> : null}
         <View style={{ gap: spacing.xs }}>
           <Text style={[typography.caption, { color: colors.textDim }]}>{t("sharing.tiktokWho")}</Text>
