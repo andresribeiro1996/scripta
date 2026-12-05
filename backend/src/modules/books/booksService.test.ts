@@ -1701,7 +1701,8 @@ test("a user's details request jumps ahead of the backfill's queued lookups", as
   const originalFetch = globalThis.fetch;
   const requested: string[] = [];
   globalThis.fetch = (async (input: string | URL | Request) => {
-    requested.push(new URL(String(input)).searchParams.get("isbn") ?? String(input));
+    const isbn = new URL(String(input)).searchParams.get("isbn");
+    if (isbn) requested.push(isbn);
     return Response.json({ docs: [] });
   }) as typeof fetch;
   try {

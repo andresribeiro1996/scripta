@@ -52,6 +52,39 @@ test("details come from the matching work", async () => {
   assert.equal(byTitle?.metadata.year, null);
 });
 
+test("an ISBN miss falls back to the exact title and author match", async () => {
+  const catalog = createOpenLibraryCatalog(direct);
+  const requests = respond([{ docs: [] }, { docs: [doc] }, { description: "A book summary." }, null]);
+  const details = await catalog.fetchDetails({ isbn: "9780553348477", title: "Ecotopia", author: "Ernest Callenbach" });
+  assert.equal(details?.workKey, "/works/OL123W");
+  assert.equal(details?.workSummary, "A book summary.");
+  assert.equal(new URL(requests[1]!).searchParams.get("title"), "Ecotopia");
+  assert.equal(new URL(requests[1]!).searchParams.get("author"), "Ernest Callenbach");
+  assert.equal(new URL(requests[1]!).searchParams.get("isbn"), null);
+});
+
+test("an ISBN miss without an exact title and author match finds nothing", async () => {
+  const catalog = createOpenLibraryCatalog(direct);
+  const requests = respond([{ docs: [] }, { docs: [{ ...doc, title: "Ecotopia Emerging" }] }]);
+  assert.equal(await catalog.fetchDetails({ isbn: "9780553348477", title: "Ecotopia", author: "Ernest Callenbach" }), null);
+  assert.equal(requests.length, 2);
+});
+
+test("an ISBN miss without a title or author makes no second search", async () => {
+  const catalog = createOpenLibraryCatalog(direct);
+  const requests = respond([{ docs: [] }]);
+  assert.equal(await catalog.fetchDetails({ isbn: "9780553348477", title: "Ecotopia", author: "" }), null);
+  assert.equal(requests.length, 1);
+});
+
+test("an ISBN hit makes no title and author search", async () => {
+  const catalog = createOpenLibraryCatalog(direct);
+  const requests = respond([{ docs: [doc] }, {}, {}]);
+  await catalog.fetchDetails({ isbn: "9780553348477", title: "Ecotopia", author: "Ernest Callenbach" });
+  assert.equal(requests.length, 3);
+  assert.equal(requests.filter((url) => url.includes("search.json")).length, 1);
+});
+
 test("details carry cleaned subjects from the work record", async () => {
   const catalog = createOpenLibraryCatalog(direct);
   respond([
