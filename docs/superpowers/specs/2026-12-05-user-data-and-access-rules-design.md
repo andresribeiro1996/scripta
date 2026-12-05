@@ -17,7 +17,7 @@ From the 2026-12-05 architecture review (candidates 1 and 2, plus two cheap wins
 - **Socials verified gate.** `socials/routes.ts` repeats `if (!isEmailVerified(request.user.id)) throw new EmailUnverifiedError()` in six handlers (`:103, :118, :140, :173, :215, :238`). Most of these handlers don't call a service method (link sessions, pending connections, media sessions), so the gate can't move into `SocialsService` the way library, murals and community do it.
 - **Cheap wins.**
   - `reports/screenshotStore.ts` hand-copies the R2-vs-filesystem branch of `storage/createObjectStore.ts`.
-  - `community/topShelfRecapService.ts:77-80` re-implements the public API's `nameable` (`community/service.ts:714-717`).
+  - `community/topShelfRecapService.ts:78-79` re-implements the public API's `nameable` (`community/service.ts:714-717`).
 
 ## Decision
 

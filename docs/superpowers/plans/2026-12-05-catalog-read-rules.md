@@ -53,10 +53,11 @@ A is `backend/src/modules/books/adapters/sqlite/sqliteBooksRepository.ts`, and T
 - [ ] **Step 1: Write `domain/awards.test.ts` and register it in `backend/package.json`**
 
   The `recentAwardsFrom` tests:
-  - A prize dates from its first winning row and takes that row's honoree; a later win doesn't change either.
+  - A prize dates from its first winning row (in row order), and a later win doesn't change the date.
+  - The honoree is the first non-null honoree among the winning rows: a first win with `honoree: null` followed by a win with `"X"` gives `"X"`.
   - A prize whose `announcedAt < since` is dropped. A prize with only nomination rows is dropped.
   - Nominees exclude winners, and each list keeps first-seen order without duplicates.
-  - The order is `announcedAt` descending. Equal `announcedAt` goes in `PRIZE_ORDER` order: `"booker"` before `"hugo-novel"` when both are at the same instant. This replaces `works.test.ts` "breaks announcedAt ties in prize-list order".
+  - The order is `announcedAt` descending. Equal `announcedAt` goes in `PRIZE_ORDER` order: `"booker"` before `"hugo-novel"` when both are at the same instant.
 
   The `rollUpAwards` tests:
   - A nomination row followed by a win row for the same root and `prize:year` gives one award with `won: true`, and so does the reverse row order.
@@ -66,13 +67,14 @@ A is `backend/src/modules/books/adapters/sqlite/sqliteBooksRepository.ts`, and T
 - [ ] **Step 3: Implement the functions and move the type and constant**
 
   - `ports.ts` imports `RecentAward` from `./awards.js`.
-  - `works.ts` imports `PRIZE_ORDER` if it still uses it elsewhere, or drops it.
+  - Delete `works.ts:178`. `PRIZES` stays imported there, because `works.ts:201` still uses it.
 - [ ] **Step 4: Rewire the adapter and `works.ts`**
 
   - `recentAwards(year, since)` maps `yearAwardsStmt` rows (`won === 1`, `created_at`, `work_id`) and returns `recentAwardsFrom(rows, year, since)`.
   - `awardsOf` keeps its `rootOf` resolution and returns `rollUpAwards(rows)`.
   - `works.ts:196-197` drops `.sort(...)`.
-  - `works.test.ts` deletes the moved tie-break test, and its stub-based tests stay.
+  - Drop `RecentAward` from A:5's import from `../../domain/ports.js`; the adapter no longer names it.
+  - Move `works.test.ts` "breaks announcedAt ties in prize-list order" (`:306-312`, which uses a real repository) word for word into T, as "recentAwards breaks announcedAt ties in prize-list order". It is the proof that the adapter applies the tie-break.
 - [ ] **Step 5: Run the gate**
 
   Run: `cd backend && npx tsx --test src/modules/books/domain/awards.test.ts src/modules/books/works.test.ts src/modules/books/adapters/sqlite/sqliteBooksRepository.test.ts`, then `node scripts/gate.mjs`.
@@ -93,7 +95,7 @@ A is `backend/src/modules/books/adapters/sqlite/sqliteBooksRepository.ts`, and T
 - Produces: `export function seriesQueryNames(query: string, hitNames: string[]): Map<string, { name: string; exact: boolean }>`, in `domain/series.ts`. `query` is already passed through `withoutArticle` (from `./searchRank.js`).
 
 - [ ] **Step 1: Add the `seriesQueryNames` tests to `domain/series.test.ts`**
-  - `"the expanse"` against `["The Expanse", "Expanse Origins"]` gives the `seriesNameKey("The Expanse")` key with `exact: true`, and the `seriesNameKey("Expanse Origins")` key with `exact: false`.
+  - The query `"expanse"` (already article-free, as the adapter passes it) against `["The Expanse", "Expanse Origins"]` gives the `seriesNameKey("The Expanse")` key with `exact: true`, and the `seriesNameKey("Expanse Origins")` key with `exact: false`.
   - A two-character query keeps exact matches only.
   - The first hit with a given name key wins.
   - A hit with an empty name key is skipped.
@@ -104,10 +106,10 @@ A is `backend/src/modules/books/adapters/sqlite/sqliteBooksRepository.ts`, and T
   Move A:1443-1449 into `seriesQueryNames`. `searchSeries` calls `seriesQueryNames(query, hits.map((row) => row.name))`.
 - [ ] **Step 4: Prune the adapter tests**
 
-  In T, these tests only re-assert matching rules that are now in the domain:
-  - "gives a two-character query no prefix matches"
-  - "matches a Portuguese series exactly without its leading article"
-  - "ignores a leading article in the query as well as in the name"
+  In T, delete "gives a two-character query no prefix matches" (T:3147) and "matches a Portuguese series exactly without its leading article" (T:3165); the domain tests cover them, and T:2554 still covers diacritics.
 
-  Delete them. Keep "matches whole words, ranks exact before prefix and ignores a leading article" (the end-to-end FTS proof) and "lists a merged work once under its canonical id…".
+  Keep:
+  - "matches whole words, ranks exact before prefix and ignores a leading article" (the end-to-end FTS proof);
+  - "ignores a leading article in the query as well as in the name" (T:3171), because the query's article is stripped in the adapter (A:1439), where no domain test reaches;
+  - "lists a merged work once under its canonical id…".
 - [ ] **Step 5: `node scripts/gate.mjs`.** Expected: PASS. Then commit with `git commit -m "Move series-name matching into books/domain/series"`.

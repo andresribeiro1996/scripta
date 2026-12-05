@@ -19,7 +19,7 @@
 - No behaviour change: the same status codes, messages, erase order and revoke order.
 - No comments in code. Drop imports that become unused.
 - Every new `*.test.ts` goes into the explicit `test` list in `backend/package.json`.
-- A test that imports `app.js` sets its env first. Copy the preamble from `backend/src/verifyToShare.test.ts:7-24`, and add any `*_DB_PATH` that `backend/src/config/env.ts` requires without a default.
+- A test that imports `app.js` sets its env first. Copy the preamble from `backend/src/verifyToShare.test.ts:7-24`; it already covers every path without a default.
 - Verify each task with `node scripts/gate.mjs` before committing.
 
 ## Review Focus
@@ -27,7 +27,7 @@
 - **Account deletion still erases every module in today's order, awaiting each one.** The async erasers are gallery, moderation and reports. Task 1's ordered key test pins the order.
 - **Takeover recovery still revokes socials connections.** `verifyToShare.test.ts:86-96` stays green unchanged. Task 1 also pins which modules have `revokePublic`.
 - **Moderation's takedown still revokes library shares**, through the `revokeLibraryShares` export it imports (`moderation/targets.ts:41`). Task 1 must not remove that export.
-- **An unverified user who sends an invalid body to a gated socials route still gets 403 `EMAIL_UNVERIFIED`, not 400.** A preHandler runs after Fastify schema validation. Check whether any of the six routes declares a Fastify `schema` rather than parsing with zod in the handler. If one does, keep its gate in the handler. Task 3.
+- **An unverified user who sends an invalid body to a gated socials route still gets 403 `EMAIL_UNVERIFIED`, not 400.** A preHandler runs after Fastify schema validation. None of the six routes declares a Fastify `schema` today; they all parse with zod in the handler. Keep it that way. Task 3.
 - **The books admin review routes** (`books/routes.ts:238-297`) still 403 a non-admin, now through `isAdmin` deps built from `isAdminUser`. Task 2.
 
 ---
@@ -59,6 +59,7 @@
 - Modify: `backend/src/modules/reports/plugin.ts`
 - Modify: `backend/src/modules/reports/index.ts`
 - Test: `backend/src/modules/reports/plugin.test.ts`
+- Modify: `backend/README.md`
 - Modify: `backend/src/modules/socials/plugin.ts`
 - Modify: `backend/src/modules/socials/index.ts`
 - Modify: `backend/src/modules/supporters/plugin.ts`
@@ -97,7 +98,11 @@
   - In socials, rename the function to a private `disconnectAll` and export `socialsUserData = { erase: disconnectAll, revokePublic: disconnectAll }`.
   - Keep `revokeLibraryShares` exported from `library/index.ts` for `moderation/targets.ts`. Drop `revokeMuralsShares` and `revokeCommunityPublicAccess` from their `index.ts` once `rg` shows no importer outside the module.
 
-  `moderation/plugin.test.ts:17,174` and `reports/plugin.test.ts:21,275` switch to `moderationUserData.erase(...)` and `reportsUserData.erase(...)`. Their assertions don't change.
+  `moderation/plugin.test.ts:17,174` and `reports/plugin.test.ts:21,275` switch to `moderationUserData.erase(...)` and `reportsUserData.erase(...)`. Their assertions don't change. Rename the tests at `:170` and `:271` to say `moderationUserData.erase` and `reportsUserData.erase`.
+
+  `backend/README.md:865` names `deleteCommunityUserData`; change it to `communityUserData`.
+
+  Keep every owner's functions lazy. `revokeMuralsShares` reads `erasingMurals` before its `let`, which is safe only because the read happens at call time.
 
 - [ ] **Step 4: Build the list in `app.ts`**
 
@@ -131,8 +136,8 @@
 
 - [ ] **Step 1: Switch the books tests to the new dep**
 
-  `booksService.test.ts:88, :1134, :3758` and `routes.test.ts:45` pass `isAdmin: (userId) => userId === "<same id>"`. Where the id was `""`, pass `isAdmin: () => false`.
-- [ ] **Step 2: Run `cd backend && npx tsx --test src/modules/books/booksService.test.ts src/modules/books/routes.test.ts`.** Expected: FAIL to typecheck, because the dep doesn't exist yet.
+  `booksService.test.ts:88, :1134, :3758` and `routes.test.ts:45` pass `isAdmin: (userId) => userId === "<same id>"`. Where the id was `""`, pass `isAdmin: () => false`; that includes the harness default at `:88`. Rename `booksService.test.ts:1131` "nobody is admin when ADMIN_USER_ID is blank" to "isAdmin defers to the injected rule". The blank-id guard is covered by `auth/moderationHelpers.test.ts:31`.
+- [ ] **Step 2: Run `cd backend && npx tsx --test src/modules/books/booksService.test.ts src/modules/books/routes.test.ts`.** Expected: FAIL at runtime, not typecheck, because `tsx` strips types. `deps.adminUserId` is undefined, so `booksService.test.ts:1135` (`isAdmin("u1")` true) and `routes.test.ts:135` (`{ isAdmin: true }`) fail.
 - [ ] **Step 3: Change the dep and the callers**
 
   - `booksService.ts` uses the new dep, and `books/plugin.ts:213` passes `isAdmin: isAdminUser`.
@@ -156,11 +161,11 @@
 
 - [ ] **Step 1: Check the existing unverified tests**
 
-  In `routes.test.ts`, find the existing unverified-user tests for the six gated routes (`link-session`, `confirm`, `bluesky/connect`, `:provider/post-media`, `tiktok/post-media`, `media`). Add one for each route that has none: an unverified user gets 403 with `code: "EMAIL_UNVERIFIED"`, and the route's side effect doesn't happen (no link session, no upload).
+  `routes.test.ts` already has unverified-user tests for link-session, confirm and bluesky (`:114-127`), media (`:249`) and post-media (`:367-376`). Add the missing one for `tiktok/post-media`: an unverified user gets 403 with `code: "EMAIL_UNVERIFIED"`, and nothing is posted.
 - [ ] **Step 2: Run `cd backend && npx tsx --test src/modules/socials/routes.test.ts`.** Expected: PASS. These pin today's behaviour before the refactor.
 - [ ] **Step 3: Move the gate into one preHandler**
 
-  Each of the six routes uses `preHandler: [authGuard, requireVerified]`, and its inline throw is deleted. See Review Focus about routes that declare a Fastify `schema`.
+  Each of the six routes uses `preHandler: [authGuard, requireVerified]`, and its inline throw is deleted.
 - [ ] **Step 4: Check there is one throw left**
 
   Run: `rg -c "new EmailUnverifiedError" backend/src/modules/socials/routes.ts`
@@ -183,11 +188,15 @@
 
 - [ ] **Step 1: Write a failing `nameableUsers` test**
 
-  In `community/service.test.ts`, add `"nameableUsers keeps only users who can be named as participants"`. It reuses the existing visibility fixtures there: a published user is kept, an unpublished or blocked one is dropped, and an unknown id is dropped.
+  In `community/service.test.ts`, add `"nameableUsers keeps only published users who allow votes"`, using the existing visibility fixtures. The rule is `canNameAsParticipant` (`community/domain/visibility.ts:22`) with a null viewer:
+  - published with votes on → kept;
+  - published with votes off → dropped;
+  - unpublished → dropped;
+  - unknown id → dropped.
 - [ ] **Step 2: Run `cd backend && npx tsx --test src/modules/community/service.test.ts`.** Expected: FAIL, because the function is not exported yet.
 - [ ] **Step 3: Add and use `nameableUsers`**
 
-  `createCommunityPublicApi().nameable` and `topShelfRecapService.ts:77-80` both call it.
+  `createCommunityPublicApi().nameable` and `topShelfRecapService.ts:78-79` both call it. Drop that file's now-unused `canNameAsParticipant` and `createVisibility` import (`:5`).
 - [ ] **Step 4: Add and use `objectStoreFor`**
 
   - `createObjectStore()` becomes `shared ??= objectStoreFor(env.R2_IMAGES_BUCKET, env.R2_IMAGES_PUBLIC_URL, env.FILES_STORAGE_PATH, env.PUBLIC_API_URL)`.

@@ -23,6 +23,7 @@
 - Shared tests sit beside the source and use `node:test` and `node:assert/strict`. The shared runner globs `src/**/*.test.ts`.
 - Verify each task with `node scripts/gate.mjs` before committing.
 - This lane changes no rendered layout, so it needs no device pass.
+- Tasks 1 and 2 both edit the two TikTok compose files, so run the tasks in order.
 
 ## Review Focus
 
@@ -69,8 +70,8 @@
 - [ ] **Step 3: Implement `limits.ts` and `status.ts` and export them.**
 - [ ] **Step 4: Use them in the clients**
   - Web:
-    - `ShareModal.tsx:17,144,347` use `INSTAGRAM_CAPTION_MAX`, and `:297` uses `canPostWith(status)`.
-    - `TikTokComposeFields.tsx:11-12` constants go, replaced by the shared ones.
+    - In `ShareModal.tsx`, delete the local constant at `:17` and import `INSTAGRAM_CAPTION_MAX`; `:144` and `:347` stay as they are. `:297` uses `canPostWith(status)`.
+    - In `TikTokComposeFields.tsx`, delete the local `PHOTO_TITLE_MAX`/`DESCRIPTION_MAX` constants (`:10-11`). Their uses at `:62`, `:63`, `:170` and `:176` become `TIKTOK_PHOTO_TITLE_MAX` and `TIKTOK_DESCRIPTION_MAX`.
     - `SocialsSection.tsx:128-137` switches on `socialStatusKind(status)` and keeps today's keys, including `t(meta.hint)` for `notConnected`.
   - Mobile:
     - `InstagramComposeSheet.tsx:47,64` use `INSTAGRAM_CAPTION_MAX`.
@@ -80,7 +81,7 @@
 - [ ] **Step 5: Check no literal is left**
 
   Run: `rg -n "\b(2200|4000)\b|= 90\b" frontend/src mobile/src --glob '!*.test.*'`
-  Expected: no caption or title limit left.
+  Expected: only `frontend/src/components/murals/MobileBlockPreview.tsx:139` (a layout width, not a limit).
 - [ ] **Step 6: `node scripts/gate.mjs`.** Expected: PASS. Then commit with `git commit -m "Share social caption limits and connection status rules"`.
 
 ### Task 2: Shared TikTok post watcher
@@ -100,21 +101,22 @@
 
 - [ ] **Step 1: Write the tests in `tiktokPoll.test.ts`**
 
-  Use `mock.timers.enable({ apis: ["setInterval"] })`, and settle promises with `await Promise.resolve()` between ticks. The tests:
-  - `"reports published with the status reason and stops polling"`: the first fetch resolves `{ status: "published" }`, so the outcome is `{ status: "published", reason: null }`. After 3 more ticks, the fetch count is still 1.
+  Use `t.mock.timers.enable({ apis: ["setInterval"] })`, which resets after each test. Settle promises with `await new Promise((resolve) => setImmediate(resolve))` between ticks; `setImmediate` is not mocked. The tests:
+  - `"reports published and stops polling"`: the first fetch resolves `{ status: "published" }`, so the outcome is `{ status: "published", reason: null }`. After 3 more ticks, the fetch count is still 1.
   - `"reports failed with TikTok's reason"`: `{ status: "failed", reason: "spam" }` gives `{ status: "failed", reason: "spam" }`.
   - `"keeps polling while processing and gives up as slow after 24 polls"`: the fetch always resolves `processing`. After 25 ticks, there have been exactly 24 fetches and one outcome, `{ status: "slow", reason: null }`.
   - `"a 4xx rejection fails with its message"`: the fetch rejects `Object.assign(new Error("gone"), { status: 404 })`, so the outcome is `{ status: "failed", reason: "gone" }`.
   - `"a 5xx or network rejection is slow"`: rejecting with `status: 503`, or with a plain `TypeError`, gives `{ status: "slow", reason: null }`.
   - `"cancel stops fetching and drops a result still in flight"`: call cancel, then resolve the pending fetch. `onOutcome` is never called, and no more fetches happen.
-  - `"a result after the outcome is ignored"`: `onOutcome` is called exactly once in every test above.
+  - `"a fetch still in flight when the poll cap hits cannot overwrite slow"`: fetches 1-23 resolve `processing`, and fetch 24 returns a deferred promise. Tick a 25th time: the outcome is `{ status: "slow", reason: null }`. Then resolve the deferred with `{ status: "published" }`: `onOutcome` was still called exactly once, with slow.
+  - `onOutcome` is called exactly once in every test above.
 - [ ] **Step 2: Run `npm test --workspace @scripta/shared`.** Expected: FAIL.
 - [ ] **Step 3: Implement `watchTikTokPost`**
 
   Use one `setInterval(TIKTOK_POLL_MS)` and one `done` flag. Every exit path sets the flag and clears the interval.
 - [ ] **Step 4: Use it in both compose screens**
 
-  Replace the polling `useEffect` bodies (`TikTokComposeFields.tsx:75-107`, `TikTokComposeSheet.tsx:89-112`) with:
+  Replace the polling `useEffect` bodies (`TikTokComposeFields.tsx:77-112`, `TikTokComposeSheet.tsx:89-112`) with:
 
   ```ts
   if (!publishId) return;
@@ -124,7 +126,7 @@
   });
   ```
 
-  Drop the local `POLL_MS`/`MAX_POLLS` constants, and drop `ApiError` imports that become unused.
+  Drop the local `POLL_MS`/`MAX_POLLS` constants, and the `ApiError` imports that become unused (`TikTokComposeFields.tsx:3`, `TikTokComposeSheet.tsx:9`); oxlint flags leftovers.
 - [ ] **Step 5: `node scripts/gate.mjs`.** Expected: PASS. Then commit with `git commit -m "Share the TikTok post watcher between web and mobile"`.
 
 ### Task 3: Backend reads the shared limits
@@ -143,8 +145,8 @@
   - `:239` uses `canPostWith(status)` where it tests `connected && !needsReconnect`.
 - [ ] **Step 2: Check and commit**
 
-  Run: `cd backend && npx tsx --test src/modules/socials/routes.test.ts`, then `node scripts/gate.mjs`.
-  Expected: PASS. The existing over-limit tests pin the values.
+  Run: `rg -n "\b(2200|4000|90)\b" backend/src/modules/socials/routes.ts`. Expected: no match (the post schema's `max(2000)` at `:52` doesn't match).
+  Then run `node scripts/gate.mjs`. Expected: PASS. The over-limit tests at `routes.test.ts:370` and `:527-534` pin the values.
   Then commit with `git commit -m "Validate social captions with the shared limits"`.
 
 ### Task 4: Reports API through the request port
@@ -180,5 +182,5 @@
 - [ ] **Step 5: Mobile uses the port**
 
   - `mobile/src/features/report/api.ts` exports `submitReport`, from `createReportsApi(request)` with `request` from `../../core/api`.
-  - `ReportScreen.tsx:62` calls `submitReport(form)` instead of `apiClient.request`, and drops the `apiClient` import if it becomes unused.
+  - `ReportScreen.tsx:63` calls `submitReport(form)` instead of `apiClient.request`, and drops the `apiClient` import if it becomes unused.
 - [ ] **Step 6: `node scripts/gate.mjs`.** Expected: PASS. Then commit with `git commit -m "Send bug reports through the shared request port"`.

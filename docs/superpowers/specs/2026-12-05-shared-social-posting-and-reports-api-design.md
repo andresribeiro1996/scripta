@@ -5,19 +5,19 @@ From the 2026-12-05 architecture review (candidates 3 and 5). Line numbers are a
 ## Problem
 
 - **TikTok post polling** is written twice, almost line for line:
-  - web: `frontend/src/components/TikTokComposeFields.tsx:9-12, 75-107`;
+  - web: `frontend/src/components/TikTokComposeFields.tsx:8-11, 77-112`;
   - mobile: `mobile/src/features/socials/TikTokComposeSheet.tsx:14-15, 89-112`.
 
   Both poll every 5 s and give up after 24 polls with "slow". A 4xx rejection means "failed" with the error message, and any other rejection means "slow". Neither copy has a test. They can't share the `instanceof ApiError` check, because each client has its own `ApiError` class.
 - **Caption and title limits** are literals in three places:
-  - web: `ShareModal.tsx:17` (2200) and `TikTokComposeFields.tsx:11-12` (90, 4000);
+  - web: `ShareModal.tsx:17` (2200) and `TikTokComposeFields.tsx:10-11` (90, 4000);
   - mobile: `InstagramComposeSheet.tsx:47,64` and `TikTokComposeSheet.tsx:15,146-147,183-184`;
   - backend: `socials/routes.ts:54,58-59,67,221`.
 - **"Can post with this connection"** (`connected && !needsReconnect`) is written in `ShareModal.tsx:297`, `ContentShareSheet.tsx:61` and `socials/routes.ts:239`.
 - **The status label precedence** (not configured → needs reconnect → connected → not connected) is written in `frontend/src/components/SocialsSection.tsx:128-137` and in `mobile/src/features/socials/SocialsSection.tsx:89`. Mobile's label colour follows the same states.
 - **Reports** is the one feature whose API bypasses the shared request port.
   - Web: `frontend/src/api/reports.ts` calls `apiFetch` directly.
-  - Mobile: `ReportScreen.tsx:62` calls `apiClient.request("/reports")` from inside the screen.
+  - Mobile: `ReportScreen.tsx:63` calls `apiClient.request("/reports")` from inside the screen.
 
   The port already carries `FormData` bodies; `createSocialsApi().uploadSocialMedia` does it.
 
