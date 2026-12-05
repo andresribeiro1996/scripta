@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseSeriesString, pickSeries, rankSeriesMatches, SERIES_SOURCE_RANK, seriesFromSubjects, seriesNameKey, type SeriesRow } from "./series.js";
+import { parseSeriesString, pickSeries, rankSeriesMatches, SERIES_SOURCE_RANK, seriesFromSubjects, seriesNameKey, seriesQueryNames, type SeriesRow } from "./series.js";
 
 test("a series name key ignores case, accents, punctuation and surrounding space", () => {
   assert.equal(seriesNameKey("  Bang! "), seriesNameKey("bang"));
@@ -215,4 +215,25 @@ test("a work keeps the position of its lowest-ranked source in a series match", 
     { workId: "a", nameKey: "malazan", position: "1", source: "wikidata" }
   ]);
   assert.deepEqual(match!.members, [{ workId: "a", position: "1" }]);
+});
+
+test("seriesQueryNames marks a whole-name match exact and a word-prefix match not", () => {
+  const names = seriesQueryNames("expanse", ["The Expanse", "Expanse Origins"]);
+  assert.deepEqual(names.get(seriesNameKey("The Expanse")!), { name: "The Expanse", exact: true });
+  assert.deepEqual(names.get(seriesNameKey("Expanse Origins")!), { name: "Expanse Origins", exact: false });
+});
+
+test("seriesQueryNames gives a two-character query exact matches only", () => {
+  const names = seriesQueryNames("lo", ["Lo Series", "Lo"]);
+  assert.deepEqual([...names.values()], [{ name: "Lo", exact: true }]);
+});
+
+test("seriesQueryNames keeps the first hit for a name key and skips empty keys", () => {
+  const names = seriesQueryNames("bang", ["Bang!", "bang", "--"]);
+  assert.deepEqual([...names.entries()], [["bang", { name: "Bang!", exact: true }]]);
+});
+
+test("seriesQueryNames matches a name with a leading article against its article-free query", () => {
+  const names = seriesQueryNames("senhor dos aneis", ["O Senhor dos Anéis"]);
+  assert.deepEqual([...names.values()], [{ name: "O Senhor dos Anéis", exact: true }]);
 });

@@ -8,7 +8,7 @@ import { GENRE_SAVE_LINE } from "../../domain/constants.js";
 import { WorkMergeError } from "../../domain/errors.js";
 import { withoutArticle } from "../../domain/searchRank.js";
 import { wantsRetitle } from "../../domain/lossy.js";
-import { pickSeries, rankSeriesMatches, seriesNameKey, type SeriesEntry, type SeriesSource } from "../../domain/series.js";
+import { pickSeries, rankSeriesMatches, seriesNameKey, seriesQueryNames, type SeriesEntry, type SeriesSource } from "../../domain/series.js";
 import { personNameKey, type WorkSubjects } from "../../domain/workSubjects.js";
 import { summaryHashOf, type SynopsisKind } from "../../domain/synopsis.js";
 import { isOriginalTitle, originalKey, originalTitleIn, originalWholeKey } from "../../domain/translation.js";
@@ -1441,14 +1441,7 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
       const hits = searchSeriesStmt.all(matchExpression(query.split(" ")), WORK_SCAN_LIMIT) as Array<{ work_id: string; name: string }>;
       const found = canonicalWorkIds([...new Set(hits.map((row) => row.work_id))]);
       const workIds = [...new Set(hits.map((row) => found.get(row.work_id) ?? row.work_id))];
-      const names = new Map<string, { name: string; exact: boolean }>();
-      for (const { name } of hits) {
-        const nameKey = seriesNameKey(name);
-        if (!nameKey || names.has(nameKey)) continue;
-        const key = withoutArticle(nameKey);
-        if (key === query) names.set(nameKey, { name, exact: true });
-        else if (query.length >= 3 && key.startsWith(`${query} `)) names.set(nameKey, { name, exact: false });
-      }
+      const names = seriesQueryNames(query, hits.map((row) => row.name));
       if (names.size === 0) return { workIds, matches: [] };
       const rows = seriesMembersStmt.all(JSON.stringify([...names.keys()])) as Array<{ work_id: string; name_key: string; position: string | null; source: SeriesSource }>;
       const canonical = canonicalWorkIds([...new Set(rows.map((row) => row.work_id))]);

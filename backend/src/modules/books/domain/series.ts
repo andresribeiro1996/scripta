@@ -1,4 +1,5 @@
 import { normalizeWords } from "./normalize.js";
+import { withoutArticle } from "./searchRank.js";
 
 export type SeriesSource = "wikidata" | "hardcover" | "ol-edition" | "ol-subject" | "original-title";
 export type CollectionSource = "bnp" | "ol-edition";
@@ -75,6 +76,18 @@ export function pickSeries(rows: SeriesRow[], collections: CollectionRow[]): Map
     best.set(root, { name: top.name, nameKey: top.nameKey, position: list.find((candidate) => candidate.nameKey === top.nameKey && candidate.position !== null)?.position ?? null });
   }
   return best;
+}
+
+export function seriesQueryNames(query: string, hitNames: string[]): Map<string, { name: string; exact: boolean }> {
+  const names = new Map<string, { name: string; exact: boolean }>();
+  for (const name of hitNames) {
+    const nameKey = seriesNameKey(name);
+    if (!nameKey || names.has(nameKey)) continue;
+    const key = withoutArticle(nameKey);
+    if (key === query) names.set(nameKey, { name, exact: true });
+    else if (query.length >= 3 && key.startsWith(`${query} `)) names.set(nameKey, { name, exact: false });
+  }
+  return names;
 }
 
 export function rankSeriesMatches(
