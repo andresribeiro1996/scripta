@@ -13,7 +13,7 @@ test("the library screen strings stay English by default", () => {
 test("the library screen strings follow the Portuguese pick", () => {
   setLocalePreference("pt-PT");
   try {
-    assert.equal(t("library.startTitle"), "Comece a sua biblioteca");
+    assert.equal(t("library.startTitle"), "Começa a tua biblioteca");
     assert.equal(t("library.possibleDuplicates", { count: 1 }), "1 possível duplicado · Rever");
     assert.equal(t("library.possibleDuplicates", { count: 3 }), "3 possíveis duplicados · Rever");
     assert.equal(t("library.openGroup", { name: "Dune", type: t("library.groupTypeSeries").toLowerCase(), count: 2 }), "Abrir Dune, série, 2 livros");

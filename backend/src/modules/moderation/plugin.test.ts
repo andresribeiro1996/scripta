@@ -28,11 +28,13 @@ const authRepo = createSqliteAuthRepository(openAuthDb());
 const pt = authRepo.createUser({ email: "pt@example.com", username: "leitora", passwordHash: null, googleId: null });
 authRepo.setAppearance(pt.id, { locale: "pt-PT" });
 const en = authRepo.createUser({ email: "en@example.com", username: "reader", passwordHash: null, googleId: null });
+const auto = authRepo.createUser({ email: "auto@example.com", username: "automatic", passwordHash: null, googleId: null });
 const admin = authRepo.createUser({ email: "admin@example.com", username: "boss", passwordHash: null, googleId: null });
 env.ADMIN_USER_ID = admin.id;
 const users: Record<string, { id: string; email: string; username: string | null; avatarId: null }> = {
   pt: { id: pt.id, email: "pt@example.com", username: "leitora", avatarId: null },
   en: { id: en.id, email: "en@example.com", username: "reader", avatarId: null },
+  auto: { id: auto.id, email: "auto@example.com", username: "automatic", avatarId: null },
   admin: { id: admin.id, email: "admin@example.com", username: "boss", avatarId: null }
 };
 
@@ -158,6 +160,18 @@ test("receipt goes to the account email in the account locale", async () => {
   assert.equal(sent.length, 1);
   assert.equal(sent[0]!.to, "pt@example.com");
   assert.equal(sent[0]!.subject, t("pt-PT", "moderation.receiptSubject"));
+});
+
+test("a reader with no pick is remembered by their last request language and emailed in it", async () => {
+  fake.reset();
+  const { app, sent } = await moderationApp();
+  const headers = { authorization: "Bearer auto", "accept-language": "pt-PT,pt;q=0.9" };
+  assert.equal((await app.inject({ method: "POST", url: "/moderation/reports", payload: report("auto-receipt"), headers })).statusCode, 201);
+  await flush();
+  assert.equal(sent[0]!.subject, t("pt-PT", "moderation.receiptSubject"));
+  const row = seed({ owner_id: auto.id });
+  assert.equal((await adminCall(app, "POST", `/moderation/reports/${row.id}/take-down`, { reason: "Illegal" })).statusCode, 200);
+  assert.equal(sent.find((s) => s.to === "auto@example.com" && s.subject === t("pt-PT", "moderation.ownerSubject")) !== undefined, true);
 });
 
 test("a signed-out reporter's typed email gets no receipt", async () => {

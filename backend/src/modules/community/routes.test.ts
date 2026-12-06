@@ -671,7 +671,7 @@ test("community errors and route messages come back in Portuguese for a Portugue
   const headers = { authorization: "Bearer x", "accept-language": "pt-PT" };
   const limit = await app.inject({ method: "POST", url: "/community/follows", headers, payload: { userId: "alice" } });
   assert.equal(limit.statusCode, 409);
-  assert.deepEqual(limit.json(), { error: `Pode seguir até ${(1000).toLocaleString("pt-PT")} leitores.` });
+  assert.deepEqual(limit.json(), { error: `Podes seguir até ${(1000).toLocaleString("pt-PT")} leitores.` });
   const malformed = await app.inject({ method: "POST", url: "/community/follows", headers, payload: {} });
   assert.equal(malformed.statusCode, 400);
   assert.deepEqual(malformed.json(), { error: "Esperado {userId}." });

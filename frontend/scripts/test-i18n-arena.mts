@@ -105,7 +105,7 @@ test("status badges and the character header translate", () => {
 test("the bracket map labels each match in Portuguese", () => {
   const withFinal = tournament({ duels: [...tournament().duels, duel(0, "Dune", "Ulysses", { roundNumber: 2, status: "settled", winnerWorkId: "w-Dune" })] });
   const html = inPortuguese(() => renderToString(createElement(MemoryRouter, null, createElement(BracketMap, { tournament: withFinal }))));
-  assert.match(html, /aria-label="Dune contra Emma, 75% contra 25%, ainda não votou"/);
+  assert.match(html, /aria-label="Dune contra Emma, 75% contra 25%, ainda não votaste"/);
   assert.match(html, />Final</);
   assert.match(html, />Meias-finais</);
 });
@@ -135,10 +135,10 @@ test("the games list speaks Portuguese on every tab", () => {
   assert.match(rendered(page, empty, "/dashboard/arena"), /No tournaments yet\./);
   const tournaments = inPortuguese(() => rendered(page, empty, "/dashboard/arena"));
   assert.match(tournaments, />Jogos</);
-  assert.match(tournaments, /Tabelas de níveis, quizzes e torneios da sua biblioteca — <a href="\/arena"[^>]*>explore os jogos públicos<\/a>\./);
+  assert.match(tournaments, /Tabelas de níveis, quizzes e torneios da tua biblioteca — <a href="\/arena"[^>]*>explora os jogos públicos<\/a>\./);
   assert.match(tournaments, />Novo torneio</);
-  assert.match(tournaments, /Ainda não tem torneios\./);
-  assert.match(inPortuguese(() => rendered(page, empty, "/dashboard/arena?tab=tierlists")), /Ainda não tem tabelas de níveis\./);
+  assert.match(tournaments, /Ainda não tens torneios\./);
+  assert.match(inPortuguese(() => rendered(page, empty, "/dashboard/arena?tab=tierlists")), /Ainda não tens tabelas de níveis\./);
   assert.match(inPortuguese(() => rendered(page, empty, "/dashboard/arena?tab=quizzes")), />Novo quiz</);
   const created = (client: QueryClient) => {
     empty(client);
@@ -208,7 +208,7 @@ test("count-1 plurals: English keeps its old wording, Portuguese reads correctly
     client.setQueryData(["tierlists", "voted"], [{ id: "v1", name: "Fantasy", voteCode: "abc", covers: [], poolSize: 3, ballotCount: 1, votingOpen: true, viewerVoted: true, promotedAt: null, subject: null }]);
   };
   assert.match(rendered(listPage, votedLists, "/dashboard/arena?tab=tierlists"), />Created by you</);
-  assert.match(inPortuguese(() => rendered(listPage, votedLists, "/dashboard/arena?tab=tierlists")), />Criadas por si</);
+  assert.match(inPortuguese(() => rendered(listPage, votedLists, "/dashboard/arena?tab=tierlists")), />Criadas por ti</);
   const quiz = (client: QueryClient) => {
     client.setQueryData(["arenas", "mine"], []);
     client.setQueryData(["arenas", "voted"], []);

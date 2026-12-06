@@ -68,7 +68,7 @@ test("the loading and loaded page chrome stays English by default and translates
   const english = rendered(() => createElement(ReaderCardPage));
   assert.match(english, /Loading your reader card…/);
   const loading = inPortuguese(() => rendered(() => createElement(ReaderCardPage)));
-  assert.match(loading, /A carregar o seu cartão de leitor…/);
+  assert.match(loading, /A carregar o teu cartão de leitor…/);
   assert.match(loading, />Cartão de leitor</);
   assert.doesNotMatch(loading, /Loading|Reader card/);
   const loaded = (prepare: (client: QueryClient) => void = (client) => client.setQueryData(READER_CARD_STYLE_KEY, style)) => rendered(() => createElement(ReaderCardPage), prepare);
@@ -78,7 +78,7 @@ test("the loading and loaded page chrome stays English by default and translates
   assert.match(englishLoaded, />Visitors</);
   const html = inPortuguese(() => loaded());
   assert.match(html, /aria-label="Pré-visualizar como"/);
-  assert.match(html, />Para si</);
+  assert.match(html, />Para ti</);
   assert.match(html, />Para visitantes</);
   assert.match(html, />Contador</);
   assert.match(html, />Lema</);
@@ -87,7 +87,7 @@ test("the loading and loaded page chrome stays English by default and translates
   assert.match(html, />Acabamento</);
   assert.match(html, />Impressão</);
   assert.match(html, />Disposição</);
-  assert.match(html, /Termine a leitura de um livro para escolher o seu livro emblemático\./);
+  assert.match(html, /Termina a leitura de um livro para escolher o teu livro emblemático\./);
   assert.match(html, /Ainda não há destaques do Kobo\./);
   assert.match(html, /aria-label="Cartão de leitor"/);
   assert.doesNotMatch(html, /Preview as|Visitors|Counter|Motto|Footer|Corners|Finish|Layout|Signature book|Highlight</);
@@ -96,7 +96,7 @@ test("the loading and loaded page chrome stays English by default and translates
 test("the editor's option groups are labelled in Portuguese", () => {
   const html = inPortuguese(() => rendered(options));
   for (const label of ["Contador", "Segundo traço", "Aspeto do lema", "Rodapé à esquerda", "Rodapé à direita", "Cantos", "Acabamento", "Impressão", "Disposição"]) assert.match(html, new RegExp(`aria-label="${label}"`), label);
-  assert.match(html, /O seu lema<input/);
+  assert.match(html, /O teu lema<input/);
   assert.match(html, />Esquerda</);
   assert.match(html, />Direita</);
   assert.match(html, />Verso único</);
@@ -106,7 +106,7 @@ test("the editor's option groups are labelled in Portuguese", () => {
 test("signature and highlight choices speak Portuguese", () => {
   const signature = inPortuguese(() => rendered(() => createElement(SignatureChoice, { books, signature: { bookKey: "gone", note: null }, chosen: undefined, onChange: async () => true })));
   assert.match(signature, />Livro emblemático</);
-  assert.match(signature, /Já não está na sua biblioteca\./);
+  assert.match(signature, /Já não está na tua biblioteca\./);
   assert.match(signature, />Alterar</);
   assert.match(signature, />Remover</);
   const noted = inPortuguese(() => rendered(() => createElement(SignatureChoice, { books, signature: { bookKey: "k", note: "hi" }, chosen: { title: "Book 0", author: "Author 0", note: "hi" }, onChange: async () => true })));
@@ -138,5 +138,5 @@ test("the viewer dialog and its buttons are Portuguese", () => {
 test("the glyph setting is Portuguese", () => {
   const html = inPortuguese(() => rendered(() => createElement(ReaderGlyphSetting, { username: "andre", books: [], groups: [] }), (client) => client.setQueryData(["community", "own-profile"], { muralId: null, published: false, feedSettings: { ...DEFAULT_FEED_SETTINGS, readerGlyph: true } })));
   assert.match(html, />Mostrar o meu símbolo de leitor junto ao meu nome</);
-  assert.match(html, /É mostrado quando a sua estante for publicada\./);
+  assert.match(html, /É mostrado quando a tua estante for publicada\./);
 });

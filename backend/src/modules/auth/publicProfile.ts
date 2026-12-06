@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { ReaderProfile } from "@scripta/shared";
-import { resolveLocale, type Locale } from "@scripta/shared/i18n";
+import type { Locale } from "@scripta/shared/i18n";
 import { parseThemePreference, type ThemeId } from "@scripta/shared/themes";
 import { openAuthDb } from "./adapters/sqlite/connection.js";
 
@@ -17,6 +17,7 @@ interface CachedStatements {
   joined: ReturnType<DatabaseSync["prepare"]>;
   rank: ReturnType<DatabaseSync["prepare"]>;
   contact: ReturnType<DatabaseSync["prepare"]>;
+  rememberLocale: ReturnType<DatabaseSync["prepare"]>;
 }
 
 let cached: CachedStatements | null = null;
@@ -41,7 +42,8 @@ function statements(): CachedStatements {
       getTheme: db.prepare("SELECT theme FROM users WHERE id = ?"),
       joined: db.prepare("SELECT created_at, rowid FROM users WHERE id = ?"),
       rank: db.prepare("SELECT COUNT(*) AS n FROM users WHERE created_at < ? OR (created_at = ? AND rowid <= ?)"),
-      contact: db.prepare("SELECT email, locale, username FROM users WHERE id = ?")
+      contact: db.prepare("SELECT email, locale, request_locale, username FROM users WHERE id = ?"),
+      rememberLocale: db.prepare("UPDATE users SET request_locale = ? WHERE id = ? AND request_locale IS NOT ?")
     };
   }
   return cached;
@@ -58,9 +60,21 @@ export function resolvePublicReaderProfile(userId: string): ReaderProfile | unde
   return toReaderProfile(statements().find.get(userId) as { username: string | null; avatar_id: string | null } | undefined);
 }
 
+function asLocale(value: string | null | undefined): Locale | null {
+  return value === "en" || value === "pt-PT" ? value : null;
+}
+
 export function findSavedLocale(userId: string): Locale | null {
-  const row = statements().contact.get(userId) as { locale: string | null } | undefined;
-  return row?.locale === "en" || row?.locale === "pt-PT" ? row.locale : null;
+  const row = statements().contact.get(userId) as { locale: string | null; request_locale: string | null } | undefined;
+  return asLocale(row?.locale) ?? asLocale(row?.request_locale);
+}
+
+const rememberedLocales = new Map<string, Locale>();
+
+export function rememberRequestLocale(userId: string, locale: Locale): void {
+  if (rememberedLocales.get(userId) === locale) return;
+  statements().rememberLocale.run(locale, userId, locale);
+  rememberedLocales.set(userId, locale);
 }
 
 export function findAvatarId(userId: string): string | null {
@@ -125,8 +139,7 @@ export function readerNumberOf(userId: string): number | undefined {
 }
 
 export function getUserContact(userId: string): { email: string; locale: Locale; username: string | null } | undefined {
-  const row = statements().contact.get(userId) as { email: string; locale: string | null; username: string | null } | undefined;
+  const row = statements().contact.get(userId) as { email: string; username: string | null } | undefined;
   if (!row) return undefined;
-  const preference = row.locale === "en" || row.locale === "pt-PT" ? row.locale : null;
-  return { email: row.email, locale: resolveLocale(preference, []), username: row.username };
+  return { email: row.email, locale: findSavedLocale(userId) ?? "en", username: row.username };
 }

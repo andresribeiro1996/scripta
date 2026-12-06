@@ -41,8 +41,8 @@ const page = () =>
 
 test("the landing page renders in Portuguese", () => {
   const html = inPortuguese(page);
-  assert.match(html, /Os seus livros\. O seu mundo\./);
-  assert.match(html, /Esteja lá para o primeiro capítulo\./);
+  assert.match(html, /Os teus livros\. O teu mundo\./);
+  assert.match(html, /Está lá para o primeiro capítulo\./);
   assert.match(html, /aria-label="Atmyshelf, página inicial"/);
   assert.match(html, /aria-label="Mudar para o tema escuro"/);
   assert.match(html, />Privacidade</);
@@ -74,7 +74,7 @@ test("the reader card preview draws its plate in Portuguese, not from the Englis
   const portuguese = inPortuguese(() => decoded(preview()).join("\n"));
   assert.ok(portuguese.length > 0);
   assert.doesNotMatch(portuguese, new RegExp(`\\b(EXAMPLE READER|${shared.READER_PLATES.map((plate) => plateName(plate.key, "en")).join("|")})\\b`));
-  assert.match(portuguese, /LEITOR DE EXEMPL/);
+  assert.match(portuguese, /LEITOR FICTÍCIO/);
   assert.ok(shared.READER_PLATES.some((plate) => portuguese.includes(plateName(plate.key, "pt-PT"))));
   const english = decoded(preview()).join("\n");
   assert.match(english, /EXAMPLE READER/);

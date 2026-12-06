@@ -41,6 +41,6 @@ test("only follows, plays of your games and finished tournaments belong in Activ
 });
 
 test("Portuguese rows say what happened in Portuguese", () => {
-  assert.equal(activitySentence(activityRowModel(quizPlay, "pt-PT")), "alice jogou o seu quiz Guess the classic");
+  assert.equal(activitySentence(activityRowModel(quizPlay, "pt-PT")), "alice jogou o teu quiz Guess the classic");
   assert.deepEqual(activityRowModel(quizPlay, "pt-PT").action, { kind: "open", label: "Ver resultados" });
 });

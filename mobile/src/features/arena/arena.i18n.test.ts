@@ -56,7 +56,7 @@ test("the tournament screens follow the Portuguese pick", () => {
 
 test("the tournament models take the locale they are given", () => {
   assert.equal(emptyCopy("tournaments", false, "pt-PT").title, "Ainda não há torneios");
-  assert.equal(emptyCopy("tierlists", true, "pt-PT").body, "Experimente outra pesquisa.");
+  assert.equal(emptyCopy("tierlists", true, "pt-PT").body, "Experimenta outra pesquisa.");
   const row = (over: Partial<Tournament>) => gameRow({ kind: "owned", key: "t1", item: ownedItems("tournaments", [{ ...tournament, ...over }], [], "pt-PT")[0]! }, "pt-PT");
   assert.match(spokenTicket(row({}).ticket, row({}).ticket.stats), /^Em preparação/);
   const active = row({ status: "active", currentRound: 2 });

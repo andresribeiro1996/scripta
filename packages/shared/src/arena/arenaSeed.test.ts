@@ -11,6 +11,7 @@ test("roundMinutesFromHours rounds to whole minutes and falls back to a day", ()
   assert.equal(roundMinutesFromHours("24"), 1440);
   assert.equal(roundMinutesFromHours("4.1"), 246);
   assert.equal(roundMinutesFromHours("1.5"), 90);
+  assert.equal(roundMinutesFromHours("1,5"), 90);
   for (const text of ["", "  ", "abc", "0", "-3", "0.001"]) assert.equal(roundMinutesFromHours(text), 1440);
 });
 

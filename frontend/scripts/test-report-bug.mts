@@ -143,9 +143,9 @@ test("the idea copy matches the spec in both languages", () => {
   });
   assert.deepEqual(read(ptPT), {
     label: "Sugerir uma ideia",
-    hint: "Gostava que o Atmyshelf fizesse algo?",
+    hint: "Gostavas que o Atmyshelf fizesse algo?",
     button: "Sugerir",
-    intro: "O que tornaria o Atmyshelf melhor para si? Um esboço ou captura de ecrã ajuda.",
-    sent: "Obrigado \u2014 a sua ideia foi enviada."
+    intro: "O que tornaria o Atmyshelf melhor para ti? Um esboço ou captura de ecrã ajuda.",
+    sent: "Obrigado \u2014 a tua ideia foi enviada."
   });
 });

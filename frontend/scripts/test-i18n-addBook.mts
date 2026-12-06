@@ -75,14 +75,14 @@ test("the add-to-library sheet asks a signed-out visitor to sign in in Portugues
   const book = { title: "Dom Casmurro", author: "Machado de Assis" };
   assert.match(withClient(createElement(AddBookSheet, { book, onClose: () => undefined })), /Sign in to add books to your library\./);
   const html = inPortuguese(() => withClient(createElement(AddBookSheet, { book, onClose: () => undefined })));
-  assert.match(html, /Adicionar à sua biblioteca/);
-  assert.match(html, /Inicie sessão para adicionar livros à sua biblioteca\./);
+  assert.match(html, /Adicionar à tua biblioteca/);
+  assert.match(html, /Inicia sessão para adicionar livros à tua biblioteca\./);
 });
 
 test("the feeling chips take their default label from the catalog", () => {
   const props = { value: null, onChange: () => undefined };
   assert.match(withClient(createElement(FeelingChips, props)), /aria-label="How did it land\?"/);
-  assert.match(inPortuguese(() => withClient(createElement(FeelingChips, props))), /aria-label="O que achou\?"/);
+  assert.match(inPortuguese(() => withClient(createElement(FeelingChips, props))), /aria-label="O que achaste\?"/);
 });
 
 test("the Goodreads sync, cover picker, share modal and link row translate", () => {

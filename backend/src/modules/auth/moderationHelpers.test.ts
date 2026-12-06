@@ -16,7 +16,7 @@ process.env.ADMIN_USER_ID = "admin";
 const { openAuthDb } = await import("./adapters/sqlite/connection.js");
 const { createSqliteAuthRepository } = await import("./adapters/sqlite/sqliteAuthRepository.js");
 const { isAdminUser, getUserContact, adminRemoveAvatar, resolvePublicReaderProfile } = await import("./index.js");
-const { setAvatarUrlFor } = await import("./publicProfile.js");
+const { setAvatarUrlFor, rememberRequestLocale, findSavedLocale } = await import("./publicProfile.js");
 const { createObjectStore } = await import("../../storage/createObjectStore.js");
 
 const repo = createSqliteAuthRepository(openAuthDb());
@@ -37,6 +37,16 @@ test("getUserContact returns email, locale and username", () => {
   assert.deepEqual(getUserContact(pt.id), { email: "pt@example.com", locale: "pt-PT", username: "leitora" });
   assert.deepEqual(getUserContact(plain.id), { email: "en@example.com", locale: "en", username: null });
   assert.equal(getUserContact("missing"), undefined);
+});
+
+test("the last request locale fills in for an unset pick and never overrides one", () => {
+  assert.equal(findSavedLocale(plain.id), null);
+  rememberRequestLocale(plain.id, "pt-PT");
+  assert.equal(getUserContact(plain.id)?.locale, "pt-PT");
+  rememberRequestLocale(plain.id, "en");
+  assert.equal(getUserContact(plain.id)?.locale, "en");
+  rememberRequestLocale(pt.id, "en");
+  assert.equal(getUserContact(pt.id)?.locale, "pt-PT");
 });
 
 test("adminRemoveAvatar clears avatar_id and deletes the blob", async () => {

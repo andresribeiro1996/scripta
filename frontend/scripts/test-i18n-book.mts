@@ -110,19 +110,19 @@ test("a feed card translates its actions", () => {
 test("the For you panel and the comments sheet speak Portuguese", () => {
   const empty: DashboardFeedPage = { items: [], nextCursor: null, seenAt: "2026-10-01T00:00:00.000Z", personalNewCount: 0, followingNewCount: 0 };
   const panel = inPortuguese(() => rendered(() => createElement(ForYouPanel), (client) => client.setQueryData(["community", "dashboard", "activity"], { pages: [empty], pageParams: [undefined] })));
-  assert.match(panel, />Para si</);
+  assert.match(panel, />Para ti</);
   assert.match(panel, /Nada de novo por agora/);
   const sheet = inPortuguese(() => rendered(() => createElement(CommentsSheet, { id: "c1", title: "Piranesi", onClose: () => undefined }), (client) => client.setQueryData(["community", "comments", "c1"], { pages: [{ items: [], nextCursor: null }], pageParams: [undefined] })));
   assert.match(sheet, /Comentários/);
-  assert.match(sheet, /Seja a primeira pessoa a comentar\./);
-  assert.match(sheet, /placeholder="Escreva um comentário…"/);
+  assert.match(sheet, /Sê a primeira pessoa a comentar\./);
+  assert.match(sheet, /placeholder="Escreve um comentário…"/);
 });
 
 test("the reading strip says nothing is in progress in Portuguese", () => {
   const html = inPortuguese(() => rendered(() => createElement(ReadingStrip, { books: [], works: undefined })));
-  assert.match(html, /A sua leitura/);
+  assert.match(html, /A tua leitura/);
   assert.match(html, /Nada em curso\./);
-  assert.match(html, />Escolha algo da sua biblioteca</);
+  assert.match(html, />Escolhe algo da tua biblioteca</);
 });
 
 test("the Daily Chapter invitation uses the Portuguese name and meta line", () => {
@@ -143,8 +143,8 @@ test("the Home page renders its loading states in Portuguese", () => {
   assert.match(html, />Jogos</);
   assert.match(html, /Ver tudo →/);
   assert.match(html, /A carregar jogos…/);
-  assert.match(html, /A carregar a sua leitura…/);
-  assert.match(html, /O seu círculo de leitura/);
+  assert.match(html, /A carregar a tua leitura…/);
+  assert.match(html, /O teu círculo de leitura/);
   assert.doesNotMatch(html, /Browse all|Loading games/);
 });
 

@@ -299,3 +299,21 @@ test("ApiError carries the server's code when the response has one", async () =>
     (error) => error instanceof ApiError && error.code === undefined,
   );
 });
+
+test("a network failure keeps its TypeError type with the catalog text in each language", async () => {
+  const tokenStore = { async getRefreshToken() { return null; }, async setRefreshToken() {}, async clearRefreshToken() {} };
+  const offline = createApiClient("http://api.test", tokenStore, () => "access", () => {}, async () => { throw new TypeError("Network request failed"); }).apiClient;
+  await assert.rejects(offline.request("/library", { auth: true }), (error) => error instanceof TypeError && error.message === "Couldn’t connect. Check your connection and try again.");
+  setLocalePreference("pt-PT");
+  try {
+    await assert.rejects(offline.request("/library", { auth: true }), (error) => error instanceof TypeError && !/Network request failed|Couldn’t connect/.test(error.message));
+  } finally {
+    setLocalePreference("auto");
+  }
+});
+
+test("an aborted request still propagates as the abort", async () => {
+  const tokenStore = { async getRefreshToken() { return null; }, async setRefreshToken() {}, async clearRefreshToken() {} };
+  const aborting = createApiClient("http://api.test", tokenStore, () => "access", () => {}, async () => { throw new DOMException("Aborted", "AbortError"); }).apiClient;
+  await assert.rejects(aborting.request("/library", { auth: true }), (error) => error instanceof DOMException && error.name === "AbortError");
+});

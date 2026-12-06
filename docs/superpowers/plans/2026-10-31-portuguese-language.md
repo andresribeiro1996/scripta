@@ -51,7 +51,7 @@
 ### Portuguese copy rules
 
 - European Portuguese, AO1990 spelling: ação, atual, coleção, aspeto, ótimo.
-- **Never "tu"/"teu".** Buttons and menu items use the infinitive ("Guardar", "Cancelar"). Instructions use the formal imperative without a pronoun ("Introduza o seu email", "Escolha um tema"). Use "o seu/a sua" for possessives.
+- **Address the reader as "tu"** (user decision, 2026-12-06; it replaced the original formal rule). Buttons and menu items use the infinitive ("Guardar", "Cancelar"). Instructions use the tu imperative ("Introduz o teu email", "Escolhe um tema"). Use "o teu/a tua" for the reader's possessives.
 - **No Brazilian forms:**
 
   | Not | Use |
@@ -1145,6 +1145,26 @@ Admin routes in `books` and the editor-only Daily Chapter files stay English. `W
 - Modify: `packages/shared/src/index.ts`
 - Test: `frontend/scripts/test-i18n.mts`
 - Test: `mobile/src/i18n/i18n.test.ts`
+- Modify: `packages/shared/src/i18n/localeStore.ts`
+- Test: `packages/shared/src/i18n/localeStore.test.ts`
+- Modify: `packages/shared/src/arena/arenaSeed.ts`
+- Test: `packages/shared/src/arena/arenaSeed.test.ts`
+- Modify: `mobile/src/features/arena/ArenaSeedScreen.tsx`
+- Modify: `mobile/src/features/characters/CastPickerScreen.tsx`
+- Test: `packages/shared/src/i18n/sharedStrings.test.ts`
+- Test: `frontend/scripts/test-i18n-landing.mts`
+- Modify: `backend/src/modules/auth/adapters/sqlite/connection.ts`
+- Modify: `backend/src/modules/auth/adapters/sqlite/schema.sql`
+- Modify: `backend/src/modules/auth/guard.ts`
+- Modify: `docs/superpowers/plans/2026-10-31-portuguese-language.md`
+- Modify: `backend/src/modules/auth/publicProfile.ts`
+- Test: `backend/src/modules/auth/moderationHelpers.test.ts`
+- Test: `backend/src/modules/moderation/plugin.test.ts`
+- Modify: `frontend/src/api/client.ts`
+- Test: `frontend/scripts/test-api-error-code.mts`
+- Modify: `mobile/src/core/apiClient.ts`
+- Modify: `mobile/src/features/import/api.ts`
+- Test: `mobile/src/core/apiClient.test.ts`
 
 - [ ] **Step 1: Change the tests to the launch behaviour, on both clients:**
   - With pick `"auto"`, `setDeviceLocaleTags(["pt-PT"])` now gives `"pt-PT"`, and `["en-PT"]` gives `"en"`.

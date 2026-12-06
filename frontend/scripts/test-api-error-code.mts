@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { isEmailUnverified } from "@scripta/shared";
 import { ApiError, apiFetch } from "../src/api/client";
+import { setLocalePreference } from "../src/i18n";
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -25,4 +26,20 @@ test("a body without a code leaves code undefined", async () => {
   assert.ok(error instanceof ApiError);
   assert.equal(error.code, undefined);
   assert.equal(isEmailUnverified(error), false);
+});
+
+test("a network failure keeps its TypeError type with the catalog text in each language", async () => {
+  globalThis.fetch = (async () => { throw new TypeError("Failed to fetch"); }) as typeof fetch;
+  try {
+    await assert.rejects(apiFetch("/library"), (error: unknown) => error instanceof TypeError && error.message === "Couldn’t connect. Check your connection and try again.");
+    setLocalePreference("pt-PT");
+    await assert.rejects(apiFetch("/library"), (error: unknown) => error instanceof TypeError && !/Failed to fetch|Couldn’t connect/.test(error.message));
+  } finally {
+    setLocalePreference("auto");
+  }
+});
+
+test("an aborted request still propagates as the abort", async () => {
+  globalThis.fetch = (async () => { throw new DOMException("Aborted", "AbortError"); }) as typeof fetch;
+  await assert.rejects(apiFetch("/library"), (error: unknown) => error instanceof DOMException && error.name === "AbortError");
 });

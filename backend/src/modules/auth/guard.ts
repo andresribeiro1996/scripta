@@ -9,6 +9,7 @@ import { normalizeIP } from "@fastify/rate-limit";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { localeOf, t } from "../../i18n/index.js";
 import type { AuthenticatedUser } from "./domain/types.js";
+import { rememberRequestLocale } from "./publicProfile.js";
 
 
 declare module "fastify" {
@@ -18,6 +19,10 @@ declare module "fastify" {
   interface FastifyRequest {
     user: AuthenticatedUser;
   }
+}
+
+function rememberLocaleOf(request: FastifyRequest, userId: string): void {
+  if (request.headers["accept-language"]) rememberRequestLocale(userId, localeOf(request));
 }
 
 function bearerToken(request: FastifyRequest): string | null {
@@ -38,6 +43,7 @@ export async function authGuard(request: FastifyRequest, reply: FastifyReply): P
   }
 
   request.user = user;
+  rememberLocaleOf(request, user.id);
 }
 
 /** "Who is this, if anyone" — for routes that are genuinely public but
@@ -54,6 +60,7 @@ export function getOptionalAuthenticatedUser(request: FastifyRequest): Authentic
   if (!token) return null;
   const user = request.server.authenticateAccessToken?.(token);
   if (!user) throw Object.assign(new Error(t(localeOf(request), "auth.accessTokenInvalid")), { statusCode: 401 });
+  rememberLocaleOf(request, user.id);
   return user;
 }
 

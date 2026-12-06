@@ -2,7 +2,7 @@ import type { CatalogOf } from "@scripta/shared/i18n";
 import type { errors as en } from "../en/errors";
 
 export const errors: CatalogOf<typeof en> = {
-  "errors.tooManyTries": "Demasiadas tentativas. Aguarde {wait} e tente novamente.",
+  "errors.tooManyTries": "Demasiadas tentativas. Aguarda {wait} e tenta novamente.",
   "errors.waitSeconds": { one: "{count} segundo", other: "{count} segundos" },
   "errors.waitMinutes": { one: "{count} minuto", other: "{count} minutos" },
   "errors.waitHours": { one: "{count} hora", other: "{count} horas" },

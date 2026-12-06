@@ -29,7 +29,12 @@ async function rawFetch(path: string, init: RequestInit | undefined, accessToken
   // would silently break every upload.
   if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   headers.set("Accept-Language", getLocale());
-  return fetch(`${API_URL}${path}`, { ...init, headers });
+  try {
+    return await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch (error) {
+    if (error instanceof TypeError) throw new TypeError(t("shell.connectFailed"), { cause: error });
+    throw error;
+  }
 }
 
 const WAIT_KEYS = { second: "errors.waitSeconds", minute: "errors.waitMinutes", hour: "errors.waitHours" } as const;

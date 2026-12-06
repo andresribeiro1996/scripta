@@ -93,7 +93,7 @@ test("the mural editor draft renders in Portuguese", () => {
   assert.match(html, />Tema</);
   assert.match(html, />Editar</);
   assert.match(html, /Este mural está vazio\./);
-  assert.match(html, /Ative a edição e adicione o seu primeiro bloco\./);
+  assert.match(html, /Ativa a edição e adiciona o teu primeiro bloco\./);
   assert.match(html, />Começar a construir</);
   assert.doesNotMatch(html, /Untitled|Theme|Turn on editing/);
   const missing = inPortuguese(() => rendered(editorRoutes, draft, "/dashboard/murals/nope"));
@@ -110,8 +110,8 @@ test("the block settings panel names the block and its genres in Portuguese", ()
   assert.match(profile, />Cancelar</);
   assert.match(rendered(config(profileBlock)), />Fantasy</);
   const stats = inPortuguese(() => rendered(config(statsBlock)));
-  assert.match(stats, /Livros na sua biblioteca/);
-  assert.match(stats, /Escolha os números a mostrar/);
+  assert.match(stats, /Livros na tua biblioteca/);
+  assert.match(stats, /Escolhe os números a mostrar/);
   const tierlist = inPortuguese(() => rendered(config(tierlistBlock)));
   assert.match(tierlist, /Tabela de níveis/);
   assert.match(tierlist, /A carregar tabelas de níveis…/);
@@ -134,14 +134,14 @@ test("the block style panel and folder pickers translate", () => {
 
 test("the block views render their labels in Portuguese", () => {
   const stats = inPortuguese(() => rendered(render(statsBlock)));
-  assert.match(stats, /A sua biblioteca/);
+  assert.match(stats, /A tua biblioteca/);
   assert.match(stats, /de 3 lidos/);
   assert.match(stats, /1 lido/);
   assert.match(stats, /1 a ler/);
   assert.match(stats, /1 por ler/);
   assert.match(rendered(render(statsBlock)), /of 3 finished/);
   const empty = { ...statsBlock, metrics: [] } as unknown as MuralBlock;
-  assert.match(inPortuguese(() => rendered(render(empty))), /Escolha os números a mostrar\./);
+  assert.match(inPortuguese(() => rendered(render(empty))), /Escolhe os números a mostrar\./);
   const shelfThemeOverride = { genres: ["Fantasy"], matchedBooks: 2, totalBooks: 3 };
   const profileProps = { profile: { username: "" }, shelfThemeOverride };
   const profile = inPortuguese(() => rendered(render(profileBlock, profileProps)));

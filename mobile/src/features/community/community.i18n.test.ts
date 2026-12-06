@@ -12,9 +12,9 @@ test("the community strings stay English by default", () => {
 test("the community strings follow the Portuguese pick", () => {
   setLocalePreference("pt-PT");
   try {
-    assert.equal(t("community.yourReadingCircle"), "O seu círculo de leitura");
+    assert.equal(t("community.yourReadingCircle"), "O teu círculo de leitura");
     assert.equal(t("shell.showingType", { type: t(DISCOVER_FILTERS[1].labelKey).toLowerCase() }), "A mostrar tabelas de níveis");
-    assert.equal(t("community.publishShelfBody", { username: "ana" }), "Passa a ser uma página pública em /u/ana com a sua biblioteca, e os leitores podem encontrar e seguir o seu perfil.");
+    assert.equal(t("community.publishShelfBody", { username: "ana" }), "Passa a ser uma página pública em /u/ana com a tua biblioteca, e os leitores podem encontrar e seguir o teu perfil.");
     assert.deepEqual(renderableActivity([], "pt-PT"), []);
   } finally {
     setLocalePreference("auto");

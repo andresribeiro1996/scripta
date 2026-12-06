@@ -55,7 +55,7 @@ test("dark mode adds a media query and both marks with absolute URLs", () => {
 test("a Portuguese locale sets the html lang and translates the paste-link line", () => {
   const { html } = renderEmail({ heading: "Olá", paragraphs: ["Corpo"], button: { label: "Ir", url: "https://atmyshelf.com/x" } }, site, "pt-PT");
   assert.ok(html.includes('<html lang="pt-PT">'));
-  assert.ok(html.includes("Ou cole esta ligação no seu navegador:"));
+  assert.ok(html.includes("Ou cola esta ligação no teu navegador:"));
   assert.ok(!html.includes("Or paste this link"));
 });
 

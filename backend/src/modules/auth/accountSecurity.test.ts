@@ -268,11 +268,11 @@ test("forgot-password follows the request's language in the background email", a
     assert.match(res.json().message, /^Se existir uma conta/);
     await app.close();
     assert.equal(emails.length, 1);
-    assert.equal(emails[0]!.subject, "Redefina a sua palavra-passe do Atmyshelf");
-    assert.match(emails[0]!.text, /^Escolha uma nova palavra-passe/);
+    assert.equal(emails[0]!.subject, "Redefine a tua palavra-passe do Atmyshelf");
+    assert.match(emails[0]!.text, /^Escolhe uma nova palavra-passe/);
     assert.match(emails[0]!.text, /Esta ligação expira em 30 minutos/);
     assert.match(emails[0]!.html!, /<html lang="pt-PT">/);
-    assert.match(emails[0]!.html!, /Ou cole esta ligação no seu navegador:/);
+    assert.match(emails[0]!.html!, /Ou cola esta ligação no teu navegador:/);
     assert.ok(!emails[0]!.html!.includes("Or paste this link"));
   } finally { await app.close(); db.close(); }
 });
@@ -303,20 +303,20 @@ test("each account email is rendered in Portuguese", async () => {
     await security.forgotPassword(google.user.email, "pt-PT");
     await security.deleteAccount(session.user.id, "newer password", undefined, "pt-PT");
     assert.deepEqual(emails.map((mail) => mail.subject), [
-      "Confirme o seu email no Atmyshelf",
-      "Redefina a sua palavra-passe do Atmyshelf",
-      "A sua palavra-passe do Atmyshelf foi alterada",
-      "A sua palavra-passe do Atmyshelf foi alterada",
-      "Inicie sessão no Atmyshelf",
-      "A sua conta Atmyshelf foi eliminada"
+      "Confirma o teu email no Atmyshelf",
+      "Redefine a tua palavra-passe do Atmyshelf",
+      "A tua palavra-passe do Atmyshelf foi alterada",
+      "A tua palavra-passe do Atmyshelf foi alterada",
+      "Inicia sessão no Atmyshelf",
+      "A tua conta Atmyshelf foi eliminada"
     ]);
     assert.deepEqual(emails.map((mail) => mail.text.split("\n")[0]), [
-      "Confirme o seu endereço de email",
-      "Escolha uma nova palavra-passe",
-      "A sua palavra-passe foi redefinida",
-      "A sua palavra-passe foi alterada",
-      "Utilize o Google para iniciar sessão",
-      "A sua conta foi eliminada"
+      "Confirma o teu endereço de email",
+      "Escolhe uma nova palavra-passe",
+      "A tua palavra-passe foi redefinida",
+      "A tua palavra-passe foi alterada",
+      "Utiliza o Google para iniciar sessão",
+      "A tua conta foi eliminada"
     ]);
     for (const mail of emails) assert.match(mail.html!, /<html lang="pt-PT">/);
   } finally { db.close(); }
@@ -348,7 +348,7 @@ test("auth errors follow the request's language and English is unchanged", async
     assert.equal(reset.json().error, "This link has expired or was already used. Request a new one.");
     const resetPt = await app.inject({ method: "POST", url: "/auth/reset-password", headers: pt, payload: expired });
     assert.equal(resetPt.statusCode, 400);
-    assert.equal(resetPt.json().error, "Esta ligação expirou ou já foi utilizada. Peça uma nova.");
+    assert.equal(resetPt.json().error, "Esta ligação expirou ou já foi utilizada. Pede uma nova.");
   } finally { await app.close(); db.close(); }
 });
 

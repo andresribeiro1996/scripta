@@ -420,7 +420,7 @@ test("a Portuguese import of a bad CSV returns the Portuguese shared error and E
     const unreadable = await app.inject({ method: "POST", url: "/library/import/preview", headers: { ...garbage.headers, authorization, "accept-language": "pt-PT" }, payload: garbage.payload });
     assert.equal(unreadable.json().error, "Não foi possível ler esse ficheiro como texto e também não é uma base de dados SQLite.");
     const none = await app.inject({ method: "POST", url: "/library/import/preview", headers: { authorization, "accept-language": "pt-PT", "content-type": "multipart/form-data; boundary=x" }, payload: "--x--\r\n" });
-    assert.equal(none.json().error, "Envie um ficheiro de importação no campo multipart \"file\".");
+    assert.equal(none.json().error, "Envia um ficheiro de importação no campo multipart \"file\".");
   } finally {
     await app.close();
   }
@@ -431,6 +431,6 @@ test("sanitizeImportError translates every known safe error and keeps unknown on
   const limit = 10 * 1024 * 1024;
   assert.equal(sanitizeImportError("The import contains too many rows.", limit, "pt-PT"), "A importação contém demasiadas linhas.");
   assert.equal(sanitizeImportError("`Bookmark` must be a real SQLite table.", limit, "pt-PT"), "`Bookmark` tem de ser uma tabela SQLite real.");
-  assert.equal(sanitizeImportError("This import is over 10 MB, the most Atmyshelf can store. Import fewer books or highlights.", limit, "pt-PT"), "Esta importação tem mais de 10 MB, o máximo que o Atmyshelf consegue guardar. Importe menos livros ou destaques.");
+  assert.equal(sanitizeImportError("This import is over 10 MB, the most Atmyshelf can store. Import fewer books or highlights.", limit, "pt-PT"), "Esta importação tem mais de 10 MB, o máximo que o Atmyshelf consegue guardar. Importa menos livros ou destaques.");
   assert.equal(sanitizeImportError("/var/private/secret-path is not a table", limit, "pt-PT"), "Não foi possível analisar esse ficheiro de importação.");
 });
