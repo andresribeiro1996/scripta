@@ -260,6 +260,10 @@ test("POST /auth/google/native verifies against the web client id and accepts ea
     assert.ok(ok.json().accessToken);
     assert.ok(audiences.length > 0);
     assert.ok(audiences.every((audience) => audience === "dummy-client-id"));
+    const db = new DatabaseSync(process.env.AUTH_DB_PATH!);
+    const row = db.prepare("SELECT email_verified_at FROM users WHERE email = ?").get("native@example.com") as { email_verified_at: string | null };
+    db.close();
+    assert.ok(row.email_verified_at);
 
     assert.equal((await signIn()).statusCode, 401);
 
