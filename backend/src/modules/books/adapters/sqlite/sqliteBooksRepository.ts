@@ -47,14 +47,14 @@ export const HELD_BNP_DETAILS_SQL = `
 `;
 export const KNOWN_BNP_MIN_EDITIONS = 5;
 export const KNOWN_BNP_DETAILS_SQL = `
-  SELECT substr(pick, instr(pick, char(31)) + 1) AS id FROM (
+  SELECT substr(pick, instr(pick, char(31)) + 1, instr(pick, char(30)) - instr(pick, char(31)) - 1) AS id FROM (
     SELECT COUNT(*) AS n,
-      MIN(CASE WHEN b.created_by = 'bnp' AND b.details_status IS NULL AND TRIM(COALESCE(b.isbn, '')) <> '' THEN b.created_at || char(31) || b.id END) AS pick
+      MIN(CASE WHEN b.created_by = 'bnp' AND b.details_status IS NULL AND TRIM(COALESCE(b.isbn, '')) <> '' THEN b.created_at || char(31) || b.id || char(30) || (b.details_checked_at IS NOT NULL) || COALESCE(b.details_checked_at, '') END) AS pick
     FROM books b JOIN works w ON w.id = b.work_id
     GROUP BY COALESCE(w.merged_into, w.id)
     HAVING n >= ? AND pick IS NOT NULL AND MAX(b.details_status IS NOT NULL) = 0
   )
-  ORDER BY n DESC, pick LIMIT ?
+  ORDER BY substr(pick, instr(pick, char(30)) + 1), n DESC, pick LIMIT ?
 `;
 export const SERIES_WORK_IDS_SQL = `SELECT DISTINCT work_id FROM work_series WHERE name_key = ?`;
 export const AUTHOR_WORKS_SQL = `

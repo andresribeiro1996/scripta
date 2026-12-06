@@ -1414,6 +1414,8 @@ test("listKnownBnpDetailIds returns one unchecked bnp edition per well-known wor
   assert.ok(!repo.listKnownBnpDetailIds(10).includes(small.id));
   repo.markDetailsMissing(checkedEdition(large.work_id!), NOW);
   assert.deepEqual(repo.listKnownBnpDetailIds(10), [aliasOldest.id, exact.id]);
+  repo.markDetailsAttempted(aliasOldest.id, NOW);
+  assert.deepEqual(repo.listKnownBnpDetailIds(10), [exact.id, aliasOldest.id]);
 });
 
 test("the known bnp read groups the books table in one pass without a per-work subquery", () => {

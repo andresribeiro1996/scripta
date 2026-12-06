@@ -502,7 +502,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       const known = held.length < limit ? deps.repo.listKnownBnpDetailIds(limit - held.length) : [];
       const front = [...new Set([...held, ...known])];
       const queue = front.length < limit ? deps.repo.listUncheckedDetailIds(limit - front.length) : [];
-      for (const id of [...new Set([...front, ...queue])]) {
+      for (const id of [...front, ...queue]) {
         if (signal?.aborted) return null;
         const book = deps.repo.getBook(id);
         if (!book || book.details_status !== null) continue;

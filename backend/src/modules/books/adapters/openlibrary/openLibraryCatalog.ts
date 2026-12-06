@@ -69,9 +69,18 @@ export function createOpenLibraryCatalog(throttle: Throttle, urgent = true): Boo
       let match = isbn ? findOpenLibraryMatch(await search({ isbn }), isbn, title, author) : null;
       let work: unknown = null;
       if (!match && storedKey) {
-        const stored = await get(`https://openlibrary.org/works/${storedKey}.json`);
-        if (keyOf((stored as { type?: unknown } | null)?.type) === "/type/work") {
-          match = { key: `/works/${storedKey}` };
+        const typeOf = (record: unknown) => keyOf((record as { type?: unknown } | null)?.type);
+        const getWork = (key: string) => get(`https://openlibrary.org/works/${key}.json`);
+        let foundKey = storedKey;
+        let stored = await getWork(foundKey);
+        const location = typeOf(stored) === "/type/redirect" ? (stored as { location?: unknown }).location : null;
+        const target = typeof location === "string" ? normalizeWorkKey(location) : null;
+        if (target) {
+          foundKey = target;
+          stored = await getWork(foundKey);
+        }
+        if (typeOf(stored) === "/type/work") {
+          match = { key: `/works/${foundKey}` };
           work = stored;
         }
       }
