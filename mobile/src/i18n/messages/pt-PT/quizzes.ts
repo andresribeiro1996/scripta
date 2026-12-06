@@ -171,7 +171,7 @@ export const quizzes: CatalogOf<typeof en> = {
   "quizzes.readSource": "Ler a fonte",
   "quizzes.openSourceFailed": "Não foi possível abrir a fonte.",
   "quizzes.anotherTomorrow": "Amanhã há mais um pequeno capítulo.",
-  "quizzes.dailyQuestionQuote": "Pergunta {number} de 5 · Descobre o livro pelas tuas palavras",
+  "quizzes.dailyQuestionQuote": "Pergunta {number} de 5 · Descobre o livro pelas suas palavras",
   "quizzes.dailyQuestionClue": "Pergunta {number} de 5 · Descobre o livro por esta pista",
   "quizzes.finishChapter": "Terminar capítulo",
   "quizzes.answersAfter": "As respostas e as explicações aparecem depois das cinco perguntas. Não há cronómetro.",

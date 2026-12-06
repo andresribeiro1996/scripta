@@ -29,7 +29,7 @@ export const book: CatalogOf<typeof en> = {
   "book.searchOpenLibrary": "Pesquisar na Open Library",
   "book.stillSearchingOpenLibrary": "Ainda a pesquisar na Open Library…",
   "book.openLibraryUnreachable": "Não foi possível contactar a Open Library.",
-  "book.addByHand": "Não estás cá? Adiciona-o manualmente",
+  "book.addByHand": "Não está cá? Adiciona-o manualmente",
   "book.noReadersTitle": "Nenhum leitor encontrado",
   "book.noGamesTitle": "Nenhum jogo encontrado",
   "book.noBooksTitle": "Nenhum livro encontrado",

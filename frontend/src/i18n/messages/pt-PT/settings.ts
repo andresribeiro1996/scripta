@@ -105,7 +105,7 @@ export const settings: CatalogOf<typeof en> = {
   "settings.reportBug": "Comunicar um erro",
   "settings.reportBugHint": "Algo não funciona? Diz-nos.",
   "settings.reportBugButton": "Comunicar",
-  "settings.reportBugIntro": "Diz-nos o que correu mal e o que estava a fazer. Uma captura de ecrã ajuda.",
+  "settings.reportBugIntro": "Diz-nos o que correu mal e o que estavas a fazer. Uma captura de ecrã ajuda.",
   "settings.reportBugAddScreenshot": "Adicionar captura de ecrã",
   "settings.reportBugRemoveScreenshot": "Remover",
   "settings.reportBugAlsoSent": "Também enviamos: o tipo de navegador e de dispositivo, e a versão do site.",

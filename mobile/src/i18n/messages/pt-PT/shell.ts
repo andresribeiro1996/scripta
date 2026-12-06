@@ -153,7 +153,7 @@ export const shell: CatalogOf<typeof en> = {
   "shell.youAccountSecurity": "Conta e segurança",
   "shell.youReportBug": "Comunicar um erro",
   "shell.reportBugTitle": "Comunicar um erro",
-  "shell.reportBugIntro": "Diz-nos o que correu mal e o que estava a fazer. Uma captura de ecrã ajuda.",
+  "shell.reportBugIntro": "Diz-nos o que correu mal e o que estavas a fazer. Uma captura de ecrã ajuda.",
   "shell.reportBugPlaceholder": "O que aconteceu?",
   "shell.reportBugAddScreenshot": "Adicionar captura de ecrã",
   "shell.reportBugRemoveScreenshot": "Remover captura de ecrã",

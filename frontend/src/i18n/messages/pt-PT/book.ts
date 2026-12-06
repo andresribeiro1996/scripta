@@ -22,7 +22,7 @@ export const book: CatalogOf<typeof en> = {
   "book.loadingCircle": "A carregar o teu círculo de leitura…",
   "book.circleLoadFailed": "Não foi possível carregar o teu círculo de leitura.",
   "book.circleEmptyTitle": "O teu círculo começa aqui",
-  "book.circleEmptyBody": "Segue leitores para ver os teus livros, jogos e murais.",
+  "book.circleEmptyBody": "Segue leitores para ver os livros, os jogos e os murais que partilham.",
   "book.dailyChapterDate": "O Capítulo do Dia · {date}",
   "book.dailyChapterOpen": "Abrir o capítulo de hoje →",
   "book.dailyChapterMeta": "5 perguntas · Cerca de 2 minutos · Todos são bem-vindos",

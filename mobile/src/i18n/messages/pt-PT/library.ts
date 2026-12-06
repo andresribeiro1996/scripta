@@ -134,7 +134,7 @@ export const library: CatalogOf<typeof en> = {
   "library.sideRight": "Direita",
   "library.sideBottom": "Baixo",
   "library.sideLeft": "Esquerda",
-  "library.overlayLight": "Leva",
+  "library.overlayLight": "Leve",
   "library.overlayMedium": "Médio",
   "library.overlayStrong": "Forte",
   "library.overlayDark": "Escuro",

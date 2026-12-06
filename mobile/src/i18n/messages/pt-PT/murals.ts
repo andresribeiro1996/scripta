@@ -165,7 +165,7 @@ export const murals: CatalogOf<typeof en> = {
   "murals.presetFaint": "Ténue",
   "murals.presetFar": "Longe",
   "murals.presetFull": "Total",
-  "murals.presetLight": "Leva",
+  "murals.presetLight": "Leve",
   "murals.presetMedium": "Média",
   "murals.presetNear": "Perto",
   "murals.presetNone": "Nenhum",

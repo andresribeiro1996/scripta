@@ -34,7 +34,7 @@ Success: a Portuguese reader opens either client and never meets English in the 
 
 - A half-translated screen. A Portuguese reader seeing English mixed into a translated screen is worse than today, because it looks broken.
 - Brazilian vocabulary or spelling (e.g. "tela", "arquivo", "time", "contato"), or Google-Translate stiffness. It must read like a Portuguese app.
-- "Tu". Use "você" or, preferably, impersonal forms ("Guardar", "Iniciar sessão", "Não foi possível guardar"). Older readers may find "tu" overly familiar.
+- "Você" or formal address. The user decided on 2026-12-06 that the app addresses the reader as "tu" ("Envia", "a tua biblioteca", "tens"). Buttons and labels stay impersonal ("Guardar", "Iniciar sessão", "Não foi possível guardar").
 - Existing English copy changing as a side effect. English stays word-for-word as it is today.
 
 ## How the language is chosen (decided)

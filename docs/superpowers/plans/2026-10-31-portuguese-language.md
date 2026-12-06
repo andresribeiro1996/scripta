@@ -51,7 +51,7 @@
 ### Portuguese copy rules
 
 - European Portuguese, AO1990 spelling: ação, atual, coleção, aspeto, ótimo.
-- **Never "tu"/"teu".** Buttons and menu items use the infinitive ("Guardar", "Cancelar"). Instructions use the formal imperative without a pronoun ("Introduza o seu email", "Escolha um tema"). Use "o seu/a sua" for possessives.
+- **Address the reader as "tu"** (user decision, 2026-12-06; it replaced the original formal rule). Buttons and menu items use the infinitive ("Guardar", "Cancelar"). Instructions use the tu imperative ("Introduz o teu email", "Escolhe um tema"). Use "o teu/a tua" for the reader's possessives.
 - **No Brazilian forms:**
 
   | Not | Use |
