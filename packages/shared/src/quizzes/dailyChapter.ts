@@ -184,6 +184,11 @@ export interface DailyChapterEditorial {
   usedQuestionIds: string[];
 }
 
+export interface DailyChapterScheduleResult {
+  scheduled: string[];
+  failed: Array<{ id: string; date: string; message: string }>;
+}
+
 export function dailyChapterCoverage(books: DailyChapterBook[], questions: DailyChapterQuestion[], usedQuestionIds: string[] = []): DailyChapterCoverage {
   const used = new Set(usedQuestionIds);
   const count = (targets: DailyChapterBook[]) => {

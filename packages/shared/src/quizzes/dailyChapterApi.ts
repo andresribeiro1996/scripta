@@ -1,7 +1,7 @@
 import { apiPath } from "../api/path.js";
 import type { ApiRequest } from "../api/port.js";
 import type { SubmittedAnswer } from "./types.js";
-import type { DailyChapterBoard, DailyChapterBook, DailyChapterEditionInput, DailyChapterEditorial, DailyChapterHistory, DailyChapterPerson, DailyChapterPlayerSummary, DailyChapterQuestionInput, DailyChapterResult, DailyChapterReview } from "./dailyChapter.js";
+import type { DailyChapterBoard, DailyChapterBook, DailyChapterEditionInput, DailyChapterEditorial, DailyChapterHistory, DailyChapterPerson, DailyChapterPlayerSummary, DailyChapterQuestionInput, DailyChapterResult, DailyChapterReview, DailyChapterScheduleResult } from "./dailyChapter.js";
 
 export function createDailyChapterApi(request: ApiRequest) {
   return {
@@ -15,6 +15,7 @@ export function createDailyChapterApi(request: ApiRequest) {
     saveBook: (book: DailyChapterBook) => request("/daily-chapter/admin/books", { method: "PUT", body: book, auth: "required" }),
     saveQuestion: (question: DailyChapterQuestionInput) => request("/daily-chapter/admin/questions", { method: "PUT", body: question, auth: "required" }),
     saveEdition: (edition: DailyChapterEditionInput) => request("/daily-chapter/admin/editions", { method: "PUT", body: edition, auth: "required" }),
+    scheduleDrafts: () => request<DailyChapterScheduleResult>("/daily-chapter/admin/schedule-drafts", { method: "POST", auth: "required" }),
     publish: (id: string) => request(apiPath`/daily-chapter/admin/editions/${id}/publish`, { method: "POST", auth: "required" }),
     importPack: (pack: unknown, startDate: string) => request("/daily-chapter/admin/import", { method: "POST", body: { pack, startDate }, auth: "required" }),
     importBank: (bank: unknown) => request("/daily-chapter/admin/import-bank", { method: "POST", body: bank, auth: "required" }),

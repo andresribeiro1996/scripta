@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { DAILY_CHAPTER_QUOTE_RIGHTS, DAILY_CHAPTER_THEMES, dailyChapterCoverage, dailyChapterStats, dailyChapterSummary, gradeAnswers, type DailyChapterBoard, type DailyChapterBook, type DailyChapterEditionInput, type DailyChapterMonthFacts, type DailyChapterPerson, type DailyChapterReview, type DailyChapterQuestionInput, type DailyChapterResult, type SubmittedAnswer } from "@scripta/shared";
+import { DAILY_CHAPTER_QUOTE_RIGHTS, DAILY_CHAPTER_THEMES, dailyChapterCoverage, dailyChapterStats, dailyChapterSummary, gradeAnswers, type DailyChapterBoard, type DailyChapterBook, type DailyChapterEditionInput, type DailyChapterMonthFacts, type DailyChapterPerson, type DailyChapterReview, type DailyChapterQuestionInput, type DailyChapterResult, type DailyChapterScheduleResult, type SubmittedAnswer } from "@scripta/shared";
 import { ZodError } from "zod";
 import { t, type BackendKey } from "../../i18n/index.js";
 import { DailyChapterError, NO_DAILY_PEOPLE, type DailyChapterPeople, type DailyChapterRepository, type StoredDailyChapter } from "./domain/dailyChapter.js";
@@ -191,6 +191,18 @@ export function createDailyChapterService(repo: DailyChapterRepository, plays: Q
       if (!repo.saveEdition({ ...value, snapshot: null, publishedAt: null })) return fail(409, "Scheduled editions are immutable. Create a new draft instead.");
     },
     publish,
+    scheduleDrafts(): DailyChapterScheduleResult {
+      const result: DailyChapterScheduleResult = { scheduled: [], failed: [] };
+      const drafts = repo.editions().filter((edition) => !edition.publishedAt && edition.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
+      for (const draft of drafts) {
+        try { publish(draft.id); result.scheduled.push(draft.id); } catch (error) {
+          if (error instanceof DailyChapterError) result.failed.push({ id: draft.id, date: draft.date, message: error.message });
+          else if (error instanceof ZodError) result.failed.push({ id: draft.id, date: draft.date, message: error.issues[0]?.message ?? "Invalid daily chapter data." });
+          else throw error;
+        }
+      }
+      return result;
+    },
     importBank(input: unknown) {
       const { books, questions } = dailyBankSchema.parse(input);
       if (new Set(books.map((book) => book.id)).size !== books.length || new Set(questions.map((question) => question.id)).size !== questions.length) return fail(400, "The bank has duplicate ids. Nothing was imported.");

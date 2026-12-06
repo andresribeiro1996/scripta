@@ -710,3 +710,37 @@ test("a rerun intro is cut to 500 characters", () => {
   assert.equal(intro.length, 500);
   assert.ok(intro.startsWith("From the archive, first played on "));
 });
+
+test("schedule all drafts publishes every future draft in date order and reports failures", async () => {
+  const { service, repo } = setup();
+  seed(service, "a", "2030-01-02"); seed(service, "bad", "2030-01-03", false); seed(service, "c", "2030-01-04");
+  const expected = { scheduled: ["a", "c"], failed: [{ id: "bad", date: "2030-01-03", message: "Review and approve all five questions before scheduling." }] };
+  assert.equal((await call(service, { method: "POST", url: "/daily-chapter/admin/schedule-drafts" })).status, 401);
+  assert.equal((await call(service, { method: "POST", url: "/daily-chapter/admin/schedule-drafts" }, "reader")).status, 403);
+  const response = await call(service, { method: "POST", url: "/daily-chapter/admin/schedule-drafts" }, "editor");
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, expected);
+  assert.ok(repo.edition("a")?.publishedAt);
+  assert.equal(repo.edition("bad")?.publishedAt, null);
+});
+
+test("schedule all drafts skips published and past editions", () => {
+  const { service, repo } = setup();
+  seed(service, "a", "2030-01-01"); service.publish("a");
+  seed(service, "b", "2030-01-02");
+  repo.saveEdition({ ...repo.edition("b")!, id: "past", date: "2029-12-31" });
+  assert.deepEqual(service.scheduleDrafts(), { scheduled: ["b"], failed: [] });
+  assert.equal(repo.edition("past")?.publishedAt, null);
+});
+
+test("schedule all drafts reports a schema failure and still schedules later drafts", () => {
+  const { service, repo } = setup();
+  seed(service, "broken", "2030-01-02"); seed(service, "fine", "2030-01-03");
+  const question = repo.questions().find((q) => q.id === "broken-q-0")!;
+  repo.saveQuestion({ ...question, sourceUrl: "http://x" });
+  const result = service.scheduleDrafts();
+  assert.deepEqual(result.scheduled, ["fine"]);
+  assert.equal(result.failed.length, 1);
+  assert.equal(result.failed[0]!.id, "broken");
+  assert.ok(result.failed[0]!.message.length > 0);
+});

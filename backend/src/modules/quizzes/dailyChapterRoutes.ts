@@ -50,6 +50,7 @@ export function buildDailyChapterRoutes(service: DailyChapterService, isAdmin: (
     app.put("/daily-chapter/admin/questions", { preHandler: admin }, async (request, reply) => { service.saveQuestion(request.body as Parameters<DailyChapterService["saveQuestion"]>[0], request.user.id); return reply.code(204).send(); });
     app.put("/daily-chapter/admin/editions", { preHandler: admin }, async (request, reply) => { service.saveEdition(request.body as Parameters<DailyChapterService["saveEdition"]>[0]); return reply.code(204).send(); });
     app.post<{ Params: { id: string } }>("/daily-chapter/admin/editions/:id/publish", { preHandler: admin }, async (request, reply) => { service.publish(request.params.id); return reply.code(204).send(); });
+    app.post("/daily-chapter/admin/schedule-drafts", { preHandler: admin }, async (_request, reply) => reply.header("Cache-Control", "no-store").send(service.scheduleDrafts()));
     app.post("/daily-chapter/admin/import", { preHandler: admin, bodyLimit: 1_048_576 }, async (request, reply) => { service.importPack(request.body, request.user.id); return reply.code(204).send(); });
     app.post("/daily-chapter/admin/import-bank", { preHandler: admin, bodyLimit: 2_097_152 }, async (request, reply) => { service.importBank(request.body); return reply.code(204).send(); });
   };
