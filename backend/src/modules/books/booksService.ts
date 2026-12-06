@@ -349,7 +349,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
   }
 
   async function lookupDetails(book: BookRow, catalog: BookCatalog, spend?: Spend) {
-    const details = await catalog.fetchDetails({ isbn: book.isbn, title: book.title, author: book.author, language: book.language ?? (isPortugueseIsbn(book.isbn) ? "pt" : null) }, spend);
+    const details = await catalog.fetchDetails({ isbn: book.isbn, title: book.title, author: book.author, language: book.language ?? (isPortugueseIsbn(book.isbn) ? "pt" : null), workKey: book.ol_work_key }, spend);
     const at = now().toISOString();
     if (details && (details.metadata.summary || details.workSummary || details.metadata.genres.length > 0 || details.metadata.rating !== null)) {
       deps.repo.saveDetails(book.id, details.metadata, details.sources, details.summarySource, at);

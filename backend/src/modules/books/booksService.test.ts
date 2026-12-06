@@ -545,6 +545,16 @@ function recordingCatalog(overrides: Partial<Catalog> = {}) {
 
 const dune = { isbn: "9780441013593", title: "Dune", author: "Frank Herbert" };
 
+test("the details lookup passes the book's stored work key", async () => {
+  const keys: Array<string | null | undefined> = [];
+  const { catalog } = recordingCatalog({ fetchDetails: async (lookup) => { keys.push(lookup.workKey); return null; } });
+  const h = harness({ catalog });
+  h.service.resolveCover(dune);
+  h.repo.setWorkKey(h.bookId("isbn:9780441013593"), "OL9W");
+  await h.service.getDetails(dune);
+  assert.deepEqual(keys, ["OL9W"]);
+});
+
 test("details are fetched once and then served from the database", async () => {
   const { calls, catalog } = recordingCatalog();
   const h = harness({ catalog });

@@ -213,7 +213,7 @@ export interface CatalogDetails {
 }
 
 export interface BookCatalog {
-  fetchDetails(lookup: { isbn: string | null; title: string; author: string; language?: string | null }, spend?: Spend): Promise<CatalogDetails | null>;
+  fetchDetails(lookup: { isbn: string | null; title: string; author: string; language?: string | null; workKey?: string | null }, spend?: Spend): Promise<CatalogDetails | null>;
   search(query: { isbn: string } | { text: string }): Promise<CatalogSearchHit[]>;
 }
 

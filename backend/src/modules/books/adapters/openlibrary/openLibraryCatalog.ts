@@ -62,13 +62,22 @@ export async function fetchOpenLibrarySubjects(throttle: Throttle, works: Array<
 export function createOpenLibraryCatalog(throttle: Throttle, urgent = true): BookCatalog & EditionRecordSource {
   const get = (url: string) => throttle(() => fetchJson("openlibrary", url), { urgent });
   return {
-    async fetchDetails({ isbn, title, author }) {
-      if (!isbn && (!title || !author)) return null;
+    async fetchDetails({ isbn, title, author, workKey }) {
+      const storedKey = normalizeWorkKey(workKey);
+      if (!isbn && !storedKey && (!title || !author)) return null;
       const search = (params: Record<string, string>) => get(`https://openlibrary.org/search.json?${new URLSearchParams({ fields: "key,title,author_name,ratings_average,ratings_count,subject", limit: "5", ...params })}`);
       let match = isbn ? findOpenLibraryMatch(await search({ isbn }), isbn, title, author) : null;
+      let work: unknown = null;
+      if (!match && storedKey) {
+        const stored = await get(`https://openlibrary.org/works/${storedKey}.json`);
+        if (keyOf((stored as { type?: unknown } | null)?.type) === "/type/work") {
+          match = { key: `/works/${storedKey}` };
+          work = stored;
+        }
+      }
       if (!match && title && author) match = findOpenLibraryMatch(await search({ title, author }), "", title, author);
       if (!match) return null;
-      const work = await get(`https://openlibrary.org${String(match.key)}.json`);
+      work ??= await get(`https://openlibrary.org${String(match.key)}.json`);
       const edition = isbn ? await get(`https://openlibrary.org/isbn/${encodeURIComponent(isbn)}.json`) : null;
       const metadata = buildBookMetadata(match, work);
       const workSummary = metadata.summary;
