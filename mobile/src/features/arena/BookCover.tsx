@@ -13,7 +13,7 @@ export function BookCover(props: BookCoverProps) {
   const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
   const box = props.fill ? StyleSheet.absoluteFill : { width: props.width, height: props.height, borderRadius: radii.sm };
-  if (cover && !failed) return <Image source={cover} style={box} contentFit="cover" onError={() => setFailed(true)} />;
+  if (cover && !failed) return <Image source={cover} style={[box, { backgroundColor: colors.border }]} contentFit="cover" onError={() => setFailed(true)} />;
   return (
     <View style={[box, styles.fallback, { backgroundColor: colors.accentSoft }]}>
       <Text {...dynamicType} style={[props.fill && typography.heading, { color: colors.accent }]}>{title.charAt(0)}</Text>
