@@ -55,12 +55,18 @@ export function createApiClient(
     const multipart = typeof FormData !== "undefined" && init.body instanceof FormData;
     if (init.body !== undefined && !multipart) headers["Content-Type"] = "application/json";
     if (accessTokenUsed) headers.Authorization = `Bearer ${accessTokenUsed}`;
-    const res = await fetcher(`${baseUrl}${path}`, {
-      method: init.method ?? "GET",
-      headers,
-      body: init.body === undefined ? undefined : multipart ? init.body as FormData : JSON.stringify(init.body),
-      signal: init.signal,
-    });
+    let res: Response;
+    try {
+      res = await fetcher(`${baseUrl}${path}`, {
+        method: init.method ?? "GET",
+        headers,
+        body: init.body === undefined ? undefined : multipart ? init.body as FormData : JSON.stringify(init.body),
+        signal: init.signal,
+      });
+    } catch (error) {
+      if (error instanceof TypeError) throw new TypeError(t("shell.connectFailed"), { cause: error });
+      throw error;
+    }
     const text = await res.text();
     let body: unknown = {};
     try {

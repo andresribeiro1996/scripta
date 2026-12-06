@@ -1153,6 +1153,17 @@ Admin routes in `books` and the editor-only Daily Chapter files stay English. `W
 - Modify: `mobile/src/features/characters/CastPickerScreen.tsx`
 - Test: `packages/shared/src/i18n/sharedStrings.test.ts`
 - Test: `frontend/scripts/test-i18n-landing.mts`
+- Modify: `backend/src/modules/auth/adapters/sqlite/connection.ts`
+- Modify: `backend/src/modules/auth/adapters/sqlite/schema.sql`
+- Modify: `backend/src/modules/auth/guard.ts`
+- Modify: `docs/superpowers/plans/2026-10-31-portuguese-language.md`
+- Modify: `backend/src/modules/auth/publicProfile.ts`
+- Test: `backend/src/modules/auth/moderationHelpers.test.ts`
+- Test: `backend/src/modules/moderation/plugin.test.ts`
+- Modify: `frontend/src/api/client.ts`
+- Test: `frontend/scripts/test-api-error-code.mts`
+- Modify: `mobile/src/core/apiClient.ts`
+- Test: `mobile/src/core/apiClient.test.ts`
 
 - [ ] **Step 1: Change the tests to the launch behaviour, on both clients:**
   - With pick `"auto"`, `setDeviceLocaleTags(["pt-PT"])` now gives `"pt-PT"`, and `["en-PT"]` gives `"en"`.
