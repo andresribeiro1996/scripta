@@ -1788,6 +1788,22 @@ test("held bnp books fill the batch before the queue gets any of it", async () =
   assert.equal(h.repo.getBook(regular!)!.details_status, null);
 });
 
+test("the details backfill looks up held bnp books, then well-known bnp works, then the queue", async () => {
+  const seen: string[] = [];
+  const held: string[] = [];
+  const h = harness({ backgroundCatalog: titleCatalog(seen), heldWorkIds: () => held });
+  const [regular] = backfillBooks(h, 1);
+  held.push(bnpBook(h, "Bnp Held", "2026-10-02T00:00:00.000Z").work_id!);
+  const editions = Array.from({ length: 5 }, (_, index) => h.repo.createBook({ title: `Known ${index}`, author: "X", isbn: `97800000000${index}0`, createdBy: "bnp" }, [`ta:known${index}|x|`], `2026-10-0${index + 3}T00:00:00.000Z`));
+  for (const edition of editions) h.db.prepare("UPDATE books SET work_id = ? WHERE id = ?").run(editions[0]!.work_id, edition.id);
+  await h.service.backfillDetails(3);
+  assert.deepEqual(seen, ["Bnp Held", "Known 0", "Book 0"]);
+  assert.equal(h.repo.getBook(regular!)!.details_status, "found");
+  seen.length = 0;
+  await h.service.backfillDetails(50);
+  assert.deepEqual(seen, []);
+});
+
 test("the details backfill never looks up a bnp book whose work nobody holds", async () => {
   const seen: string[] = [];
   const held: string[] = [];

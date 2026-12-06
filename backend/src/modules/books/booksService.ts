@@ -499,8 +499,10 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       const held = deps.heldWorkIds
         ? deps.repo.listHeldBnpDetailIds([...new Set(deps.repo.canonicalWorkIds(deps.heldWorkIds()).values())], limit)
         : [];
-      const queue = held.length < limit ? deps.repo.listUncheckedDetailIds(limit - held.length) : [];
-      for (const id of [...held, ...queue]) {
+      const known = held.length < limit ? deps.repo.listKnownBnpDetailIds(limit - held.length) : [];
+      const front = [...new Set([...held, ...known])];
+      const queue = front.length < limit ? deps.repo.listUncheckedDetailIds(limit - front.length) : [];
+      for (const id of [...new Set([...front, ...queue])]) {
         if (signal?.aborted) return null;
         const book = deps.repo.getBook(id);
         if (!book || book.details_status !== null) continue;

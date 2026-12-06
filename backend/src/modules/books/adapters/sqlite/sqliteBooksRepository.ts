@@ -45,6 +45,17 @@ export const HELD_BNP_DETAILS_SQL = `
   WHERE work_id IN (SELECT value FROM json_each(?)) AND created_by = 'bnp' AND details_status IS NULL
   ORDER BY details_checked_at IS NOT NULL, details_checked_at, created_at, rowid LIMIT ?
 `;
+export const KNOWN_BNP_MIN_EDITIONS = 5;
+export const KNOWN_BNP_DETAILS_SQL = `
+  SELECT substr(pick, instr(pick, char(31)) + 1) AS id FROM (
+    SELECT COUNT(*) AS n,
+      MIN(CASE WHEN b.created_by = 'bnp' AND b.details_status IS NULL AND TRIM(COALESCE(b.isbn, '')) <> '' THEN b.created_at || char(31) || b.id END) AS pick
+    FROM books b JOIN works w ON w.id = b.work_id
+    GROUP BY COALESCE(w.merged_into, w.id)
+    HAVING n >= ? AND pick IS NOT NULL AND MAX(b.details_status IS NOT NULL) = 0
+  )
+  ORDER BY n DESC, pick LIMIT ?
+`;
 export const SERIES_WORK_IDS_SQL = `SELECT DISTINCT work_id FROM work_series WHERE name_key = ?`;
 export const AUTHOR_WORKS_SQL = `
   SELECT COALESCE(w.merged_into, w.id) AS id
@@ -416,6 +427,7 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
   const uncheckedStmt = db.prepare(UNCHECKED_COVERS_SQL);
   const uncheckedDetailsStmt = db.prepare(UNCHECKED_DETAILS_SQL);
   const heldBnpDetailsStmt = db.prepare(HELD_BNP_DETAILS_SQL);
+  const knownBnpDetailsStmt = db.prepare(KNOWN_BNP_DETAILS_SQL);
   const fillSubjectGenresStmt = db.prepare(`UPDATE books SET genres = ?, genres_source = NULL, genres_confidence = NULL WHERE id = ? AND (genres = '[]' OR genres_source = 'jev')`);
   const confirmWithSourceStmt = db.prepare(`UPDATE books SET data_sources = json_insert(data_sources, '$[#]', ?) WHERE id = ? AND NOT ${CONFIRMED_SQL}`);
   const harvestCursorStmt = db.prepare(`SELECT through FROM harvest_cursors WHERE feed = ?`);
@@ -899,6 +911,10 @@ export function createSqliteBooksRepository(db: DatabaseSync): BooksRepository {
     listHeldBnpDetailIds(workIds, limit) {
       if (workIds.length === 0) return [];
       return (heldBnpDetailsStmt.all(JSON.stringify(workIds), limit) as Array<{ id: string }>).map((row) => row.id);
+    },
+
+    listKnownBnpDetailIds(limit) {
+      return (knownBnpDetailsStmt.all(KNOWN_BNP_MIN_EDITIONS, limit) as Array<{ id: string }>).map((row) => row.id);
     },
 
     fillSubjectGenres(bookId, genres) {

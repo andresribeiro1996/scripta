@@ -64,6 +64,7 @@ export interface BooksRepository extends WorkMerges {
   listUncheckedCoverIds(after: PageCursor | null, limit: number): IdPage;
   listUncheckedDetailIds(limit: number): string[];
   listHeldBnpDetailIds(workIds: string[], limit: number): string[];
+  listKnownBnpDetailIds(limit: number): string[];
   fillSubjectGenres(bookId: string, genres: string[]): void;
   confirmWithSource(bookId: string, source: DataSource): void;
   getHarvestCursor(feed: string): string | null;
