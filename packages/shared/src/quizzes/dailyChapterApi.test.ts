@@ -28,3 +28,12 @@ test("reviewing a past chapter requires auth", async () => {
   await api.review("e1");
   assert.deepEqual(calls.map((call) => call.auth), ["required"]);
 });
+
+test("scheduling all drafts requires auth and posts to the admin route", async () => {
+  const paths: string[] = [];
+  const calls: ApiRequestInit[] = [];
+  const api = createDailyChapterApi((async (path: string, init: ApiRequestInit) => { paths.push(path); calls.push(init); return {}; }) as ApiRequest);
+  await api.scheduleDrafts();
+  assert.deepEqual(paths, ["/daily-chapter/admin/schedule-drafts"]);
+  assert.deepEqual(calls.map((call) => [call.method, call.auth]), [["POST", "required"]]);
+});

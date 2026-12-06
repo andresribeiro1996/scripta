@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { DAILY_CHAPTER_QUOTE_RIGHTS, DAILY_CHAPTER_THEMES, dailyChapterCoverage, dailyChapterStats, dailyChapterSummary, gradeAnswers, type DailyChapterBoard, type DailyChapterBook, type DailyChapterEditionInput, type DailyChapterMonthFacts, type DailyChapterPerson, type DailyChapterReview, type DailyChapterQuestionInput, type DailyChapterResult, type SubmittedAnswer } from "@scripta/shared";
+import { DAILY_CHAPTER_QUOTE_RIGHTS, DAILY_CHAPTER_THEMES, dailyChapterCoverage, dailyChapterStats, dailyChapterSummary, gradeAnswers, type DailyChapterBoard, type DailyChapterBook, type DailyChapterEditionInput, type DailyChapterMonthFacts, type DailyChapterPerson, type DailyChapterReview, type DailyChapterQuestionInput, type DailyChapterResult, type DailyChapterScheduleResult, type SubmittedAnswer } from "@scripta/shared";
+import { ZodError } from "zod";
 import { t, type BackendKey } from "../../i18n/index.js";
 import { DailyChapterError, NO_DAILY_PEOPLE, type DailyChapterPeople, type DailyChapterRepository, type StoredDailyChapter } from "./domain/dailyChapter.js";
 import type { QuizzesRepository } from "./domain/ports.js";
@@ -29,9 +30,49 @@ export function createDailyChapterService(repo: DailyChapterRepository, plays: Q
     const pastEditions = editions.filter((edition) => edition.date < today()).map(({ id, date, title, themeId }) => ({ id, date, title, themeId }));
     return { ...dailyChapterStats(results, editions, today()), pastEditions };
   };
+  const publish = (id: string) => {
+    const edition = repo.edition(id);
+    if (!edition) return fail(404, "No draft with that id.");
+    if (edition.publishedAt) return fail(409, "This edition is already scheduled.");
+    if (edition.date < today()) return fail(400, "Schedule this draft for today or a future date first.");
+    const books = new Map(repo.books().map((book) => [book.id, book]));
+    const bank = new Map(repo.questions().map((q) => [q.id, q]));
+    const used = usedQuestions();
+    const questions = edition.questionIds.map((id) => {
+      const q = bank.get(id);
+      if (!q?.approvedAt) return fail(400, "Review and approve all five questions before scheduling.");
+      dailyQuestionSchema.parse({ ...q, approved: true });
+      const book = books.get(q.bookId);
+      if (!book || !book.themeIds.includes(edition.themeId)) return fail(400, "Every book must belong to this edition's theme.");
+      if (q.options[q.answerIndex] !== book.title) return fail(400, "A correct answer no longer matches its book.");
+      if (used.has(id)) return fail(400, "One of these questions has already been scheduled. Use fresh material.");
+      return { ...q, book };
+    });
+    if (new Set(questions.map((q) => q.bookId)).size !== 5) return fail(400, "Use five different books in an edition.");
+    if (!repo.publish(id, questions, clock().toISOString())) return fail(409, "This edition is already scheduled.");
+  };
+  const addDays = (date: string, days: number) => new Date(Date.parse(date + "T00:00:00.000Z") + days * 86_400_000).toISOString().slice(0, 10);
+  const fillToday = (date: string) => {
+    const all = repo.editions();
+    const draft = all.find((edition) => edition.date === date && !edition.publishedAt);
+    if (draft) {
+      try { publish(draft.id); return; } catch (error) {
+        if (!(error instanceof DailyChapterError || error instanceof ZodError)) throw error;
+        repo.saveEdition({ ...draft, date: addDays(all.reduce((latest, edition) => edition.date > latest ? edition.date : latest, date), 1) });
+      }
+    }
+    const lastRerun = new Map<string, string>();
+    for (const edition of all) if (edition.rerunOf && edition.date > (lastRerun.get(edition.rerunOf) ?? "")) lastRerun.set(edition.rerunOf, edition.date);
+    const source = all.filter((edition) => edition.publishedAt && edition.date < date && !edition.rerunOf)
+      .sort((a, b) => (lastRerun.get(a.id) ?? "").localeCompare(lastRerun.get(b.id) ?? "") || a.date.localeCompare(b.date))[0];
+    if (!source) return;
+    const played = new Date(source.date + "T00:00:00.000Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    repo.insertRerun({ ...source, id: "rerun-" + date, date, rerunOf: source.id, intro: ("From the archive, first played on " + played + ". " + source.intro).slice(0, 500), publishedAt: clock().toISOString() });
+  };
   return {
     today() {
       const date = today();
+      if (!repo.editions().some((item) => item.date === date && item.publishedAt)) fillToday(date);
       const nextAt = new Date(Date.parse(date + "T00:00:00.000Z") + 86_400_000).toISOString();
       const edition = repo.editions().find((item) => item.date === date && item.publishedAt);
       const board: DailyChapterBoard | null = edition ? { id: edition.id, date, closesAt: nextAt, title: edition.title, intro: edition.intro, theme: DAILY_CHAPTER_THEMES.find((theme) => theme.id === edition.themeId)!, questions: edition.snapshot!.map((q) => ({ id: q.id, type: q.type, prompt: q.prompt, options: q.options })) } : null;
@@ -149,26 +190,18 @@ export function createDailyChapterService(repo: DailyChapterRepository, plays: Q
       if (plays.getById(value.id)) return fail(409, "Choose a different edition id.");
       if (!repo.saveEdition({ ...value, snapshot: null, publishedAt: null })) return fail(409, "Scheduled editions are immutable. Create a new draft instead.");
     },
-    publish(id: string) {
-      const edition = repo.edition(id);
-      if (!edition) return fail(404, "No draft with that id.");
-      if (edition.publishedAt) return fail(409, "This edition is already scheduled.");
-      if (edition.date < today()) return fail(400, "Schedule this draft for today or a future date first.");
-      const books = new Map(repo.books().map((book) => [book.id, book]));
-      const bank = new Map(repo.questions().map((q) => [q.id, q]));
-      const used = usedQuestions();
-      const questions = edition.questionIds.map((id) => {
-        const q = bank.get(id);
-        if (!q?.approvedAt) return fail(400, "Review and approve all five questions before scheduling.");
-        dailyQuestionSchema.parse({ ...q, approved: true });
-        const book = books.get(q.bookId);
-        if (!book || !book.themeIds.includes(edition.themeId)) return fail(400, "Every book must belong to this edition's theme.");
-        if (q.options[q.answerIndex] !== book.title) return fail(400, "A correct answer no longer matches its book.");
-        if (used.has(id)) return fail(400, "One of these questions has already been scheduled. Use fresh material.");
-        return { ...q, book };
-      });
-      if (new Set(questions.map((q) => q.bookId)).size !== 5) return fail(400, "Use five different books in an edition.");
-      if (!repo.publish(id, questions, clock().toISOString())) return fail(409, "This edition is already scheduled.");
+    publish,
+    scheduleDrafts(): DailyChapterScheduleResult {
+      const result: DailyChapterScheduleResult = { scheduled: [], failed: [] };
+      const drafts = repo.editions().filter((edition) => !edition.publishedAt && edition.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
+      for (const draft of drafts) {
+        try { publish(draft.id); result.scheduled.push(draft.id); } catch (error) {
+          if (error instanceof DailyChapterError) result.failed.push({ id: draft.id, date: draft.date, message: error.message });
+          else if (error instanceof ZodError) result.failed.push({ id: draft.id, date: draft.date, message: error.issues[0]?.message ?? "Invalid daily chapter data." });
+          else throw error;
+        }
+      }
+      return result;
     },
     importBank(input: unknown) {
       const { books, questions } = dailyBankSchema.parse(input);
