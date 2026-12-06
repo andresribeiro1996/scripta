@@ -117,7 +117,7 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
 
   function stat(value: number, label: string, tint: string) {
     return <View key={label} style={{ flex: 1, padding: spacing.md, borderRadius: radii.lg, backgroundColor: tint, gap: spacing.xs }}>
-      <Text display={false} style={[typography.heading, { color: colors.text, fontWeight: "700", fontVariant: ["tabular-nums"] }]}>{value}</Text>
+      <Text display={false} style={[typography.heading, { color: colors.text, fontVariant: ["tabular-nums"] }]}>{value}</Text>
       <Text style={[typography.caption, { color: colors.textDim }]}>{label}</Text>
     </View>;
   }
@@ -157,7 +157,7 @@ export function LibraryShareImage({ layout, name, ordered, shelf, style, seriesG
         {genres.length ? <View style={{ gap: spacing.sm }}>
           {sectionLabel(t("library.topGenres"))}
           {genres.map((genre, index) => <View key={genre} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface }}>
-            <Text style={[typography.title, { color: colors.accent, fontWeight: "700", fontVariant: ["tabular-nums"] }]}>{index + 1}</Text>
+            <Text style={[typography.title, { color: colors.accent, fontVariant: ["tabular-nums"] }]}>{index + 1}</Text>
             <Text style={[typography.body, { color: colors.text, fontWeight: "600" }]}>{genreLabel(genre, locale)}</Text>
           </View>)}
         </View> : null}

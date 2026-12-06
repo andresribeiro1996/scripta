@@ -73,7 +73,7 @@ export function SearchResultRow({ row, actions }: { row: SearchRow; actions: Res
     case "addByHand":
       return (
         <Pressable accessibilityRole="link" onPress={() => router.push(`/add-book?q=${encodeURIComponent(actions.query)}` as never)} style={[styles.pad, styles.link]}>
-          <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.text, textDecorationLine: "underline" }]}>{t("book.addByHand")}</Text>
+          <Text {...dynamicType} style={[typography.body, typography.strong, { color: colors.text, textDecorationLine: "underline" }]}>{t("book.addByHand")}</Text>
         </Pressable>
       );
     case "noResults": {
@@ -99,7 +99,7 @@ export function SectionTitle({ title, caption, action }: { title: string; captio
   const { colors } = useTheme();
   return (
     <View style={styles.title}>
-      <Text accessibilityRole="header" {...dynamicType} numberOfLines={1} style={[typography.body, styles.strong, styles.shrink, { color: colors.text }]}>{title}</Text>
+      <Text accessibilityRole="header" {...dynamicType} numberOfLines={1} style={[typography.body, typography.strong, styles.shrink, { color: colors.text }]}>{title}</Text>
       {caption ? <Text {...dynamicType} numberOfLines={1} style={[typography.caption, styles.shrink, styles.right, { color: colors.textDim }]}>{caption}</Text> : null}
       {action ? (
         <Pressable accessibilityRole="button" hitSlop={12} onPress={action.onPress} style={caption ? undefined : styles.right}>
@@ -128,7 +128,7 @@ function LibraryResultRow({ book, onOpen }: { book: LibraryBook; onOpen: () => v
     >
       <View style={[styles.cover, { backgroundColor: colors.border }]}><CoverImage book={book} /></View>
       <View style={styles.grow}>
-        <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{title}</Text>
+        <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{title}</Text>
         <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{author}</Text>
       </View>
       <StatusBadge label={status.label} tone={status.tone} />
@@ -161,7 +161,7 @@ function BookResultRow({ result, onOpen, onAdd }: { result: BookSearchResult; on
           <BookCover cover={result.coverUrl} title={result.title} width={40} height={60} />
         )}
         <View style={styles.grow}>
-          <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{result.title}</Text>
+          <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{result.title}</Text>
           {series ? <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{series}</Text> : null}
           {byline ? <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{byline}</Text> : null}
         </View>
@@ -174,7 +174,6 @@ function BookResultRow({ result, onOpen, onAdd }: { result: BookSearchResult; on
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   shrink: { flexShrink: 1 },
-  strong: { fontWeight: "700" },
   pad: { paddingHorizontal: spacing.lg },
   line: { paddingVertical: spacing.sm },
   stack: { gap: spacing.sm, paddingVertical: spacing.sm },

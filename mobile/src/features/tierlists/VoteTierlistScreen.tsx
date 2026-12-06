@@ -133,7 +133,7 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
         </TierHead>
         {showRank ? <TierSortDeck data={data} books={books} selectedWorkId={selectedWorkId} onAssign={(workId, tierId) => { changeData(moveBookTo(data, workId, tierId)); if (selectedWorkId || (data.pool.length === 1 && data.pool.includes(workId))) { setSelectedWorkId(null); setView("board"); } }} /> : <TierBoard data={data} books={books} onChange={canEdit ? changeData : () => {}} structureEditable={false} poolLabel={t("tierlists.unranked")} bottomClearance={76} onReassign={canEdit ? (workId) => { setSelectedWorkId(workId); setView("rank"); } : undefined} />}
         {blocked && board.votingOpen ? <Button label={t("tierlists.signInToVote")} onPress={() => router.push({ pathname: "/(public)/login", params: { returnTo: `/vote/${code}` } } as never)} /> : null}
-        {canEdit && (data.pool.length === 0 || placements.length > 0) ? <View style={[styles.complete, view === "board" && data.pool.length > 0 ? styles.fabClearance : null]}>{data.pool.length === 0 ? <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{t(subject ? "tierlists.allCharactersRanked" : "tierlists.allBooksRanked")}</Text> : null}<Button label={t(ballot ? "tierlists.updateVotes" : "tierlists.submitVotes")} loading={busy} disabled={!dirty || !placements.length} onPress={() => void submit()} /></View> : null}
+        {canEdit && (data.pool.length === 0 || placements.length > 0) ? <View style={[styles.complete, view === "board" && data.pool.length > 0 ? styles.fabClearance : null]}>{data.pool.length === 0 ? <Text {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{t(subject ? "tierlists.allCharactersRanked" : "tierlists.allBooksRanked")}</Text> : null}<Button label={t(ballot ? "tierlists.updateVotes" : "tierlists.submitVotes")} loading={busy} disabled={!dirty || !placements.length} onPress={() => void submit()} /></View> : null}
       </View>;
       if (!histogram) return <EmptyState title={t("tierlists.noResultsYet")} body={t("tierlists.liveResultsHidden")} />;
       return <View style={styles.community}>
@@ -155,6 +155,5 @@ const styles = StyleSheet.create({
   community: { flex: 1 },
   complete: { gap: spacing.sm },
   fabClearance: { paddingBottom: 72 },
-  strong: { fontWeight: "700" },
   shareOptions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm },
 });

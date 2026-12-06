@@ -21,7 +21,7 @@ export function HomeReadingRow({ books }: { books: LibraryBook[] | undefined }) 
     <View style={styles.cover}><CoverImage book={book} /></View>
     <View style={styles.text}>
       <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.accent }]}>{caption}</Text>
-      <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{attribution ? `${title} · ${attribution}` : title}</Text>
+      <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{attribution ? `${title} · ${attribution}` : title}</Text>
     </View>
     <Icon name="chevronRight" size={16} color={colors.textDim} />
   </Pressable>;
@@ -31,5 +31,4 @@ const styles = StyleSheet.create({
   row: { minHeight: minimumTouchTarget, marginHorizontal: spacing.md, marginTop: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radii.lg },
   cover: { width: 36, height: 54, borderRadius: radii.sm, overflow: "hidden" },
   text: { flex: 1, minWidth: 0 },
-  strong: { fontWeight: "700" }
 });

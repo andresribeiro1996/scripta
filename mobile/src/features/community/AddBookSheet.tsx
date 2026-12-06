@@ -92,11 +92,11 @@ export function AddBookSheet({
       <View style={styles.book}>
         <BookCover cover={book.coverUrl ?? null} title={book.title} width={96} height={138} />
         <View style={styles.text}>
-          <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{book.title}</Text>
+          <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{book.title}</Text>
           <Text numberOfLines={2} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{searchResultByline({ authors: [book.author], publisher: book.publisher ?? null, year: book.year ?? null })}</Text>
         </View>
       </View>
-      <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.textDim }]}>{existing ? t("community.moveItTo") : t("community.addAs")}</Text>
+      <Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.textDim }]}>{existing ? t("community.moveItTo") : t("community.addAs")}</Text>
       <View style={styles.actions}>
         {STATUS_VALUES.map((value) => (
           <Button
@@ -118,7 +118,7 @@ export function AddBookSheet({
           }}
           style={styles.link}
         >
-          <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.text, textDecorationLine: "underline" }]}>{t("community.seeBookPage")}</Text>
+          <Text {...dynamicType} style={[typography.body, typography.strong, { color: colors.text, textDecorationLine: "underline" }]}>{t("community.seeBookPage")}</Text>
         </Pressable>
       ) : null}
       {toast ? <Toast visible message={toast.message} tone={toast.tone} /> : null}
@@ -131,6 +131,5 @@ const styles = StyleSheet.create({
   book: { flexDirection: "row", gap: spacing.md, paddingVertical: spacing.md },
   text: { flex: 1, gap: spacing.xs, justifyContent: "center" },
   actions: { gap: spacing.sm, paddingTop: spacing.sm },
-  strong: { fontWeight: "700" },
   link: { minHeight: minimumTouchTarget, justifyContent: "center", alignSelf: "flex-start" },
 });

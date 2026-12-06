@@ -86,11 +86,11 @@ export function SupportScreen() {
       <ScrollView contentContainerStyle={styles.page}>
         <Text style={[typography.body, { color: colors.text }]}>{t("supporters.body")}</Text>
         <Text style={[typography.caption, { color: colors.textDim }]}>{t("supporters.note")}</Text>
-        {received ? <Text accessibilityLiveRegion="polite" style={[typography.body, styles.strong, { color: colors.text }]}>{t("supporters.received")}</Text> : null}
+        {received ? <Text accessibilityLiveRegion="polite" style={[typography.body, typography.strong, { color: colors.text }]}>{t("supporters.received")}</Text> : null}
         {until ? (
           <View style={styles.row}>
             <SupporterGlyph />
-            <Text style={[typography.body, styles.strong, styles.grow, { color: colors.text }]}>{t("supporters.until", { date: until })}</Text>
+            <Text style={[typography.body, typography.strong, styles.grow, { color: colors.text }]}>{t("supporters.until", { date: until })}</Text>
           </View>
         ) : null}
         {status.data?.supporterUntil && user?.username ? <SupporterMarkSetting username={user.username} /> : null}
@@ -108,7 +108,7 @@ export function SupportScreen() {
                     onPress={() => setAmount(button.amount)}
                     style={[styles.amount, { borderColor: on ? colors.accent : colors.border, backgroundColor: on ? colors.accentSoft : colors.surface }]}
                   >
-                    <Text style={[typography.body, styles.strong, { color: colors.text }]}>{button.label}</Text>
+                    <Text style={[typography.body, typography.strong, { color: colors.text }]}>{button.label}</Text>
                   </Pressable>
                 );
               })}
@@ -130,6 +130,5 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   buy: { gap: spacing.md },
   amount: { flexGrow: 1, flexBasis: 88, minHeight: minimumTouchTarget, borderRadius: radii.md, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  strong: { fontWeight: "600" },
   center: { textAlign: "center" },
 });

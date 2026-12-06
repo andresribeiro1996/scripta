@@ -142,7 +142,7 @@ export function QuizPlayScreen({ code }: { code: string }) {
                 setAnswers((value) => ({ ...value, [question.id]: optionIndex }));
                 setIndex((value) => nextIndex(questions, value));
               }} style={[styles.option, { borderColor: answers[question.id] === optionIndex ? colors.accent : colors.border, backgroundColor: answers[question.id] === optionIndex ? colors.accentSoft : colors.surface }]}>
-                <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{option}</Text>
+                <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{option}</Text>
               </Pressable>
             ))}
           </View>
@@ -218,7 +218,7 @@ function EndScreen({ code, board, result, tab, setTab, onError }: {
         <Text {...dynamicType} display={false} maxFontSizeMultiplier={1.2} accessibilityLabel={t("quizzes.scoreLabel", { score: result.score, total: board.questionCount })} style={[styles.score, { color: colors.text }]}>
           {result.score}<Text style={[styles.scoreOutOf, { color: colors.textDim }]}> / {board.questionCount}</Text>
         </Text>
-        {position ? <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.text }]}>{t("quizzes.rankOf", position)}</Text> : null}
+        {position ? <Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.text }]}>{t("quizzes.rankOf", position)}</Text> : null}
       </View>
       {covers.length > 0 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.fan}>
         {covers.map(({ url }, i) => (
@@ -273,7 +273,7 @@ function AnswerRow({ row, question, expanded, onToggle }: { row: ScoreRow; quest
       </View> : null}
       {row.answer ? null : <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{t("quizzes.answerUnavailable")}</Text>}
       {row.workId ? <Pressable accessibilityRole="link" onPress={() => router.push(workPath(row.workId!, segments) as never)} style={styles.openBook}>
-        <Text {...dynamicType} numberOfLines={1} style={[typography.body, styles.strong, { color: colors.accent }]}>{t("quizzes.openBook")}</Text>
+        <Text {...dynamicType} numberOfLines={1} style={[typography.body, typography.strong, { color: colors.accent }]}>{t("quizzes.openBook")}</Text>
         <Icon name="chevronRight" size={16} color={colors.accent} />
       </Pressable> : null}
     </View> : null}
@@ -289,7 +289,7 @@ function AnswerValue({ value, picked = false }: { value: NonNullable<ScoreRow["a
     {value.kind === "cover" ? <View style={[picked ? styles.pickCover : styles.answerCover, { backgroundColor: colors.border }]}>
       <Image source={{ uri: uriFor(value.value) }} contentFit="contain" style={StyleSheet.absoluteFill} alt={text ?? t("quizzes.cover")} />
     </View> : null}
-    {text ? <Text {...dynamicType} style={[typography.body, picked ? { color: colors.textDim } : [styles.strong, { color: colors.text }]]}>{text}</Text> : null}
+    {text ? <Text {...dynamicType} style={[typography.body, picked ? { color: colors.textDim } : [typography.strong, { color: colors.text }]]}>{text}</Text> : null}
   </View>;
 }
 
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   promptTile: { alignSelf: "center", width: 180, height: 252, borderRadius: radii.lg, overflow: "hidden" },
   promptText: { textAlign: "center" },
   promptCharacters: { alignItems: "center", gap: spacing.xs },
-  promptQuote: { textAlign: "center", fontStyle: "italic" },
+  promptQuote: { fontWeight: "400", textAlign: "center", fontStyle: "italic" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   tile: { flexGrow: 1, flexBasis: "46%", aspectRatio: 2 / 3, borderRadius: radii.lg, borderWidth: 2, overflow: "hidden" },
   tileImage: { flex: 1 },
@@ -351,6 +351,5 @@ const styles = StyleSheet.create({
   answerValue: { gap: spacing.xs },
   answerCover: { alignSelf: "flex-start", width: 64, height: 96, borderRadius: radii.sm, overflow: "hidden" },
   pickCover: { alignSelf: "flex-start", width: 40, height: 60, borderRadius: radii.sm, overflow: "hidden" },
-  strong: { fontWeight: "700" },
   grow: { flex: 1 },
 });

@@ -28,7 +28,7 @@ export function PersonRow({ person, busy, onToggleFollow, onOpen }: { person: Pe
         <AuthorAvatar username={person.user.username} avatarUrl={person.user.avatarUrl} />
         <View style={styles.grow}>
           <View style={styles.nameRow}>
-            <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, styles.metaName, { color: colors.text }]}>
+            <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, styles.metaName, { color: colors.text }]}>
               {person.user.username}
             </Text>
             <ReaderGlyph identity={person.user.readerGlyph} />
@@ -48,7 +48,6 @@ export function PersonRow({ person, busy, onToggleFollow, onOpen }: { person: Pe
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  strong: { fontWeight: "700" },
   card: { borderWidth: 1, borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
   actorRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },

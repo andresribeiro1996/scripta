@@ -32,14 +32,14 @@ export function StatusSheet({ book, model, visible, onClose }: { book: Record<st
             onPress={option.selected ? onClose : () => then(() => void changeStatus(book, option.value))}
             style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}
           >
-            <Text {...dynamicType} style={[typography.body, styles.label, option.selected ? styles.strong : null, { color: option.selected ? colors.accent : colors.text }]}>{option.label}</Text>
+            <Text {...dynamicType} style={[typography.body, styles.label, option.selected ? typography.strong : null, { color: option.selected ? colors.accent : colors.text }]}>{option.label}</Text>
             {option.selected ? <Icon name="confirm" size={18} color={colors.accent} /> : null}
           </Pressable>
         ))}
       </View>
       {feeling ? (
         <View style={styles.feeling}>
-          <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{t("book.howItLanded")}</Text>
+          <Text {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{t("book.howItLanded")}</Text>
           <FeelingChips
             value={feelingValue}
             onChange={(rating) => {
@@ -58,6 +58,5 @@ const styles = StyleSheet.create({
   rows: { marginHorizontal: -spacing.xl },
   row: { minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, paddingHorizontal: spacing.xl },
   label: { flex: 1 },
-  strong: { fontWeight: "700" },
   feeling: { gap: spacing.sm, marginTop: spacing.lg }
 });

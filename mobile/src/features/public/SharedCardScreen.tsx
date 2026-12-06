@@ -35,7 +35,7 @@ export function SharedCardScreen({ token }: { token: string }) {
       <SharedHeader title={t("readerCard.title")} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <ProfileCardHero input={input} width={width}>
-          <Text {...dynamicType} style={[typography.heading, styles.strong, { color: colors.text }]}>{query.data!.username}</Text>
+          <Text {...dynamicType} style={[typography.heading, { color: colors.text }]}>{query.data!.username}</Text>
           {query.data!.profileVisible ? <Button label={t("book.openProfile", { username: query.data!.username })} onPress={() => openProfile(query.data!.username)} /> : null}
         </ProfileCardHero>
       </ScrollView>
@@ -46,5 +46,4 @@ export function SharedCardScreen({ token }: { token: string }) {
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", padding: spacing.lg },
   scroll: { paddingBottom: spacing.huge },
-  strong: { fontWeight: "700" },
 });

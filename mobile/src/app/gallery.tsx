@@ -125,7 +125,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   page: { padding: spacing.lg, paddingBottom: spacing.huge, gap: spacing.xxxl },
-  heading: { ...typography.heading, fontWeight: "700" },
+  heading: typography.heading,
   section: { gap: spacing.md },
-  title: { ...typography.title, fontWeight: "700" },
+  title: typography.title,
 });

@@ -23,7 +23,7 @@ export function DailyChapterCard({ emptyLibrary = false }: { emptyLibrary?: bool
       <View style={[styles.tile, { backgroundColor: colors.accentSoft }]}><View style={styles.tileArt}><DailyChapterArt motif={board.theme.motif} /></View></View>
       <View style={styles.text}>
         <Text numberOfLines={2} {...dynamicType} style={[typography.caption, { color: colors.accent }]}>{t("quizzes.dailyCardResults", { score: action.score })}</Text>
-        <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{board.title}</Text>
+        <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{board.title}</Text>
       </View>
       <Icon name="chevronRight" size={16} color={colors.textDim} />
     </Pressable>;
@@ -47,5 +47,4 @@ const styles = StyleSheet.create({
   tile: { width: 40, height: 48, borderRadius: radii.sm, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   tileArt: { transform: [{ scale: 0.36 }] },
   text: { flex: 1, minWidth: 0 },
-  strong: { fontWeight: "700" }
 });

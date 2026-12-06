@@ -28,9 +28,9 @@ export function OwnerResults({ data, results, refreshing, onRefresh }: { data: Q
         <Text {...dynamicType} numberOfLines={2} style={[typography.caption, { color: colors.textDim }]}>{tile.caption}</Text>
       </View>)}
     </View>
-    <Text {...dynamicType} accessibilityRole="header" style={[typography.title, styles.strong, { color: colors.text }]}>{t("quizzes.ownerPlayersHeading")}</Text>
+    <Text {...dynamicType} accessibilityRole="header" style={[typography.title, { color: colors.text }]}>{t("quizzes.ownerPlayersHeading")}</Text>
     <View><LeaderboardRows plays={results.plays} questionCount={results.questionCount} /></View>
-    <Text {...dynamicType} accessibilityRole="header" style={[typography.title, styles.strong, { color: colors.text }]}>{t("quizzes.ownerHardestFirst")}</Text>
+    <Text {...dynamicType} accessibilityRole="header" style={[typography.title, { color: colors.text }]}>{t("quizzes.ownerHardestFirst")}</Text>
     {model.cards.map((card) => {
       const type = quizTypeLabel(card.type, locale);
       return <View key={card.questionId} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -46,16 +46,16 @@ export function OwnerResults({ data, results, refreshing, onRefresh }: { data: Q
           </View>
           {card.answerCount > 0
             ? <View style={[styles.pill, { backgroundColor: card.low ? colors.dangerSoft : colors.accentSoft }]}>
-              <Text {...dynamicType} numberOfLines={1} style={[typography.caption, styles.strong, { color: card.low ? colors.danger : colors.accent }]}>{t("quizzes.ownerRight", { correct: card.correctCount, answered: card.answerCount })}</Text>
+              <Text {...dynamicType} numberOfLines={1} style={[typography.caption, typography.strong, { color: card.low ? colors.danger : colors.accent }]}>{t("quizzes.ownerRight", { correct: card.correctCount, answered: card.answerCount })}</Text>
             </View>
             : null}
         </View>
         {card.choices.map((choice, i) => <View key={i} accessible accessibilityLabel={t(choice.correct ? "quizzes.ownerChoiceRightSpoken" : "quizzes.ownerChoiceSpoken", { label: choice.label, count: choice.count })} style={styles.choice}>
-          <Text {...dynamicType} numberOfLines={2} style={[typography.caption, styles.choiceLabel, choice.correct ? [styles.strong, { color: colors.success }] : { color: colors.textDim }]}>{choice.correct ? "✓ " : ""}{choice.label}</Text>
+          <Text {...dynamicType} numberOfLines={2} style={[typography.caption, styles.choiceLabel, choice.correct ? [typography.strong, { color: colors.success }] : { color: colors.textDim }]}>{choice.correct ? "✓ " : ""}{choice.label}</Text>
           <View style={[styles.track, { backgroundColor: colors.border }]}>
             <View style={[styles.fill, { width: `${choice.share * 100}%`, backgroundColor: choice.correct ? colors.success : colors.textDim, opacity: choice.correct ? 1 : 0.55 }]} />
           </View>
-          <Text {...dynamicType} style={[typography.caption, styles.count, choice.correct ? [styles.strong, { color: colors.success }] : { color: colors.textDim }]}>{choice.count}</Text>
+          <Text {...dynamicType} style={[typography.caption, styles.count, choice.correct ? [typography.strong, { color: colors.success }] : { color: colors.textDim }]}>{choice.count}</Text>
         </View>)}
       </View>;
     })}
@@ -78,5 +78,4 @@ const styles = StyleSheet.create({
   track: { width: 84, height: 6, borderRadius: radii.full, overflow: "hidden" },
   fill: { height: 6, borderRadius: radii.full },
   count: { minWidth: spacing.xl, textAlign: "right" },
-  strong: { fontWeight: "700" },
 });

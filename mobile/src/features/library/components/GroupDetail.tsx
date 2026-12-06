@@ -194,7 +194,7 @@ export function GroupDetail({ groupId }: { groupId: string }) {
                   }}
                   style={styles.nameFlex}
                 >
-                  <Text style={[typography.title, { color: colors.text, fontWeight: "700" }]}>
+                  <Text style={[typography.title, { color: colors.text }]}>
                     {group.name} {group.style ? t("library.customStyle") : ""}
                   </Text>
                 </Pressable>

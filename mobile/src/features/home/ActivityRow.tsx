@@ -20,17 +20,17 @@ export function ActivityRow({ item, isNew, following, onOpen, onFollowBack }: { 
       {avatar ? <AuthorAvatar username={avatar.username} avatarUrl={avatar.avatarUrl} /> : <View style={[styles.tile, { backgroundColor: colors.accentSoft }]}><Icon name={item.kind === "completion" ? "champion" : "community"} size={16} color={colors.accent} /></View>}
       <View style={styles.copy}>
         {supporter ? <View style={styles.sentence}>
-          <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.text }]}>{row.lead}</Text>
+          <Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.text }]}>{row.lead}</Text>
           <SupporterGlyph />
-          <Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{row.verb}{row.target ? <Text style={styles.strong}> {row.target}</Text> : null}</Text>
+          <Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{row.verb}{row.target ? <Text style={typography.strong}> {row.target}</Text> : null}</Text>
         </View>
-          : <Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{row.lead ? <Text style={styles.strong}>{row.lead} </Text> : null}{row.verb}{row.target ? <Text style={styles.strong}> {row.target}</Text> : null}</Text>}
+          : <Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{row.lead ? <Text style={typography.strong}>{row.lead} </Text> : null}{row.verb}{row.target ? <Text style={typography.strong}> {row.target}</Text> : null}</Text>}
         <View style={styles.stamp}>{isNew ? <View style={[styles.newDot, { backgroundColor: colors.accent }]} /> : null}<Text {...dynamicType} numberOfLines={1} style={[typography.caption, { color: colors.textDim }]}>{time}</Text></View>
       </View>
     </Pressable>
     {row.action.kind === "followBack" ? <Button variant="secondary" label={t("community.followBack")} numberOfLines={1} accessibilityLabel={t("community.followBackLabel", { name: row.lead })} loading={following} onPress={onFollowBack} />
       : row.action.kind === "following" ? <Text {...dynamicType} numberOfLines={1} style={[typography.caption, { color: colors.textDim }]}>{t("book.following")}</Text>
-      : <Pressable accessibilityRole="link" onPress={onOpen} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}><Text {...dynamicType} numberOfLines={1} style={[typography.caption, styles.strong, { color: colors.accent }]}>{row.action.label} →</Text></Pressable>}
+      : <Pressable accessibilityRole="link" onPress={onOpen} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}><Text {...dynamicType} numberOfLines={1} style={[typography.caption, typography.strong, { color: colors.accent }]}>{row.action.label} →</Text></Pressable>}
   </View>;
 }
 
@@ -45,5 +45,4 @@ const styles = StyleSheet.create({
   sentence: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.xs },
   stamp: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   newDot: { width: 6, height: 6, borderRadius: radii.full },
-  strong: { fontWeight: "700" }
 });
