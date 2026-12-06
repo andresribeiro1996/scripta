@@ -278,7 +278,7 @@ export function buildPublicTierlistRoutes(service: TierlistsService) {
       reply.header("Cache-Control", "private, no-store");
       return reply.send({
         board: {
-          viewerIsOwner: getOptionalAuthenticatedUser(request)?.id === board.ownerUserId,
+          viewerIsOwner: board.promotedAt === null && getOptionalAuthenticatedUser(request)?.id === board.ownerUserId,
           name: board.name,
           tiers: board.tiers,
           pool,
