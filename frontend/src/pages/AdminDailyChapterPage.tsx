@@ -1,7 +1,7 @@
 import { dailyChapterId } from "../lib/dailyChapterId";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { DAILY_CHAPTER_QUOTE_RIGHTS, DAILY_CHAPTER_THEMES, type DailyChapterBook, type DailyChapterEditionInput, type DailyChapterQuestionInput } from "@scripta/shared";
+import { DAILY_CHAPTER_QUOTE_RIGHTS, DAILY_CHAPTER_THEMES, type DailyChapterBook, type DailyChapterEditionInput, type DailyChapterQuestionInput, type DailyChapterScheduleResult } from "@scripta/shared";
 import { dailyChapterApi } from "../api/dailyChapter";
 import { fetchIsAdmin } from "../api/books";
 import { Page } from "../components/page/Page";
@@ -16,6 +16,12 @@ const newBook = (): DailyChapterBook => ({ id: dailyChapterId(), title: "", auth
 const newQuestion = (bookId: string): DailyChapterQuestionInput => ({ id: dailyChapterId(), bookId, type: "quote_title", prompt: "", options: ["", "", "", ""], answerIndex: 0, explanation: "", sourceUrl: "", sourceEdition: "", rights: { ...DAILY_CHAPTER_QUOTE_RIGHTS }, approved: false });
 const newEdition = (): DailyChapterEditionInput => ({ id: dailyChapterId(), date: new Date().toISOString().slice(0, 10), themeId: "retold-myths", title: "", intro: "", questionIds: ["", "", "", "", ""] });
 
+function scheduleNotice(result: DailyChapterScheduleResult): ReactNode {
+  const head = `Scheduled ${result.scheduled.length} editions.`;
+  if (!result.failed.length) return head;
+  return <>{head} {result.failed.length} failed:<ul className="list-disc pl-5">{result.failed.map((item) => <li key={item.id}>{item.date} · {item.id}: {item.message}</li>)}</ul></>;
+}
+
 export function AdminDailyChapterPage() {
   const client = useQueryClient();
   const admin = useQuery({ queryKey: ["books-admin"], queryFn: fetchIsAdmin, staleTime: Infinity });
@@ -25,11 +31,11 @@ export function AdminDailyChapterPage() {
   const [edition, setEdition] = useState<DailyChapterEditionInput>(newEdition);
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<ReactNode>("");
   const [error, setError] = useState("");
-  async function act(action: () => Promise<unknown>) {
+  async function act<T>(action: () => Promise<T>, describe: (result: T) => ReactNode = () => "Saved.") {
     setBusy(true); setNotice(""); setError("");
-    try { await action(); await client.invalidateQueries({ queryKey: ["daily-chapter"] }); setNotice("Saved."); }
+    try { const result = await action(); await client.invalidateQueries({ queryKey: ["daily-chapter"] }); setNotice(describe(result)); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Couldn't save this change."); }
     finally { setBusy(false); }
   }
@@ -61,7 +67,7 @@ export function AdminDailyChapterPage() {
           </section>
           <section className={`space-y-3 p-4 ${PANEL}`}><h2 className={PANEL_HEADING}>Edition calendar</h2><select aria-label="Choose edition" className={`${FIELD_CLASS} w-full`} value={data.editions.some((item) => item.id === edition.id) ? edition.id : ""} onChange={(event) => { const selected = data.editions.find((item) => item.id === event.target.value); setEdition(selected ?? newEdition()); }}><option value="">New edition</option>{data.editions.map((item) => <option key={item.id} value={item.id}>{item.date} · {item.title} · {item.publishedAt ? "Scheduled" : "Draft"}</option>)}</select>
             <fieldset disabled={locked || busy} className="space-y-3"><Field label="Publication date (UTC)"><input className={`${FIELD_CLASS} w-full`} type="date" value={edition.date} onChange={(event) => setEdition({ ...edition, date: event.target.value })} /></Field><Field label="Theme"><select className={`${FIELD_CLASS} w-full`} value={edition.themeId} onChange={(event) => setEdition({ ...edition, themeId: event.target.value })}>{DAILY_CHAPTER_THEMES.map((theme) => <option key={theme.id} value={theme.id}>{theme.name}</option>)}</select></Field><Field label="Edition title"><input className={`${FIELD_CLASS} w-full`} value={edition.title} onChange={(event) => setEdition({ ...edition, title: event.target.value })} /></Field><Field label="Introduction"><textarea className={`${FIELD_CLASS} w-full`} value={edition.intro} onChange={(event) => setEdition({ ...edition, intro: event.target.value })} /></Field>{edition.questionIds.map((id, index) => <Field key={index} label={"Question " + (index + 1)}><select className={`${FIELD_CLASS} w-full`} value={id} onChange={(event) => setEdition({ ...edition, questionIds: edition.questionIds.map((item, i) => i === index ? event.target.value : item) })}><option value="">Choose a question</option>{data.questions.filter((q) => data.books.find((book) => book.id === q.bookId)?.themeIds.includes(edition.themeId)).map((q) => <option key={q.id} value={q.id}>{q.approvedAt ? "Approved" : "Draft"} · {data.usedQuestionIds.includes(q.id) ? "Used · " : ""}{data.books.find((book) => book.id === q.bookId)?.title} · {q.id}</option>)}</select></Field>)}<button className={BUTTON_SECONDARY} onClick={() => void act(() => dailyChapterApi.saveEdition(edition))}>Save draft</button></fieldset>
-            {locked ? <p className="text-sm text-(--color-text-dim)">Scheduled and frozen. It becomes public on its date at 00:00 UTC.</p> : <button className={BUTTON_PRIMARY} disabled={busy || !data.editions.some((item) => item.id === edition.id)} onClick={() => void act(() => dailyChapterApi.publish(edition.id))}>Schedule saved edition</button>}<p className="text-sm text-(--color-text-dim)">Scheduling uses the saved draft and freezes five approved questions from five different books. Future editions stay private.</p>
+            {locked ? <p className="text-sm text-(--color-text-dim)">Scheduled and frozen. It becomes public on its date at 00:00 UTC.</p> : <button className={BUTTON_PRIMARY} disabled={busy || !data.editions.some((item) => item.id === edition.id)} onClick={() => void act(() => dailyChapterApi.publish(edition.id))}>Schedule saved edition</button>}<p className="text-sm text-(--color-text-dim)">Scheduling uses the saved draft and freezes five approved questions from five different books. Future editions stay private.</p><button className={BUTTON_SECONDARY} disabled={busy} onClick={() => void act(() => dailyChapterApi.scheduleDrafts(), scheduleNotice)}>Schedule all drafts</button>
           </section>
         </div>
       </> : editorial.isPending ? <p role="status">Loading the editorial bank…</p> : null}
