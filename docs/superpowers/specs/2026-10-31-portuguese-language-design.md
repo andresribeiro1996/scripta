@@ -20,6 +20,7 @@ Success: a Portuguese reader opens either client and never meets English in the 
 - Book data: titles, authors, synopses, series names. Most of the catalog is already Portuguese (BNP import); nothing is machine-translated.
 - Daily Chapter editorial content (editions, passages, explanations) stays as written. Its UI chrome is translated.
 - The privacy page (`frontend/src/pages/PrivacyPage.tsx`) stays English for now (user's decision: it's a legal text). Its page chrome — header, navigation — is translated like any other page.
+- The terms page (`frontend/src/pages/TermsPage.tsx`, added after this spec) follows the same rule: its legal body stays English and its chrome is translated.
 - Brazilian Portuguese as a separate variant. Any Portuguese device locale (`pt`, `pt-PT`, `pt-BR`, …) gets pt-PT.
 - Languages beyond English and pt-PT. The design must not prevent a third, but nothing is built for one.
 - Admin and editor surfaces (Claude's call — only the user uses them, in English):

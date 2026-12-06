@@ -69,8 +69,12 @@ export function findSavedLocale(userId: string): Locale | null {
   return asLocale(row?.locale) ?? asLocale(row?.request_locale);
 }
 
+const rememberedLocales = new Map<string, Locale>();
+
 export function rememberRequestLocale(userId: string, locale: Locale): void {
+  if (rememberedLocales.get(userId) === locale) return;
   statements().rememberLocale.run(locale, userId, locale);
+  rememberedLocales.set(userId, locale);
 }
 
 export function findAvatarId(userId: string): string | null {
