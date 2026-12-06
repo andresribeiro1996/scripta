@@ -29,7 +29,7 @@ git push -u origin HEAD
 
 ## 4. PR
 
-`gh pr view --json number,url,state` — if there is none, `gh pr create --base main` with a short what/why body ending in the attribution line. Then call the `ccd_pr` `get_status` tool; if it doesn't report this PR, `bind_pr` it.
+`gh pr view --json number,url,state` — if there is none, `gh pr create --base main` with a short what/why body ending in the attribution line. A rendered mobile change whose device pass hasn't passed gets the line `Device check: pending` in the body; step 7 picks it up. Then call the `ccd_pr` `get_status` tool; if it doesn't report this PR, `bind_pr` it, and turn Auto-fix on with `set_monitor` (`auto_fix: true`, the PR's url) — the user has standing approval for it on every PR.
 
 If the branch touches auth, tokens, OAuth, share links or visibility rules, run the `security-review` skill now and fix what it finds before merging. For a multi-task branch that hasn't had one, dispatch `branch-reviewer` and run `node scripts/codex-review.mjs branch <spec> [plan]` in the background, in parallel, and wait for both. Fix their blocking findings before step 5.
 
@@ -43,7 +43,11 @@ gh pr merge <n> --merge --auto
 
 `--auto` merges the moment required checks pass. If GitHub refuses because auto-merge is disabled on the repo: when `get_status` shows every check passing, run `gh pr merge <n> --merge`; otherwise enable the app's auto-merge with the `ccd_pr` `set_auto_merge` tool and tell the user it will merge when CI is green. Never poll CI yourself (`gh pr checks` loops, sleep, ScheduleWakeup) — the app reports check results.
 
-If CI fails, dispatch `ci-fixer`. A PR that is only behind `main` still merges. When it conflicts, run the `sync_with_base_branch` tool (or merge `origin/main`), resolve, verify and push. A stacked PR whose base is not `main` gets auto-merge only once it is retargeted to `main`.
+A device pass never holds the merge: `main` doesn't deploy, and step 7 checks the batch before anything reaches phones. A pass that is still running reports into a follow-up PR if it finds a bug.
+
+If CI fails, dispatch `ci-fixer`. A PR that is only behind `main` still merges. When it conflicts, run the `sync_with_base_branch` tool (or merge `origin/main`), resolve, verify and push.
+
+A stacked PR whose base is not `main` gets no auto-merge — `--auto` on an unprotected base merges at once with no CI. When its base PR merges, unasked: `gh pr edit <n> --base main`, check `gh pr view <n> --json mergeable` (CONFLICTING → merge `origin/main`, verify, push), then `gh pr merge <n> --merge --auto`.
 
 ## 6. After the merge
 
@@ -71,6 +75,17 @@ Merging does not deploy. The backend (Railway), the web app (Cloudflare Pages) a
 gh workflow run deploy.yml
 ```
 
-It deploys the newest `main` commit whose CI passed (`-f sha=<sha>` picks one), refuses anything not on `main` or not green, and lists the commits going out in the run summary. Never push to `production` any other way. "Deploy" means only this workflow: backend, web and the over-the-air JavaScript update. "Release" means a deploy followed by an Android store build of `production` (see `mobile/AGENTS.md`): run the Deploy workflow, wait for it to succeed, then start the build. A deploy never starts a build. Migrations run when the backend boots, so one deploy runs every migration merged since the last. If the user wants to know it is live, dispatch `deploy-ops`.
+Before running it, run the deploy device pass below. It deploys the newest `main` commit whose CI passed (`-f sha=<sha>` picks one), refuses anything not on `main` or not green, and lists the commits going out in the run summary. Never push to `production` any other way. "Deploy" means only this workflow: backend, web and the over-the-air JavaScript update. "Release" means a deploy followed by an Android store build of `production` (see `mobile/AGENTS.md`): run the Deploy workflow, wait for it to succeed, then start the build. A deploy never starts a build. Migrations run when the backend boots, so one deploy runs every migration merged since the last. If the user wants to know it is live, dispatch `deploy-ops`.
+
+### Deploy device pass
+
+Per-PR device passes are skipped often, so the batch going out gets one before the OTA reaches phones.
+
+1. `sha=$(git rev-parse origin/main)` after `git fetch origin`; pass `-f sha=$sha` to the workflow so the checked commit is the deployed one.
+2. `git diff --name-only origin/production $sha -- mobile/` — no rendered files (screens, components, styles) → skip the pass.
+3. Otherwise list the screens those files render, putting first the PRs in `git log --merges --format=%s origin/production..$sha` whose body says `Device check: pending`.
+4. If this worktree is clean and its branch is merged (`git merge-base --is-ancestor HEAD $sha`), `git switch --detach $sha`; otherwise tell the user to deploy from a fresh session and stop.
+5. Dispatch `device-checker` with this worktree, the screen list, and a screenshot directory. Keep it to those screens.
+6. Pass → `git switch -` and run the workflow. A failure holds the deploy: report what broke and its PR, and let the user choose between fixing first and deploying anyway.
 
 Report: the commit SHA, PR URL, merge state, whether the main checkout was updated, and, after a deploy, the Deploy run URL.
