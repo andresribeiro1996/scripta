@@ -64,13 +64,9 @@ export function createOpenLibraryCatalog(throttle: Throttle, urgent = true): Boo
   return {
     async fetchDetails({ isbn, title, author }) {
       if (!isbn && (!title || !author)) return null;
-      const query = new URLSearchParams({ fields: "key,title,author_name,ratings_average,ratings_count,subject", limit: "5" });
-      if (isbn) query.set("isbn", isbn);
-      else {
-        query.set("title", title);
-        query.set("author", author);
-      }
-      const match = findOpenLibraryMatch(await get(`https://openlibrary.org/search.json?${query}`), isbn ?? "", title, author);
+      const search = (params: Record<string, string>) => get(`https://openlibrary.org/search.json?${new URLSearchParams({ fields: "key,title,author_name,ratings_average,ratings_count,subject", limit: "5", ...params })}`);
+      let match = isbn ? findOpenLibraryMatch(await search({ isbn }), isbn, title, author) : null;
+      if (!match && title && author) match = findOpenLibraryMatch(await search({ title, author }), "", title, author);
       if (!match) return null;
       const work = await get(`https://openlibrary.org${String(match.key)}.json`);
       const edition = isbn ? await get(`https://openlibrary.org/isbn/${encodeURIComponent(isbn)}.json`) : null;

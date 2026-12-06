@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
   month: { ...typography.heading, color: POSTER_COLORS.text, alignSelf: "stretch" },
   stats: { flexDirection: "row", gap: spacing.md, paddingTop: spacing.sm },
   stat: { flex: 1 },
-  value: { ...typography.heading, color: POSTER_COLORS.text, fontWeight: "700", alignSelf: "stretch" },
+  value: { ...typography.heading, color: POSTER_COLORS.text, alignSelf: "stretch" },
   label: { ...typography.caption, color: POSTER_COLORS.text, opacity: 0.8, alignSelf: "stretch" },
   footer: { ...typography.caption, color: POSTER_COLORS.text, opacity: 0.7, alignSelf: "stretch" },
 });

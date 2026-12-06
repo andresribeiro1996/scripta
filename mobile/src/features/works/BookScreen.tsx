@@ -120,7 +120,7 @@ function DeleteNote({ book, bookmarkId }: { book: Record<string, unknown>; bookm
   const [confirming, setConfirming] = useState(false);
   return (
     <>
-      <Text accessibilityRole="button" {...dynamicType} onPress={() => setConfirming(true)} style={[typography.caption, styles.strong, { color: colors.danger }]}>
+      <Text accessibilityRole="button" {...dynamicType} onPress={() => setConfirming(true)} style={[typography.caption, typography.strong, { color: colors.danger }]}>
         {t("library.delete")}
       </Text>
       <ConfirmDialog
@@ -238,7 +238,7 @@ export function BookScreen({ page, book, model, signedIn, onSelectEdition, scrol
                 onPress={() => setSelected(entry.key)}
                 style={[styles.tab, { borderColor: checked ? colors.accent : "transparent" }]}
               >
-                <Text numberOfLines={1} {...dynamicType} style={[typography.body, checked ? styles.strong : null, { color: checked ? colors.accent : colors.textDim }]}>{entry.label}</Text>
+                <Text numberOfLines={1} {...dynamicType} style={[typography.body, checked ? typography.strong : null, { color: checked ? colors.accent : colors.textDim }]}>{entry.label}</Text>
               </Pressable>
             );
           })}
@@ -252,7 +252,7 @@ export function BookScreen({ page, book, model, signedIn, onSelectEdition, scrol
               <Text {...dynamicType} style={[typography.input, styles.synopsis, { color: colors.text }]}>{aboutOpen || !about.preview ? about.summary : about.preview}</Text>
               {about.preview ? (
                 <Pressable accessibilityRole="button" onPress={() => setAboutOpen(!aboutOpen)} style={styles.link}>
-                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.accent }]}>{aboutOpen ? t("book.showLess") : t("book.showMore")}</Text>
+                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.accent }]}>{aboutOpen ? t("book.showLess") : t("book.showMore")}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -287,13 +287,13 @@ export function BookScreen({ page, book, model, signedIn, onSelectEdition, scrol
             <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{community.countsLabel}</Text>
             {community.groups.map((group) => (
               <View key={group.key} style={styles.group}>
-                {group.title ? <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.textDim }]}>{group.title}</Text> : null}
+                {group.title ? <Text {...dynamicType} style={[typography.body, typography.strong, { color: colors.textDim }]}>{group.title}</Text> : null}
                 {group.rows.map((row) => {
                   const body = (
                     <>
                       <AuthorAvatar username={row.username} avatarUrl={row.avatarUrl} />
                       <View style={styles.nameRow}>
-                        <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, styles.name, { color: colors.text }]}>{row.username}</Text>
+                        <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, styles.name, { color: colors.text }]}>{row.username}</Text>
                         <ReaderGlyph identity={row.readerGlyph} />
                         {row.supporter ? <SupporterGlyph /> : null}
                       </View>
@@ -319,7 +319,7 @@ export function BookScreen({ page, book, model, signedIn, onSelectEdition, scrol
             ) : (
               community.games.map((game) => (
                 <Pressable key={game.key} accessibilityRole="button" accessibilityLabel={`${game.title}, ${game.detail}`} onPress={() => router.push(game.path as never)} style={card}>
-                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{game.title}</Text>
+                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{game.title}</Text>
                   <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{game.detail}</Text>
                 </Pressable>
               ))
@@ -368,7 +368,6 @@ const styles = StyleSheet.create({
   tabs: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth },
   tabsContent: { columnGap: spacing.xl },
   tab: { minHeight: minimumTouchTarget, alignItems: "center", justifyContent: "center", borderBottomWidth: 2 },
-  strong: { fontWeight: "700" },
   quote: { fontStyle: "italic" },
   highlight: { borderLeftWidth: 2, paddingLeft: spacing.md, gap: spacing.xs },
   card: { borderWidth: 1, borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },

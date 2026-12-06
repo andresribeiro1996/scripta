@@ -13,4 +13,9 @@ export const settings: CatalogOf<typeof en> = {
   "settings.text": "Texto",
   "settings.headingFont": "Tipo de letra dos títulos",
   "settings.textFont": "Tipo de letra do texto",
+  "settings.blockedPeople": "Pessoas bloqueadas",
+  "settings.blockedPeopleEmpty": "Ainda não bloqueou ninguém",
+  "settings.blockedPeopleLoadFailed": "Não foi possível carregar as pessoas bloqueadas.",
+  "settings.unblock": "Desbloquear",
+  "settings.unblockFailed": "Não foi possível desbloquear esta pessoa. Tente novamente.",
 };

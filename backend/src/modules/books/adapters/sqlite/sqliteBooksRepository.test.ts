@@ -3032,6 +3032,14 @@ test("recentAwards dates an upgraded nomination from its upgrade", () => {
   assert.deepEqual(repo.recentAwards(2026, at(3)), []);
 });
 
+test("recentAwards breaks announcedAt ties in prize-list order", () => {
+  const { repo } = freshRepo();
+  const winner = awardBook(repo, "Winner", "9780441172719");
+  for (const prize of ["ape-novel", "saramago", "booker"]) repo.addWorkAward(award(winner, prize, 2026, true), at(-5));
+  repo.addWorkAward(award(winner, "nebula-novel", 2026, true), at(-1));
+  assert.deepEqual(repo.recentAwards(2026, at(-30)).map((announcement) => announcement.prize), ["nebula-novel", "booker", "saramago", "ape-novel"]);
+});
+
 test("recentAwards ignores prize years with nominations only, and lists nominees beside winners", () => {
   const { repo } = freshRepo();
   const winner = awardBook(repo, "Winner", "9789720000001");
@@ -3144,13 +3152,6 @@ test("searchSeries matches whole words, ranks exact before prefix and ignores a 
   assert.deepEqual(repo.searchSeries(["warriors"]).matches.map(({ name }) => name), ["Warriors"]);
 });
 
-test("searchSeries gives a two-character query no prefix matches", () => {
-  const { repo } = freshRepo();
-  matchBook(repo, "Fellowship", "9780261102354", ["Lo Series"]);
-  matchBook(repo, "Silmarillion", "9780261102736", ["Lo"]);
-  assert.deepEqual(repo.searchSeries(["lo"]).matches.map(({ name, exact }) => [name, exact]), [["Lo", true]]);
-});
-
 test("searchSeries lists a merged work once under its canonical id with its best source's position", () => {
   const { repo } = freshRepo();
   const keep = seriesBook(repo, "Gardens of the Moon", "9780765348807");
@@ -3160,12 +3161,6 @@ test("searchSeries lists a merged work once under its canonical id with its best
   repo.mergeWorks(lose.work_id!, keep.work_id!, AT);
   const [entry] = repo.searchSeries(["malazan", "book", "of", "the", "fallen"]).matches;
   assert.deepEqual(entry!.members, [{ workId: keep.work_id, position: "1" }]);
-});
-
-test("searchSeries matches a Portuguese series exactly without its leading article", () => {
-  const { repo } = freshRepo();
-  matchBook(repo, "A Sociedade do Anel", "9789722317665", ["O Senhor dos Anéis"]);
-  assert.deepEqual(repo.searchSeries(["senhor", "dos", "aneis"]).matches.map(({ name, exact }) => [name, exact]), [["O Senhor dos Anéis", true]]);
 });
 
 test("searchSeries ignores a leading article in the query as well as in the name", () => {

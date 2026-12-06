@@ -20,6 +20,7 @@ import { fetchProfile, fetchProfileLibrary, followUser, unfollowUser, type Commu
 import { contentDetail, contentKindLabel, contentTarget } from "./communityHome";
 import { ProfileScroller, elementSection, transparentHeader, usePlainHeader, type ProfileSection } from "./ProfileScroller";
 import { useLocale, useT, type MessageKey } from "../../i18n";
+import { ReportMenu } from "../moderation/ReportContentScreen";
 import type { Locale } from "@scripta/shared/i18n";
 
 export function ProfileScreen({ username }: { username: string }) {
@@ -114,7 +115,7 @@ export function ProfileScreen({ username }: { username: string }) {
   if (view!.private) {
     return (
       <Centered>
-        <Stack.Screen options={{ headerShown: true, title: view!.profile.user.username, ...plainHeader }} />
+        <Stack.Screen options={{ headerShown: true, title: view!.profile.user.username, ...plainHeader, headerRight: view!.profile.user.userId === user?.id ? undefined : () => <ReportMenu targetType="profile" targetKey={view!.profile.user.username} title={view!.profile.user.username} blockUsername={user ? view!.profile.user.username : undefined} /> }} />
         <View style={styles.privateAvatar}>
           <AuthorAvatar username={view!.profile.user.username} avatarUrl={view!.profile.user.avatarUrl} size={72} />
         </View>
@@ -173,7 +174,7 @@ export function ProfileScreen({ username }: { username: string }) {
                   <Text {...dynamicType} style={[typography.caption, styles.eyebrow, { color: colors.accent }]}>
                     {item.label}
                   </Text>
-                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>
+                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>
                     {item.name}
                   </Text>
                   <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>
@@ -202,7 +203,7 @@ export function ProfileScreen({ username }: { username: string }) {
 
   return (
     <Screen top={false}>
-      <Stack.Screen options={{ headerShown: true, ...transparentHeader }} />
+      <Stack.Screen options={{ headerShown: true, ...transparentHeader, headerRight: profileUser.userId === user?.id ? undefined : () => <ReportMenu targetType="profile" targetKey={profileUser.username} title={profileUser.username} blockUsername={user ? profileUser.username : undefined} /> }} />
       <ProfileScroller
         notice={error ? <Toast visible message={error} tone="error" /> : null}
         accessibilityLabel={t("community.profileSections")}
@@ -343,7 +344,6 @@ export function MuralPicker({
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  strong: { fontWeight: "700" },
   privateAvatar: { alignItems: "center" },
   centered: { flex: 1, justifyContent: "center", padding: spacing.lg, gap: spacing.md },
   page: { padding: spacing.lg },

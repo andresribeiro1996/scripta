@@ -37,7 +37,7 @@ export function EditionsSheet({ editions, selectedIndex, mineIndex, visible, onC
           >
             <BookCover cover={item.coverUrl} title={item.title} width={36} height={54} />
             <View style={styles.text}>
-              <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{item.title}</Text>
+              <Text {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{item.title}</Text>
               <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{editionLabel(item, locale)}</Text>
               {index === mineIndex ? <Text {...dynamicType} style={[typography.body, { color: colors.accent }]}>{t("book.yours")}</Text> : null}
             </View>
@@ -53,5 +53,4 @@ const styles = StyleSheet.create({
   list: { flexGrow: 0, marginHorizontal: -spacing.xl },
   row: { minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
   text: { flex: 1 },
-  strong: { fontWeight: "700" }
 });

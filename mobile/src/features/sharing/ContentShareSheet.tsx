@@ -152,7 +152,7 @@ export function ContentShareSheet({ visible, onClose, title, description, url, c
           </View>
         </> : <ScrollView key={view} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.sm }}>
           <View style={{ gap: spacing.sm }}>
-            <Text numberOfLines={3} {...dynamicType} style={[typography.title, { color: colors.text, fontWeight: "700" }]}>{title}</Text>
+            <Text numberOfLines={3} {...dynamicType} style={[typography.title, { color: colors.text }]}>{title}</Text>
             <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{view === "qr" ? t("sharing.qrSubtitle") : children ? t("sharing.pictureAndLink") : t("sharing.inviteToExplore")}</Text>
           </View>
           {description ? <View style={[styles.note, { backgroundColor: colors.background }]}><Text style={[typography.caption, { color: colors.textDim }]}>{description}</Text></View> : null}

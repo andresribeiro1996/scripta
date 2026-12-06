@@ -496,13 +496,14 @@ export function Dialog(props: OverlayProps) {
   return <Overlay {...props} sheet={false} />;
 }
 
-export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel, destructive = false, loading = false, onConfirm, onCancel }: { visible: boolean; title: string; body?: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean; loading?: boolean; onConfirm: () => void; onCancel: () => void }) {
+export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel, destructive = false, loading = false, error, onConfirm, onCancel }: { visible: boolean; title: string; body?: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean; loading?: boolean; error?: string; onConfirm: () => void; onCancel: () => void }) {
   const { colors } = useTheme();
   const t = useT();
   return (
     <Dialog visible={visible} title={title} onClose={onCancel}>
       <View style={styles.confirm}>
         {body ? <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{body}</Text> : null}
+        {error ? <Text accessibilityRole="alert" {...dynamicType} style={[typography.body, { color: colors.danger }]}>{error}</Text> : null}
         <Button label={confirmLabel} variant={destructive ? "destructive" : "primary"} loading={loading} onPress={onConfirm} />
         <Button label={cancelLabel ?? t("shell.cancel")} variant="secondary" disabled={loading} onPress={onCancel} />
       </View>
@@ -949,7 +950,7 @@ const styles = StyleSheet.create({
   menuTrigger: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
   grow: { flex: 1 },
   heading: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.sm, marginBottom: spacing.sm },
-  headingText: { flex: 1, fontWeight: "700" },
+  headingText: { flex: 1 },
   tabRow: { flexDirection: "row", borderBottomWidth: 1 },
   tab: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minHeight: minimumTouchTarget, flexDirection: "row", gap: spacing.xs, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
   tabLabel: { fontWeight: "700" },
@@ -977,7 +978,7 @@ const styles = StyleSheet.create({
   dialog: { maxHeight: "90%", padding: spacing.xl, borderWidth: 1, borderRadius: radii.lg },
   confirm: { gap: spacing.md },
   overlayHeader: { minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-  overlayTitle: { ...typography.title, fontWeight: "700", flex: 1 },
+  overlayTitle: { ...typography.title, flex: 1 },
   closeButton: { minHeight: minimumTouchTarget, minWidth: minimumTouchTarget, alignItems: "center", justifyContent: "center" },
   closeText: { ...typography.body, fontWeight: "600" },
   actionRows: { flexShrink: 1, marginHorizontal: -spacing.xl },
@@ -989,7 +990,7 @@ const styles = StyleSheet.create({
   state: { flexGrow: 1, justifyContent: "center", paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg },
   emptyCard: { alignItems: "stretch", gap: spacing.md },
   errorCard: { alignItems: "stretch", gap: spacing.md, borderRadius: radii.lg, padding: spacing.lg },
-  stateTitle: { ...typography.title, fontWeight: "700", textAlign: "center", alignSelf: "stretch" },
+  stateTitle: { ...typography.title, textAlign: "center", alignSelf: "stretch" },
   centerText: { textAlign: "center" },
   banner: { minHeight: minimumTouchTarget, justifyContent: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   bannerText: { fontWeight: "600", textAlign: "center" },

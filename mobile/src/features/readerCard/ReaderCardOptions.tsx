@@ -223,12 +223,12 @@ export function ReaderCardPanel({ panel, input, motto, onChange, onClose }: { pa
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm },
-  group: { fontWeight: "700", marginTop: spacing.sm },
+  group: { marginTop: spacing.sm },
   trigger: { minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   triggerLabel: { flex: 1, fontSize: 14, fontWeight: "500" },
   panel: { ...StyleSheet.absoluteFill },
   panelHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
-  panelTitle: { flex: 1, fontWeight: "700" },
+  panelTitle: { flex: 1 },
   panelBody: { paddingHorizontal: spacing.xl, paddingBottom: spacing.huge },
   list: { gap: spacing.sm },
   option: { minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },

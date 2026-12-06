@@ -149,7 +149,7 @@ export function QuizEditorScreen({ quiz, onUpdated, initialView }: { quiz: Quiz;
       <View style={styles.lengths}>
         {[4, 5, 10, 15, 20].filter((count) => count <= data.books.length).map((count) => (
           <Pressable key={count} accessibilityRole="radio" accessibilityState={{ selected: data.questionCount === count, disabled: lockEdits }} disabled={lockEdits} onPress={() => setData((value) => ({ ...value, questionCount: count }))} style={[styles.length, { borderColor: data.questionCount === count ? colors.accent : colors.border, backgroundColor: data.questionCount === count ? colors.accentSoft : colors.surface }]}>
-            <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{count}</Text>
+            <Text {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{count}</Text>
           </Pressable>
         ))}
       </View>
@@ -163,7 +163,7 @@ export function QuizEditorScreen({ quiz, onUpdated, initialView }: { quiz: Quiz;
       })}
       {charactersFailed ? <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.charactersUnchecked")}</Text> : null}
       {data.books.map((book) => <View key={book.workId} style={[styles.book, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-        <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{book.title}</Text>
+        <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{book.title}</Text>
         <Input label={t("quizzes.quoteOptional")} value={book.quote ?? ""} editable={!lockEdits} onChangeText={(quote) => setData((value) => ({ ...value, books: value.books.map((entry) => entry.workId === book.workId ? { ...entry, quote } : entry) }))} placeholder={t("quizzes.quotePlaceholder")} multiline />
         <Input label={t("quizzes.blurbOptional")} value={book.blurb ?? ""} editable={!lockEdits} onChangeText={(blurb) => setData((value) => ({ ...value, books: value.books.map((entry) => entry.workId === book.workId ? { ...entry, blurb } : entry) }))} multiline />
       </View>)}
@@ -174,7 +174,7 @@ export function QuizEditorScreen({ quiz, onUpdated, initialView }: { quiz: Quiz;
         <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("quizzes.numberedLabel", { number: index + 1, label: quizTypeLabel(question.type, locale) })}</Text>
         {question.type === "title_cover"
           ? <Image source={{ uri: uriFor(String(question.options[question.answerIndex])) }} contentFit="contain" style={styles.answerThumb} alt={t("quizzes.answerCover")} />
-          : <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, styles.grow, { color: colors.text }]}>{String(question.options[question.answerIndex])}</Text>}
+          : <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, styles.grow, { color: colors.text }]}>{String(question.options[question.answerIndex])}</Text>}
       </View>)}
     </ScrollView>} /></View> : null}
     <Dialog visible={confirmingPublish} title={t("quizzes.publishQuiz")} onClose={() => setConfirmingPublish(false)}>
@@ -199,5 +199,4 @@ const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   answerThumb: { width: 44, height: 66, borderRadius: radii.sm },
   dialog: { gap: spacing.md },
-  strong: { fontWeight: "700" },
 });

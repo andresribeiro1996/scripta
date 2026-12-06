@@ -300,7 +300,7 @@ export function LibraryScreen() {
                             onPress={() => setReviewingDuplicates(true)}
                             style={({ pressed }) => [styles.sortPill, { borderColor: colors.border }, pressed ? { backgroundColor: colors.surfacePressed } : null]}
                           >
-                            <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.text }]}>
+                            <Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.text }]}>
                               {t("library.possibleDuplicates", { count: duplicates.length })}
                             </Text>
                           </Pressable>
@@ -406,5 +406,4 @@ const styles = StyleSheet.create({
   loadingRow: { flexDirection: "row", gap: spacing.md },
   shelfHead: { paddingBottom: spacing.md },
   sortPill: { flexDirection: "row", alignItems: "center", gap: spacing.xs, alignSelf: "flex-start", minHeight: 32, paddingHorizontal: spacing.md, borderRadius: radii.full, borderWidth: 1 },
-  strong: { fontWeight: "700" },
 });

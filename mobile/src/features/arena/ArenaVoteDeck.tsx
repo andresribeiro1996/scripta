@@ -104,7 +104,7 @@ function VoteHalf({
         <Animated.View pointerEvents="none" style={[styles.badge, styles.badgeBottom, { backgroundColor: colors.danger }, loseBadge]}><Text style={[styles.badgeText, { color: colors.onDanger }]}>{t("arena.losesBadge")}</Text></Animated.View>
         <View pointerEvents="none" style={[styles.scrim, { backgroundColor: colors.scrim }]} />
         <View pointerEvents="none" style={styles.textOverlay}>
-          <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: "#ffffff" }]}>{side.title}</Text>
+          <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, { color: "#ffffff" }]}>{side.title}</Text>
           {character ? null : <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: "rgba(255,255,255,0.8)" }]}>{side.author}</Text>}
         </View>
         <Text {...dynamicType} pointerEvents="none" style={[typography.caption, styles.hint, styles.hintTop]}>{t("arena.pickHint")}</Text>
@@ -143,7 +143,6 @@ const styles = StyleSheet.create({
   half: { flex: 1, overflow: "hidden" },
   vs: { position: "absolute", alignSelf: "center", left: "50%", marginLeft: -19, width: 38, height: 38, borderRadius: radii.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   vsText: { fontSize: 12, fontWeight: "700" },
-  strong: { fontWeight: "700" },
   center: { textAlign: "center" },
   hint: { position: "absolute", alignSelf: "center", color: "#ffffff", backgroundColor: "rgba(0,0,0,0.55)", borderRadius: radii.full, paddingHorizontal: spacing.sm, overflow: "hidden" },
   hintTop: { top: spacing.sm },

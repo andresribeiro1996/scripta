@@ -82,6 +82,10 @@ export function YouScreen() {
               <Icon name="chevronRight" size={18} color={colors.textDim} />
             </Pressable>
           ))}
+          <Pressable accessibilityRole="button" onPress={() => router.push("/blocked-people")} style={({ pressed }) => [styles.row, { borderColor: colors.border, backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}>
+            <Text {...dynamicType} style={[typography.body, styles.grow, { color: colors.text }]}>{t("settings.blockedPeople")}</Text>
+            <Icon name="chevronRight" size={18} color={colors.textDim} />
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setSignOutOpen(true)} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}>
             <Text {...dynamicType} style={[typography.body, { color: colors.danger }]}>{t("shell.signOut")}</Text>
           </Pressable>

@@ -75,7 +75,7 @@ export function TopShelfScreen() {
                 return [
                   <Pressable key={board} accessibilityRole="button" accessibilityLabel={`${boardTitle(board, null, locale)}, ${leader.title}, ${valueLabel(board, leader.value, locale)}`} onPress={() => router.push(topShelfHref(board, period, genre))} style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
                     <Text numberOfLines={2} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{boardTitle(board, null, locale)}</Text>
-                    <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{leader.title}</Text>
+                    <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{leader.title}</Text>
                     <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.accent }]}>{valueLabel(board, leader.value, locale)}</Text>
                   </Pressable>,
                 ];
@@ -89,7 +89,7 @@ export function TopShelfScreen() {
               {data.genreChampions.map((entry) => (
                 <Pressable key={entry.genre} accessibilityRole="button" accessibilityLabel={t("sharing.genreChampionsLabel", { genre: genreName(entry.genre, locale), title: entry.book.title })} onPress={() => router.push(topShelfHref("champions", period, entry.genre))} style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
                   <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{genreName(entry.genre, locale)}</Text>
-                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{entry.book.title}</Text>
+                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{entry.book.title}</Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -122,7 +122,7 @@ function Section({ title, onMore, children }: { title: string; onMore?: () => vo
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Text {...dynamicType} accessibilityRole="header" style={[typography.title, styles.strong, { color: colors.text }]}>{title}</Text>
+        <Text {...dynamicType} accessibilityRole="header" style={[typography.title, { color: colors.text }]}>{title}</Text>
         {onMore ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t("sharing.seeAll", { title: title.toLowerCase() })} onPress={onMore} style={styles.more}>
             <Icon name="chevronRight" size={20} color={colors.textDim} />
@@ -141,13 +141,13 @@ function Podium({ books, title, onOpen }: { books: TopShelfBook[]; title: string
   const order = [books[1], books[0], books[2]].map((book, slot) => book && { book, place: ([2, 1, 3] as const)[slot]! });
   return (
     <View style={styles.section}>
-      <Text {...dynamicType} accessibilityRole="header" style={[typography.title, styles.strong, styles.podiumTitle, { color: colors.text }]}>{title}</Text>
+      <Text {...dynamicType} accessibilityRole="header" style={[typography.title, styles.podiumTitle, { color: colors.text }]}>{title}</Text>
       <View style={styles.podium}>
         {order.map((entry, slot) => entry ? (
           <Pressable key={entry.book.workId} accessibilityRole="button" accessibilityLabel={`${entry.place}. ${entry.book.title}`} onPress={() => onOpen(entry.book)} style={styles.podiumSlot}>
             <BookCover cover={entry.book.coverUrl} title={entry.book.title} {...PODIUM_COVER[entry.place]} />
-            <Text {...dynamicType} style={[typography.title, styles.strong, { color: entry.place === 1 ? colors.accent : colors.textDim }]}>{entry.place}</Text>
-            {entry.place === 1 ? <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, styles.center, { color: colors.text }]}>{entry.book.title}</Text> : null}
+            <Text {...dynamicType} style={[typography.title, { color: entry.place === 1 ? colors.accent : colors.textDim }]}>{entry.place}</Text>
+            {entry.place === 1 ? <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, styles.center, { color: colors.text }]}>{entry.book.title}</Text> : null}
           </Pressable>
         ) : <View key={slot} style={styles.podiumSlot} />)}
       </View>
@@ -156,7 +156,6 @@ function Podium({ books, title, onOpen }: { books: TopShelfBook[]; title: string
 }
 
 const styles = StyleSheet.create({
-  strong: { fontWeight: "700" },
   center: { textAlign: "center" },
   page: { flex: 1, padding: spacing.lg },
   list: { paddingBottom: spacing.xl },

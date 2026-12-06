@@ -35,7 +35,7 @@ export function AddBookOptionsSheet({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  title: { fontWeight: "700", paddingBottom: spacing.md },
+  title: { paddingBottom: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingVertical: spacing.lg },
   copy: { flex: 1, gap: spacing.xs },
 });

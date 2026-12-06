@@ -379,6 +379,14 @@ Checks every stored summary (edition and work) that has no synopsis judgment yet
 
 The report's `bySource` counts, per summary source: `texts` selected, hidden by the `rule`, `hidden` by Jev (below 0.15), `doubtful` (0.15 to 0.5, listed on `/admin/synopses`) and `shown`. Then `strikes`, `stoppedBy` (`done`, `budget`, `outage`, `key` or `no-key`), `requests` used and `estimatedCostUsd`.
 
+#### Re-checking books with no synopsis
+
+The details backfill only picks books whose `details_status` is null, so a book marked `missing` is looked up again only when someone opens it 30 days after its last check. After a change to the details lookup, `scripts/recheck-missing-details.mjs` puts back in the queue the books marked `missing` that have an ISBN, a title and an author but no summary, BNP-created ones excepted, by setting their `details_status` to null. The backfill then takes them 50 every 10 minutes, books from readers' lookups and imports first, and pauses until the next UTC day once it has made 500 ISBNdb calls. Run it after the deploy that ships the lookup change, or the old lookup marks them missing again. `--dry-run` only counts. It prints `books`, `fromLibraries` (rows with no `created_by`) and `reset`.
+
+```bash
+npx -y @railway/cli@latest ssh --project 404b0e4a-701b-47ea-83fc-a82a80ae5094 --environment 39833834-0e18-4dde-a57f-3bf0bf0bab51 --service scripta -- sh -c 'cd /app/backend && node --no-warnings scripts/recheck-missing-details.mjs --dry-run'
+```
+
 #### Translation backlog
 
 Matches every live Portuguese work (all its editions `pt`, `pt-PT` or `pt-BR`) that has no match judgment yet to its original work, held works first, then oldest. It needs `COVERS_DB_PATH`, `LIBRARY_DB_PATH` and `ARENA_DB_PATH`; the library and arena databases are opened read-only, the arena one so a tournament holding both works blocks the merge. Check the volume's free space first (`railway volume list --json`), and hold merges to main while it runs, because a deploy kills `railway ssh` jobs. Every merge it makes is listed under "Merged" on `/admin/translations`, where it can be undone.

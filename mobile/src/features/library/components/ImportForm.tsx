@@ -124,7 +124,7 @@ export function ImportForm({
         ))}
         {preview && (
           <View style={{ gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: spacing.lg }}>
-            <Text style={[typography.title, { color: colors.text, fontWeight: "700" }]}>{t("library.readyToImport")}</Text>
+            <Text style={[typography.title, { color: colors.text }]}>{t("library.readyToImport")}</Text>
             <Text style={[typography.body, { color: colors.textDim }]}>{t("library.booksFound", { count: preview.books.length })}</Text>
             {preview.books.slice(0, 5).map((book, i) => (
               <Text key={i} numberOfLines={1} style={[typography.body, { color: colors.text }]}>

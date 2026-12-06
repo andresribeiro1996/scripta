@@ -35,7 +35,7 @@ export function HomeNewGames() {
           </View>
           <View style={styles.text}>
             <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color }]}>{row.kind}</Text>
-            <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{row.name}</Text>
+            <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{row.name}</Text>
             <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{row.meta}</Text>
           </View>
           <Icon name="chevronRight" size={16} color={colors.textDim} />
@@ -50,6 +50,5 @@ const styles = StyleSheet.create({
   rows: { marginHorizontal: spacing.md, gap: spacing.sm },
   row: { minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radii.lg },
   text: { flex: 1, minWidth: 0 },
-  strong: { fontWeight: "700" },
   iconTile: { width: 48, height: 72, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" }
 });

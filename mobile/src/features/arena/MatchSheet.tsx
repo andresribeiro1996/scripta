@@ -30,14 +30,14 @@ function SideRow({ side, duel, character, onClose, onChoose, chosen, busy }: { s
     >
       <BookCover cover={side.cover} title={side.title} width={56} height={84} />
       <View style={styles.grow}>
-        <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{side.title}</Text>
+        <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{side.title}</Text>
         {character ? null : <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{side.author}</Text>}
         <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{percent === null ? t("arena.votesLine", { count: side.votes }) : t("arena.votesLinePercent", { count: side.votes, percent })}</Text>
       </View>
       {onChoose ? (
         <View style={[styles.pill, { backgroundColor: chosen ? colors.accent : colors.accentSoft }]}>
           {chosen ? <Icon name="confirm" size={14} color={colors.onAccent} /> : null}
-          <Text {...dynamicType} style={[typography.caption, styles.strong, { color: chosen ? colors.onAccent : colors.text }]}>{t("arena.choose")}</Text>
+          <Text {...dynamicType} style={[typography.caption, typography.strong, { color: chosen ? colors.onAccent : colors.text }]}>{t("arena.choose")}</Text>
         </View>
       ) : linked ? <Icon name="chevronRight" size={20} color={colors.textDim} /> : null}
     </Pressable>
@@ -74,57 +74,57 @@ export function MatchSheet({ duels, openId, character, isOwner, busyDuelId, erro
     else onClose();
   }, [duel?.status]);
 
-  const running = queue !== null && duel !== null && tied;
+  if (!duel) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
+
+  const running = queue !== null && tied;
   const busy = busyDuelId !== null;
   const skipTo = running ? nextTie(queue, duels, duel.id) : null;
-  const chosenId = choice && duel && choice.duelId === duel.id ? choice.workId : null;
-  const chosenSide = chosenId === null || !duel ? null : [duel.bookA, duel.bookB].find((side) => side.workId === chosenId) ?? null;
+  const chosenId = choice && choice.duelId === duel.id ? choice.workId : null;
+  const chosenSide = chosenId === null ? null : [duel.bookA, duel.bookB].find((side) => side.workId === chosenId) ?? null;
   const choose = (side: DuelSide) => (running && side.workId ? () => setChoice({ duelId: duel.id, workId: side.workId! }) : undefined);
-  const title = !duel ? "" : running && queue.length > 1 ? t("arena.tiebreakOf", { number: queue.indexOf(duel.id) + 1, total: queue.length }) : running ? t("arena.tiebreak") : t("arena.matchTitle", { round: duel.roundNumber, match: duel.duelIndex + 1 });
+  const title = running && queue.length > 1 ? t("arena.tiebreakOf", { number: queue.indexOf(duel.id) + 1, total: queue.length }) : running ? t("arena.tiebreak") : t("arena.matchTitle", { round: duel.roundNumber, match: duel.duelIndex + 1 });
 
-  function resolve(workId: string) {
-    setAttempted(duel!.id);
-    onTiebreak(duel!.id, workId);
-  }
+  const resolve = (workId: string) => {
+    setAttempted(duel.id);
+    onTiebreak(duel.id, workId);
+  };
 
-  function pickForMe() {
-    const sides = [duel!.bookA, duel!.bookB].filter((side) => side.workId);
+  const pickForMe = () => {
+    const sides = [duel.bookA, duel.bookB].filter((side) => side.workId);
     const side = sides[Math.floor(Math.random() * sides.length)];
-    if (side) setChoice({ duelId: duel!.id, workId: side.workId! });
-  }
+    if (side) setChoice({ duelId: duel.id, workId: side.workId! });
+  };
 
   return (
-    <Sheet visible={duel !== null} title={title} onClose={onClose}>
-      {duel ? (
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
-          {running ? (
-            <View style={styles.between}>
-              <Text {...dynamicType} style={[typography.caption, styles.grow, { color: colors.textDim }]}>{t("arena.tiedLine", { round: duel.roundNumber, match: duel.duelIndex + 1, a: duel.bookA.votes, b: duel.bookB.votes })}</Text>
-              {queue.length > 1 && queue.length <= MAX_DOTS ? (
-                <View style={styles.dots} importantForAccessibility="no-hide-descendants">
-                  {queue.map((id) => {
-                    const current = id === duel.id;
-                    const done = duels.find((candidate) => candidate.id === id)?.status !== "tied_pending_tiebreak";
-                    return <View key={id} style={[styles.dot, current && styles.dotCurrent, { backgroundColor: current || done ? colors.accent : colors.border }]} />;
-                  })}
-                </View>
-              ) : null}
-            </View>
-          ) : (
-            <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{matchStatus(duel, locale)}</Text>
-          )}
-          <SideRow side={duel.bookA} duel={duel} character={character} busy={busy} chosen={running && chosenId !== null && chosenId === duel.bookA.workId} onChoose={choose(duel.bookA)} onClose={onClose} />
-          <SideRow side={duel.bookB} duel={duel} character={character} busy={busy} chosen={running && chosenId !== null && chosenId === duel.bookB.workId} onChoose={choose(duel.bookB)} onClose={onClose} />
-          {running && chosenSide ? <Button numberOfLines={1} label={t("arena.sendThrough", { title: chosenSide.title })} accessibilityLabel={t("arena.winsTiebreak", { title: chosenSide.title })} loading={busy && attempted === duel.id} disabled={busy} onPress={() => resolve(chosenSide.workId!)} /> : null}
-          {running && error && attempted === duel.id ? <Text accessibilityLiveRegion="polite" {...dynamicType} style={[typography.caption, { color: colors.danger }]}>{error}</Text> : null}
-          {running ? (
-            <View style={styles.between}>
-              <TextAction label={t("arena.pickForMe")} disabled={busy} onPress={pickForMe} />
-              {skipTo ? <TextAction label={t("arena.skipTie")} disabled={busy} onPress={() => onNavigate(skipTo)} /> : null}
-            </View>
-          ) : null}
-        </ScrollView>
-      ) : null}
+    <Sheet visible title={title} onClose={onClose}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+        {running ? (
+          <View style={styles.between}>
+            <Text {...dynamicType} style={[typography.caption, styles.grow, { color: colors.textDim }]}>{t("arena.tiedLine", { round: duel.roundNumber, match: duel.duelIndex + 1, a: duel.bookA.votes, b: duel.bookB.votes })}</Text>
+            {queue.length > 1 && queue.length <= MAX_DOTS ? (
+              <View style={styles.dots} importantForAccessibility="no-hide-descendants">
+                {queue.map((id) => {
+                  const current = id === duel.id;
+                  const done = duels.find((candidate) => candidate.id === id)?.status !== "tied_pending_tiebreak";
+                  return <View key={id} style={[styles.dot, current && styles.dotCurrent, { backgroundColor: current || done ? colors.accent : colors.border }]} />;
+                })}
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{matchStatus(duel, locale)}</Text>
+        )}
+        <SideRow side={duel.bookA} duel={duel} character={character} busy={busy} chosen={running && chosenId !== null && chosenId === duel.bookA.workId} onChoose={choose(duel.bookA)} onClose={onClose} />
+        <SideRow side={duel.bookB} duel={duel} character={character} busy={busy} chosen={running && chosenId !== null && chosenId === duel.bookB.workId} onChoose={choose(duel.bookB)} onClose={onClose} />
+        {running && chosenSide ? <Button numberOfLines={1} label={t("arena.sendThrough", { title: chosenSide.title })} accessibilityLabel={t("arena.winsTiebreak", { title: chosenSide.title })} loading={busy && attempted === duel.id} disabled={busy} onPress={() => resolve(chosenSide.workId!)} /> : null}
+        {running && error && attempted === duel.id ? <Text accessibilityLiveRegion="polite" {...dynamicType} style={[typography.caption, { color: colors.danger }]}>{error}</Text> : null}
+        {running ? (
+          <View style={styles.between}>
+            <TextAction label={t("arena.pickForMe")} disabled={busy} onPress={pickForMe} />
+            {skipTo ? <TextAction label={t("arena.skipTie")} disabled={busy} onPress={() => onNavigate(skipTo)} /> : null}
+          </View>
+        ) : null}
+      </ScrollView>
     </Sheet>
   );
 }
@@ -133,7 +133,6 @@ const styles = StyleSheet.create({
   scroll: { maxHeight: 520 },
   body: { gap: spacing.md, paddingBottom: spacing.sm },
   grow: { flex: 1, gap: 2 },
-  strong: { fontWeight: "700" },
   semibold: { fontWeight: "600" },
   underline: { textDecorationLine: "underline" },
   side: { borderWidth: 1, borderRadius: radii.md, padding: spacing.sm, flexDirection: "row", gap: spacing.md, alignItems: "center" },

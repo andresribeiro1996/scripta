@@ -52,7 +52,7 @@ export function AwardHomeCard() {
       <Pressable accessibilityRole="button" accessibilityLabel={[model.title, model.subtitle, model.shelfLine].filter(Boolean).join(", ")} onPress={open} style={styles.body}>
         {model.coverUrl ? <BookCover cover={model.coverUrl} title={model.subtitle} width={40} height={60} /> : null}
         <View style={styles.text}>
-          <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{model.title}</Text>
+          <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{model.title}</Text>
           <Text numberOfLines={2} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{model.subtitle}</Text>
           {model.shelfLine ? <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.accent }]}>{model.shelfLine}</Text> : null}
         </View>
@@ -66,5 +66,4 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", marginHorizontal: spacing.md, marginTop: spacing.lg, paddingLeft: spacing.md, paddingRight: spacing.xs, borderWidth: 1, borderRadius: radii.xl },
   body: { flex: 1, minWidth: 0, minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
   text: { flex: 1, minWidth: 0, gap: spacing.xs },
-  strong: { fontWeight: "700" },
 });

@@ -47,7 +47,7 @@ export function TierlistShareImage({ title, subject, data, books, community, his
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm }}>
           <View style={{ flexGrow: 1, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.accentSoft, gap: spacing.xs }}>
-            <Text display={false} style={[typography.heading, { color: colors.text, fontWeight: "700", fontVariant: ["tabular-nums"] }]}>{ballotCount ?? 0}</Text>
+            <Text display={false} style={[typography.heading, { color: colors.text, fontVariant: ["tabular-nums"] }]}>{ballotCount ?? 0}</Text>
             <Text style={[typography.caption, { color: colors.textDim }]}>{t("tierlists.voteCast", { count: ballotCount ?? 0 })}</Text>
           </View>
           <View style={{ flexGrow: 1, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, gap: spacing.xs, justifyContent: "center", borderLeftWidth: 3, borderLeftColor: colors.accent }}>

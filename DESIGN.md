@@ -58,7 +58,7 @@ App text scale (mobile named, web uses the equivalent Tailwind size):
 |---|---|---|---|
 | `caption` | 12/16 | 400 | Helper/error text. Web: `text-xs` |
 | `body` | 14/20 | 400 | Default body copy. Web: `text-sm` |
-| `body-strong` | 14/20 | 600 | Labels, row titles, button text — `font-semibold` is the single most-used weight on web (190+ sites) |
+| `body-strong` | 14/20 | 700 | Labels, row titles, button text — web uses `font-semibold` (the single most-used weight, 190+ sites); mobile uses `typography.strong` (700) |
 | `input` | 16/22 | 400 | Field text, mobile only (16px avoids iOS auto-zoom). Web: `text-base` |
 | `title` | 18/24 | 700 | Sheet/dialog headers. Web: `text-lg/xl` |
 | `heading` | 24/30 | 700 | Screen headings. Web: `text-2xl/3xl` |

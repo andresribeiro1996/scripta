@@ -303,14 +303,6 @@ test("getRecentAwardsWith asks for the current UTC year and ANNOUNCE_DAYS back",
   assert.equal(ANNOUNCE_DAYS, 14);
 });
 
-test("getRecentAwardsWith breaks announcedAt ties in prize-list order", () => {
-  const { repo } = freshRepo();
-  const winner = awardedBook(repo, "Winner", "Someone", "9780441172719");
-  for (const prize of ["ape-novel", "saramago", "booker"]) repo.addWorkAward(awardOf(winner.work_id!, prize, 2026, true), daysAgo(5));
-  repo.addWorkAward(awardOf(winner.work_id!, "nebula-novel", 2026, true), daysAgo(1));
-  assert.deepEqual(getRecentAwardsWith(repo, () => "x", AWARDS_NOW).map((announcement) => announcement.prize), ["nebula-novel", "booker", "saramago", "ape-novel"]);
-});
-
 test("getRecentAwardsWith skips unknown prizes, gone winners, and announcements left with nobody to show", () => {
   const { repo } = freshRepo();
   const winner = awardedBook(repo, "Winner", "Someone", "9780441172719");
