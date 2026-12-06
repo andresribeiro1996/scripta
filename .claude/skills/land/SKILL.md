@@ -1,11 +1,11 @@
 ---
-name: ship
-description: Take finished work in a worktree to main — verify, commit, push, open or update the PR with auto-merge on so it lands once CI is green, bring the main checkout up to date, and deploy to production when asked. Use when the user says commit, push, open a PR, merge it, deploy, "push it to main", or asks whether something is on main or live.
+name: land
+description: Land finished work on main — verify, commit, push, open or update the PR with auto-merge on, bring the main checkout up to date, and deploy only when asked. Run it unasked the moment the work the user asked for is done and verified; also when the user says commit, push, open a PR, merge, ship, deploy, or asks whether something is on main or live.
 ---
 
-# Ship
+# Land
 
-Everything reaches `main` through a PR, including "push it to main" — never push to `main` directly. Only do the steps the user asked for: "commit this" stops at step 2, "push" at 3. "Open a PR", "merge", "ship" and "push it to main" all go through 6: every PR gets auto-merge, so it lands by itself when CI is green and nobody has to ask for the merge. Stop at step 4 only when the user says not to merge or asks for a draft. Merging never deploys; step 7 runs only when the user asks to deploy.
+Everything reaches `main` through a PR, including "push it to main" — never push to `main` directly. Finished, verified work goes through step 6 without asking: the user has standing approval for commit, push, PR and auto-merge, and finds being asked "should I push / open the PR / merge?" a stall. Stop early only when the user said so: "just commit" stops at step 2, "don't merge" or "draft" at step 4. Merging never deploys; step 7 runs only when the user asks to deploy.
 
 ## 1. Verify
 
