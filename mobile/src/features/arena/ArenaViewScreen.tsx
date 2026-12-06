@@ -21,6 +21,7 @@ import { ContentShareSheet } from "../sharing/ContentShareSheet";
 import { publicContentUrl } from "../sharing/links";
 import { ChampionBanner } from "./ChampionBanner";
 import { useLocale, useT } from "../../i18n";
+import { openReport } from "../moderation/ReportContentScreen";
 
 const TOKEN_KEY = "arena-voter-token";
 
@@ -214,7 +215,7 @@ export function ArenaViewScreen({ id, onClose }: { id: string; onClose?: () => v
               title={data.name}
               groups={[
                 [{ label: data.slots.length ? t("arena.seeAllItems", { count: data.slots.length, noun: itemNoun(data.subject, data.slots.length, locale) }) : t(data.subject ? "arena.viewCharacters" : "arena.viewBookPool"), icon: "book", onPress: () => setBooksOpen(true) }],
-                ...(isOwner ? [[{ label: t("arena.rename"), icon: "edit" as const, onPress: () => { setName(data.name); setRenaming(true); } }], [{ label: t("library.delete"), icon: "delete" as const, destructive: true, onPress: () => setConfirmingDelete(true) }]] : []),
+                ...(isOwner ? [[{ label: t("arena.rename"), icon: "edit" as const, onPress: () => { setName(data.name); setRenaming(true); } }], [{ label: t("library.delete"), icon: "delete" as const, destructive: true, onPress: () => setConfirmingDelete(true) }]] : [[{ label: t("community.report"), icon: "info" as const, onPress: () => openReport("tournament", id) }]]),
               ]}
             >
               {(open) => <IconButton accessibilityLabel={t("arena.actionsFor", { name: data.name })} name="more" onPress={open} />}

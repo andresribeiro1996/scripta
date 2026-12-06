@@ -9,7 +9,7 @@ import { Text } from "../../ui/Text";
 import { useAuth } from "../../core/auth";
 import { ApiError } from "../../core/api";
 import { isPermanentError } from "../../core/apiClient";
-import { Button, EmptyState, ErrorState, Fab, IconButton, Screen, Skeleton, SwipeableTabs, Toast, dynamicType, spacing, typography, useTheme } from "../../ui";
+import { Button, EmptyState, ErrorState, Fab, HeaderActions, IconButton, Screen, Skeleton, SwipeableTabs, Toast, dynamicType, spacing, typography, useTheme } from "../../ui";
 import { fetchBallot, fetchMyBallot, fetchVotingBoard, submitBallot, type BallotResponse } from "./api";
 import { TierBoard, TierHead } from "./TierBoard";
 import { workOf, type TierBook } from "./tierBook";
@@ -22,6 +22,7 @@ import { CharacterHeader } from "../characters/CharacterHeader";
 import { ContentShareSheet } from "../sharing/ContentShareSheet";
 import { publicContentUrl } from "../sharing/links";
 import { useT } from "../../i18n";
+import { ReportMenu } from "../moderation/ReportContentScreen";
 
 function storageKey(code: string) { return `tierlist-ballot:${code}`; }
 
@@ -121,7 +122,7 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
   }
 
   return <Screen bottom top={false} style={styles.screen}>
-    <Stack.Screen options={{ headerShown: true, title: board.name, headerRight: () => <IconButton accessibilityLabel={t("tierlists.shareTierlist")} name="share" onPress={showShare} /> }} />
+    <Stack.Screen options={{ headerShown: true, title: board.name, headerRight: () => <HeaderActions><IconButton accessibilityLabel={t("tierlists.shareTierlist")} name="share" onPress={showShare} /><ReportMenu targetType="tierlist" targetKey={code} title={board.name} /></HeaderActions> }} />
     {error ? <Toast visible message={error} tone="error" /> : null}
     <SwipeableTabs accessibilityLabel={t("tierlists.tierlistView")} options={[{ value: "board", label: t("tierlists.myBoard") }, { value: "community", label: t("tierlists.community") }]} value={view === "community" ? "community" : "board"} onChange={setView} renderPage={(page, active) => {
       if (page !== "community") return <View style={styles.page}>

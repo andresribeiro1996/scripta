@@ -496,13 +496,14 @@ export function Dialog(props: OverlayProps) {
   return <Overlay {...props} sheet={false} />;
 }
 
-export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel, destructive = false, loading = false, onConfirm, onCancel }: { visible: boolean; title: string; body?: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean; loading?: boolean; onConfirm: () => void; onCancel: () => void }) {
+export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel, destructive = false, loading = false, error, onConfirm, onCancel }: { visible: boolean; title: string; body?: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean; loading?: boolean; error?: string; onConfirm: () => void; onCancel: () => void }) {
   const { colors } = useTheme();
   const t = useT();
   return (
     <Dialog visible={visible} title={title} onClose={onCancel}>
       <View style={styles.confirm}>
         {body ? <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{body}</Text> : null}
+        {error ? <Text accessibilityRole="alert" {...dynamicType} style={[typography.body, { color: colors.danger }]}>{error}</Text> : null}
         <Button label={confirmLabel} variant={destructive ? "destructive" : "primary"} loading={loading} onPress={onConfirm} />
         <Button label={cancelLabel ?? t("shell.cancel")} variant="secondary" disabled={loading} onPress={onCancel} />
       </View>

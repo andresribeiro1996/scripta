@@ -133,5 +133,22 @@ export const community = {
   "community.homeNewGames": "New games",
   "community.homeSeeAllGames": "See all ›",
   "community.homeReading": "Currently reading",
-  "community.homeReadingPercent": "Currently reading · {percent}%"
+  "community.homeReadingPercent": "Currently reading · {percent}%",
+  "community.report": "Report",
+  "community.reportTitle": "Report this content",
+  "community.reportIntro": "Tell us what is wrong. We review every report and nothing is removed automatically.",
+  "community.reportReasonLabel": "Reason",
+  "community.reportReason.sexual": "Sexual content",
+  "community.reportReason.harassment": "Harassment or hate",
+  "community.reportReason.illegal": "Illegal content",
+  "community.reportReason.other": "Something else",
+  "community.reportNote": "Add details (optional)",
+  "community.reportEmail": "Your email, to hear back (optional)",
+  "community.reportSend": "Send report",
+  "community.reportSent": "Thanks, we received your report.",
+  "community.reportMenu": "More actions",
+  "community.block": "Block",
+  "community.blockTitle": "Block @{username}?",
+  "community.blockBody": "You will stop seeing each other in the community. They won't be told. You can unblock them under You, Blocked people.",
+  "community.blockFailed": "Couldn't block this person. Try again."
 } satisfies Messages;

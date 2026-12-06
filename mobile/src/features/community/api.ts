@@ -33,4 +33,7 @@ export const {
   fetchCardShare,
   shareCard,
   unshareCard,
+  blockUser,
+  unblockUser,
+  fetchBlockedUsers,
 } = createCommunityApi(request);
