@@ -58,6 +58,6 @@ test("gallery errors come back in Portuguese for a Portuguese request and stay E
   assert.deepEqual(portuguese.json(), { error: "Os ficheiros não podem ter mais de 5 MB." });
   assert.deepEqual((await upload({})).json(), { error: "Files can't be larger than 5 MB." });
   const missing = await app.inject({ method: "DELETE", url: `/gallery/${id}`, headers: { ...auth, "accept-language": "pt-PT" } });
-  assert.deepEqual(missing.json(), { error: "Não existe nenhuma imagem com esse identificador na sua galeria." });
+  assert.deepEqual(missing.json(), { error: "Não existe nenhuma imagem com esse identificador na tua galeria." });
   await app.close();
 });

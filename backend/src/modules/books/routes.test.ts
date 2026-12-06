@@ -486,12 +486,12 @@ test("reader-facing book errors come back in Portuguese for a Portuguese request
   await listCandidates(service, "u1");
   const portuguese = { "accept-language": "pt-PT" };
   const body = (options: InjectOptions) => call(service, { ...options, headers: portuguese }, "u1").then((res) => res.json());
-  assert.deepEqual(await body({ method: "GET", url: "/books/search/external" }), { error: "Envie uma pesquisa em q." });
-  assert.deepEqual(await body({ method: "GET", url: "/covers/resolve" }), { error: "Envie um ISBN ou um título (autor opcional)." });
+  assert.deepEqual(await body({ method: "GET", url: "/books/search/external" }), { error: "Envia uma pesquisa em q." });
+  assert.deepEqual(await body({ method: "GET", url: "/covers/resolve" }), { error: "Envia um ISBN ou um título (autor opcional)." });
   assert.deepEqual(await body({ method: "GET", url: "/covers/candidates?isbn=abc" }), { error: "Esse livro não existe." });
-  assert.deepEqual(await body({ method: "POST", url: "/covers/pick", payload: { ...orlando, url: "https://o/never" } }), { error: "Essa proposta de capa expirou. Volte a abrir o seletor." });
+  assert.deepEqual(await body({ method: "POST", url: "/covers/pick", payload: { ...orlando, url: "https://o/never" } }), { error: "Essa proposta de capa expirou. Volta a abrir o seletor." });
   assert.deepEqual(await body({ method: "POST", url: "/covers/pick", payload: { ...orlando, url: "https://o/missing" } }), { error: "Essa imagem não pode ser usada como capa." });
-  assert.deepEqual(await body({ method: "POST", url: "/covers/pick", payload: { ...orlando, url: "https://o/down" } }), { error: "Não foi possível transferir essa capa. Tente novamente." });
+  assert.deepEqual(await body({ method: "POST", url: "/covers/pick", payload: { ...orlando, url: "https://o/down" } }), { error: "Não foi possível transferir essa capa. Tenta novamente." });
   const admin = await call(service, { method: "POST", url: "/books/works/group", headers: portuguese }, "u1");
   assert.deepEqual(admin.json(), { error: "Only the admin can change works." });
 });
@@ -522,7 +522,7 @@ test("details and cover candidates answer 429 once the daily limit is spent", as
   assert.deepEqual(details.json(), { error: "You have reached today's lookup limit. Try again tomorrow." });
   const candidates = await call(service, { method: "GET", url: `/covers/candidates?${orlandoQuery}`, headers: { "accept-language": "pt-PT" } }, "u1");
   assert.equal(candidates.statusCode, 429);
-  assert.deepEqual(candidates.json(), { error: "Atingiu o limite de consultas de hoje. Tente novamente amanhã." });
+  assert.deepEqual(candidates.json(), { error: "Atingiste o limite de consultas de hoje. Tenta novamente amanhã." });
 });
 
 test("resolve bounds a title in UTF-16 units, the same as the lookup itself", async () => {

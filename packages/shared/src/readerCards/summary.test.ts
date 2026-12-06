@@ -49,6 +49,6 @@ test("the motto is read out after the plate", () => {
 test("a visitor in Portuguese reads an English-derived card's evidence in Portuguese", () => {
   const books = Array.from({ length: 10 }, (_, i) => ({ Title: `Book ${i}`, Attribution: i < 4 ? "Kazuo Ishiguro" : `Author ${i}`, ReadStatus: 2 }));
   const lines = readerCardSummary(base({ card: publicReaderCardOf(books, [], "en"), locale: "pt-PT" }));
-  assert.ok(lines.includes("4 de 10 livros lidos são de autores a que volta sempre."));
+  assert.ok(lines.includes("4 de 10 livros lidos são de autores a que voltas sempre."));
   assert.equal(lines.at(-1), "géneros conhecidos em 0 de 10 livros lidos");
 });

@@ -80,10 +80,10 @@ test("a rate limit reads the same in English and is Portuguese on request", asyn
   setLocalePreference("pt-PT");
   try {
     const portuguese = await limited("Rate limit exceeded, retry in 2 minutes");
-    assert.equal((portuguese.error as Error).message, "Demasiadas tentativas. Aguarde 2 minutos e tente novamente.");
+    assert.equal((portuguese.error as Error).message, "Demasiadas tentativas. Aguarda 2 minutos e tenta novamente.");
     assert.equal(portuguese.seen[0]!.acceptLanguage, "pt-PT");
-    assert.equal(((await limited("Rate limit exceeded, retry in 1 hour")).error as Error).message, "Demasiadas tentativas. Aguarde 1 hora e tente novamente.");
-    assert.equal(((await limited("nope")).error as Error).message, "Demasiadas tentativas. Aguarde um minuto e tente novamente.");
+    assert.equal(((await limited("Rate limit exceeded, retry in 1 hour")).error as Error).message, "Demasiadas tentativas. Aguarda 1 hora e tenta novamente.");
+    assert.equal(((await limited("nope")).error as Error).message, "Demasiadas tentativas. Aguarda um minuto e tenta novamente.");
   } finally {
     setLocalePreference("auto");
   }

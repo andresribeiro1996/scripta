@@ -152,7 +152,7 @@ test("an idea with every field and a screenshot is saved", async () => {
 test("a validation error answers in Portuguese for a Portuguese request", async () => {
   const app = await reportsApp();
   const res = await send(app, "tester", fieldParts({ message: "" }), { "accept-language": "pt-PT" });
-  assert.equal(res.json().error, "Escreva uma mensagem com no máximo 4000 caracteres.");
+  assert.equal(res.json().error, "Escreve uma mensagem com no máximo 4000 caracteres.");
   await app.close();
 });
 

@@ -119,5 +119,5 @@ test("a reading item with a work opens the work page, without one the reader's p
 test("Portuguese names the people and the action", () => {
   const item: ParticipationItem = { kind: "participation", id: "p", game: { kind: "quiz", id: "q", name: "Clássicos", covers: [] }, actors: [actor], count: 3, createdAt: "2026-09-17T00:00:00.000Z" };
   assert.equal(participationLead(item, "pt-PT"), "alice e mais 2 pessoas");
-  assert.equal(digestHeading(item, "pt-PT"), "alice e mais 2 pessoas jogaram o seu quiz Clássicos");
+  assert.equal(digestHeading(item, "pt-PT"), "alice e mais 2 pessoas jogaram o teu quiz Clássicos");
 });

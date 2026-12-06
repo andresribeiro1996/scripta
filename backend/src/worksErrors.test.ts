@@ -55,7 +55,7 @@ test("the app answers a catalog outage in the request's language", async (t) => 
   });
   const down = await app.inject({ url: "/catalog-down", headers: { "accept-language": "pt-PT" } });
   assert.equal(down.statusCode, 503);
-  assert.equal(down.json().error, "O catálogo de livros não está disponível. Tente novamente dentro de momentos.");
+  assert.equal(down.json().error, "O catálogo de livros não está disponível. Tenta novamente dentro de momentos.");
   const english = await app.inject({ url: "/catalog-down" });
   assert.equal(english.json().error, "The book catalog is unavailable. Try again in a moment.");
 });
@@ -69,5 +69,5 @@ test("handleError answers an unverified account with 403 in the request's langua
   });
   const res = await app.inject({ url: "/share", headers: { "accept-language": "pt-PT" } });
   assert.equal(res.statusCode, 403);
-  assert.deepEqual(res.json(), { error: "Verifique o seu email antes de partilhar.", code: "email_unverified" });
+  assert.deepEqual(res.json(), { error: "Verifica o teu email antes de partilhar.", code: "email_unverified" });
 });

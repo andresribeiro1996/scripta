@@ -35,10 +35,10 @@ test("themes and fonts are named in the reader's language", () => {
 
 test("auth text follows the language", () => {
   assert.equal(passwordHint("en"), "Use at least 8 characters. A longer passphrase is better.");
-  assert.match(passwordHint("pt-PT"), /^Utilize pelo menos 8 caracteres/);
+  assert.match(passwordHint("pt-PT"), /^Utiliza pelo menos 8 caracteres/);
   assert.match(recoveryMessage("pt-PT"), /^Se existir uma conta/);
-  assert.equal(authFieldErrors("login", "", "", "", "pt-PT").identifier, "Introduza o seu email ou nome de utilizador.");
-  assert.equal(authFieldErrors("signup", "a@b.pt", "x", "pw", "pt-PT").password, "Utilize entre 8 e 128 caracteres.");
+  assert.equal(authFieldErrors("login", "", "", "", "pt-PT").identifier, "Introduz o teu email ou nome de utilizador.");
+  assert.equal(authFieldErrors("signup", "a@b.pt", "x", "pw", "pt-PT").password, "Utiliza entre 8 e 128 caracteres.");
 });
 
 test("arena text follows the language", () => {
@@ -80,8 +80,8 @@ test("a streak of one day is singular in Portuguese", () => {
 test("reader identity text follows the language", () => {
   const finished = (count: number) => Array.from({ length: count }, (_, index) => ({ Title: `B${index}`, Attribution: `A${index}`, ReadStatus: 2 }));
   assert.equal(readerIdentity(finished(4), [], "en").missing, "Finish 1 more book");
-  assert.equal(readerIdentity(finished(4), [], "pt-PT").missing, "Termine mais 1 livro");
-  assert.equal(readerIdentity(finished(2), [], "pt-PT").missing, "Termine mais 3 livros");
+  assert.equal(readerIdentity(finished(4), [], "pt-PT").missing, "Termina mais 1 livro");
+  assert.equal(readerIdentity(finished(2), [], "pt-PT").missing, "Termina mais 3 livros");
   assert.equal(readerIdentity(finished(6), [], "pt-PT").coverage[0], "géneros conhecidos em 0 de 6 livros lidos");
 });
 
@@ -97,7 +97,7 @@ test("reader cards are named and described in the reader's language", () => {
 test("import errors, saved looks and block labels follow the language", () => {
   assert.throws(() => bookCsvToLibraryJson("Title,Author\n", "pt-PT"), /não tem nenhum livro/);
   assert.throws(() => readSavedBlockLooks("{}", "pt-PT"), /Não foi possível ler os estilos guardados\./);
-  assert.equal(statMetricLabels("pt-PT").totalBooks, "Livros na sua biblioteca");
+  assert.equal(statMetricLabels("pt-PT").totalBooks, "Livros na tua biblioteca");
   assert.equal(blockThemeColorLabels("pt-PT").onAccent, "Sobre o realce");
   assert.equal(cardFontFamilyOptions("en")[0]!.shortLabel, "Sans-serif");
   assert.equal(cardFontFamilyOptions("pt-PT")[0]!.shortLabel, "Sem serifa");
@@ -110,7 +110,7 @@ test("book screens and stats follow the language", () => {
   assert.equal(model.ratings.community!.feeling, "Adorei");
   assert.equal(model.ratings.community!.summary, "média de 4,0 · 4 classificações");
   assert.equal(model.ratings.openLibrary, "★ 4,2 · 1 classificação na Open Library");
-  assert.deepEqual(model.tiles[1], { key: "tiers", value: "Nível de topo", caption: "em 1 lista" });
+  assert.deepEqual(model.tiles[1], { key: "tiers", value: "Topo", caption: "da tabela · 1 lista" });
   assert.equal(model.tierBar!.band, "Nível de topo");
   assert.equal(model.tournamentsEmpty, "Ainda não está em nenhum torneio.");
   assert.equal(bookMetaLine({ year: 1965, pages: 1 }, "pt-PT"), "1965 · 1 página");

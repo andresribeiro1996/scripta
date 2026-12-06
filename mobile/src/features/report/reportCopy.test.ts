@@ -29,9 +29,9 @@ test("the idea copy in Portuguese", () => {
   assert.deepEqual(keys.map((key) => ptPT[REPORT_SCREENS.idea[key]]), [
     "Sugerir uma ideia",
     "Sugerir uma ideia",
-    "O que tornaria o Atmyshelf melhor para si? Um esboço ou captura de ecrã ajuda.",
-    "A sua ideia",
-    "Obrigado — a sua ideia foi enviada.",
+    "O que tornaria o Atmyshelf melhor para ti? Um esboço ou captura de ecrã ajuda.",
+    "A tua ideia",
+    "Obrigado — a tua ideia foi enviada.",
   ]);
 });
 

@@ -118,7 +118,7 @@ test("share video renders an MP4 only for the published tier list's owner", asyn
     const png = await sharp({ create: { width: 600, height: 1500, channels: 3, background: "#f2f0ec" } }).png().toBuffer();
     assert.equal((await upload(png, "u2")).statusCode, 404);
     assert.equal((await upload(Buffer.from("not a PNG"), "u1")).statusCode, 400);
-    assert.deepEqual((await upload(Buffer.from("not a PNG"), "u1", "pt-PT")).json(), { error: "Envie uma imagem PNG válida." });
+    assert.deepEqual((await upload(Buffer.from("not a PNG"), "u1", "pt-PT")).json(), { error: "Envia uma imagem PNG válida." });
     const jpeg = await sharp({ create: { width: 600, height: 1500, channels: 3, background: "#f2f0ec" } }).jpeg().toBuffer();
     assert.equal((await upload(jpeg, "u1")).statusCode, 400);
     const response = await upload(png, "u1");
@@ -729,7 +729,7 @@ test("tier list errors come back in Portuguese for a Portuguese request and stay
   const unnamed = await app.inject({ method: "POST", url: "/tierlists", headers: portuguese, payload: { name: "" } });
   assert.deepEqual(unnamed.json(), { error: "O nome é obrigatório e não pode estar vazio." });
   const early = await app.inject({ method: "POST", url: "/tierlists", headers: portuguese, payload: { name: "X", access: "anonymous" } });
-  assert.deepEqual(early.json(), { error: "Escolha livros e níveis antes de publicar." });
+  assert.deepEqual(early.json(), { error: "Escolhe livros e níveis antes de publicar." });
   assert.deepEqual((await app.inject({ method: "POST", url: "/tierlists", headers: headers("t-pt"), payload: { name: "" } })).json(), { error: "name is required and must be non-empty." });
   await app.close();
 });

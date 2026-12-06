@@ -102,10 +102,10 @@ test("domain errors are translated at the route", async () => {
   assert.deepEqual(connect.json(), { error: "O Bluesky rejeitou essa combinação de identificador e palavra-passe de aplicação." });
   const notConnected = await app.inject({ method: "POST", url: "/socials/x/post", headers: portuguese, payload: { text: "hi" } });
   assert.equal(notConnected.statusCode, 409);
-  assert.deepEqual(notConnected.json(), { error: "X não está ligado — ligue-o primeiro em Definições." });
+  assert.deepEqual(notConnected.json(), { error: "X não está ligado — liga-o primeiro em Definições." });
   const rejected = await app.inject({ method: "POST", url: "/socials/threads/post", headers: portuguese, payload: { text: "hi" } });
   assert.equal(rejected.statusCode, 502);
-  assert.deepEqual(rejected.json(), { error: "Threads rejeitou esta publicação (HTTP 500) — tente voltar a ligar Threads em Definições." });
+  assert.deepEqual(rejected.json(), { error: "Threads rejeitou esta publicação (HTTP 500) — tenta voltar a ligar Threads em Definições." });
   const english = await app.inject({ method: "POST", url: "/socials/threads/post", headers: auth, payload: { text: "hi" } });
   assert.deepEqual(english.json(), { error: "Threads rejected this post (HTTP 500) — try reconnecting Threads in Settings." });
   await app.close();
@@ -360,7 +360,7 @@ test("an unknown mediaId answers 404 mediaExpired", async () => {
   assert.equal(english.statusCode, 404);
   assert.deepEqual(english.json(), { error: "That image expired. Share it again." });
   const ptPT = await postMedia(app, portuguese, { mediaId: "nope", caption: "hi" });
-  assert.deepEqual(ptPT.json(), { error: "Essa imagem expirou. Partilhe-a de novo." });
+  assert.deepEqual(ptPT.json(), { error: "Essa imagem expirou. Partilha-a de novo." });
   await app.close();
 });
 
@@ -563,7 +563,7 @@ test("tiktok session lifecycle: 4xx keeps the media, an ambiguous init removes i
     const res = await postTikTok(app, { ...portuguese }, { mediaId, ...tiktokBody });
     assert.equal(res.statusCode, 502);
     assert.equal(mediaSessions.get("viewer", mediaId) !== null, kept);
-    if (!kept) assert.deepEqual(res.json(), { error: "O TikTok pode ter publicado esta publicação. Verifique o seu perfil antes de a publicar de novo." });
+    if (!kept) assert.deepEqual(res.json(), { error: "O TikTok pode ter publicado esta publicação. Verifica o teu perfil antes de a publicar de novo." });
     await app.close();
   }
 });
@@ -582,7 +582,7 @@ test("tiktok routes map reconnect to 409 and speak Portuguese on request", async
   assert.equal(info.statusCode, 409);
   const status = await app.inject({ method: "GET", url: "/socials/tiktok/status/p1", headers: portuguese });
   assert.equal(status.statusCode, 502);
-  assert.deepEqual(status.json(), { error: "Até o TikTok aprovar o Atmyshelf, só pode publicar numa conta privada do TikTok." });
+  assert.deepEqual(status.json(), { error: "Até o TikTok aprovar o Atmyshelf, só podes publicar numa conta privada do TikTok." });
   await app.close();
 });
 

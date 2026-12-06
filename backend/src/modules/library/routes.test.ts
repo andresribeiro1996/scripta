@@ -692,7 +692,7 @@ test("library errors come back in Portuguese for a Portuguese request and stay E
   assert.deepEqual(share.json(), { error: "Ainda não há nenhuma biblioteca guardada — não há nada para partilhar." });
   const malformed = await app.inject({ method: "PUT", url: "/library", headers: portuguese, payload: { nope: true } });
   assert.equal(malformed.statusCode, 400);
-  assert.equal(malformed.json().error, "Esperado {\"data\": {\"books\": [...], ...}} — consulte o formato do library.json do exportador.");
+  assert.equal(malformed.json().error, "Esperado {\"data\": {\"books\": [...], ...}} — consulta o formato do library.json do exportador.");
   const badChange = await app.inject({ method: "PATCH", url: "/library/books", headers: portuguese, payload: {} });
   assert.equal(badChange.json().error, "Esperado { bookKey, readStatus?, rating?, day? } com readStatus ou rating, e day para readStatus 2.");
   const missingBook = await app.inject({ method: "PATCH", url: "/library/books", headers: portuguese, payload: { bookKey: "nope", rating: 4 } });
@@ -705,10 +705,10 @@ test("library errors come back in Portuguese for a Portuguese request and stay E
   assert.equal(stale.statusCode, 409);
   assert.equal(stale.json().error, "A biblioteca foi alterada noutro local desde que foi carregada.");
   const unknownGroup = await app.inject({ method: "POST", url: "/library/groups/gone/books", headers: portuguese, payload: { bookKey: bookKey(kobo), member: true } });
-  assert.equal(unknownGroup.json().error, "Esse grupo não está na sua biblioteca.");
+  assert.equal(unknownGroup.json().error, "Esse grupo não está na tua biblioteca.");
   const oversized = await app.inject({ method: "PUT", url: "/library", headers: { ...portuguese, "content-type": "application/json" }, payload: saveOfBytes(env.LIBRARY_BODY_LIMIT_BYTES + 1024) });
   assert.equal(oversized.statusCode, 413);
-  assert.equal(oversized.json().error, "A sua biblioteca tem mais de 10 MB, o máximo que o Atmyshelf consegue guardar. Remova alguns livros ou destaques e tente novamente.");
+  assert.equal(oversized.json().error, "A tua biblioteca tem mais de 10 MB, o máximo que o Atmyshelf consegue guardar. Remove alguns livros ou destaques e tenta novamente.");
   await app.close();
 });
 

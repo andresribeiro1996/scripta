@@ -13,7 +13,7 @@ export const murals: CatalogOf<typeof en> = {
   "murals.allMurals": "Todos os murais",
   "murals.loading": "A carregar murais",
   "murals.emptyTitle": "Ainda sem murais.",
-  "murals.emptyBody": "Um mural é um painel livre que constrói à sua maneira — uma estante “Os 5 melhores livros deste ano”, uma citação favorita, uma fotografia, o que quiser pendurar na parede. Use “Novo mural”, acima, para começar.",
+  "murals.emptyBody": "Um mural é um painel livre que constróis à tua maneira — uma estante “Os 5 melhores livros deste ano”, uma citação favorita, uma fotografia, o que quiseres pendurar na parede. Usa “Novo mural”, acima, para começar.",
   "murals.searchLabel": "Pesquisar murais por nome",
   "murals.sort": "Ordenar murais",
   "murals.sortCurrent": "Ordenar murais ({sort})",

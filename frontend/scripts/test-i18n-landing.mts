@@ -41,8 +41,8 @@ const page = () =>
 
 test("the landing page renders in Portuguese", () => {
   const html = inPortuguese(page);
-  assert.match(html, /Os seus livros\. O seu mundo\./);
-  assert.match(html, /Esteja lá para o primeiro capítulo\./);
+  assert.match(html, /Os teus livros\. O teu mundo\./);
+  assert.match(html, /Está lá para o primeiro capítulo\./);
   assert.match(html, /aria-label="Atmyshelf, página inicial"/);
   assert.match(html, /aria-label="Mudar para o tema escuro"/);
   assert.match(html, />Privacidade</);

@@ -77,6 +77,6 @@ test("the recap numbers and titles speak Portuguese", () => {
   assert.equal(recapNumber({ ...only, players: 42 }, "pt-PT"), "42 leitores jogaram");
   assert.equal(recapNumber({ ...daily, hardest: { title: "Poesia", date: "2026-11-04", average: 2.1 }, mostMissed: null, topPlayers: [] }, "pt-PT"), "42 leitores jogaram\nMais difícil: Poesia · 2,1/5");
   assert.equal(recapTitle(summary, "2026-10", "pt-PT"), "Resumo de outubro no Atmyshelf");
-  assert.equal(recapCta(bookCard(quiz), "2026-11", "pt-PT"), "Jogue também — conta para novembro");
+  assert.equal(recapCta(bookCard(quiz), "2026-11", "pt-PT"), "Joga também — conta para novembro");
   assert.equal(translatorFor("pt-PT")("sharing.topShelf"), "Estante de Honra");
 });

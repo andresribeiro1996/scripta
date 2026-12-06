@@ -117,12 +117,12 @@ test("the Daily Chapter page translates its chrome, theme names and stats line",
   const html = inPortuguese(daily).replaceAll("<!-- -->", "");
   assert.match(html, /O Capítulo do Dia/);
   assert.match(html, /Mitos recontados · 21 out 2026/);
-  assert.match(html, /Pergunta 1 de 5 · Diga o livro a partir das suas palavras/);
+  assert.match(html, /Pergunta 1 de 5 · Diz o livro a partir das suas palavras/);
   assert.match(html, /1\/6 edições desde 20 out 2026 · 4\/5 certas · perfeitas: 0/);
   assert.match(inPortuguese(() => daily(1)).replaceAll("<!-- -->", ""), /4\/5 certas · perfeitas: 1/);
   assert.match(html, /Concluídos: 1 · sequência de 3 dias/);
   assert.match(html, /2 edições perfeitas seguidas/);
-  assert.match(html, /Crie uma conta/);
+  assert.match(html, /Cria uma conta/);
   const english = daily().replaceAll("<!-- -->", "");
   assert.match(english, /Retold myths · 21 Oct 2026/);
   assert.match(english, /1\/6 editions since 20 Oct 2026 · 4\/5 correct · 0 perfect/);

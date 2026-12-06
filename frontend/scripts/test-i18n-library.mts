@@ -59,7 +59,7 @@ test("the library toolbar translates its labels, filters and sort options", () =
   const html = inPortuguese(() => withClient(createElement(LibraryToolbar, props)));
   assert.match(html, /aria-label="Ordenar livros"/);
   assert.match(html, />Todos<span/);
-  assert.match(html, /aria-label="Pesquisar na sua biblioteca"/);
+  assert.match(html, /aria-label="Pesquisar na tua biblioteca"/);
   assert.doesNotMatch(html, /Sort books|Search your library/);
 });
 
@@ -78,7 +78,7 @@ test("a book card falls back to Portuguese placeholders and button labels", () =
 
 test("the book summary shows the rating label and loading state in Portuguese", () => {
   const html = inPortuguese(() => withClient(createElement(BookSummary, { book: { Title: "Dune", Rating: 4 } })));
-  assert.match(html, /A sua classificação/);
+  assert.match(html, /A tua classificação/);
   assert.match(html, /Sobre este livro/);
   assert.match(html, /A carregar sinopse e classificação…/);
 });

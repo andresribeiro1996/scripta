@@ -185,12 +185,12 @@ test("the confirmation email and the invalid-address error follow the request's 
     const joined = await app.inject({ method: "POST", url: "/waitlist", headers, payload: { email: "portuguese@example.com" } });
     assert.equal(joined.statusCode, 204);
     const [mail] = sent;
-    assert.equal(mail?.subject, "Está na lista de lançamento do Atmyshelf");
-    assert.match(mail?.text ?? "", /^Está na lista/);
-    assert.match(mail?.text ?? "", /Voltaremos a enviar-lhe um email para portuguese@example\.com/);
+    assert.equal(mail?.subject, "Estás na lista de lançamento do Atmyshelf");
+    assert.match(mail?.text ?? "", /^Estás na lista/);
+    assert.match(mail?.text ?? "", /Voltaremos a enviar-te um email para portuguese@example\.com/);
     assert.match(mail?.html ?? "", /<html lang="pt-PT">/);
     const invalid = await app.inject({ method: "POST", url: "/waitlist", headers, payload: { email: "nope" } });
-    assert.equal(invalid.json().error, "Introduza um endereço de email válido.");
+    assert.equal(invalid.json().error, "Introduz um endereço de email válido.");
     const english = await app.inject({ method: "POST", url: "/waitlist", payload: { email: "nope" } });
     assert.equal(english.json().error, "Enter a valid email address.");
   } finally {

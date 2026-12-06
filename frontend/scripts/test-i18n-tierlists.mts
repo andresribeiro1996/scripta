@@ -82,7 +82,7 @@ test("the board's structure controls and pool speak Portuguese", () => {
   assert.match(html, /\+ Adicionar nível/);
   assert.match(html, /Conjunto — 0 livros/);
   assert.match(html, /O conjunto está vazio/);
-  assert.match(html, /Arraste para aqui um livro do conjunto\./);
+  assert.match(html, /Arrasta para aqui um livro do conjunto\./);
   assert.match(html, /O conjunto está vazio — todos os livros estão classificados\./);
   assert.match(html, />Adicionar livros</);
   const english = renderToString(createElement(TierBoard, props));
@@ -90,7 +90,7 @@ test("the board's structure controls and pool speak Portuguese", () => {
   assert.match(english, /Drag a book here from the pool\./);
   assert.match(english, /Pool is empty — every book is ranked\. Drag one back here to unrank it\./);
   const characters = { ...props, books: [{ Title: "Paul", _workId: "w1", _character: true }] };
-  assert.match(inPortuguese(() => renderToString(createElement(TierBoard, characters))), /Arraste para aqui uma personagem do conjunto\./);
+  assert.match(inPortuguese(() => renderToString(createElement(TierBoard, characters))), /Arrasta para aqui uma personagem do conjunto\./);
   const one = { ...props, data: { tiers, pool: ["w1"] } };
   assert.match(renderToString(createElement(TierBoard, one)), /Pool — 1 book</);
   assert.match(inPortuguese(() => renderToString(createElement(TierBoard, one))), /Conjunto — 1 livro</);
@@ -105,8 +105,8 @@ test("the colour picker and add-books sheet translate", () => {
   assert.match(picker, /aria-label="Cor do nível"/);
   const sheet = inPortuguese(() => renderToString(createElement(AddBooksSheet, { books: [dune], onAdd: () => undefined, onClose: () => undefined })));
   assert.match(sheet, /Adicionar livros ao conjunto/);
-  assert.match(sheet, /Escolha livros para adicionar/);
-  assert.match(sheet, /placeholder="Pesquisar na sua biblioteca…"/);
+  assert.match(sheet, /Escolhe livros para adicionar/);
+  assert.match(sheet, /placeholder="Pesquisar na tua biblioteca…"/);
 });
 
 test("the results view counts votes and ballots in Portuguese", () => {
@@ -127,10 +127,10 @@ test("the voting page translates each of its states", () => {
   const prepare = (value: VotingBoard) => (client: QueryClient) => client.setQueryData(["tierlists", "voting", "abc"], { board: value, books: [] });
   const open = inPortuguese(() => rendered(voteRoutes, prepare(board()), "/vote/abc"));
   assert.match(open, />Enviar voto</);
-  assert.match(open, /Arraste livros para os níveis/);
+  assert.match(open, /Arrasta livros para os níveis/);
   assert.match(rendered(voteRoutes, prepare(board()), "/vote/abc"), /Drag books into tiers to rank them, then submit your ballot\./);
   const subject = { kind: "characters" as const, scope: { kind: "work" as const, label: "Dune", coverUrl: null }, characters: [{ id: "w1", name: "Paul" }] };
-  assert.match(inPortuguese(() => rendered(voteRoutes, prepare(board({ subject })), "/vote/abc")), /Arraste personagens para os níveis/);
+  assert.match(inPortuguese(() => rendered(voteRoutes, prepare(board({ subject })), "/vote/abc")), /Arrasta personagens para os níveis/);
   assert.match(rendered(voteRoutes, prepare(board({ subject })), "/vote/abc"), /Drag characters into tiers/);
   assert.match(open, />Livros</);
   assert.match(rendered(voteRoutes, prepare(board()), "/vote/abc"), />Submit ballot</);
@@ -155,20 +155,20 @@ test("the editor page translates the owner's controls and the locked poll panel"
   assert.match(own, />Editar</);
   assert.match(own, />Abrir para votação</);
   assert.match(own, /title="Mudar o nome desta tabela de níveis"/);
-  assert.match(own, /Ainda sem níveis — toque em Editar para adicionar um\./);
+  assert.match(own, /Ainda sem níveis — toca em Editar para adicionar um\./);
   const unranked = (list: Tierlist) => rendered(editorRoutes, prepare(list), "/tl/tl1");
-  assert.match(inPortuguese(() => unranked(tierlist())), /1 livro ainda por classificar — toque em Editar para o colocar\./);
+  assert.match(inPortuguese(() => unranked(tierlist())), /1 livro ainda por classificar — toca em Editar para o colocar\./);
   assert.match(unranked(tierlist()), /1 book still unranked — tap Edit to place them\./);
   const subject = { kind: "characters" as const, scope: { kind: "work" as const, label: "Dune", coverUrl: null }, characters: [{ id: "w1", name: "Paul" }, { id: "w2", name: "Chani" }] };
   const castList = tierlist({ subject, data: { tiers, pool: ["w1", "w2"] } });
-  assert.match(inPortuguese(() => unranked(castList)), /2 personagens ainda por classificar — toque em Editar para as colocar\./);
+  assert.match(inPortuguese(() => unranked(castList)), /2 personagens ainda por classificar — toca em Editar para as colocar\./);
   assert.match(unranked(castList), /2 characters still unranked — tap Edit to place them\./);
   const missing = inPortuguese(() => rendered(editorRoutes, prepare(tierlist()), "/tl/nope"));
   assert.match(missing, /Nenhuma tabela de níveis com esse identificador\./);
   const published = inPortuguese(() => rendered(editorRoutes, prepare(tierlist({ voteCode: "abc" }), board()), "/tl/tl1"));
   assert.match(published, /Esta tabela de níveis pública está bloqueada/);
   assert.match(published, /2 votos · 1\/100 votantes elegíveis/);
-  assert.match(published, />Classificar o seu voto</);
+  assert.match(published, />Classificar o teu voto</);
   assert.match(published, />Encerrar votação</);
   assert.match(published, />Resultados</);
 });

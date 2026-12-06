@@ -92,8 +92,8 @@ test("the Daily Chapter summaries compose per-count plurals", () => {
   assert.equal(t("quizzes.themeStats", { completed: 2, eligible: 5, since: "1 Oct", correct: 8, answered: 10, count: 1 }), "2/5 editions since 1 Oct · 8/10 correct · 1 perfect");
   setLocalePreference("pt-PT");
   try {
-    assert.equal(t("quizzes.chaptersLink", vars(1, 1)), "Os seus capítulos · 1 jogado · sequência de 1 dia ›");
-    assert.equal(t("quizzes.chaptersLinkLabel", vars(3, 2)), "Os seus capítulos, 3 jogados, sequência de 2 dias");
+    assert.equal(t("quizzes.chaptersLink", vars(1, 1)), "Os teus capítulos · 1 jogado · sequência de 1 dia ›");
+    assert.equal(t("quizzes.chaptersLinkLabel", vars(3, 2)), "Os teus capítulos, 3 jogados, sequência de 2 dias");
     assert.equal(t("quizzes.completedSummary", { completed: t("quizzes.completedCount", { count: 1 }), streak: t("quizzes.dayStreakCount", { count: 3 }) }), "1 concluído · sequência de 3 dias");
     assert.equal(t("quizzes.themeStats", { completed: 2, eligible: 5, since: "1 out", correct: 8, answered: 10, count: 1 }), "2/5 edições desde 1 out · 8/10 certas · 1 perfeita");
   } finally {

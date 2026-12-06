@@ -26,7 +26,7 @@ test("a 429 shows the fixed text, not the rate-limit plugin's", () => {
 });
 
 test("a 429 is shown in Portuguese", () => {
-  assert.equal(saveFailureMessage(new StatusError(429, ""), generic, "pt-PT"), "Demasiadas alterações seguidas — aguarde um minuto e tente novamente.");
+  assert.equal(saveFailureMessage(new StatusError(429, ""), generic, "pt-PT"), "Demasiadas alterações seguidas — aguarda um minuto e tenta novamente.");
 });
 
 test("any other failure keeps the generic text", () => {

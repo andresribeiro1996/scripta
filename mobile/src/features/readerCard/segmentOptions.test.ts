@@ -20,7 +20,7 @@ test("the editor's strings follow the pick", () => {
   assert.equal(t("readerCard.yourStreak"), "Your streak");
   setLocalePreference("pt-PT");
   try {
-    assert.equal(t("readerCard.yourStreak"), "A sua sequência");
+    assert.equal(t("readerCard.yourStreak"), "A tua sequência");
   } finally {
     setLocalePreference("auto");
   }

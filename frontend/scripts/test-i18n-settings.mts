@@ -84,7 +84,7 @@ test("the library style page translates its sections and sliders", () => {
   assert.match(english, />Card size</);
   assert.match(english, />Reset all to defaults</);
   const html = inPortuguese(() => rendered(() => createElement(LibraryStylePage)));
-  assert.match(html, /Pré-visualização \(livros de exemplo — a sua biblioteca está vazia\)/);
+  assert.match(html, /Pré-visualização \(livros de exemplo — a tua biblioteca está vazia\)/);
   assert.match(html, />Disposição dos cartões</);
   assert.match(html, />Tamanho dos cartões</);
   assert.match(html, />Aspeto do cartão</);
@@ -103,7 +103,7 @@ test("the per-card style panel builds its sentences around the translated priori
   assert.match(english, /Style for &quot;Dune&quot;/);
   const html = inPortuguese(() => panel(false, "de toda a biblioteca"));
   assert.match(html, /Tem prioridade sobre o estilo de toda a biblioteca\./);
-  assert.match(html, /Usa atualmente o estilo de toda a biblioteca\. Ative esta opção para o substituir\./);
+  assert.match(html, /Usa atualmente o estilo de toda a biblioteca\. Ativa esta opção para o substituir\./);
   assert.match(html, /Estilo de &quot;Dune&quot;/);
   assert.match(html, />Estilo personalizado</);
   const series = inPortuguese(() => panel(false, "da série e de toda a biblioteca"));

@@ -64,9 +64,9 @@ test("Discover speaks Portuguese: title, subtitle, filters and empty state", () 
 test("People speaks Portuguese: subtitle, search and empty state", () => {
   const prepare = (client: QueryClient) => client.setQueryData(["community", "people", "suggested"], []);
   const html = inPortuguese(() => rendered(() => createElement(PeoplePage), prepare));
-  assert.match(html, /Encontre leitores e siga-os para ver o que andam a fazer\./);
+  assert.match(html, /Encontra leitores e segue-os para ver o que andam a fazer\./);
   assert.match(html, /placeholder="Pesquisar por nome de utilizador"/);
-  assert.match(html, /Encontre pessoas\./);
+  assert.match(html, /Encontra pessoas\./);
   assert.doesNotMatch(html, /Find people/);
 });
 
@@ -76,7 +76,7 @@ test("People suggestions translate the follow button", () => {
   assert.match(rendered(() => createElement(PeoplePage), prepare), /aria-label="Following ana"/);
   const html = inPortuguese(() => rendered(() => createElement(PeoplePage), prepare));
   assert.match(html, /aria-label="A seguir ana"/);
-  assert.match(html, />Leitores de que poderá gostar</);
+  assert.match(html, />Leitores de que podes gostar</);
   assert.doesNotMatch(html, /Readers you might like/);
 });
 
@@ -102,6 +102,6 @@ test("the socials section speaks Portuguese", () => {
   assert.match(html, /aria-label="Desligar X"/);
   assert.match(html, /aria-label="Ligar Bluesky"/);
   assert.match(html, /Ainda não configurado neste servidor\./);
-  assert.match(html, /Inicie sessão com uma palavra-passe de aplicação/);
+  assert.match(html, /Inicia sessão com uma palavra-passe de aplicação/);
   assert.doesNotMatch(html, /Connected as|Not set up/);
 });
