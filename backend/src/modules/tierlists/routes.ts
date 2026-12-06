@@ -275,8 +275,10 @@ export function buildPublicTierlistRoutes(service: TierlistsService) {
       // ownership-checked GET /tierlists/:id/results. Once voting is closed
       // the final result IS the point, so it's included. ballotCount stays
       // in both cases — the public directory already publishes it.
+      reply.header("Cache-Control", "private, no-store");
       return reply.send({
         board: {
+          viewerIsOwner: getOptionalAuthenticatedUser(request)?.id === board.ownerUserId,
           name: board.name,
           tiers: board.tiers,
           pool,

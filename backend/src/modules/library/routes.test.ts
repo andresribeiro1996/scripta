@@ -20,7 +20,7 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 const { applyLibrarySchema } = await import("./adapters/sqlite/connection.js");
 const { createSqliteLibraryRepository } = await import("./adapters/sqlite/sqliteLibraryRepository.js");
 const { createLibraryService } = await import("./service.js");
-const { buildLibraryRoutes, libraryWriteLimit } = await import("./routes.js");
+const { buildLibraryRoutes, buildPublicLibraryRoutes, libraryWriteLimit } = await import("./routes.js");
 const { LIBRARY_PUT_HEADROOM_BYTES, LIBRARY_SMALL_SAVE_MAX_BYTES } = await import("./domain/constants.js");
 const { env } = await import("../../config/env.js");
 
@@ -723,4 +723,23 @@ test("findLibraryShareOwner resolves a token; revokeLibraryShares makes libraryS
   revokeLibraryShares("sharer");
   assert.equal(libraryShared("sharer"), false);
   assert.equal(findLibraryShareOwner("share-token"), undefined);
+});
+
+test("GET /library/shared/:token tells only the owner they own it", async () => {
+  const { openLibraryDb } = await import("./adapters/sqlite/connection.js");
+  const service = createLibraryService(createSqliteLibraryRepository(openLibraryDb()), () => "", env.LIBRARY_BODY_LIMIT_BYTES);
+  service.saveLibrary("owner-of-share", { books: [{ Title: "Dune", Authors: "Frank Herbert", ISBN: "9780441013593", ReadStatus: 2 }] });
+  const token = service.share("owner-of-share", true).shareToken!;
+  const app = Fastify();
+  app.decorate("authenticateAccessToken", (bearer: string) => ({ id: bearer, email: `${bearer}@example.test`, username: bearer, avatarId: null }));
+  await app.register(buildPublicLibraryRoutes(service));
+  const get = (bearer?: string) => app.inject({ method: "GET", url: `/library/shared/${token}`, headers: bearer ? { authorization: `Bearer ${bearer}` } : {} });
+  const owner = await get("owner-of-share");
+  assert.equal(owner.statusCode, 200);
+  assert.equal(owner.json().viewerIsOwner, true);
+  assert.equal((await get("someone-else")).json().viewerIsOwner, false);
+  const anonymous = await get();
+  assert.equal(anonymous.json().viewerIsOwner, false);
+  assert.equal(anonymous.headers["cache-control"], "no-store");
+  await app.close();
 });

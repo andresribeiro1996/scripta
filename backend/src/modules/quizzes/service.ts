@@ -157,7 +157,7 @@ export interface QuizzesService {
   deleteQuiz(userId: string, id: string): boolean;
   publishQuiz(userId: string, id: string): PublishOutcome;
   setPlayState(userId: string, id: string, open: boolean): Quiz | undefined;
-  getPlayBoard(code: string): PlayBoard | undefined;
+  getPlayBoard(code: string): (Omit<PlayBoard, "viewerIsOwner"> & { ownerUserId: string }) | undefined;
   startPlay(code: string): { startId: string } | undefined;
   submitPlay(code: string, answers: SubmittedAnswer[], playerName: string | null, player: Player, startId?: string): PlayOutcome;
   getPlay(code: string, player: Player): PlayOutcome;
@@ -293,6 +293,7 @@ export function createQuizzesService(repo: QuizzesRepository, works: QuizWorks, 
       const doc = readDocument(toQuiz(row));
       const bookByWork = new Map(doc.books.map((b) => [b.workId, b]));
       return {
+        ownerUserId: row.owner_user_id,
         name: row.name,
         sourceLabel: doc.sourceLabel,
         questionCount: doc.questionCount,

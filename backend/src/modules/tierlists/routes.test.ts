@@ -770,3 +770,20 @@ test("GET /tierlists reports each list's ballots", async () => {
   assert.ok(listed.find((list) => list.id === copy.id)!.ballotCount! >= 2);
   assert.equal(listed.find((list) => list.id === draft.id)!.ballotCount, 0);
 });
+
+test("the voting board tells only the owner they own it and is never shared-cached", async () => {
+  const { app, service, code } = await publishedPool("t90", ["Owner A", "Owner B"]);
+  const voter = Fastify();
+  voter.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
+  await voter.register(buildPublicTierlistRoutes(service));
+  const get = (token?: string) => voter.inject({ method: "GET", url: `/tierlists/voting/${code}`, headers: token ? { authorization: `Bearer ${token}` } : {} });
+  const owner = await get("t90");
+  assert.equal(owner.json().board.viewerIsOwner, true);
+  assert.equal(owner.json().board.ownerUserId, undefined);
+  assert.equal((await get("t91")).json().board.viewerIsOwner, false);
+  const anonymous = await get();
+  assert.equal(anonymous.json().board.viewerIsOwner, false);
+  for (const res of [owner, anonymous]) assert.equal(res.headers["cache-control"], "private, no-store");
+  await voter.close();
+  await app.close();
+});

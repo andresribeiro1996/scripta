@@ -6,7 +6,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { MAX_PLAY_DURATION_MS, QUIZ_STORED_QUESTION_TYPES, type PlayResponse } from "@scripta/shared";
+import { MAX_PLAY_DURATION_MS, QUIZ_STORED_QUESTION_TYPES, type PlayBoard, type PlayResponse } from "@scripta/shared";
 import { localeOf, t, validationMessage } from "../../i18n/index.js";
 import { coverUrlSchema } from "../../httpsUrl.js";
 import { authGuard, getOptionalAuthenticatedUser } from "../auth/index.js";
@@ -165,7 +165,9 @@ export function buildPublicQuizRoutes(service: QuizzesService) {
       if (!params.success) return reply.code(404).send({ error: t(localeOf(request), "quizzes.noQuizAtLink") });
       const board = service.getPlayBoard(params.data.code);
       if (!board) return reply.code(404).send({ error: t(localeOf(request), "quizzes.noQuizAtLink") });
-      return reply.send({ board });
+      const { ownerUserId, ...rest } = board;
+      reply.header("Cache-Control", "private, no-store");
+      return reply.send({ board: { ...rest, viewerIsOwner: getOptionalAuthenticatedUser(request)?.id === ownerUserId } satisfies PlayBoard });
     });
 
     app.post("/quizzes/voting/:code/start", async (request, reply) => {

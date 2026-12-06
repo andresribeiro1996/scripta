@@ -665,3 +665,19 @@ test("quiz create counts title resolution against the owner's quota", () => {
   assert.equal(under.id.length > 0, true);
   assert.equal(rows(), 4);
 });
+
+test("the public board tells only the owner they own it and is never shared-cached", async () => {
+  const { service, code } = publishedQuiz();
+  const app = Fastify();
+  app.decorate("authenticateAccessToken", (token: string) => ({ id: token, email: `${token}@example.test`, username: token, avatarId: null }));
+  await app.register(buildPublicQuizRoutes(service));
+  const get = (token?: string) => app.inject({ method: "GET", url: `/quizzes/voting/${code}`, headers: token ? { authorization: `Bearer ${token}` } : {} });
+  const owner = await get("u1");
+  assert.equal(owner.json().board.viewerIsOwner, true);
+  assert.equal(owner.json().board.ownerUserId, undefined);
+  assert.equal((await get("u2")).json().board.viewerIsOwner, false);
+  const anonymous = await get();
+  assert.equal(anonymous.json().board.viewerIsOwner, false);
+  for (const res of [owner, anonymous]) assert.equal(res.headers["cache-control"], "private, no-store");
+  await app.close();
+});

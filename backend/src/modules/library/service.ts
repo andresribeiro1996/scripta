@@ -303,6 +303,7 @@ export interface LibraryService {
    *  the one place a stranger can reach a user's library data with no
    *  session at all. */
   getPublicByToken(token: string): { data: unknown } | null;
+  getShareOwner(token: string): string | undefined;
   getReaderCardStyle(userId: string): ReaderCardStyle;
   patchReaderCardStyle(userId: string, patch: ReaderCardStylePatch): ReaderCardStyle;
 }
@@ -565,6 +566,10 @@ export function createLibraryService(repo: LibraryRepository, publicUrlFor: (tok
 
     unshare(userId) {
       repo.setShareToken(userId, null);
+    },
+
+    getShareOwner(token) {
+      return repo.getShareOwner(token);
     },
 
     getPublicByToken(token) {

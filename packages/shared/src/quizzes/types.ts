@@ -112,6 +112,7 @@ export interface PlayBoard {
   playOpen: boolean;
   playCount: number;
   questions: PublicQuizQuestion[];
+  viewerIsOwner: boolean;
 }
 
 export interface PlayResponse {
