@@ -1,4 +1,4 @@
-const APP_LINK_RETURNS = new Set(["/oauth-redirect", "/socials-redirect"]);
+const APP_LINK_RETURNS = new Set(["/socials-redirect"]);
 
 export function redirectNativeIntent(path: string, initial: boolean): string | null {
   try {

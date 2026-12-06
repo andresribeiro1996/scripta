@@ -132,10 +132,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    const { code, codeVerifier } = await startGoogleSignIn();
-    const res = await apiClient.request<AuthTokenResponse>("/auth/google/exchange", {
+    const idToken = await startGoogleSignIn();
+    const res = await apiClient.request<AuthTokenResponse>("/auth/google/native", {
       method: "POST",
-      body: { code, codeVerifier },
+      body: { idToken },
     });
     setAccessToken(res.accessToken);
     setUser(res.user);

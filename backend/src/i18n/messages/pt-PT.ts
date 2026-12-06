@@ -53,6 +53,7 @@ export const ptPT: CatalogOf<typeof en> = {
   "auth.googleFlowExpired": "O fluxo OAuth do Google não existe, expirou ou já foi utilizado.",
   "auth.googleProfileFailed": "Não foi possível obter o perfil do Google.",
   "auth.googleNoEmail": "A conta Google não tem um email para iniciar sessão.",
+  "auth.googleTokenInvalid": "Não foi possível verificar o início de sessão Google. Tente novamente.",
   "email.pasteLink": "Ou cole esta ligação no seu navegador:",
   "email.verifySubject": "Confirme o seu email no Atmyshelf",
   "email.verifyHeading": "Confirme o seu endereço de email",

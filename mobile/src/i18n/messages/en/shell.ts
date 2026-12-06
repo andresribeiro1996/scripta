@@ -87,8 +87,6 @@ export const shell = {
   "shell.newToAtmyshelf": "New to Atmyshelf?",
   "shell.alreadyHaveAccount": "Already have an account?",
   "shell.createAnAccount": "Create an account",
-  "shell.googleSignInMismatch": "Google sign-in redirect did not match the request this app started.",
-  "shell.googleSignInNoCode": "Google sign-in did not return an authorization code.",
   "shell.resetPassword": "Reset password",
   "shell.recoverIntro": "Enter your account’s email address. We’ll send a link that opens securely in your browser.",
   "shell.resendIn": "Resend in {seconds}s",
