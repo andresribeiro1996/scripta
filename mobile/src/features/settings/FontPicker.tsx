@@ -9,8 +9,14 @@ import { isAppearanceSyncFailure, saveAccountAppearance } from "./appearanceSync
 import { SWATCH } from "./ThemePicker";
 import { useLocale, useT } from "../../i18n";
 
+const TEXT_SAMPLE = { fontSize: typography.title.fontSize, lineHeight: typography.title.lineHeight };
+
+function sampleBase(slot: FontSlot) {
+  return slot === "display" ? typography.title : TEXT_SAMPLE;
+}
+
 function sampleStyle(font: FontId, slot: FontSlot) {
-  return fontStyleFor(font, slot, typography.title) ?? { fontFamily: SYSTEM_FAMILY };
+  return fontStyleFor(font, slot, sampleBase(slot)) ?? { fontFamily: SYSTEM_FAMILY };
 }
 
 export function FontPicker({ slot }: { slot: FontSlot }) {
@@ -52,7 +58,7 @@ export function FontPicker({ slot }: { slot: FontSlot }) {
               style={styles.item}
             >
               <View style={[styles.tile, { borderColor: checked ? colors.accent : colors.border, borderWidth: checked ? 2 : 1, backgroundColor: checked ? colors.accentSoft : colors.surface }]}>
-                <Text {...dynamicType} style={[typography.title, { color: colors.text }, sampleStyle(shown, slot)]}>Aa</Text>
+                <Text {...dynamicType} style={[sampleBase(slot), { color: colors.text }, sampleStyle(shown, slot)]}>Aa</Text>
               </View>
               <Text {...dynamicType} numberOfLines={2} style={[typography.caption, styles.name, { color: checked ? colors.text : colors.textDim }]}>{label}</Text>
             </Pressable>

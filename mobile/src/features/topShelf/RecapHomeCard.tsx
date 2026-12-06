@@ -41,7 +41,7 @@ export function RecapHomeCard() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("sharing.recapPlayLabel", { month: name })} onPress={() => router.push(`/recap/${month}` as never)} style={styles.body}>
         <View style={[styles.play, { backgroundColor: colors.accent }]}><Icon name="play" size={16} color={colors.onAccent} /></View>
         <View style={styles.text}>
-          <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{t("sharing.recapReady", { month: name })}</Text>
+          <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{t("sharing.recapReady", { month: name })}</Text>
           <Text numberOfLines={2} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("sharing.recapHomeSubtitle")}</Text>
         </View>
       </Pressable>
@@ -55,5 +55,4 @@ const styles = StyleSheet.create({
   body: { flex: 1, minWidth: 0, minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
   play: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   text: { flex: 1, minWidth: 0 },
-  strong: { fontWeight: "700" },
 });

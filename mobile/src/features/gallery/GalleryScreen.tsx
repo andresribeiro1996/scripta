@@ -138,7 +138,7 @@ export function GalleryScreen() {
 const styles = StyleSheet.create({
   screen: {},
   uploading: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  title: { ...typography.heading, fontWeight: "700" },
+  title: typography.heading,
   list: { padding: spacing.sm, flexGrow: 1 },
   card: { flex: 1, margin: spacing.sm, padding: spacing.sm, borderWidth: 1, borderRadius: radii.lg, gap: spacing.xs },
   image: { width: "100%", aspectRatio: 1, borderRadius: radii.md },

@@ -71,7 +71,7 @@ export function TierlistResults({ histogram, tiers, pool, books, ballotCount, el
 
   return <View style={styles.root}>
     <TierHead>
-    <View style={styles.summary}><Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.text }]}>{t("tierlists.voteCount", { count: ballotCount })}</Text><Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("tierlists.summaryLine", { progress: t(character ? "tierlists.votedOfCharacters" : "tierlists.votedOfBooks", { voted: votedBooks, total: pool.length }), status: t(promoted ? "tierlists.reference" : votingOpen === undefined ? "tierlists.community" : votingOpen ? "tierlists.votingOpen" : "tierlists.votingClosed") })}</Text></View>
+    <View style={styles.summary}><Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.text }]}>{t("tierlists.voteCount", { count: ballotCount })}</Text><Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("tierlists.summaryLine", { progress: t(character ? "tierlists.votedOfCharacters" : "tierlists.votedOfBooks", { voted: votedBooks, total: pool.length }), status: t(promoted ? "tierlists.reference" : votingOpen === undefined ? "tierlists.community" : votingOpen ? "tierlists.votingOpen" : "tierlists.votingClosed") })}</Text></View>
     {(eligibleVoteCount !== undefined && !promoted || ownPlacements.length > 0) ? <View style={styles.metaActions}>
       {eligibleVoteCount !== undefined && !promoted ? <Pressable accessibilityRole="button" accessibilityLabel={t("tierlists.eligibleLabel", { count: eligibleVoteCount })} hitSlop={captionHitSlop} onPress={() => setExplainProgress(true)}><Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("tierlists.eligibleShort", { count: eligibleVoteCount })}</Text></Pressable> : null}
       {ownPlacements.length ? <Pressable accessibilityRole="switch" accessibilityState={{ checked: showMine }} hitSlop={captionHitSlop} onPress={() => setShowMine(!showMine)} style={styles.toggle}><Text {...dynamicType} style={[typography.caption, { color: colors.text }]}>{t("tierlists.myRanks")}</Text><Text {...dynamicType} style={[typography.caption, { color: colors.accent }]}>{t(showMine ? "tierlists.on" : "tierlists.off")}</Text></Pressable> : null}
@@ -82,22 +82,22 @@ export function TierlistResults({ histogram, tiers, pool, books, ballotCount, el
       {tiers.map((tier, index) => {
         const rows = results.filter((result) => result.tierId === tier.id);
         return <View key={tier.id} style={[styles.row, { backgroundColor: colors.surface }, index === 0 && styles.topCorners, index === tiers.length - 1 && styles.bottomCorners]}>
-          <View style={[styles.label, { backgroundColor: tier.color }]}><Text numberOfLines={3} {...dynamicType} style={[typography.caption, styles.strong, styles.center, { color: "#fff" }]}>{tier.label}</Text></View>
+          <View style={[styles.label, { backgroundColor: tier.color }]}><Text numberOfLines={3} {...dynamicType} style={[typography.caption, typography.strong, styles.center, { color: "#fff" }]}>{tier.label}</Text></View>
           {renderBooks(rows)}
         </View>;
       })}
-      {unrankedBooks.length ? <View style={styles.footer}><Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.textDim }]}>{t("tierlists.noVotesCount", { count: unrankedBooks.length })}</Text>{renderBooks(unrankedBooks)}</View> : null}
+      {unrankedBooks.length ? <View style={styles.footer}><Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.textDim }]}>{t("tierlists.noVotesCount", { count: unrankedBooks.length })}</Text>{renderBooks(unrankedBooks)}</View> : null}
     </ScrollView>
     <View style={[styles.dock, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <RankingMethodSelector mode={mode} onChange={(next) => onModeChange?.(next)} />
       <Pressable accessibilityRole="button" accessibilityLabel={t("tierlists.aboutRankingMethods")} onPress={() => setExplain(true)} style={styles.infoButton}><Text {...dynamicType} style={[typography.body, { color: colors.accent }]}>ⓘ</Text></Pressable>
     </View>
-    <Sheet visible={explain} title={t("tierlists.rankingMethods")} onClose={() => setExplain(false)}><View style={styles.detailBody}>{aggregationModes(locale).map((item) => <Text key={item.mode} {...dynamicType} style={[typography.body, { color: colors.text }]}><Text style={styles.strong}>{item.label}: </Text>{t(descriptions[item.mode])}</Text>)}</View></Sheet>
+    <Sheet visible={explain} title={t("tierlists.rankingMethods")} onClose={() => setExplain(false)}><View style={styles.detailBody}>{aggregationModes(locale).map((item) => <Text key={item.mode} {...dynamicType} style={[typography.body, { color: colors.text }]}><Text style={typography.strong}>{item.label}: </Text>{t(descriptions[item.mode])}</Text>)}</View></Sheet>
     <Sheet visible={explainProgress} title={t("tierlists.referenceStatus")} onClose={() => setExplainProgress(false)}><Text {...dynamicType} style={[typography.body, { color: colors.text }]}>{t("tierlists.referenceStatusBody")}</Text></Sheet>
     <Sheet visible={detail !== undefined} title={t(character ? "tierlists.characterVotes" : "tierlists.bookVotes")} onClose={() => setSelected(null)}>
       {detail && <ScrollView contentContainerStyle={styles.detailBody}>
         <View style={styles.detailHead}>{detailBook ? <TierCover book={detailBook} style={styles.detailCover} /> : null}<View style={styles.detailText}><Text {...dynamicType} style={[typography.title, { color: colors.text }]}>{detailBook ? titleOf(detailBook, locale) : noun}</Text><Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{detailBook ? authorOf(detailBook, locale) : ""}</Text><Text {...dynamicType} style={[typography.body, { color: colors.text }]}>{t(detailTier ? myTier ? "tierlists.communityTierMine" : "tierlists.communityTier" : myTier ? "tierlists.noCommunityTierMine" : "tierlists.noCommunityTier", { tier: detailTier?.label ?? "", mine: myTier?.label ?? "" })}</Text></View></View>
-        <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{t("tierlists.howReadersVoted")}</Text>
+        <Text {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{t("tierlists.howReadersVoted")}</Text>
         <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t(character ? small ? "tierlists.rankedThisCharacterSmall" : "tierlists.rankedThisCharacter" : small ? "tierlists.rankedThisBookSmall" : "tierlists.rankedThisBook", { votes: detail.votes, ballots: ballotCount })}</Text>
         {tied ? <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("tierlists.tie")}</Text> : null}
         {tiers.map((tier, index) => <View key={tier.id} style={styles.histRow}><View style={[styles.histLabel, { backgroundColor: tier.color }]}><Text style={[typography.caption, { color: "#fff" }]}>{tier.label}</Text></View><View style={[styles.histTrack, { backgroundColor: colors.background }]}><View style={{ flex: detail.votes ? counts[index]! / detail.votes : 0, backgroundColor: tier.color }} /></View><Text {...dynamicType} style={[typography.caption, styles.histCount, { color: colors.text }]}>{counts[index]} ({detail.votes ? Math.round(counts[index]! / detail.votes * 100) : 0}%)</Text></View>)}
@@ -134,5 +134,4 @@ const styles = StyleSheet.create({
   histTrack: { flex: 1, height: 15, flexDirection: "row", borderRadius: radii.full, overflow: "hidden" },
   histCount: { width: 64, textAlign: "right" },
   center: { textAlign: "center" },
-  strong: { fontWeight: "700" },
 });

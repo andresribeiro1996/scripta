@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   actions: { alignSelf: "stretch", gap: spacing.md },
-  title: { ...typography.heading, fontWeight: "700" },
+  title: typography.heading,
   avatar: { width: 96, height: 96, borderRadius: radii.full },
   initial: { alignItems: "center", justifyContent: "center" },
   initialText: { fontSize: 36, fontWeight: "700" },

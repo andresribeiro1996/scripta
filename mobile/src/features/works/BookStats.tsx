@@ -74,7 +74,7 @@ export function StatsSections({ model }: { model: BookStatsModel }) {
                 {tournamentRun.path.map((step) => (
                   <View key={step.label} style={styles.step}>
                     <View accessible accessibilityLabel={t(step.reached ? "book.stepReached" : "book.stepNotReached", { label: step.label })} style={[styles.pill, { borderColor: step.reached ? colors.accent : colors.border }]}>
-                      <Text numberOfLines={1} {...dynamicType} style={[typography.caption, step.reached ? styles.strong : null, { color: step.reached ? colors.accent : colors.textDim }]}>{step.label}</Text>
+                      <Text numberOfLines={1} {...dynamicType} style={[typography.caption, step.reached ? typography.strong : null, { color: step.reached ? colors.accent : colors.textDim }]}>{step.label}</Text>
                     </View>
                     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Icon name="chevronRight" size={12} color={colors.textDim} /></View>
                   </View>
@@ -95,7 +95,6 @@ export function StatsSections({ model }: { model: BookStatsModel }) {
 const styles = StyleSheet.create({
   tiles: { alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: spacing.xs },
   tile: { flexShrink: 1, flexDirection: "row", alignItems: "center" },
-  strong: { fontWeight: "700" },
   sections: { gap: spacing.xxl },
   section: { gap: spacing.sm },
   columns: { flexDirection: "row", alignItems: "flex-end", height: 96, gap: spacing.sm },

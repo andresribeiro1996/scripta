@@ -103,7 +103,7 @@ function ActivityRowView({ item, day }: { item: ActivityItem; day: string | null
       <View style={styles.grow}>
         <View style={styles.labelRow}>
           <Icon name={icon} size={13} color={toneColor} />
-          <Text numberOfLines={1} {...dynamicType} style={[typography.caption, styles.strong, styles.label, { color: toneColor }]}>
+          <Text numberOfLines={1} {...dynamicType} style={[typography.caption, typography.strong, styles.label, { color: toneColor }]}>
             {row.label}
           </Text>
           <Text numberOfLines={1} {...dynamicType} style={[typography.caption, styles.time, { color: colors.textDim }]}>
@@ -111,7 +111,7 @@ function ActivityRowView({ item, day }: { item: ActivityItem; day: string | null
           </Text>
         </View>
         {row.title ? (
-          <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>
+          <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>
             {row.title}
           </Text>
         ) : null}
@@ -127,7 +127,7 @@ function ActivityRowView({ item, day }: { item: ActivityItem; day: string | null
   return (
     <>
       {day ? (
-        <Text {...dynamicType} style={[typography.caption, styles.strong, styles.day, { color: colors.textDim }]}>
+        <Text {...dynamicType} style={[typography.caption, typography.strong, styles.day, { color: colors.textDim }]}>
           {day}
         </Text>
       ) : null}
@@ -144,7 +144,6 @@ function ActivityRowView({ item, day }: { item: ActivityItem; day: string | null
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  strong: { fontWeight: "700" },
   body: { padding: spacing.lg },
   day: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },

@@ -34,8 +34,8 @@ export function FeedRow({ item, onOpen, actions, onComments, isSaved, onOpenProf
   const dense = item.kind === "reading" || item.kind === "vote" || item.kind === "participation" || (item.kind === "publication" && item.content.kind !== "tierlist");
   const filled = item.kind === "publication" && ((item.content.kind === "tierlist" && item.content.votingOpen) || (item.content.kind === "quiz" && item.content.playOpen));
   const bookmark = ref ? <Pressable accessibilityRole="button" accessibilityLabel={saved ? t("community.removeFromSaved", { title }) : t("community.saveForLater", { title })} accessibilityState={{ selected: saved, disabled: actions.saving || (isSaved === undefined && !actions.savedReady) }} disabled={actions.saving || (isSaved === undefined && !actions.savedReady)} hitSlop={bookmarkHitSlop} onPress={() => actions.toggleSaved(item, saved)} style={({ pressed }) => [styles.iconAction, { backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}><Icon name="bookmark" filled={saved} size={18} color={saved ? colors.accent : colors.textDim} /></Pressable> : null;
-  const action = primary ? filled ? <View style={styles.primary}><Button label={primary} onPress={onOpen} /></View> : <Pressable accessibilityRole="link" hitSlop={linkHitSlop} onPress={onOpen} style={({ pressed }) => [styles.textAction, { opacity: pressed ? 0.6 : 1 }]}><Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.accent }]}>{primary} →</Text></Pressable> : null;
-  const heading = title ? <Pressable accessibilityRole="link" accessibilityLabel={feedRowAccessibilityLabel(item, locale)} hitSlop={headingHitSlop} onPress={onOpen} style={({ pressed }) => [styles.heading, { opacity: pressed ? 0.6 : 1 }]}><Text display {...dynamicType} style={[typography.title, styles.strong, { color: colors.text }]}>{title}</Text></Pressable> : null;
+  const action = primary ? filled ? <View style={styles.primary}><Button label={primary} onPress={onOpen} /></View> : <Pressable accessibilityRole="link" hitSlop={linkHitSlop} onPress={onOpen} style={({ pressed }) => [styles.textAction, { opacity: pressed ? 0.6 : 1 }]}><Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.accent }]}>{primary} →</Text></Pressable> : null;
+  const heading = title ? <Pressable accessibilityRole="link" accessibilityLabel={feedRowAccessibilityLabel(item, locale)} hitSlop={headingHitSlop} onPress={onOpen} style={({ pressed }) => [styles.heading, { opacity: pressed ? 0.6 : 1 }]}><Text display {...dynamicType} style={[typography.title, { color: colors.text }]}>{title}</Text></Pressable> : null;
   const mural = item.kind === "mural";
   const likes = reactionCount(engagement?.likes);
   const comments = reactionCount(engagement?.comments);
@@ -44,7 +44,7 @@ export function FeedRow({ item, onOpen, actions, onComments, isSaved, onOpenProf
       <Pressable accessibilityRole="link" accessibilityLabel={actor && !actor.unavailable ? [t("book.openProfile", { username: actor.username }), actor.supporter ? t("supporters.label") : null].filter(Boolean).join(", ") : undefined} disabled={!actor || actor.unavailable} hitSlop={readerHitSlop} onPress={() => actor && onOpenProfile(actor.username)} style={({ pressed }) => [styles.reader, { backgroundColor: pressed ? colors.surfacePressed : "transparent" }]}>
         {actor ? <AuthorAvatar username={actor.username} avatarUrl={actor.avatarUrl} /> : <Icon name="community" size={28} color={colors.textDim} />}
         <View style={[styles.grow, styles.readerText]}>
-          <View style={styles.readerName}><Text {...dynamicType} numberOfLines={2} style={[typography.caption, styles.strong, styles.shrink, { color: colors.text }]}>{name}</Text>{actor && item.kind !== "participation" ? <><ReaderGlyph identity={actor.readerGlyph} />{actor.supporter ? <SupporterGlyph /> : null}</> : null}</View>
+          <View style={styles.readerName}><Text {...dynamicType} numberOfLines={2} style={[typography.caption, typography.strong, styles.shrink, { color: colors.text }]}>{name}</Text>{actor && item.kind !== "participation" ? <><ReaderGlyph identity={actor.readerGlyph} />{actor.supporter ? <SupporterGlyph /> : null}</> : null}</View>
           <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{feedEventLabel(item, locale)}</Text>
         </View>
       </Pressable>
@@ -60,7 +60,7 @@ export function FeedRow({ item, onOpen, actions, onComments, isSaved, onOpenProf
         {item.kind === "completion" ? <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{t("community.tookPart", { time: relativeTime(item.createdAt, locale) })}</Text> : null}
         {action}
         {item.kind === "reading" ? owned
-          ? <Pressable accessibilityRole="link" hitSlop={linkHitSlop} onPress={() => router.push(`/book/${encodeURIComponent(bookKey(owned))}` as never)} style={({ pressed }) => [styles.textAction, !detail && styles.shelfGap, { opacity: pressed ? 0.6 : 1 }]}><Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.accent }]}>{t("community.openInShelf")}</Text></Pressable>
+          ? <Pressable accessibilityRole="link" hitSlop={linkHitSlop} onPress={() => router.push(`/book/${encodeURIComponent(bookKey(owned))}` as never)} style={({ pressed }) => [styles.textAction, !detail && styles.shelfGap, { opacity: pressed ? 0.6 : 1 }]}><Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.accent }]}>{t("community.openInShelf")}</Text></Pressable>
           : <View style={styles.primary}><Button variant="secondary" label={t("book.wantToRead")} loading={actions.wanting} onPress={() => actions.wantToRead(item)} /></View>
         : null}
       </View>
@@ -84,7 +84,6 @@ const styles = StyleSheet.create({
   readerName: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   grow: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1 },
-  strong: { fontWeight: "700" },
   stamp: { flexDirection: "row", alignItems: "center", gap: spacing.xs, maxWidth: "25%" },
   body: { gap: spacing.md },
   bodyRow: { flexDirection: "row", alignItems: "center" },

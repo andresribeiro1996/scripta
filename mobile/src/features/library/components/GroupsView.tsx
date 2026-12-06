@@ -109,7 +109,7 @@ export const GroupsView = forwardRef<GroupsViewHandle, GroupsViewProps>(function
             style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
           >
             <View style={styles.heading}>
-              <Text style={[styles.name, typography.title, { color: colors.text, fontWeight: "700" }]} numberOfLines={2}>
+              <Text style={[styles.name, typography.title, { color: colors.text }]} numberOfLines={2}>
                 {group.name}
               </Text>
               <View style={styles.meta}>

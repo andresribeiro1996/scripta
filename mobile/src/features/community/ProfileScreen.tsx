@@ -174,7 +174,7 @@ export function ProfileScreen({ username }: { username: string }) {
                   <Text {...dynamicType} style={[typography.caption, styles.eyebrow, { color: colors.accent }]}>
                     {item.label}
                   </Text>
-                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>
+                  <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>
                     {item.name}
                   </Text>
                   <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>
@@ -344,7 +344,6 @@ export function MuralPicker({
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  strong: { fontWeight: "700" },
   privateAvatar: { alignItems: "center" },
   centered: { flex: 1, justifyContent: "center", padding: spacing.lg, gap: spacing.md },
   page: { padding: spacing.lg },

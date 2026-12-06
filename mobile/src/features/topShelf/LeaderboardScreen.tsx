@@ -85,13 +85,13 @@ function Leaderboard({ view, initialPeriod, initialGenre }: { view: TopShelfView
             <Text {...dynamicType} style={[typography.title, styles.rank, { color: index === 0 ? colors.accent : colors.textDim }]}>{index + 1}</Text>
             <BookCover cover={row.cover} title={row.title} {...COVER} />
             <View style={styles.grow}>
-              <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{row.title}</Text>
+              <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{row.title}</Text>
               <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{row.subtitle}</Text>
               <View style={[styles.track, { backgroundColor: colors.surface }]}>
                 <View style={[styles.fill, { width: `${row.fraction * 100}%`, backgroundColor: colors.accent }]} />
               </View>
             </View>
-            <Text numberOfLines={1} {...dynamicType} style={[typography.caption, styles.strong, styles.value, { color: colors.text }]}>{row.label}</Text>
+            <Text numberOfLines={1} {...dynamicType} style={[typography.caption, typography.strong, styles.value, { color: colors.text }]}>{row.label}</Text>
           </View>
         )}
       </Pressable>
@@ -110,10 +110,9 @@ function Leaderboard({ view, initialPeriod, initialGenre }: { view: TopShelfView
 const styles = StyleSheet.create({
   list: { paddingBottom: spacing.xl },
   grow: { flex: 1, gap: spacing.xs },
-  strong: { fontWeight: "600" },
   page: { flex: 1, padding: spacing.lg },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1 },
-  rank: { width: 24, textAlign: "center", fontWeight: "700" },
+  rank: { width: 24, textAlign: "center" },
   track: { height: 6, borderRadius: radii.full, overflow: "hidden" },
   fill: { height: 6, borderRadius: radii.full },
   value: { maxWidth: 96, textAlign: "right" },

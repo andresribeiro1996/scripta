@@ -25,7 +25,7 @@ function TierTarget({ tier, index, targeted, onPress }: {
   }));
   return <Animated.View style={[styles.target, { backgroundColor: tier.color }, style]}>
     <Pressable accessibilityRole="button" accessibilityLabel={t("tierlists.rankIn", { label: tier.label || t("library.untitled") })} onPress={onPress} style={styles.targetHit}>
-      <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, styles.targetLabel]}>{tier.label || t("library.untitled")}</Text>
+      <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, styles.targetLabel]}>{tier.label || t("library.untitled")}</Text>
     </Pressable>
   </Animated.View>;
 }
@@ -144,6 +144,5 @@ const styles = StyleSheet.create({
   targetLabel: { color: "#fff", textAlign: "center" },
   cover: { width: 80, height: 120, borderRadius: radii.sm },
   fallback: { alignItems: "center", justifyContent: "center", padding: spacing.xs },
-  strong: { fontWeight: "700" },
   center: { textAlign: "center" },
 });

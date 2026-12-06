@@ -24,7 +24,7 @@ export function DiscoverRow({ item, linkAuthor, stats, onPreviewBooks, onOpen }:
   const glyphLabel = [readerGlyphLabel(author.readerGlyph, locale), author.supporter ? t("supporters.label") : null].filter(Boolean).join(", ");
   const creator = <>
     <AuthorAvatar username={author.username} avatarUrl={author.avatarUrl} size={20} />
-    <Text numberOfLines={1} {...dynamicType} style={[typography.caption, styles.strong, styles.metaName, { color: colors.textDim }]}>{author.username}</Text>
+    <Text numberOfLines={1} {...dynamicType} style={[typography.caption, typography.strong, styles.metaName, { color: colors.textDim }]}>{author.username}</Text>
     <ReaderGlyph identity={author.readerGlyph} size={20} />
     {author.supporter ? <SupporterGlyph size={20} /> : null}
   </>;
@@ -131,7 +131,7 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
                 {ticket.reference ? <View style={[styles.starBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}><Icon name="star" size={11} color={colors.reference} /></View> : null}
               </View>
               <View style={styles.details}>
-                <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, menu.length > 0 && styles.titleClear, { color: colors.text }]}>
+                <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, menu.length > 0 && styles.titleClear, { color: colors.text }]}>
                   {name}
                 </Text>
                 <View style={statsBelow ? styles.metaColumn : styles.metaRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -140,7 +140,7 @@ export function GameRow({ kind, name, author, ticket, stats, covers, ladder, pre
                     {rowStats.map((stat) => (
                       <View key={stat.label} style={styles.stat}>
                         <Icon name={stat.icon} size={14} color={colors.textDim} />
-                        <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.textDim }]}>{stat.value}</Text>
+                        <Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.textDim }]}>{stat.value}</Text>
                       </View>
                     ))}
                   </View>
@@ -227,7 +227,7 @@ export function StatusBadge({ label, tone }: { label: string; tone: ContentTone 
   }[tone];
   return (
     <View style={[styles.badge, { borderColor: palette.borderColor, backgroundColor: palette.backgroundColor }]}>
-      <Text numberOfLines={1} {...dynamicType} style={[typography.caption, styles.strong, { color: palette.color }]}>
+      <Text numberOfLines={1} {...dynamicType} style={[typography.caption, typography.strong, { color: palette.color }]}>
         {label}
       </Text>
     </View>
@@ -245,7 +245,6 @@ const styles = StyleSheet.create({
   details: { flex: 1, minHeight: ART_HEIGHT, justifyContent: "space-between" },
   titleClear: { paddingRight: minimumTouchTarget - spacing.md },
   shrink: { flexShrink: 1 },
-  strong: { fontWeight: "600" },
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, height: META_HEIGHT },
   metaColumn: { alignItems: "flex-start" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: META_HEIGHT, borderRadius: radii.sm },

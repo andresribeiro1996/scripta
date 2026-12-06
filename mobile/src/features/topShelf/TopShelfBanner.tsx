@@ -22,7 +22,7 @@ export function TopShelfBanner() {
     <Icon name="champion" size={20} color={colors.accent} />
     <View style={styles.text}>
       <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.accent }]}>{caption}</Text>
-      <Text numberOfLines={1} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{body}</Text>
+      <Text numberOfLines={1} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{body}</Text>
     </View>
     <View style={styles.covers}>
       {teaser?.podium.map((book, index) => <View key={book.workId} style={index > 0 ? styles.overlap : undefined}>
@@ -36,7 +36,6 @@ export function TopShelfBanner() {
 const styles = StyleSheet.create({
   row: { minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.lg, marginHorizontal: spacing.md, marginTop: spacing.sm, marginBottom: spacing.md },
   text: { flex: 1, minWidth: 0 },
-  strong: { fontWeight: "700" },
   covers: { flexDirection: "row", alignItems: "center" },
   overlap: { marginLeft: -8 }
 });

@@ -130,5 +130,5 @@ const styles = StyleSheet.create({
   children: { paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
   identity: { alignItems: "center", gap: spacing.xs, maxWidth: "100%" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, maxWidth: "100%" },
-  name: { flexShrink: 1, fontFamily: cardFontFamily("sans"), fontWeight: "700" },
+  name: { flexShrink: 1, fontFamily: cardFontFamily("sans") },
 });

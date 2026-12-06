@@ -221,7 +221,7 @@ function ArenaList({
       ListFooterComponent={votedQuery.isError ? <View style={styles.page}><ErrorState body={t("arena.votedLoadFailed")} actionLabel={t("shell.retry")} onAction={() => void votedQuery.refetch()} /></View> : undefined}
       renderItem={({ item }) => {
         if (item.kind === "header") {
-          return <Text {...dynamicType} style={[typography.title, styles.sectionHeader, styles.strong, { color: colors.text }]}>{item.title}</Text>;
+          return <Text {...dynamicType} style={[typography.title, styles.sectionHeader, { color: colors.text }]}>{item.title}</Text>;
         }
         const row = gameRow(item, locale);
         if (item.kind === "owned") {
@@ -235,7 +235,6 @@ function ArenaList({
 }
 
 const styles = StyleSheet.create({
-  strong: { fontWeight: "700" },
   // flex so a centred EmptyState/ErrorState has a height to centre within —
   // StatePanel grows and centres itself, which needs a parent that has room.
   page: { flex: 1, padding: spacing.lg },

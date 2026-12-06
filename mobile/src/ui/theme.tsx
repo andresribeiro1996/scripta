@@ -27,8 +27,9 @@ export const typography = {
   caption: { fontSize: 12, lineHeight: 16 },
   body: { fontSize: 14, lineHeight: 20 },
   input: { fontSize: 16, lineHeight: 22 },
-  title: { fontSize: 18, lineHeight: 24 },
-  heading: { fontSize: 24, lineHeight: 30 },
+  title: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
+  heading: { fontSize: 24, lineHeight: 30, fontWeight: "700" },
+  strong: { fontWeight: "700" },
 } as const;
 export const minimumTouchTarget = 44;
 export const captionHitSlop = { top: (minimumTouchTarget - typography.caption.lineHeight) / 2, bottom: (minimumTouchTarget - typography.caption.lineHeight) / 2, left: spacing.sm, right: spacing.sm };

@@ -54,7 +54,7 @@ export function DailyChapterDayScreen({ id }: { id: string }) {
     body = <>
       <Text accessibilityRole="header" {...dynamicType} style={[typography.heading, { color: colors.text }]}>{shown.title}</Text>
       {result ? <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-        <Text {...dynamicType} style={[typography.heading, { color: colors.text, fontWeight: "700" }]}>{result.score}/5</Text>
+        <Text {...dynamicType} style={[typography.heading, { color: colors.text }]}>{result.score}/5</Text>
         <DailyChapterSquares marks={result.answers.map((answer) => answer.choiceIndex === answer.answerIndex)} size={14} />
       </View> : <Text {...dynamicType} style={[typography.body, { color: colors.textDim }]}>{t("quizzes.didntPlay")}</Text>}
       {result ? <View style={{ gap: spacing.sm }}>

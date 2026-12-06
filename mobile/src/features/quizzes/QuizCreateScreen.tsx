@@ -175,7 +175,7 @@ export function QuizCreateScreen() {
       <View style={styles.lengths}>
         {lengthOptions.map((count) => (
           <Pressable key={count} accessibilityRole="radio" accessibilityState={{ selected: effectiveCount === count }} onPress={() => setQuestionCount(count)} style={[styles.length, { borderColor: effectiveCount === count ? colors.accent : colors.border, backgroundColor: effectiveCount === count ? colors.accentSoft : colors.surface }]}>
-            <Text {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{count}</Text>
+            <Text {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{count}</Text>
           </Pressable>
         ))}
       </View>
@@ -209,5 +209,4 @@ const styles = StyleSheet.create({
   stepScroll: { gap: spacing.md, paddingBottom: spacing.lg },
   resolveRetry: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
-  strong: { fontWeight: "700" },
 });

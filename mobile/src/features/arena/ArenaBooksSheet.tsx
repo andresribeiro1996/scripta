@@ -32,7 +32,7 @@ export function ArenaBooksSheet({ id, name, character = false, onAddBook, onClos
         }} style={styles.book}>
           <BookCover cover={item.cover} title={item.title} width={46} height={66} />
           <View style={styles.text}>
-            <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{item.title}</Text>
+            <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{item.title}</Text>
             {character ? null : <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{item.author}</Text>}
           </View>
         </Pressable>}
@@ -45,5 +45,4 @@ const styles = StyleSheet.create({
   content: { gap: spacing.md, paddingBottom: spacing.md },
   book: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   text: { flex: 1 },
-  strong: { fontWeight: "700" },
 });

@@ -71,7 +71,7 @@ export function TierBoard({ data, books, onChange, structureEditable, poolLabel,
       contentContainerStyle={[styles.board, { paddingBottom: bottomClearance }]}
     >
       {data.tiers.map((tier, index) => <View key={tier.id} style={[styles.tier, { backgroundColor: colors.surface }, index === 0 && styles.topCorners, index === data.tiers.length - 1 && styles.bottomCorners]}>
-        <View style={[styles.tierLabel, { backgroundColor: tier.color }]}><Text numberOfLines={3} {...dynamicType} style={[typography.caption, styles.strong, styles.center, { color: "#fff" }]}>{tier.label || untitled}</Text></View>
+        <View style={[styles.tierLabel, { backgroundColor: tier.color }]}><Text numberOfLines={3} {...dynamicType} style={[typography.caption, typography.strong, styles.center, { color: "#fff" }]}>{tier.label || untitled}</Text></View>
         <View style={styles.grow}>{renderBooks(tier.id)}</View>
         {structureEditable ? <View style={styles.tierActions}>
           <ActionSheet title={tier.label || untitled} groups={[
@@ -86,7 +86,7 @@ export function TierBoard({ data, books, onChange, structureEditable, poolLabel,
         </View> : null}
       </View>)}
       {data.pool.length ? <View style={styles.footer}>
-        <Text {...dynamicType} style={[typography.caption, styles.strong, { color: colors.textDim }]}>{t("tierlists.poolCount", { label: pool, count: data.pool.length })}</Text>
+        <Text {...dynamicType} style={[typography.caption, typography.strong, { color: colors.textDim }]}>{t("tierlists.poolCount", { label: pool, count: data.pool.length })}</Text>
         {renderBooks("pool")}
       </View> : null}
     </ScrollView>
@@ -117,7 +117,6 @@ const styles = StyleSheet.create({
   fallbackAuthor: { fontSize: 8, lineHeight: 10, fontWeight: "700" },
   word: { alignSelf: "stretch" },
   center: { textAlign: "center" },
-  strong: { fontWeight: "700" },
   empty: { height: "100%", paddingHorizontal: spacing.sm, textAlignVertical: "center" },
   footer: { gap: spacing.xs, paddingTop: spacing.sm },
   dialog: { gap: spacing.md },

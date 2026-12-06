@@ -30,14 +30,14 @@ function SideRow({ side, duel, character, onClose, onChoose, chosen, busy }: { s
     >
       <BookCover cover={side.cover} title={side.title} width={56} height={84} />
       <View style={styles.grow}>
-        <Text numberOfLines={2} {...dynamicType} style={[typography.body, styles.strong, { color: colors.text }]}>{side.title}</Text>
+        <Text numberOfLines={2} {...dynamicType} style={[typography.body, typography.strong, { color: colors.text }]}>{side.title}</Text>
         {character ? null : <Text numberOfLines={1} {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{side.author}</Text>}
         <Text {...dynamicType} style={[typography.caption, { color: colors.textDim }]}>{percent === null ? t("arena.votesLine", { count: side.votes }) : t("arena.votesLinePercent", { count: side.votes, percent })}</Text>
       </View>
       {onChoose ? (
         <View style={[styles.pill, { backgroundColor: chosen ? colors.accent : colors.accentSoft }]}>
           {chosen ? <Icon name="confirm" size={14} color={colors.onAccent} /> : null}
-          <Text {...dynamicType} style={[typography.caption, styles.strong, { color: chosen ? colors.onAccent : colors.text }]}>{t("arena.choose")}</Text>
+          <Text {...dynamicType} style={[typography.caption, typography.strong, { color: chosen ? colors.onAccent : colors.text }]}>{t("arena.choose")}</Text>
         </View>
       ) : linked ? <Icon name="chevronRight" size={20} color={colors.textDim} /> : null}
     </Pressable>
@@ -133,7 +133,6 @@ const styles = StyleSheet.create({
   scroll: { maxHeight: 520 },
   body: { gap: spacing.md, paddingBottom: spacing.sm },
   grow: { flex: 1, gap: 2 },
-  strong: { fontWeight: "700" },
   semibold: { fontWeight: "600" },
   underline: { textDecorationLine: "underline" },
   side: { borderWidth: 1, borderRadius: radii.md, padding: spacing.sm, flexDirection: "row", gap: spacing.md, alignItems: "center" },
