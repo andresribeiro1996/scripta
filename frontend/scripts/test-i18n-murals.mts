@@ -111,13 +111,13 @@ test("an empty murals list renders in Portuguese", () => {
 });
 
 test("the shared mural renders in Portuguese", () => {
-  const empty = inPortuguese(() => shared((client) => client.setQueryData(["sharedMural", "tok"], sharedPayload(0))));
+  const empty = inPortuguese(() => shared((client) => client.setQueryData(["sharedMural", "tok", null], sharedPayload(0))));
   assert.match(empty, /por @alice/);
   assert.match(empty, /Este mural está vazio\./);
-  const withBlocks = inPortuguese(() => shared((client) => client.setQueryData(["sharedMural", "tok"], sharedPayload(1))));
+  const withBlocks = inPortuguese(() => shared((client) => client.setQueryData(["sharedMural", "tok", null], sharedPayload(1))));
   assert.match(withBlocks, /aria-label="Ver o mural em ecrã inteiro"/);
   assert.match(inPortuguese(() => shared(() => undefined)), /A carregar…/);
-  assert.match(shared((client) => client.setQueryData(["sharedMural", "tok"], sharedPayload(0))), /by @alice/);
+  assert.match(shared((client) => client.setQueryData(["sharedMural", "tok", null], sharedPayload(0))), /by @alice/);
 });
 
 test("a preset created under Portuguese takes its title in Portuguese", () => {

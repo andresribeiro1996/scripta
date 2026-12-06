@@ -124,7 +124,7 @@ test("the results view counts votes and ballots in Portuguese", () => {
 });
 
 test("the voting page translates each of its states", () => {
-  const prepare = (value: VotingBoard) => (client: QueryClient) => client.setQueryData(["tierlists", "voting", "abc"], { board: value, books: [] });
+  const prepare = (value: VotingBoard) => (client: QueryClient) => client.setQueryData(["tierlists", "voting", "abc", null], { board: value, books: [] });
   const open = inPortuguese(() => rendered(voteRoutes, prepare(board()), "/vote/abc"));
   assert.match(open, />Enviar voto</);
   assert.match(open, /Arraste livros para os níveis/);
@@ -149,7 +149,7 @@ test("the editor page translates the owner's controls and the locked poll panel"
   const prepare = (list: Tierlist, voting?: VotingBoard) => (client: QueryClient) => {
     client.setQueryData(["library"], { data: { books: [dune] }, updatedAt: "", shareToken: null, shareUrl: null, works: {} });
     client.setQueryData(["tierlists"], [list]);
-    if (voting && list.voteCode) client.setQueryData(["tierlists", "voting", list.voteCode], { board: voting, books: [] });
+    if (voting && list.voteCode) client.setQueryData(["tierlists", "voting", list.voteCode, null], { board: voting, books: [] });
   };
   const own = inPortuguese(() => rendered(editorRoutes, prepare(tierlist({ data: { tiers: [], pool: [] } })), "/tl/tl1"));
   assert.match(own, />Editar</);

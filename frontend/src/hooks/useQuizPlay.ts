@@ -9,7 +9,7 @@ const playStorageKey = (code: string) => `quiz-play-${code}`;
 export function useQuizPlay(code: string) {
   const { session } = useAuth();
   const signedIn = session !== null;
-  const board = useQuery({ queryKey: ["quizBoard", code], queryFn: () => fetchPlayBoard(code), retry: false });
+  const board = useQuery({ queryKey: ["quizBoard", code, session?.user.id ?? null], queryFn: () => fetchPlayBoard(code), retry: false });
   const playId = board.isSuccess ? localStorage.getItem(playStorageKey(code)) : null;
   const lookupEnabled = (board.data?.playCount ?? 0) > 0 && (signedIn || playId !== null);
   const ownPlay = useQuery({

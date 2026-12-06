@@ -123,11 +123,12 @@ export function PlayQuizPage() {
   }
   if (stage === "loading" || !board.data) return <InfoScreen message={t("library.loadingEllipsis")} back={back} />;
   const playBoard = board.data;
+  const reportAction = playBoard.viewerIsOwner ? undefined : <ReportButton targetType="quiz" targetKey={code ?? ""} />;
   const result = submitted ?? ownPlay.data ?? null;
   const questions = playBoard.questions;
   if (stage === "leaderboard") {
     return (
-      <Page width="narrow" back={back} title={playBoard.name} actions={<ReportButton targetType="quiz" targetKey={code ?? ""} />}>
+      <Page width="narrow" back={back} title={playBoard.name} actions={reportAction}>
         <div className="flex flex-col gap-6">
           <p className="text-center text-(--color-text-dim)">{t("quizzes.isClosed")}</p>
           <QuizLeaderboard code={code ?? ""} playId={null} />
@@ -137,7 +138,7 @@ export function PlayQuizPage() {
   }
 
   if (stage === "played" && result) {
-    return <QuizResults code={code ?? ""} name={playBoard.name} result={result} questions={questions} back={back} actions={<ReportButton targetType="quiz" targetKey={code ?? ""} />} />;
+    return <QuizResults code={code ?? ""} name={playBoard.name} result={result} questions={questions} back={back} actions={reportAction} />;
   }
 
   const question = questions[index];
@@ -177,7 +178,7 @@ export function PlayQuizPage() {
   const answeredCount = Object.keys(answers).length;
 
   return (
-    <Page width="narrow" back={back} title={playBoard.name} subtitle={`${index + 1}/${questions.length} · ${Math.floor(elapsed / 1000)}s`} actions={<ReportButton targetType="quiz" targetKey={code ?? ""} />}>
+    <Page width="narrow" back={back} title={playBoard.name} subtitle={`${index + 1}/${questions.length} · ${Math.floor(elapsed / 1000)}s`} actions={reportAction}>
       <div className="flex flex-col gap-5">
         <div className="h-1 rounded bg-(--color-border)">
           <div className="h-1 rounded bg-(--color-accent) transition-all" style={{ width: `${Math.round((answeredCount / questions.length) * 100)}%` }} />

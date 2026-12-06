@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 import { fetchSharedLibrary } from "../api/sharedLibrary";
 import { Page } from "../components/page/Page";
 import { ReportButton } from "../components/ReportSheet";
@@ -19,9 +20,10 @@ function InfoScreen({ message }: { message: string }) {
 export function SharedLibraryPage() {
   const t = useT();
   const { token } = useParams<{ token: string }>();
+  const { session } = useAuth();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["sharedLibrary", token],
+    queryKey: ["sharedLibrary", token, session?.user.id ?? null],
     queryFn: () => fetchSharedLibrary(token!),
     enabled: Boolean(token),
     // Same reasoning as SharedMuralPage.tsx: a 404 here (unshared/never-
@@ -39,7 +41,7 @@ export function SharedLibraryPage() {
   }
 
   return (
-    <Page width="wide" title={data.data.name || t("shell.areaLibrary")} maxWidth={style.contentMaxWidth} actions={<ReportButton targetType="library" targetKey={token} />}>
+    <Page width="wide" title={data.data.name || t("shell.areaLibrary")} maxWidth={style.contentMaxWidth} actions={data.viewerIsOwner ? undefined : <ReportButton targetType="library" targetKey={token} />}>
       <PublicLibraryGrid library={data.data} />
     </Page>
   );

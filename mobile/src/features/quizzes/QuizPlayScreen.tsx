@@ -39,7 +39,7 @@ export function QuizPlayScreen({ code }: { code: string }) {
   const [tab, setTab] = useState<"answers" | "board">("answers");
   const clock = useRef(createPlayClock()).current;
   const startId = useRef<Promise<string | undefined> | null>(null);
-  const board = useQuery({ queryKey: ["quizzes", "board", code], queryFn: () => fetchPlayBoard(code), enabled: Boolean(code), retry: false });
+  const board = useQuery({ queryKey: ["quizzes", "board", code, user?.id ?? null], queryFn: () => fetchPlayBoard(code), enabled: Boolean(code), retry: false });
 
   useEffect(() => { void AsyncStorage.getItem(playStorageKey(code)).then(setStoredId).catch(() => setStoredId(null)); }, [code]);
   // Same split as VoteTierlistScreen's ballot: a signed-in player's play is
@@ -103,7 +103,7 @@ export function QuizPlayScreen({ code }: { code: string }) {
 
   return <Screen bottom top={false} style={styles.screen}>
     {leaveDialog}
-    <Stack.Screen options={{ headerShown: true, title: board.data?.name ?? t("quizzes.quizTitle"), headerRight: board.data ? () => <ReportMenu targetType="quiz" targetKey={code} title={board.data.name} /> : undefined }} />
+    <Stack.Screen options={{ headerShown: true, title: board.data?.name ?? t("quizzes.quizTitle"), headerRight: board.data && !board.data.viewerIsOwner ? () => <ReportMenu targetType="quiz" targetKey={code} title={board.data.name} /> : undefined }} />
     {error ? <Toast visible message={error} tone="error" /> : null}
     {recoverError && board.isSuccess ? <ErrorState title={t("quizzes.recoverFailedTitle")} body={recoverError} actionLabel={t("shell.retry")} onAction={() => { setRecoverError(null); loadOwnPlay(); }} />
     : stage === "loading" || board.isPending ? <Screen bottom style={styles.screen}><Skeleton height={180} /></Screen>

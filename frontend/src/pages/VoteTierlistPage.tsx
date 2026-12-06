@@ -151,7 +151,7 @@ export function VoteTierlistPage() {
         back={back}
         actions={
           <>
-            <ReportButton targetType="tierlist" targetKey={code} />
+            {!board.viewerIsOwner && <ReportButton targetType="tierlist" targetKey={code} />}
             {ballot && board.votingOpen && (
               <button
                 onClick={() => {
@@ -208,7 +208,7 @@ export function VoteTierlistPage() {
       back={back}
       actions={
         <>
-          <ReportButton targetType="tierlist" targetKey={code} />
+          {!board.viewerIsOwner && <ReportButton targetType="tierlist" targetKey={code} />}
           {membersOnlyBlocked ? (
             <Link to="/login" state={{ from: location }} className={BUTTON_PRIMARY}>
               {t("tierlists.signInToVote")}
