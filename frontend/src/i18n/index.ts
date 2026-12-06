@@ -5,7 +5,6 @@ import { ptPT } from "./messages/pt-PT";
 import { getLocale, subscribeLocale } from "./locale";
 
 export type { WebMessages };
-export { PORTUGUESE_ENABLED } from "./flag";
 export { getLocale, getLocalePreference, setDeviceLocaleTags, setLocalePreference, subscribeLocale } from "./locale";
 
 const translators: Record<Locale, Translate<WebMessages>> = { en: createTranslator(en), "pt-PT": createTranslator(ptPT) };

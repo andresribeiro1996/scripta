@@ -1145,6 +1145,14 @@ Admin routes in `books` and the editor-only Daily Chapter files stay English. `W
 - Modify: `packages/shared/src/index.ts`
 - Test: `frontend/scripts/test-i18n.mts`
 - Test: `mobile/src/i18n/i18n.test.ts`
+- Modify: `packages/shared/src/i18n/localeStore.ts`
+- Test: `packages/shared/src/i18n/localeStore.test.ts`
+- Modify: `packages/shared/src/arena/arenaSeed.ts`
+- Test: `packages/shared/src/arena/arenaSeed.test.ts`
+- Modify: `mobile/src/features/arena/ArenaSeedScreen.tsx`
+- Modify: `mobile/src/features/characters/CastPickerScreen.tsx`
+- Test: `packages/shared/src/i18n/sharedStrings.test.ts`
+- Test: `frontend/scripts/test-i18n-landing.mts`
 
 - [ ] **Step 1: Change the tests to the launch behaviour, on both clients:**
   - With pick `"auto"`, `setDeviceLocaleTags(["pt-PT"])` now gives `"pt-PT"`, and `["en-PT"]` gives `"en"`.

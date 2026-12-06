@@ -35,10 +35,12 @@ test("the web catalog has no placeholder mismatches", () => {
   assert.deepEqual(catalogMismatches(en, ptPT), []);
 });
 
-test("English is the default, and a Portuguese device alone does not change it before launch", () => {
+test("English is the default, and automatic follows the device language", () => {
   assert.equal(getLocale(), "en");
   setDeviceLocaleTags(["pt-PT"]);
   try {
+    assert.equal(getLocale(), "pt-PT");
+    setDeviceLocaleTags(["en-PT"]);
     assert.equal(getLocale(), "en");
   } finally {
     setDeviceLocaleTags([]);

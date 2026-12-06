@@ -20,7 +20,7 @@ export function ArenaSeedScreen({ tournament, onStarted }: { tournament?: Tourna
   const [size, setSize] = useState(tournament?.bracketSize ?? 16);
   const [duration, setDuration] = useState(tournament ? String(tournament.roundDurationMinutes / 60) : "");
   const [initialForm] = useState({ name, size, duration });
-  const roundMinutes = parseRoundMinutes(duration.replace(",", "."));
+  const roundMinutes = parseRoundMinutes(duration);
   const durationInvalid = roundMinutes === null;
   const [current, setCurrent] = useState(tournament);
   const [slots, setSlots] = useState<Array<SeedBook | null>>(() => Array.from({ length: tournament?.bracketSize ?? 16 }, () => null));

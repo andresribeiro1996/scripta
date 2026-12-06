@@ -110,7 +110,7 @@ test("book screens and stats follow the language", () => {
   assert.equal(model.ratings.community!.feeling, "Adorei");
   assert.equal(model.ratings.community!.summary, "média de 4,0 · 4 classificações");
   assert.equal(model.ratings.openLibrary, "★ 4,2 · 1 classificação na Open Library");
-  assert.deepEqual(model.tiles[1], { key: "tiers", value: "Topo", caption: "nível · 1 lista" });
+  assert.deepEqual(model.tiles[1], { key: "tiers", value: "Nível de topo", caption: "em 1 lista" });
   assert.equal(model.tierBar!.band, "Nível de topo");
   assert.equal(model.tournamentsEmpty, "Ainda não está em nenhum torneio.");
   assert.equal(bookMetaLine({ year: 1965, pages: 1 }, "pt-PT"), "1965 · 1 página");

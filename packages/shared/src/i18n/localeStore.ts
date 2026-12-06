@@ -1,6 +1,6 @@
 import { resolveLocale, type Locale, type LocalePreference } from "./locale.js";
 
-export function createLocaleStore(portugueseEnabled: boolean) {
+export function createLocaleStore() {
   let preference: LocalePreference = "auto";
   let deviceTags: readonly string[] = [];
   const listeners = new Set<() => void>();
@@ -27,8 +27,7 @@ export function createLocaleStore(portugueseEnabled: boolean) {
       return () => listeners.delete(listener);
     },
     getLocale(): Locale {
-      const resolved = resolveLocale(preference, deviceTags);
-      return portugueseEnabled && preference === "pt-PT" ? resolved : "en";
+      return resolveLocale(preference, deviceTags);
     },
   };
 }

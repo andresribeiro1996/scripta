@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { LocalePreference } from "@scripta/shared/i18n";
 import { Text } from "../../ui/Text";
 import { dynamicType, minimumTouchTarget, radii, spacing, typography, useTheme } from "../../ui/theme";
-import { PORTUGUESE_ENABLED, getLocalePreference, setLocalePreference, subscribeLocale, useT } from "../../i18n";
+import { getLocalePreference, setLocalePreference, subscribeLocale, useT } from "../../i18n";
 import { isAppearanceSyncFailure, saveAccountAppearance } from "./appearanceSync";
 
 const OPTIONS: LocalePreference[] = ["auto", "en", "pt-PT"];
@@ -13,8 +13,6 @@ export function LanguagePicker() {
   const selected = useSyncExternalStore(subscribeLocale, getLocalePreference, getLocalePreference);
   const t = useT();
   const [failed, setFailed] = useState(false);
-
-  if (!PORTUGUESE_ENABLED) return null;
 
   const labels: Record<LocalePreference, string> = { auto: t("settings.languageAuto"), en: "English", "pt-PT": "Português" };
 

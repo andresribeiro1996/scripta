@@ -74,7 +74,7 @@ test("the reader card preview draws its plate in Portuguese, not from the Englis
   const portuguese = inPortuguese(() => decoded(preview()).join("\n"));
   assert.ok(portuguese.length > 0);
   assert.doesNotMatch(portuguese, new RegExp(`\\b(EXAMPLE READER|${shared.READER_PLATES.map((plate) => plateName(plate.key, "en")).join("|")})\\b`));
-  assert.match(portuguese, /LEITOR DE EXEMPL/);
+  assert.match(portuguese, /LEITOR FICTÍCIO/);
   assert.ok(shared.READER_PLATES.some((plate) => portuguese.includes(plateName(plate.key, "pt-PT"))));
   const english = decoded(preview()).join("\n");
   assert.match(english, /EXAMPLE READER/);
