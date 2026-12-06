@@ -700,3 +700,13 @@ test("no published edition leaves the day empty", () => {
   const { service } = setup();
   assert.equal(service.today().board, null);
 });
+
+test("a rerun intro is cut to 500 characters", () => {
+  const { service, repo, on } = setup(); seed(service, "old"); service.publish("old");
+  repo.insertRerun({ ...repo.edition("old")!, id: "src", date: "2029-11-01", intro: "y".repeat(500) });
+  on("2030-01-02T12:00:00.000Z");
+  service.today();
+  const intro = repo.edition("rerun-2030-01-02")!.intro;
+  assert.equal(intro.length, 500);
+  assert.ok(intro.startsWith("From the archive, first played on "));
+});

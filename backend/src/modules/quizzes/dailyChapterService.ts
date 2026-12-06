@@ -67,7 +67,7 @@ export function createDailyChapterService(repo: DailyChapterRepository, plays: Q
       .sort((a, b) => (lastRerun.get(a.id) ?? "").localeCompare(lastRerun.get(b.id) ?? "") || a.date.localeCompare(b.date))[0];
     if (!source) return;
     const played = new Date(source.date + "T00:00:00.000Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-    repo.insertRerun({ ...source, id: "rerun-" + date, date, rerunOf: source.id, intro: "From the archive, first played on " + played + ". " + source.intro, publishedAt: clock().toISOString() });
+    repo.insertRerun({ ...source, id: "rerun-" + date, date, rerunOf: source.id, intro: ("From the archive, first played on " + played + ". " + source.intro).slice(0, 500), publishedAt: clock().toISOString() });
   };
   return {
     today() {
