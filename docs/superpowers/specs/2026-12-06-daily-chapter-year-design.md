@@ -38,7 +38,7 @@ The 21-day classics pack now covers 2026-12-06 → 2026-12-26. This design cover
 When `today()` finds no published edition for the UTC date:
 
 1. **A draft dated today goes live (owner's decision).** `today()` calls the existing `publish(id)` on it, with every check unchanged. A draft dated today is no longer private: to hold one back, the editor moves it to a later date first.
-2. **A draft that fails `publish` moves out of the way (my call).** Its date changes to the first free date after the latest edition of any kind. It stays a draft, and the failure is logged, so the editor can find it in the calendar and fix it. Today's date is then free for step 3.
+2. **A draft that fails `publish` moves out of the way (my call).** Its date changes to the first free date after the latest edition of any kind. It stays a draft, so the editor finds it in the calendar at its new date and fixes it. Today's date is then free for step 3.
 3. **Otherwise a rerun is created and returned**, as described below.
 
 - **A rerun is a new edition row.** It copies an earlier published edition into a new edition: new id `rerun-<YYYY-MM-DD>`, date today, published now. The theme, the five question ids and the snapshot are copied from the original.
