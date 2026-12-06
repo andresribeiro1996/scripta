@@ -3,7 +3,7 @@ import type { DailyChapterBook, DailyChapterEdition, DailyChapterQuestion, Reade
 import type { PlayRow } from "./types.js";
 
 export interface DailyChapterSnapshotQuestion extends DailyChapterQuestion { book: DailyChapterBook }
-export interface StoredDailyChapter extends DailyChapterEdition { snapshot: DailyChapterSnapshotQuestion[] | null }
+export interface StoredDailyChapter extends DailyChapterEdition { snapshot: DailyChapterSnapshotQuestion[] | null; rerunOf?: string }
 
 export interface DailyChapterRepository {
   books(): DailyChapterBook[];
@@ -13,6 +13,7 @@ export interface DailyChapterRepository {
   saveBook(book: DailyChapterBook): void;
   saveQuestion(question: DailyChapterQuestion): void;
   saveEdition(edition: StoredDailyChapter): boolean;
+  insertRerun(edition: StoredDailyChapter): boolean;
   publish(id: string, snapshot: DailyChapterSnapshotQuestion[], at: string): boolean;
   importDrafts(books: DailyChapterBook[], questions: DailyChapterQuestion[], editions: StoredDailyChapter[]): void;
   plays(playerId: string): PlayRow[];

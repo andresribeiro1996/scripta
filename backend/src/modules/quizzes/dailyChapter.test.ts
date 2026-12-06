@@ -164,11 +164,12 @@ test("guest claims preserve the account's existing result and never duplicate sc
 });
 
 test("daily submissions respect UTC boundaries while historical results remain recoverable", () => {
-  const { service, on } = setup(); const answers = seed(service); service.publish("edition-1");
+  const { service, repo, on } = setup(); const answers = seed(service); service.publish("edition-1");
   const guest = dailyGuestKey(randomUUID());
   service.play("edition-1", guest, answers);
   on("2030-01-02T00:00:00.000Z");
-  assert.equal(service.today().board, null);
+  assert.equal(service.today().board?.id, "rerun-2030-01-02");
+  assert.equal(repo.edition("rerun-2030-01-02")?.rerunOf, "edition-1");
   assert.throws(() => service.play("edition-1", "new-player", answers), /closed/);
   assert.equal(service.play("edition-1", guest, answers).score, 5);
   assert.equal(service.history(guest).results.length, 1);
@@ -307,7 +308,7 @@ test("the reviewed fortnight imports approved content under the editor and plays
   assert.equal(service.history("launch-reader").results.length, 14);
   assert.equal(service.history("launch-reader").themes.length, 14);
   assert.equal(service.history("launch-reader").streak, 14);
-  on("2030-01-16T00:00:00.000Z"); assert.equal(service.today().board, null);
+  on("2030-01-16T00:00:00.000Z"); assert.equal(service.today().board?.id, "rerun-2030-01-16");
 });
 
 test("reviewed imports validate every question before writing and require an authenticated editor identity", () => {
@@ -628,4 +629,74 @@ test("a supporter followee carries supporter true and the viewer and others lack
 test("no visible supporters leaves no supporter key on any person", () => {
   const { service } = withPeople([]);
   assert.ok(service.people("edition-1", "reader").every((person) => !("supporter" in person)));
+});
+
+test("today publishes a draft dated today", () => {
+  const { service, repo } = setup(); seed(service, "d1");
+  assert.equal(service.today().board?.id, "d1");
+  assert.ok(repo.edition("d1")?.publishedAt);
+});
+
+test("moves a failing draft and reruns the oldest past edition", () => {
+  const { service, repo, on } = setup(); seed(service, "old"); service.publish("old");
+  on("2030-01-03T12:00:00.000Z");
+  seed(service, "bad", "2030-01-03", false);
+  assert.equal(service.today().board?.id, "rerun-2030-01-03");
+  assert.equal(repo.edition("bad")?.date, "2030-01-04");
+  assert.equal(repo.edition("bad")?.publishedAt, null);
+  assert.ok(service.today().board);
+  assert.ok(repo.edition("rerun-2030-01-03")?.intro.startsWith("From the archive, first played on 1 January 2030. "));
+});
+
+test("fills a day once", () => {
+  const { service, repo, on } = setup(); seed(service, "old"); service.publish("old");
+  on("2030-01-03T12:00:00.000Z");
+  assert.equal(service.today().board?.id, service.today().board?.id);
+  assert.equal(repo.editions().filter((edition) => edition.date === "2030-01-03").length, 1);
+});
+
+test("insertRerun ignores a taken date", () => {
+  const { service, repo } = setup(); seed(service, "old"); service.publish("old");
+  const source = repo.edition("old")!;
+  assert.equal(repo.insertRerun({ ...source, id: "rerun-a", date: "2030-01-05", rerunOf: "old" }), true);
+  assert.equal(repo.insertRerun({ ...source, id: "rerun-b", date: "2030-01-05", rerunOf: "old" }), false);
+});
+
+test("a draft that fails the schema still leaves the day filled", () => {
+  const { service, repo, on } = setup(); seed(service, "old"); service.publish("old");
+  on("2030-01-03T12:00:00.000Z");
+  seed(service, "broken", "2030-01-03");
+  const question = repo.questions().find((q) => q.id === "broken-q-0")!;
+  repo.saveQuestion({ ...question, sourceUrl: "http://x" });
+  assert.equal(service.today().board?.id, "rerun-2030-01-03");
+  assert.equal(repo.edition("broken")?.date, "2030-01-04");
+});
+
+test("reruns pick never-rerun editions first, then the least recently rerun", () => {
+  const { service, repo, on } = setup();
+  seed(service, "a", "2030-01-01"); service.publish("a");
+  seed(service, "b", "2030-01-02"); service.publish("b");
+  const sources: Array<string | undefined> = [];
+  for (const day of ["03", "04", "05"]) {
+    on("2030-01-" + day + "T12:00:00.000Z");
+    service.today();
+    sources.push(repo.edition("rerun-2030-01-" + day)?.rerunOf);
+  }
+  assert.deepEqual(sources, ["a", "b", "a"]);
+});
+
+test("a rerun plays and hides its answers until played", async () => {
+  const { service, on } = setup(); const answers = seed(service); service.publish("edition-1");
+  on("2030-01-02T12:00:00.000Z");
+  const id = service.today().board!.id;
+  assert.equal(id, "rerun-2030-01-02");
+  await assert.rejects(async () => service.review(id), (error: unknown) => error instanceof DailyChapterError && error.status === 403);
+  assert.equal(service.play(id, "reader", answers).score, 5);
+  assert.equal(service.history("reader").results.some((result) => result.editionId === id), true);
+  assert.equal(service.history("reader").pastEditions.length, 1);
+});
+
+test("no published edition leaves the day empty", () => {
+  const { service } = setup();
+  assert.equal(service.today().board, null);
 });
