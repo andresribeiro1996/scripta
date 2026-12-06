@@ -19,7 +19,7 @@ The main session plans, designs and reviews; routine work goes to the saved agen
 | Failing CI on a PR, or a `<ci-monitor-event>` | `ci-fixer` |
 | Production, Railway, Cloudflare, Litestream, EAS | `deploy-ops` |
 | Branch touches auth, tokens, OAuth, share links or who can see what | run the `security-review` skill before merge |
-| User says commit / push / merge / deploy / "is it on main?" / "is it live?" | the `ship` skill |
+| Work the user asked for is done and verified, or the user says commit / push / merge / ship / deploy / "is it on main?" / "is it live?" | the `land` skill — unasked; never end a turn on "should I push / open a PR / merge?" |
 
 When a skill says to dispatch an implementer, spec reviewer or code reviewer, use these agents instead of `general-purpose`. A device pass, including one bundled with a task's "verify", always goes to `device-checker`, never `general-purpose`. A task that failed twice on Sonnet is escalated to Opus, not retried a third time. A task gets at most 3 implement → review rounds, the first implementation included — this replaces the 5-round fix loop in subagent-driven-development; then the user chooses to rescope, re-plan or drop it. A finding both pre-merge reviews raise is presumed real; one raised by only one of them is checked in the code before acting on it. A `CODEX: ERROR` report means the second review didn't run — tell the user; never read it as a pass.
 
