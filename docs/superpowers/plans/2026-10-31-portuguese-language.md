@@ -1163,6 +1163,7 @@ Admin routes in `books` and the editor-only Daily Chapter files stay English. `W
 - Modify: `frontend/src/api/client.ts`
 - Test: `frontend/scripts/test-api-error-code.mts`
 - Modify: `mobile/src/core/apiClient.ts`
+- Modify: `mobile/src/features/import/api.ts`
 - Test: `mobile/src/core/apiClient.test.ts`
 
 - [ ] **Step 1: Change the tests to the launch behaviour, on both clients:**

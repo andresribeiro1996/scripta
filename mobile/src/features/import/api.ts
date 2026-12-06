@@ -9,13 +9,19 @@ import { uploadWithTokenRecovery } from "./uploadWithTokenRecovery";
 export async function uploadImportPreview(file: File): Promise<ImportPreview> {
   const token = getAccessToken();
   if (!token) throw new ApiError(401, t("errors.notSignedIn"));
-  const upload = (accessToken: string) => file.upload(`${API_URL}/library/import/preview`, {
-    httpMethod: "POST",
-    uploadType: UploadType.MULTIPART,
-    fieldName: "file",
-    mimeType: file.type || "application/octet-stream",
-    headers: { Authorization: `Bearer ${accessToken}`, "Accept-Language": getLocale() },
-  });
+  const upload = async (accessToken: string) => {
+    try {
+      return await file.upload(`${API_URL}/library/import/preview`, {
+        httpMethod: "POST",
+        uploadType: UploadType.MULTIPART,
+        fieldName: "file",
+        mimeType: file.type || "application/octet-stream",
+        headers: { Authorization: `Bearer ${accessToken}`, "Accept-Language": getLocale() },
+      });
+    } catch (error) {
+      throw new TypeError(t("shell.connectFailed"), { cause: error });
+    }
+  };
   const response = await uploadWithTokenRecovery(token, upload, recoverAccessToken);
   const text = response.body;
   let body: unknown = {};
