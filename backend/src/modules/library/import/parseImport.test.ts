@@ -78,6 +78,7 @@ async function testApp() {
     mergeBooks: () => { throw new Error("not used"); },
     applyChange: () => { throw new Error("not used"); },
     getPublicByToken: () => null,
+    getShareOwner: () => undefined,
     getReaderCardStyle: () => { throw new Error("not used"); },
     patchReaderCardStyle: () => { throw new Error("not used"); }
   };

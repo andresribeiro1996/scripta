@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ballotOrNull, fetchBallot, fetchMyBallot, fetchTierlistResultsApi, fetchVotingBoard, submitBallotApi, type BallotResponse, type HistogramCell } from "../api/tierlistVoting";
+import { useAuth } from "../auth/AuthContext";
 import { getSession } from "../auth/tokenStore";
 
 // The anonymous voter's ONLY handle on their ballot. A signed-in voter
@@ -33,8 +34,9 @@ export function useTierlistVoting(code: string) {
   // `retry: false`: a genuinely unknown code is a miss, not a blip, so the
   // page should say "not found" rather than sit on "Loading…" through
   // react-query's default retry backoff.
+  const { session } = useAuth();
   const query = useQuery({
-    queryKey: ["tierlists", "voting", code],
+    queryKey: ["tierlists", "voting", code, session?.user.id ?? null],
     queryFn: () => fetchVotingBoard(code),
     enabled: code.length > 0,
     retry: false

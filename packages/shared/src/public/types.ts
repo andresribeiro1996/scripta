@@ -53,10 +53,12 @@ export interface SharedMuralPayload extends Omit<PublicLibraryData, "collectionB
   profile?: ReaderProfile;
   imageUrls: Record<string, string | null>;
   tierlists: Record<string, ResolvedTierlist>;
+  viewerIsOwner: boolean;
 }
 
 export interface SharedLibraryPayload {
   data: LibraryData;
+  viewerIsOwner: boolean;
 }
 
 export interface SharedReaderCardPayload {

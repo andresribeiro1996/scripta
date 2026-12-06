@@ -26,7 +26,7 @@ import { THEME_IDS } from "@scripta/shared/themes";
 import { z } from "zod";
 import { localeOf, t, validationMessage } from "../../i18n/index.js";
 import { httpsUrlSchema } from "../../httpsUrl.js";
-import { authGuard } from "../auth/index.js";
+import { authGuard, getOptionalAuthenticatedUser } from "../auth/index.js";
 import { resolveEntryWorks, workIdsByKey, WorkResolutionError } from "../library/index.js";
 import { FolderCycleError, InvalidFolderReferenceError, MuralConflictError, MuralNameTooLongError } from "./domain/errors.js";
 import { resolveMuralPublicPayload } from "./domain/publicPayload.js";
@@ -312,7 +312,8 @@ export function buildPublicMuralRoutes(service: MuralsService, getTierlistData?:
         shelfTheme: payload.library.shelfTheme,
         profile: payload.profile,
         imageUrls: payload.imageUrls,
-        tierlists: payload.tierlists
+        tierlists: payload.tierlists,
+        viewerIsOwner: getOptionalAuthenticatedUser(request)?.id === row.user_id
       } satisfies SharedMuralPayload);
     });
   };

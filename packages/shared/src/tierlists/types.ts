@@ -43,6 +43,7 @@ export interface VotingBoard {
   ranksWorstFirst: boolean;
   subject: CharacterSubject | null;
   histogram?: HistogramCell[];
+  viewerIsOwner: boolean;
 }
 
 export interface BallotResponse {

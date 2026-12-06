@@ -31,7 +31,7 @@ export function createTierlistsApi(request: ApiRequest) {
       return (await request<{ tierlists: VotedTierlist[] }>("/tierlists/voted", { auth: "required" })).tierlists;
     },
     fetchVotingBoard(code: string): Promise<{ board: VotingBoard; books: PublicBookData[] }> {
-      return request(apiPath`/tierlists/voting/${code}`, { auth: "none" });
+      return request(apiPath`/tierlists/voting/${code}`, { auth: "optional" });
     },
     submitBallot(code: string, placements: Placement[], ballotId: string | null): Promise<BallotResponse> {
       const path = ballotId === null ? apiPath`/tierlists/voting/${code}/ballot` : apiPath`/tierlists/voting/${code}/ballot/${ballotId}`;

@@ -49,7 +49,7 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
   const rowBoundaries = useRef<number[]>([]);
   const [shareView, setShareView] = useState<"board" | "community">("board");
   const [resultMode, setResultMode] = useState<AggregationMode>("average");
-  const boardQuery = useQuery({ queryKey: ["tierlists", "voting", code], queryFn: () => fetchVotingBoard(code), enabled: Boolean(code), retry: false });
+  const boardQuery = useQuery({ queryKey: ["tierlists", "voting", code, user?.id ?? null], queryFn: () => fetchVotingBoard(code), enabled: Boolean(code), retry: false });
   const votingBoard = boardQuery.data?.board;
   const subject = boardQuery.data?.board.subject ?? null;
   const books: TierBook[] = useMemo(() => subject ? characterBooks(subject) : votingBooks(boardQuery.data?.books ?? []), [subject, boardQuery.data?.books]);
@@ -122,7 +122,7 @@ export function VoteTierlistScreen({ code, startInRank = false }: { code: string
   }
 
   return <Screen bottom top={false} style={styles.screen}>
-    <Stack.Screen options={{ headerShown: true, title: board.name, headerRight: () => <HeaderActions><IconButton accessibilityLabel={t("tierlists.shareTierlist")} name="share" onPress={showShare} /><ReportMenu targetType="tierlist" targetKey={code} title={board.name} /></HeaderActions> }} />
+    <Stack.Screen options={{ headerShown: true, title: board.name, headerRight: () => <HeaderActions><IconButton accessibilityLabel={t("tierlists.shareTierlist")} name="share" onPress={showShare} />{board.viewerIsOwner ? null : <ReportMenu targetType="tierlist" targetKey={code} title={board.name} />}</HeaderActions> }} />
     {error ? <Toast visible message={error} tone="error" /> : null}
     <SwipeableTabs accessibilityLabel={t("tierlists.tierlistView")} options={[{ value: "board", label: t("tierlists.myBoard") }, { value: "community", label: t("tierlists.community") }]} value={view === "community" ? "community" : "board"} onChange={setView} renderPage={(page, active) => {
       if (page !== "community") return <View style={styles.page}>

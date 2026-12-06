@@ -53,7 +53,7 @@ export function SharedMuralPage() {
   const { ref: fullscreenRef, fullscreen, enterFullscreen, exitFullscreen } = useMuralFullscreen();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["sharedMural", token],
+    queryKey: ["sharedMural", token, session?.user.id ?? null],
     queryFn: () => fetchSharedMural(token!),
     enabled: Boolean(token),
     // A 404 (unshared/never-shared token) is expected steady-state here,
@@ -101,7 +101,7 @@ export function SharedMuralPage() {
       subtitle={data.profile ? t("murals.sharedBy", { username: data.profile.username }) : undefined}
       actions={
         <>
-          {data.profile && data.profile.username === session?.user.username ? null : <ReportButton targetType="mural" targetKey={token} />}
+          {data.viewerIsOwner ? null : <ReportButton targetType="mural" targetKey={token} />}
           {mural.blocks.length > 0 && (
             <button onClick={() => void enterFullscreen()} aria-label={t("murals.viewFullscreen")} title={t("murals.viewFullscreen")} className={toolbarIconClass()}>
               <FullscreenIcon />

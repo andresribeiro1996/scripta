@@ -295,3 +295,15 @@ test("shared mural payload nulls images that no longer exist", async () => {
   assert.equal(body.mural.coverImageUrl, null);
   await app.close();
 });
+
+test("GET /murals/shared/:token tells only the owner they own it", async () => {
+  const { app, service } = await muralApp();
+  const mural = service.createMural("u1", "Shared");
+  const shared = service.share("u1", mural.id, true)!;
+  const url = `/murals/shared/${shared.shareToken}`;
+  const viewerIsOwner = async (token?: string) => (await app.inject({ method: "GET", url, headers: token ? { authorization: `Bearer ${token}` } : {} })).json().viewerIsOwner;
+  assert.equal(await viewerIsOwner("u1"), true);
+  assert.equal(await viewerIsOwner("u2"), false);
+  assert.equal(await viewerIsOwner(), false);
+  await app.close();
+});

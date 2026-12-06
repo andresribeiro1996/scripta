@@ -24,6 +24,7 @@ const { PublicLibraryGrid } = await import("../src/components/PublicLibraryGrid.
 const { LibraryToolbar } = await import("../src/components/LibraryToolbar.tsx");
 const { BookCard } = await import("../src/components/BookCard.tsx");
 const { BookSummary } = await import("../src/components/BookSummary.tsx");
+const { AuthProvider } = await import("../src/auth/AuthContext.tsx");
 const { SharedLibraryPage } = await import("../src/pages/SharedLibraryPage.tsx");
 const { SavedPage } = await import("../src/pages/SavedPage.tsx");
 const { ToastProvider } = await import("../src/components/Toaster.tsx");
@@ -39,7 +40,7 @@ const inPortuguese = <T extends unknown>(render: () => T): T => {
 const withClient = (element: ReturnType<typeof createElement>) => {
   const client = new QueryClient();
   try {
-    return renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, null, element)));
+    return renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(AuthProvider, null, createElement(MemoryRouter, null, element))));
   } finally {
     client.clear();
   }

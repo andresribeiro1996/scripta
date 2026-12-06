@@ -11,7 +11,7 @@ import type { Locale } from "@scripta/shared/i18n";
 import { z } from "zod";
 import { env } from "../../config/env.js";
 import { localeOf, t } from "../../i18n/index.js";
-import { authGuard, rateLimitKey, readerNumberOf } from "../auth/index.js";
+import { authGuard, getOptionalAuthenticatedUser, rateLimitKey, readerNumberOf } from "../auth/index.js";
 import { LIBRARY_SMALL_SAVE_MAX_BYTES } from "./domain/constants.js";
 import { InvalidReaderCardChoiceError, LibraryChangeNotFoundError, LibraryConflictError, LibraryTooLargeError, NoLibraryDocumentError } from "./domain/errors.js";
 import type { LibraryDocumentText } from "./domain/types.js";
@@ -333,7 +333,7 @@ export function buildPublicLibraryRoutes(service: LibraryService) {
         return reply.code(404).send({ error: t(localeOf(request), "library.noSharedLibrary") });
       }
       reply.header("Cache-Control", "no-store");
-      return reply.send(shared);
+      return reply.send({ ...shared, viewerIsOwner: getOptionalAuthenticatedUser(request)?.id === service.getShareOwner(request.params.token) });
     });
   };
 }
