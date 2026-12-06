@@ -62,13 +62,31 @@ export async function fetchOpenLibrarySubjects(throttle: Throttle, works: Array<
 export function createOpenLibraryCatalog(throttle: Throttle, urgent = true): BookCatalog & EditionRecordSource {
   const get = (url: string) => throttle(() => fetchJson("openlibrary", url), { urgent });
   return {
-    async fetchDetails({ isbn, title, author }) {
-      if (!isbn && (!title || !author)) return null;
+    async fetchDetails({ isbn, title, author, workKey }) {
+      const storedKey = normalizeWorkKey(workKey);
+      if (!isbn && !storedKey && (!title || !author)) return null;
       const search = (params: Record<string, string>) => get(`https://openlibrary.org/search.json?${new URLSearchParams({ fields: "key,title,author_name,ratings_average,ratings_count,subject", limit: "5", ...params })}`);
       let match = isbn ? findOpenLibraryMatch(await search({ isbn }), isbn, title, author) : null;
+      let work: unknown = null;
+      if (!match && storedKey) {
+        const typeOf = (record: unknown) => keyOf((record as { type?: unknown } | null)?.type);
+        const getWork = (key: string) => get(`https://openlibrary.org/works/${key}.json`);
+        let foundKey = storedKey;
+        let stored = await getWork(foundKey);
+        const location = typeOf(stored) === "/type/redirect" ? (stored as { location?: unknown }).location : null;
+        const target = typeof location === "string" ? normalizeWorkKey(location) : null;
+        if (target) {
+          foundKey = target;
+          stored = await getWork(foundKey);
+        }
+        if (typeOf(stored) === "/type/work") {
+          match = { key: `/works/${foundKey}` };
+          work = stored;
+        }
+      }
       if (!match && title && author) match = findOpenLibraryMatch(await search({ title, author }), "", title, author);
       if (!match) return null;
-      const work = await get(`https://openlibrary.org${String(match.key)}.json`);
+      work ??= await get(`https://openlibrary.org${String(match.key)}.json`);
       const edition = isbn ? await get(`https://openlibrary.org/isbn/${encodeURIComponent(isbn)}.json`) : null;
       const metadata = buildBookMetadata(match, work);
       const workSummary = metadata.summary;

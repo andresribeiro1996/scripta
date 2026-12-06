@@ -23,6 +23,7 @@ import type { Spend } from "./typesafe.js";
 const RETRY_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 const WORK_RECHECK_MS = 30 * 24 * 60 * 60 * 1000;
 const UNAVAILABLE_BACKOFF_MS = 10 * 60 * 1000;
+const KNOWN_BNP_INTERVAL_MS = 60 * 60 * 1000;
 const COVER_EXTENSION = "webp";
 const ISBN_ONLY_BEFORE_YEAR = 2002;
 const COVER_OFFER_TTL_MS = 30 * 60 * 1000;
@@ -348,8 +349,10 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
     if (work && key !== null && work.olWorkKey === key) deps.repo.replaceWorkSubjects(work.id, cleanWorkSubjects({ ...details.subjects, authors: [details.subjects.authors, work.author].flat() }).subjects, at);
   }
 
+  let knownBnpQueriedAt = Number.NEGATIVE_INFINITY;
+
   async function lookupDetails(book: BookRow, catalog: BookCatalog, spend?: Spend) {
-    const details = await catalog.fetchDetails({ isbn: book.isbn, title: book.title, author: book.author, language: book.language ?? (isPortugueseIsbn(book.isbn) ? "pt" : null) }, spend);
+    const details = await catalog.fetchDetails({ isbn: book.isbn, title: book.title, author: book.author, language: book.language ?? (isPortugueseIsbn(book.isbn) ? "pt" : null), workKey: book.ol_work_key }, spend);
     const at = now().toISOString();
     if (details && (details.metadata.summary || details.workSummary || details.metadata.genres.length > 0 || details.metadata.rating !== null)) {
       deps.repo.saveDetails(book.id, details.metadata, details.sources, details.summarySource, at);
@@ -499,8 +502,14 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
       const held = deps.heldWorkIds
         ? deps.repo.listHeldBnpDetailIds([...new Set(deps.repo.canonicalWorkIds(deps.heldWorkIds()).values())], limit)
         : [];
-      const queue = held.length < limit ? deps.repo.listUncheckedDetailIds(limit - held.length) : [];
-      for (const id of [...held, ...queue]) {
+      let known: string[] = [];
+      if (held.length < limit && now().getTime() - knownBnpQueriedAt >= KNOWN_BNP_INTERVAL_MS) {
+        knownBnpQueriedAt = now().getTime();
+        known = deps.repo.listKnownBnpDetailIds(limit - held.length);
+      }
+      const front = [...new Set([...held, ...known])];
+      const queue = front.length < limit ? deps.repo.listUncheckedDetailIds(limit - front.length) : [];
+      for (const id of [...front, ...queue]) {
         if (signal?.aborted) return null;
         const book = deps.repo.getBook(id);
         if (!book || book.details_status !== null) continue;

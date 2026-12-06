@@ -85,6 +85,53 @@ test("an ISBN hit makes no title and author search", async () => {
   assert.equal(requests.filter((url) => url.includes("search.json")).length, 1);
 });
 
+const storedWork = { type: { key: "/type/work" }, description: "A stored summary.", subjects: ["Science fiction"] };
+
+test("a stored work key is used when the ISBN search misses, with no title search", async () => {
+  const catalog = createOpenLibraryCatalog(direct);
+  const requests = respond([{ docs: [] }, storedWork, {}]);
+  const details = await catalog.fetchDetails({ isbn: "9780553348477", title: "Ecotopia", author: "Ernest Callenbach", workKey: "OL123W" });
+  assert.equal(details?.workKey, "/works/OL123W");
+  assert.equal(details?.workSummary, "A stored summary.");
+  assert.equal(requests[1], "https://openlibrary.org/works/OL123W.json");
+  assert.equal(requests.filter((url) => url.includes("search.json")).length, 1);
+});
+
+test("an ISBN match wins over the stored work key", async () => {
+  const catalog = createOpenLibraryCatalog(direct);
+  const requests = respond([{ docs: [doc] }, {}, {}]);
+  const details = await catalog.fetchDetails({ isbn: "9780553348477", title: "Ecotopia", author: "Ernest Callenbach", workKey: "OL999W" });
+  assert.equal(details?.workKey, "/works/OL123W");
+  assert.ok(!requests.some((url) => url.includes("OL999W")));
+});
+
+test("a redirected stored work key is followed once to the work it points at", async () => {
+  const catalog = createOpenLibraryCatalog(direct);
+  const requests = respond([{ type: { key: "/type/redirect" }, location: "/works/OL5W" }, storedWork]);
+  const details = await catalog.fetchDetails({ isbn: null, title: "", author: "", workKey: "/works/OL999W" });
+  assert.deepEqual(requests, ["https://openlibrary.org/works/OL999W.json", "https://openlibrary.org/works/OL5W.json"]);
+  assert.equal(details?.workKey, "/works/OL5W");
+  assert.equal(details?.workSummary, "A stored summary.");
+});
+
+test("a stored work key that redirects to a non-work falls back to the title and author search", async () => {
+  const catalog = createOpenLibraryCatalog(direct);
+  const requests = respond([{ type: { key: "/type/redirect" }, location: "/works/OL5W" }, { type: { key: "/type/redirect" }, location: "/works/OL6W" }, { docs: [doc] }, { description: "A book summary." }]);
+  const details = await catalog.fetchDetails({ isbn: null, title: "Ecotopia", author: "Ernest Callenbach", workKey: "/works/OL999W" });
+  assert.equal(details?.workKey, "/works/OL123W");
+  assert.equal(requests.length, 4);
+  assert.equal(new URL(requests[2]!).searchParams.get("title"), "Ecotopia");
+});
+
+test("a stored work key alone is enough for a lookup", async () => {
+  const catalog = createOpenLibraryCatalog(direct);
+  const requests = respond([storedWork]);
+  const details = await catalog.fetchDetails({ isbn: null, title: "A Canticle for Leibowitz", author: "", workKey: "/works/OL2626638W" });
+  assert.equal(details?.workSummary, "A stored summary.");
+  assert.equal(details?.metadata.sourceUrl, "https://openlibrary.org/works/OL2626638W");
+  assert.equal(requests.length, 1);
+});
+
 test("details carry cleaned subjects from the work record", async () => {
   const catalog = createOpenLibraryCatalog(direct);
   respond([

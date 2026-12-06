@@ -15,7 +15,7 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(64);
 
 const { applyBooksMigrations, openBooksDb, UNKEYED_ORIGINALS_SQL } = await import("./connection.js");
 const { findOrCreateBook } = await import("../../domain/findOrCreate.js");
-const { createSqliteBooksRepository, ORIGINAL_CLAIMS_SQL, ORIGINAL_KEYS_OF_WHOLE_SQL, UNCHECKED_COVERS_SQL, UPGRADE_WANTED_SQL, UNCHECKED_DETAILS_SQL, HELD_BNP_DETAILS_SQL, WORK_LOOKUP_SQL, EDITION_YEAR_SQL, AUTHOR_WORKS_SQL, WORK_CARDS_SQL, SERIES_WORK_IDS_SQL, AWARD_WINNERS_SQL, RATED_WORKS_SQL } = await import("./sqliteBooksRepository.js");
+const { createSqliteBooksRepository, ORIGINAL_CLAIMS_SQL, ORIGINAL_KEYS_OF_WHOLE_SQL, UNCHECKED_COVERS_SQL, UPGRADE_WANTED_SQL, UNCHECKED_DETAILS_SQL, HELD_BNP_DETAILS_SQL, KNOWN_BNP_DETAILS_SQL, KNOWN_BNP_MIN_EDITIONS, WORK_LOOKUP_SQL, EDITION_YEAR_SQL, AUTHOR_WORKS_SQL, WORK_CARDS_SQL, SERIES_WORK_IDS_SQL, AWARD_WINNERS_SQL, RATED_WORKS_SQL } = await import("./sqliteBooksRepository.js");
 const { WorkMergeError } = await import("../../domain/errors.js");
 const { summaryHashOf } = await import("../../domain/synopsis.js");
 const { authorPattern, originalKey, originalWholeKey, seriesLikeOriginals } = await import("../../domain/translation.js");
@@ -1378,6 +1378,51 @@ test("the held bnp read probes the bnp details index by work and never the work 
   const plan = (db.prepare(`EXPLAIN QUERY PLAN ${HELD_BNP_DETAILS_SQL}`).all("[]", 50) as Array<{ detail: string }>).map((row) => row.detail).join(" | ");
   assert.match(plan, /SEARCH books USING COVERING INDEX idx_books_bnp_details \(work_id=\?/, plan);
   assert.doesNotMatch(plan, /idx_books_work_years\b/, plan);
+});
+
+test("listKnownBnpDetailIds returns one unchecked bnp edition per well-known work, most editions first", () => {
+  const { repo, db } = freshRepo();
+  let serial = 0;
+  const edition = (workId: string | null, createdBy: "bnp" | null, isbn: string | null, at: string) => {
+    const book = repo.createBook({ title: `T${serial}`, author: "X", isbn, createdBy: createdBy ?? undefined }, [`ta:t${serial++}|x|`], at);
+    if (workId) db.prepare("UPDATE books SET work_id = ? WHERE id = ?").run(workId, book.id);
+    return book;
+  };
+  const isbn = () => `97800000${String(serial).padStart(5, "0")}`;
+  const at = (day: number) => `2026-09-${String(day).padStart(2, "0")}T00:00:00.000Z`;
+  const work = (count: number, createdBy: "bnp" | null = "bnp", withIsbn = true) => {
+    const first = edition(null, createdBy, withIsbn ? isbn() : null, at(2));
+    for (let index = 1; index < count; index++) edition(first.work_id, createdBy, withIsbn ? isbn() : null, at(index + 2));
+    return first;
+  };
+  const checkedEdition = (workId: string) => (db.prepare("SELECT id FROM books WHERE work_id = ? ORDER BY created_at DESC LIMIT 1").get(workId) as { id: string }).id;
+
+  const small = work(KNOWN_BNP_MIN_EDITIONS - 1);
+  const exact = work(KNOWN_BNP_MIN_EDITIONS);
+  const large = work(KNOWN_BNP_MIN_EDITIONS + 3);
+  const checked = work(KNOWN_BNP_MIN_EDITIONS + 1);
+  repo.markDetailsMissing(checkedEdition(checked.work_id!), NOW);
+  work(KNOWN_BNP_MIN_EDITIONS + 1, "bnp", false);
+  work(KNOWN_BNP_MIN_EDITIONS + 1, null);
+  const canonical = work(3);
+  const alias = work(2);
+  db.prepare("UPDATE works SET merged_into = ? WHERE id = ?").run(canonical.work_id, alias.work_id);
+  const aliasOldest = edition(alias.work_id, "bnp", isbn(), at(1));
+
+  assert.deepEqual(repo.listKnownBnpDetailIds(10), [large.id, aliasOldest.id, exact.id]);
+  assert.deepEqual(repo.listKnownBnpDetailIds(1), [large.id]);
+  assert.ok(!repo.listKnownBnpDetailIds(10).includes(small.id));
+  repo.markDetailsMissing(checkedEdition(large.work_id!), NOW);
+  assert.deepEqual(repo.listKnownBnpDetailIds(10), [aliasOldest.id, exact.id]);
+  repo.markDetailsAttempted(aliasOldest.id, NOW);
+  assert.deepEqual(repo.listKnownBnpDetailIds(10), [exact.id, aliasOldest.id]);
+});
+
+test("the known bnp read groups the books table in one pass without a per-work subquery", () => {
+  const { db } = freshRepo();
+  const plan = (db.prepare(`EXPLAIN QUERY PLAN ${KNOWN_BNP_DETAILS_SQL}`).all(5, 50) as Array<{ detail: string }>).map((row) => row.detail).join(" | ");
+  assert.doesNotMatch(plan, /CORRELATED/, plan);
+  assert.equal(plan.match(/SCAN b|SCAN books/g)?.length, 1, plan);
 });
 
 function preparedStatements(pattern: RegExp) {
