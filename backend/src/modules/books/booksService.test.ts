@@ -1804,6 +1804,18 @@ test("the details backfill looks up held bnp books, then well-known bnp works, t
   assert.deepEqual(seen, []);
 });
 
+test("the known bnp list is read at most once an hour", async () => {
+  const h = harness({ backgroundCatalog: titleCatalog([]) });
+  const known = mock.method(h.repo, "listKnownBnpDetailIds");
+  await h.service.backfillDetails(5);
+  h.advance(10 * 60 * 1000);
+  await h.service.backfillDetails(5);
+  assert.equal(known.mock.callCount(), 1);
+  h.advance(60 * 60 * 1000);
+  await h.service.backfillDetails(5);
+  assert.equal(known.mock.callCount(), 2);
+});
+
 test("the details backfill never looks up a bnp book whose work nobody holds", async () => {
   const seen: string[] = [];
   const held: string[] = [];
